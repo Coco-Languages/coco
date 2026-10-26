@@ -97,4 +97,31 @@ class Sense < ApplicationRecord
       "rejectable" => latest&.meta.to_h["reused_sense"] == true,
       "examples" => term.sense.examples_for(user, except: latest&.meta.to_h["context_sentence"]).map(&:as_json) }
   end
+
+  # Fusiona esta acepción (duplicada) en `target`: ejemplos, entradas y respuestas pasan a target,
+  # y esta se borra. Si un usuario queda con dos entradas de la misma acepción, se juntan en la
+  # más vieja (su estado más avanzado gana, y sus búsquedas y cartas pasan a ella).
+  def merge_into!(target)
+    transaction do
+      sense_examples.update_all(sense_id: target.id)
+      AiResponse.where("meta->>'sense_id' = ?", id.to_s)
+                .update_all([ "meta = jsonb_set(meta, '{sense_id}', to_jsonb(?::bigint))", target.id ])
+      captured_terms.each do |term|
+        keeper = CapturedTerm.where(user_id: term.user_id, language_id: term.language_id, sense_id: target.id)
+                             .where.not(id: term.id).order(:created_at).first
+        keeper ? self.class.fold_term!(term, into: keeper) : term.update!(sense_id: target.id)
+      end
+      Sense.reset_counters(target.id, :sense_examples)
+      reload.destroy!
+    end
+  end
+
+  STATE_RANK = { "captured" => 0, "discarded" => 0, "on_list" => 1, "learned" => 2 }.freeze
+
+  def self.fold_term!(term, into:)
+    term.ai_responses.update_all(captured_term_id: into.id)
+    term.flashcards.update_all(captured_term_id: into.id)
+    into.update!(state: term.state) if STATE_RANK[term.state] > STATE_RANK[into.state]
+    term.reload.destroy!
+  end
 end

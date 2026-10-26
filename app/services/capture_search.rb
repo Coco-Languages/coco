@@ -125,7 +125,10 @@ class CaptureSearch
                 picker_meta.to_h["picker_candidates"] == []
     return nil unless known_new
 
-    Sense.record!(data: data, searched: @params[:word_or_phrase], language: @user_language.language, native_language: @native_language)
+    sense = Sense.record!(data: data, searched: @params[:word_or_phrase], language: @user_language.language,
+                          native_language: @native_language)
+    SenseDedupeJob.perform_later(sense.id) # ¿ya existía con otras palabras? se fusiona en segundo plano
+    sense
   end
 
   # La acepción ya estaba: se muestra sin llamar a la IA completa y esta oración se suma como ejemplo.

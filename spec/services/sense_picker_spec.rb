@@ -24,6 +24,16 @@ RSpec.describe SensePicker do
     end
   end
 
+  it "same_sense usa el prompt de fusión y devuelve el número elegido" do
+    api_returns({ "content" => [ { "type" => "text", "text" => '{"choice":1}' } ] })
+    expect(described_class.same_sense(senses.last, [ senses.first ])).to eq(1)
+    expect(HTTParty).to have_received(:post) do |_url, opts|
+      body = JSON.parse(opts[:body])
+      expect(body["system"]).to include("editor de un diccionario")
+      expect(body["messages"][0]["content"]).to include("Nueva: banco — dinero", "1. banco — asiento")
+    end
+  end
+
   it "un error de la API no rompe la búsqueda: cuenta como ninguna" do
     allow(Rails.env).to receive(:test?).and_return(false)
     allow(AiDictionary).to receive(:api_key).and_return("key")

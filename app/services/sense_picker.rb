@@ -23,6 +23,18 @@ class SensePicker
     significado que no es.
   PROMPT
 
+  # Fusión de duplicadas (SenseDedupeJob): ¿la acepción recién creada es la misma que una guardada?
+  DEDUPE_PROMPT = <<~PROMPT.freeze
+    Eres el editor de un diccionario de acepciones para estudiantes de idiomas. Recibes una
+    acepción recién creada y una lista numerada de acepciones ya guardadas de la MISMA unidad
+    (unidad — sentido — explicación).
+
+    Si la nueva es EXACTAMENTE el mismo sentido que una guardada (dicho con otras palabras),
+    responde su número. Responde 0 si es un sentido distinto, más amplio, más estrecho, de otra
+    categoría gramatical, o si dudas: fusionar dos sentidos distintos es mucho peor que dejar un
+    duplicado.
+  PROMPT
+
   def self.model
     ENV["SENSE_PICKER_MODEL"] || MODEL_DEFAULT
   end
@@ -44,7 +56,21 @@ class SensePicker
   end
 
   def self.call_api(word, context, candidates)
-    list = candidates.each_with_index.map { |sense, i| "#{i + 1}. #{sense.description}" }.join("\n")
+    choose(SYSTEM_PROMPT, "Buscado: #{word}\nOración: #{context}\n\nAcepciones:\n#{numbered(candidates)}", candidates.size)
+  end
+
+  # Devuelve el índice (1..n) de la guardada que es la misma acepción que `sense`, o 0. Lanza si
+  # la API falla: el job decide (sin respuesta, no se fusiona nada).
+  def self.same_sense(sense, candidates)
+    choice, = choose(DEDUPE_PROMPT, "Nueva: #{sense.description}\n\nGuardadas:\n#{numbered(candidates)}", candidates.size)
+    choice.to_i
+  end
+
+  def self.numbered(senses)
+    senses.each_with_index.map { |sense, i| "#{i + 1}. #{sense.description}" }.join("\n")
+  end
+
+  def self.choose(system, content, size)
     response = HTTParty.post(
       AiDictionary::API_URL,
       timeout: TIMEOUT,
@@ -54,13 +80,13 @@ class SensePicker
         model: model,
         max_tokens: 64,
         thinking: { type: "disabled" }, # elegir de una lista corta no necesita pensar: velocidad
-        system: SYSTEM_PROMPT,
+        system: system,
         output_config: { format: { type: "json_schema", schema: {
           type: "object", additionalProperties: false,
-          properties: { choice: { type: "integer", enum: (0..candidates.size).to_a } },
+          properties: { choice: { type: "integer", enum: (0..size).to_a } },
           required: %w[choice]
         } } },
-        messages: [ { role: "user", content: "Buscado: #{word}\nOración: #{context}\n\nAcepciones:\n#{list}" } ]
+        messages: [ { role: "user", content: content } ]
       }.to_json
     )
     raise "Anthropic API error #{response.code}: #{response.body.to_s.truncate(300)}" unless response.code == 200
