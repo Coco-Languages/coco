@@ -1,6 +1,6 @@
 <%# El idioma de la interfaz. Por defecto es tu idioma nativo; esto lo cambia (queda en una cookie). %>
 <nav class="aidict-locale-switch" aria-label="<%= t("nav.ui_language") %>">
-  <% { en: "English", es: "Español" }.each do |locale, label| %>
+  <% { en: "English", es: "Español", fr: "Français" }.each do |locale, label| %>
     <%= link_to_unless I18n.locale == locale, label, url_for(locale: locale) %>
   <% end %>
 </nav>

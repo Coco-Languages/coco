@@ -81,6 +81,12 @@ RSpec.describe "App web", type: :request do
       expect(response.body).to include('lang="es"', "Términos capturados", "Mi nivel en")
     end
 
+    it "un nativo de francés la ve en francés" do
+      user.user_languages.find_by(native: true).update!(language: create(:language, :francés))
+      get "/lista"
+      expect(response.body).to include('lang="fr"', "Termes capturés", "Mon niveau en")
+    end
+
     it "?locale= la cambia y se queda en una cookie" do
       get "/lista", params: { locale: "es" }
       expect(response.body).to include("Términos capturados")
