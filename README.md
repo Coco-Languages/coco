@@ -1,5 +1,5 @@
 # Coco
 
-La V1 de Coco en Rails 8 + Hotwire: capturar → lista → mazo, instalable en el iPhone (PWA). La extensión de Chrome habla con la misma API JSON que tenía `cocomio-languages`.
+Aprende idiomas donde viven: con medios nativos, comunicación real y flashcards de repetición espaciada.
 
-Ver `CLAUDE.md` para comandos y detalles.
+Hoy es la V1 (capturar → lista → mazo, instalable en el iPhone como PWA) y la API de la extensión de Chrome; aquí va a crecer todo lo demás. Ver `CLAUDE.md` para comandos y detalles.
