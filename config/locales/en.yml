@@ -1,31 +1,242 @@
-# Files in the config/locales directory are used for internationalization and
-# are automatically loaded by Rails. If you want to use locales other than
-# English, add the necessary files in this directory.
-#
-# To use the locales, use `I18n.t`:
-#
-#     I18n.t "hello"
-#
-# In views, this is aliased to just `t`:
-#
-#     <%= t("hello") %>
-#
-# To use a different locale, set it with `I18n.locale`:
-#
-#     I18n.locale = :es
-#
-# This would use the information in config/locales/es.yml.
-#
-# To learn more about the API, please read the Rails Internationalization guide
-# at https://guides.rubyonrails.org/i18n.html.
-#
-# Be aware that YAML interprets the following case-insensitive strings as
-# booleans: `true`, `false`, `on`, `off`, `yes`, `no`. Therefore, these strings
-# must be quoted to be interpreted as strings. For example:
-#
-#     en:
-#       "yes": yup
-#       enabled: "ON"
-
+# The interface in English. Mirror: es.yml (same keys). The bands, labels and verdicts also live
+# in coco-extension/_locales/*/messages.json: change them there too.
 en:
-  hello: "Hello world"
+  languages:
+    es: Spanish
+    en: English
+    fr: French
+    pt: Portuguese
+    it: Italian
+    de: German
+  nav:
+    search: Search
+    list: List
+    study: Study
+    study_now: Study now
+    close: Close
+    ui_language: Interface language
+  sessions:
+    new:
+      email: email
+      password: password
+      submit: Log in
+      submitting: Logging in…
+      signup: Create account
+    create:
+      invalid: Wrong email or password.
+  registrations:
+    new:
+      title: Create account
+      name: your name
+      email: email
+      password: password
+      native: Your language
+      learning: Learning
+      level: Your level
+      level_unknown: I don't know yet
+      invite_code: invite code
+      submit: Create account
+      submitting: Creating…
+      have_account: I already have an account
+    create:
+      bad_invite: That invite code doesn't work.
+      same_language: The language you learn has to be different from yours.
+      check_data: Check your details.
+  searches:
+    new:
+      title: Dictionary
+    form:
+      meaning:
+        label: What does... mean?
+        word: word or phrase (in the language you're learning)
+        context: the context where you saw/heard it (highly recommended)
+      expression:
+        label: How do I say...?
+        word: what you want to say (in your language)
+        context: "context: where/why do you want to say it?"
+      submit: Search
+      submitting: Searching…
+    create:
+      blank: Type a word or phrase.
+      failed: The search failed. Try again.
+  terms:
+    index:
+      title: Captured terms
+      empty: Your list is empty. Look something up in the dictionary and tap “Add to my list”.
+      top: Most important now
+      rest: Everything else
+    show:
+      back: "← Back to the list"
+      searched_phrase_html: You searched <strong>%{searched}</strong>, but here it's part of <strong>%{unit}</strong>. That's what's explained below.
+      searched_unit_html: "You searched <strong>%{searched}</strong>: analyzing <strong>%{unit}</strong>."
+      in_deck: "✓ Already in your deck"
+      add_to_deck: Add to deck
+      on_list: "✓ On your list"
+      add_to_list: "+ Add to my list"
+      discard_from_list: Remove from the list
+      discard: Discard
+    add_to_list:
+      notice: On your list.
+  cards:
+    types:
+      definition: Definition
+      term_translation: Translation
+      phrase_translation: Phrase
+    help:
+      definition: You read the definition and produce the word.
+      term_translation: You read the translation and produce the word.
+      phrase_translation: You read the phrase in your language and translate all of it.
+    new:
+      title: Add to deck
+      no_material: There's nothing to make a card from for this term.
+      help: Pick one. You always produce the target-language side. You can fix the text first.
+      submit: Add this one
+      submitting: Adding…
+    edit:
+      back: "← Back to studying"
+      title: Edit card
+      help: Changing the text doesn't touch its review schedule.
+      submit: Save
+    create:
+      notice: "“%{back}” added to your deck."
+    blank: The front and back can't be empty.
+  study:
+    show:
+      done: You're done for today
+      empty: You have no cards to study. Add some from your list.
+      reviewed:
+        one: "%{count} card reviewed."
+        other: "%{count} cards reviewed."
+      back_to_list: "← Back to my list"
+      title: Study
+      edit_card: Edit card
+      answer_placeholder: Type your answer…
+      show_answer: Show answer
+      more: See more
+    grades:
+      wrong: Wrong
+      hard: Hard
+      good: Good
+      easy: Easy
+  intervals:
+    minutes: "%{count} min"
+    hours: "%{count} h"
+    days:
+      one: "%{count} day"
+      other: "%{count} days"
+    months:
+      one: "%{count} month"
+      other: "%{count} months"
+    years:
+      one: "%{count} year"
+      other: "%{count} years"
+  dictionary:
+    sense:
+      examples: Other real examples
+      other_sense: Not this meaning?
+      searching_other_sense: Looking for another meaning…
+    lang_toggle:
+      target: Target
+      native: Native
+      both: Both
+    result:
+      ways_to_say_it: Ways to say it
+      other_language: This looks like another language
+      unrecognizable: This term couldn't be recognized. Check the spelling or give it more context.
+      meaning: Meaning
+      in_context: In this context
+    level_picker:
+      label: My level in %{language}
+      option: "%{level} · I know %{mastery}"
+      prompt: Choose…
+      info: |-
+        A few words show up far more than the rest: if you learn the ones at your level first, you understand more of the real language, faster.
+
+        Your level is how far you've mastered %{language}, counted in words by frequency: 4 = you already know the 1,000 most used. With that, Coco tells you whether what you look up is a gap in your map (more common than your level: learn it now), your next level (+1) or something for later. Changing it doesn't call the AI again.
+    times_seen: "Captured %{count} times"
+    level_tip: "Frequency level %{level} of 10"
+    no_band:
+      unrecognizable: Not recognized · check the spelling
+      other_language: Another language
+      proper_noun: Proper noun
+    commonality:
+      very_common: very common
+      common: common
+      uncommon: uncommon
+      rare: rare
+    verdicts:
+      deck_now: Worth it now
+      later: Better for later
+      no_card: No card needed
+    deck_now_kinds:
+      gap: Gap in your map
+      next_level: Next level (+1)
+    registers:
+      colloquial: Colloquial
+      slang: Slang
+      vulgar: "⚠ Vulgar"
+      offensive: "⚠ Offensive"
+      formal: Formal
+      literary: Literary
+      technical: Technical
+    # The 10 frequency levels (see DictionaryHelper). label = frequency, not importance.
+    levels:
+      level_1:
+        label: Essential
+        range: 1–100
+        mastery: the top 100
+        explain: It's among the 100 most used words. Alone they cover about half of any text.
+      level_2:
+        label: Essential
+        range: 100–300
+        mastery: the top 300
+        explain: "It's among the 300 most used words: the skeleton of the language. It shows up in almost every sentence."
+      level_3:
+        label: Very common
+        range: 300–600
+        mastery: the top 600
+        explain: It's among the 600 most used words. Everyday vocabulary.
+      level_4:
+        label: Very common
+        range: 600–1,000
+        mastery: the top 1,000
+        explain: It's among the 1,000 most used words. Those 1,000 cover ~76–88% of what you read or hear. Few words are worth as much.
+      level_5:
+        label: Common
+        range: 1,000–2,000
+        mastery: the top 2,000
+        explain: "It's between word 1,000 and 2,000. With the first 2,000 you cover ~84–93% of a text: you can already guess a lot from context."
+      level_6:
+        label: Intermediate
+        range: 2,000–3,500
+        mastery: the top 3,500
+        explain: It's between word 2,000 and 3,500. With 3,000 words you cover ~88–94%. Each word here adds less, but still adds.
+      level_7:
+        label: Intermediate
+        range: 3,500–5,000
+        mastery: the top 5,000
+        explain: "It's between word 3,500 and 5,000. Diminishing returns: each word adds little on its own."
+      level_8:
+        label: Uncommon
+        range: 5,000–10,000
+        mastery: the top 10,000
+        explain: "It's between word 5,000 and 10,000. It adds little to your overall understanding: worth it if it matters to you, not for its frequency."
+      level_9:
+        label: Rare
+        range: 10,000–20,000
+        mastery: the top 20,000
+        explain: It's between word 10,000 and 20,000. Advanced-reader or topic-specific vocabulary.
+      level_10:
+        label: Niche
+        range: over 20,000
+        mastery: over 20,000
+        explain: "Beyond word 20,000: niche, technical or very regional. Learn it only if it's useful to you."
+  capture_verdict:
+    obvious: You can understand it from your own language
+    set_level: Set your level to know if it's worth it now
+    gap: "Basic for your level: a gap in your map"
+    next_level: "One band above your level: your next level"
+    later: Still far from your level
+  api:
+    search_failed: The search failed, try again.
+    no_such_language: You don't have that language

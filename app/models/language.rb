@@ -6,6 +6,11 @@ class Language < ApplicationRecord
   OFFERED = { "es" => "Español", "en" => "Inglés", "fr" => "Francés", "pt" => "Portugués",
               "it" => "Italiano", "de" => "Alemán" }.freeze
 
+  # El nombre en el idioma de la interfaz ("Spanish" / "Español"); `name` queda como respaldo.
+  def display_name
+    I18n.t(code, scope: :languages, default: name)
+  end
+
   def self.for_code!(code)
     find_by(code: code) || create!(code: code, name: OFFERED.fetch(code))
   end

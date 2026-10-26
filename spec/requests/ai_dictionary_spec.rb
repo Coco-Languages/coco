@@ -52,6 +52,19 @@ RSpec.describe 'AiDictionaryController', type: :request do
       expect(json[:captured_term]).to have_key(:region)
     end
 
+    it 'los textos de la respuesta salen en el idioma de Accept-Language (español sin él)' do
+      language_role.update!(fluency_level: 4)
+      post '/api/v1/ai_dictionary/search', params: { word_or_phrase: 'llevar' }, headers: headers
+      expect(json.dig(:captured_term, :recommendation, :reason)).to eq('Básica para tu nivel: es un hueco en tu mapa')
+
+      post '/api/v1/ai_dictionary/search', params: { word_or_phrase: 'llevar' },
+                                           headers: headers.merge('Accept-Language' => 'en-US,en;q=0.9')
+      expect(json.dig(:captured_term, :recommendation, :reason)).to eq('Basic for your level: a gap in your map')
+
+      get '/api/v1/my_languages', headers: headers.merge('Accept-Language' => 'en')
+      expect(json[:language_roles].first[:name]).to eq('Mandarín') # sin traducción: el nombre guardado
+    end
+
     it 'cuando la unidad de significado difiere de lo buscado, guarda la locución en la lista' do
       data = AiDictionary.test_data('onda').merge('analyzed_unit' => 'qué onda')
       allow(AiDictionary).to receive(:lookup)

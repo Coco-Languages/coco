@@ -1,10 +1,10 @@
 <div class="aidict-page">
-  <%= link_to "← Volver a estudiar", study_path, class: "aidict-btn-back" %>
-  <h1 class="aidict-modal-title">Editar carta</h1>
-  <p class="aidict-modal-help">Cambiar el texto no toca su calendario de repaso.</p>
+  <%= link_to t(".back"), study_path, class: "aidict-btn-back" %>
+  <h1 class="aidict-modal-title"><%= t(".title") %></h1>
+  <p class="aidict-modal-help"><%= t(".help") %></p>
   <%= form_with model: @card, url: card_path(@card), method: :patch, class: "aidict-form" do |f| %>
     <%= f.text_area :front, name: "front", class: "aidict-input", rows: 3 %>
     <%= f.text_area :back, name: "back", class: "aidict-input", rows: 2 %>
-    <%= f.submit "Guardar", class: "aidict-btn-search" %>
+    <%= f.submit t(".submit"), class: "aidict-btn-search" %>
   <% end %>
 </div>

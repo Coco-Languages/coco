@@ -8,11 +8,11 @@ class RegistrationsController < ApplicationController
 
   def create
     unless invite_ok?
-      flash.now[:alert] = "Ese código de invitación no sirve."
+      flash.now[:alert] = t(".bad_invite")
       return render :new, status: :unprocessable_content
     end
     if params[:native] == params[:learning]
-      flash.now[:alert] = "El idioma que aprendes tiene que ser distinto del tuyo."
+      flash.now[:alert] = t(".same_language")
       return render :new, status: :unprocessable_content
     end
 
@@ -27,7 +27,7 @@ class RegistrationsController < ApplicationController
     session[:user_id] = user.id
     redirect_to root_path
   rescue ActiveRecord::RecordInvalid, KeyError
-    flash.now[:alert] = user&.errors&.any? ? user.errors.full_messages.to_sentence : "Revisa los datos."
+    flash.now[:alert] = user&.errors&.any? ? user.errors.full_messages.to_sentence : t(".check_data")
     render :new, status: :unprocessable_content
   end
 

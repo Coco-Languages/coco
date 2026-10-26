@@ -16,7 +16,7 @@
   <% end %>
   <% unless compact %>
     <% if summary["times_seen"].to_i > 1 %>
-      <span class="aidict-level-note"><%= summary["times_seen"] %>ª vez que la capturas</span>
+      <span class="aidict-level-note"><%= t("dictionary.times_seen", count: summary["times_seen"]) %></span>
     <% end %>
     <% if rec["reason"] %><span class="aidict-level-note"><%= rec["reason"] %></span><% end %>
     <% if !rec["verdict"] && summary["fluency_level"].nil? && summary["frequency_level"] %>
