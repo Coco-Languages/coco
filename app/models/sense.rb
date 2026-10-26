@@ -1,9 +1,14 @@
-# Una acepción del diccionario de Coco: una unidad ("banco", "qué onda") con UN sentido, más las
-# oraciones reales donde alguien la buscó (sense_examples). Es global: la respuesta no depende de
-# quién pregunta. La crea la primera búsqueda que no encuentra acepción (ver SensePicker).
+# Una acepción del diccionario de Coco: un lema ("banco", "correr", "qué onda") con UN sentido, más
+# las oraciones reales donde alguien lo buscó (sense_examples). Es global: la respuesta no depende
+# de quién pregunta. La crea la primera búsqueda que no encuentra acepción (ver SensePicker).
+#
+# Una sola acepción por idioma meta, para todos los nativos: lo que depende del idioma nativo vive
+# en sus traducciones (SenseTranslation, la respuesta completa para ese nativo). `data` es la
+# respuesta con que nació; de ella el selector lee solo la parte en idioma meta (#description).
 class Sense < ApplicationRecord
   belongs_to :language
-  belongs_to :native_language, class_name: "Language", optional: true
+  belongs_to :lemma
+  has_many :translations, class_name: "SenseTranslation", dependent: :delete_all
   has_many :sense_examples, dependent: :delete_all
   has_many :captured_terms, dependent: :nullify
 
@@ -16,46 +21,57 @@ class Sense < ApplicationRecord
                     office|teams\.microsoft|messenger|facebook|instagram|discord|slack|notion|chatgpt|claude|
                     gemini\.google|telegram|signal|linkedin|localhost|vercel\.app|railway\.app)\b/x
 
-  # Las acepciones guardadas donde la unidad contiene la palabra buscada como palabra completa:
-  # "onda" → "onda", "qué onda", "buena onda"; no "ondas" ni "hondazo". Son pocas (casi siempre
-  # <10), así que caben enteras en el prompt del selector.
-  def self.candidates_for(word, language:, native_language:, limit: 12)
-    key = CaptureSearch.normalized_term(word).downcase
-    return none if key.blank?
+  delegate :text, to: :lemma, prefix: true
 
-    # palabra completa en SQL, antes del límite: con LIKE + límite, una palabra corta ("la", "de")
-    # se perdía entre las 50 unidades más populares que la contienen. Cada signo se escapa (en las
-    # regex de Postgres, \ + no alfanumérico = literal).
-    escaped = key.gsub(/[^\p{L}\p{N}\s]/) { |char| "\\#{char}" }
-    where(language: language, native_language: native_language)
-      .where("unit_key ~ ?", "(^|[^[:alnum:]_])#{escaped}([^[:alnum:]_]|$)")
-      .order(sense_examples_count: :desc).limit(limit)
+  # Las acepciones guardadas de los lemas posibles de la palabra buscada (ver Lemma.possible_for):
+  # "corriste" → las de "correr"; "onda" → "onda", "qué onda", "buena onda". Son pocas (casi
+  # siempre <10), así que caben enteras en el prompt del selector. Primero las del lema mismo,
+  # después las locuciones: con una palabra corta ("la", "de") las locuciones son muchas.
+  def self.candidates_for(word, language:, limit: 12)
+    joins(:lemma).where(lemma_id: Lemma.possible_for(word, language: language).select(:id))
+                 .order(Arel.sql("lemmas.key LIKE '% %'"), sense_examples_count: :desc, id: :asc).limit(limit)
   end
 
-  # Una respuesta del AI Dictionary → acepción nueva, con esa búsqueda como primer ejemplo.
-  def self.record!(data:, searched:, language:, native_language:)
-    unit = CaptureSearch.normalized_term(data["analyzed_unit"].presence || searched)
-    create!(language: language, native_language: native_language, unit: unit, unit_key: unit.downcase, data: data)
+  # Una respuesta del AI Dictionary → acepción nueva de ese lema, ya traducida a ese nativo.
+  def self.record!(data:, lemma:, native_language:)
+    transaction do
+      sense = create!(language_id: lemma.language_id, lemma: lemma, data: data)
+      sense.translate!(native_language, data)
+      sense
+    end
   end
 
-  # La respuesta lista para mostrar en OTRA oración: sin lo que explicaba la oración original, y
-  # con analyzed_unit relativo a lo que se buscó ahora (la UI avisa si la unidad es otra).
-  def data_for(searched)
-    copy = data.deep_dup
-    copy["analyzed_unit"] = CaptureSearch.normalized_term(searched).casecmp?(unit) ? nil : unit
+  def translation_for(native_language)
+    translations.find_by(native_language_id: native_language&.id)
+  end
+
+  # La respuesta completa de la IA para otro nativo pasa a ser la traducción de esta acepción.
+  # Si ya la tenía, se queda la primera (como la banda: la primera medición gana).
+  def translate!(native_language, data)
+    translations.create_or_find_by!(native_language_id: native_language&.id) { |translation| translation.data = data }
+  end
+
+  # La respuesta lista para mostrar en OTRA oración (quizás con otra forma: "corre" en vez de
+  # "corrió"), en la traducción de ese nativo: sin lo que explicaba la oración original, con el
+  # lema, y con analyzed_unit solo si es una locución que no es lo que se buscó (la UI avisa:
+  # "onda" → "qué onda"). nil si todavía no está traducida a ese nativo.
+  def data_for(searched, native_language)
+    copy = translation_for(native_language)&.data&.deep_dup
+    return nil if copy.nil?
+
+    copy["lemma"] = lemma_text
+    copy["analyzed_unit"] = lemma.locution? && Lemma.key_for(searched) != lemma.key ? lemma_text : nil
     (copy["meaning"] || {}).each_value do |version|
       CONTEXT_FIELDS.each { |field| version[field] = nil if version.is_a?(Hash) && version.key?(field) }
     end
     copy
   end
 
-  # Lo que lee el selector para distinguir esta acepción de las otras.
+  # Lo que lee el selector para distinguir esta acepción de las otras: solo la parte en idioma meta,
+  # que es la misma para todos los nativos.
   def description
-    gloss = data["short_gloss"] || {}
-    meaning = data.dig("meaning", "native_language_version", "primary_meaning") ||
-              data.dig("meaning", "target_language_version", "primary_meaning") || data["brief_meaning"]
-    [ unit, [ gloss["disambiguator"], gloss["translation"] ].compact_blank.join(" "), meaning.to_s.truncate(200) ]
-      .compact_blank.join(" — ")
+    meaning = data.dig("meaning", "target_language_version", "primary_meaning") || data["brief_meaning"]
+    [ lemma_text, data.dig("short_gloss", "disambiguator"), meaning.to_s.truncate(200) ].compact_blank.join(" — ")
   end
 
   def add_example!(user:, sentence:, context_url:, ai_response:)
@@ -104,6 +120,9 @@ class Sense < ApplicationRecord
   def merge_into!(target)
     transaction do
       sense_examples.update_all(sense_id: target.id)
+      # las traducciones a nativos que target no tenía pasan a target; las demás sobran
+      translations.where.not(native_language_id: target.translations.pluck(:native_language_id))
+                  .update_all(sense_id: target.id)
       AiResponse.where("meta->>'sense_id' = ?", id.to_s)
                 .update_all([ "meta = jsonb_set(meta, '{sense_id}', to_jsonb(?::bigint))", target.id ])
       captured_terms.each do |term|

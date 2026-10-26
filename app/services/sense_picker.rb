@@ -11,7 +11,8 @@ class SensePicker
   SYSTEM_PROMPT = <<~PROMPT.freeze
     Eres el índice de un diccionario de acepciones para estudiantes de idiomas. Recibes una
     palabra o frase buscada, la oración donde apareció y una lista numerada de acepciones ya
-    guardadas (unidad — sentido — explicación).
+    guardadas (lema — sentido — explicación). Las acepciones están por lema: la palabra buscada
+    puede venir conjugada o en plural ("corriste" → "correr").
 
     Elige la acepción que corresponde EXACTAMENTE al sentido con que se usa la palabra en esa
     oración. Si la palabra forma parte de una locución presente en la oración (ej. "onda" en
@@ -26,8 +27,8 @@ class SensePicker
   # Fusión de duplicadas (SenseDedupeJob): ¿la acepción recién creada es la misma que una guardada?
   DEDUPE_PROMPT = <<~PROMPT.freeze
     Eres el editor de un diccionario de acepciones para estudiantes de idiomas. Recibes una
-    acepción recién creada y una lista numerada de acepciones ya guardadas de la MISMA unidad
-    (unidad — sentido — explicación).
+    acepción recién creada y una lista numerada de acepciones ya guardadas del MISMO lema
+    (lema — sentido — explicación).
 
     Si la nueva es EXACTAMENTE el mismo sentido que una guardada (dicho con otras palabras),
     responde su número. Responde 0 si es un sentido distinto, más amplio, más estrecho, de otra

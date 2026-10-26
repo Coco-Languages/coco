@@ -15,7 +15,8 @@ RSpec.describe "Diccionario por acepciones", type: :request do
   # el selector elige la primera candidata (o ninguna con choice 0)
   def picker_chooses(choice)
     allow(SensePicker).to receive(:pick) do |candidates:, **|
-      [ choice.positive? ? candidates[choice - 1] : nil, { "picker_choice" => choice, "picker_model" => "test-picker" } ]
+      [ choice.positive? ? candidates[choice - 1] : nil,
+        { "picker_choice" => choice, "picker_model" => "test-picker", "picker_candidates" => candidates.map(&:id) } ]
     end
   end
 
@@ -30,7 +31,8 @@ RSpec.describe "Diccionario por acepciones", type: :request do
     search("banco", "Me senté en el banco del parque.")
 
     sense = Sense.last
-    expect(sense.unit).to eq("banco")
+    expect(sense.lemma_text).to eq("banco")
+    expect(sense.translation_for(Language.find_by(code: "en")).data["short_gloss"]).to be_present
     expect(sense.language).to eq(user_language.language)
     expect(sense.sense_examples.pluck(:sentence)).to eq([ "Me senté en el banco del parque." ])
     expect(CapturedTerm.last.sense).to eq(sense)
@@ -78,10 +80,10 @@ RSpec.describe "Diccionario por acepciones", type: :request do
     data = AiDictionary.test_data("onda").merge("analyzed_unit" => "qué onda")
     allow(AiDictionary).to receive(:lookup).and_return(AiDictionary::Result.new(data, { "model" => "test-model" }))
     search("onda", "¿Qué onda, wey?")
-    Sense.create!(language: user_language.language, native_language: Language.find_by(code: "en"), unit: "ondas", unit_key: "ondas")
+    create(:sense, language: user_language.language, text: "ondas")
 
-    candidates = Sense.candidates_for("Onda", language: user_language.language, native_language: Language.find_by(code: "en"))
-    expect(candidates.map(&:unit)).to eq([ "qué onda" ])
+    candidates = Sense.candidates_for("Onda", language: user_language.language)
+    expect(candidates.map(&:lemma_text)).to eq([ "qué onda" ])
   end
 
   it "sin oración no hay acepción ni selector: se reusa la entrada por texto, como antes" do
@@ -110,14 +112,16 @@ RSpec.describe "Diccionario por acepciones", type: :request do
     expect(sentences).not_to include("Mi diario: hoy me senté en un banco.")
   end
 
-  it "las palabras cortas encuentran su acepción aunque haya muchas unidades más populares que las contienen" do
-    nat = Language.find_by(code: "en")
-    60.times { |i| Sense.create!(language: user_language.language, native_language: nat, unit: "palabra#{i}", unit_key: "palabra#{i}", sense_examples_count: 5) }
-    la = Sense.create!(language: user_language.language, native_language: nat, unit: "la", unit_key: "la")
-    Sense.create!(language: user_language.language, native_language: nat, unit: "a.m.", unit_key: "a.m.")
+  it "las palabras cortas encuentran su acepción aunque haya muchas locuciones más populares que las contienen" do
+    lang = user_language.language
+    60.times { |i| create(:sense, language: lang, text: "a la palabra#{i}", sense_examples_count: 5) }
+    la = create(:sense, language: lang, text: "la")
+    create(:sense, language: lang, text: "a.m.")
 
-    expect(Sense.candidates_for("la", language: user_language.language, native_language: nat)).to eq([ la ])
-    expect(Sense.candidates_for("a.m.", language: user_language.language, native_language: nat).map(&:unit)).to eq([ "a.m." ])
+    candidates = Sense.candidates_for("la", language: lang)
+    expect(candidates.first).to eq(la)
+    expect(candidates.size).to eq(12)
+    expect(Sense.candidates_for("a.m.", language: lang).map(&:lemma_text)).to eq([ "a.m" ]) # sin el punto final, como todo término
   end
 
   it "si el selector falla, la llamada completa no duplica la acepción" do

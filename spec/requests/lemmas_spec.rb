@@ -1,0 +1,149 @@
+require "rails_helper"
+
+# Las formas se ligan a su lema y las acepciones cuelgan del lema
+# (coco-hq/docs/diccionario-por-acepciones.md › "ligar las formas a su palabra base").
+RSpec.describe "Lemas", type: :request do
+  let(:user_language) { create(:user_language, :student) }
+  let!(:user) { user_language.user }
+  let(:headers) { valid_headers }
+  let(:lang) { user_language.language }
+  let!(:english) { create(:language, :inglés) }
+
+  before { user.user_languages.create!(native: true, language: english) }
+
+  def search(word, context, as: headers)
+    post "/api/v1/ai_dictionary/search", params: { word_or_phrase: word, context_sentence: context }, headers: as
+  end
+
+  # la IA completa contesta con este lema (y unidad, si se amplió)
+  def ai_says(lemma, analyzed_unit: nil)
+    allow(AiDictionary).to receive(:lookup) do |word_or_phrase:, **|
+      data = AiDictionary.test_data(word_or_phrase).merge("lemma" => lemma, "analyzed_unit" => analyzed_unit)
+      AiDictionary::Result.new(data, { "model" => "test-model" })
+    end
+  end
+
+  def picker_chooses(choice)
+    allow(SensePicker).to receive(:pick) do |candidates:, **|
+      [ choice.positive? ? candidates[choice - 1] : nil,
+        { "picker_choice" => choice, "picker_candidates" => candidates.map(&:id) } ]
+    end
+  end
+
+  def other_user(email, native:)
+    other = create(:user, email: email)
+    other.user_languages.create!(active: true, native: false, language: lang)
+    other.user_languages.create!(native: true, language: native)
+    { "Authorization" => "Bearer #{ApiToken.issue(other)}" }
+  end
+
+  it "la entrada es el lema con la forma vista, y el par forma → lema se aprende" do
+    ai_says("correr")
+    search("corriste", "¿Corriste ayer en el parque?")
+
+    term = CapturedTerm.last
+    expect([ term.term, term.form ]).to eq([ "correr", "corriste" ])
+    expect(json[:captured_term]).to include(term: "correr", form: "corriste")
+    expect(Sense.last.lemma_text).to eq("correr")
+    expect(Inflection.find_by(form: "corriste")).to have_attributes(source: "ai", lemma: Lemma.find_by(key: "correr"))
+  end
+
+  it "si lo buscado ya es el lema, no hay forma entre paréntesis" do
+    ai_says("correr")
+    search("Correr", "Me gusta correr.")
+    expect(CapturedTerm.last.form).to be_nil
+    expect(Inflection.count).to eq(0)
+  end
+
+  it "una forma conocida encuentra las acepciones de su lema sin llamar a la IA completa" do
+    ai_says("correr")
+    search("corriste", "¿Corriste ayer en el parque?")
+    picker_chooses(1)
+    expect(AiDictionary).not_to receive(:lookup)
+
+    search("corriste", "Corriste muy rápido.")
+    expect(CapturedTerm.count).to eq(1)
+    expect(Sense.count).to eq(1)
+    expect(json[:sense][:rejectable]).to be(true)
+  end
+
+  it "una forma nueva de un lema con acepciones: el selector las ve después de la llamada completa y no duplica" do
+    ai_says("correr")
+    search("corriste", "¿Corriste ayer en el parque?")
+    picker_chooses(1)
+
+    search("corrió", "El perro corrió detrás de la pelota.") # "corrió" todavía no está ligada a correr
+
+    expect(AiDictionary).to have_received(:lookup).twice
+    expect(Sense.count).to eq(1)
+    expect(CapturedTerm.count).to eq(1)
+    response = CapturedTerm.last.ai_responses.order(:created_at).last
+    expect(response.meta).to include("late_picker_choice" => 1, "sense_id" => Sense.last.id)
+    expect(response.meta).not_to have_key("reused_sense") # la respuesta es completa: no hay nada que rechazar
+    expect(Sense.last.sense_examples_count).to eq(2)
+    expect(Inflection.where(form: "corrió").count).to eq(1)
+  end
+
+  it "si el selector tardío dice que es otro sentido, nace otra acepción del mismo lema y otra entrada" do
+    ai_says("correr")
+    search("corriste", "¿Corriste ayer en el parque?")
+    picker_chooses(0)
+
+    search("corrió", "Se corrió la voz.")
+    expect(Sense.where(lemma: Lemma.find_by(key: "correr")).count).to eq(2)
+    expect(CapturedTerm.count).to eq(2)
+  end
+
+  it "una forma con varios lemas ofrece las acepciones de todos (fui → ir, ser), más la forma como lema" do
+    ir = create(:sense, language: lang, text: "ir")
+    ser = create(:sense, language: lang, text: "ser")
+    fui = create(:sense, language: lang, text: "fui")
+    create(:sense, language: lang, text: "irse")
+    Inflection.create!(language: lang, form: "fui", lemma: ir.lemma, source: "list")
+    Inflection.create!(language: lang, form: "fui", lemma: ser.lemma, source: "list")
+
+    expect(Sense.candidates_for("Fui", language: lang)).to contain_exactly(ir, ser, fui)
+  end
+
+  it "las locuciones que contienen el lema también son candidatas (echo → echar → echar de menos)" do
+    echar = create(:sense, language: lang, text: "echar")
+    locution = create(:sense, language: lang, text: "echar de menos")
+    Inflection.create!(language: lang, form: "echo", lemma: echar.lemma, source: "list")
+
+    expect(Sense.candidates_for("echo", language: lang)).to eq([ echar, locution ]) # primero el lema, después la locución
+  end
+
+  describe "una acepción para todos los idiomas nativos" do
+    let(:french) { create(:language, :francés) }
+
+    it "otro nativo reusa la acepción: la primera vez la llamada completa la traduce, después se reusa" do
+      search("banco", "Me senté en el banco del parque.")
+      picker_chooses(1)
+
+      expect(AiDictionary).to receive(:lookup).once.and_call_original
+      search("banco", "El banco estaba mojado.", as: other_user("fr1@example.com", native: french))
+      expect(Sense.count).to eq(1)
+      expect(Sense.last.translations.pluck(:native_language_id)).to contain_exactly(english.id, french.id)
+      expect(json[:sense][:rejectable]).to be(false)
+
+      search("banco", "Un banco de madera.", as: other_user("fr2@example.com", native: french)) # sin llamada completa
+      expect(json[:sense][:rejectable]).to be(true)
+      expect(Sense.last.sense_examples_count).to eq(3)
+    end
+  end
+
+  describe "web" do
+    before { post "/entrar", params: { email: user.email, password: "12345678" } }
+
+    it "la lista y la entrada dicen 'correr (corriste)'" do
+      ai_says("correr")
+      post "/buscar", params: { word: "corriste", context: "¿Corriste ayer?", mode: "meaning" }
+      follow_redirect!
+      expect(response.body).to include("correr</span><span class=\"aidict-term-form\">(corriste)</span>")
+
+      CapturedTerm.last.add_to_list!
+      get "/lista"
+      expect(response.body).to include("correr <span class=\"aidict-row-form\">(corriste)</span>")
+    end
+  end
+end

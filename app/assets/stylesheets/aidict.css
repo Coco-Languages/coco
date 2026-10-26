@@ -1148,3 +1148,15 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* La forma vista junto al lema: "correr (corriste)" */
+.aidict-term-form {
+  font-size: 18px;
+  font-weight: 400;
+  color: #9aa4b2;
+  margin-right: 10px;
+}
+.aidict-row-form {
+  font-weight: 400;
+  color: #9aa4b2;
+}

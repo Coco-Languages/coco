@@ -4,8 +4,8 @@ RSpec.describe SensePicker do
   let(:language) { create(:language, :español) }
   let(:senses) do
     %w[asiento dinero].map do |gloss|
-      Sense.create!(language: language, unit: "banco", unit_key: "banco",
-                    data: { "short_gloss" => { "disambiguator" => gloss, "translation" => "bench/bank" } })
+      create(:sense, language: language, text: "banco",
+                     data: { "short_gloss" => { "disambiguator" => gloss, "translation" => "bench/bank" } })
     end
   end
 
@@ -19,7 +19,7 @@ RSpec.describe SensePicker do
     expect(HTTParty).to have_received(:post) do |_url, opts|
       body = JSON.parse(opts[:body])
       expect(body["model"]).to eq("claude-haiku-5-5")
-      expect(body["messages"][0]["content"]).to include("1. banco — asiento bench/bank", "2. banco — dinero bench/bank")
+      expect(body["messages"][0]["content"]).to include("1. banco — asiento\n2. banco — dinero")
       expect(body.dig("output_config", "format", "schema", "properties", "choice", "enum")).to eq([ 0, 1, 2 ])
     end
   end

@@ -67,10 +67,9 @@ RSpec.describe SenseDedupeJob, type: :request do
     expect { SenseDedupeJob.perform_now(Sense.last.id) }.not_to change(Sense, :count)
   end
 
-  it "solo compara con la misma unidad: 'onda' no se fusiona con 'qué onda'" do
-    nat = Language.find_by(code: "en")
-    Sense.create!(language: user_language.language, native_language: nat, unit: "qué onda", unit_key: "qué onda")
-    onda = Sense.create!(language: user_language.language, native_language: nat, unit: "onda", unit_key: "onda")
+  it "solo compara con el mismo lema: 'onda' no se fusiona con 'qué onda'" do
+    create(:sense, language: user_language.language, text: "qué onda")
+    onda = create(:sense, language: user_language.language, text: "onda")
     expect(SensePicker).not_to receive(:same_sense)
 
     SenseDedupeJob.perform_now(onda.id)
@@ -78,13 +77,25 @@ RSpec.describe SenseDedupeJob, type: :request do
 
   it "la entrada de otro usuario también pasa a la acepción vieja" do
     nat = Language.find_by(code: "en")
-    old = Sense.create!(language: user_language.language, native_language: nat, unit: "banco", unit_key: "banco")
-    dup = Sense.create!(language: user_language.language, native_language: nat, unit: "banco", unit_key: "banco")
+    old = create(:sense, language: user_language.language, native: nat)
+    dup = create(:sense, language: user_language.language, native: nat)
     other = create(:user)
     term = CapturedTerm.create!(user: other, language: user_language.language, term: "banco", sense: dup)
     allow(SensePicker).to receive(:same_sense).and_return(1)
 
     SenseDedupeJob.perform_now(dup.id)
     expect(term.reload.sense).to eq(old)
+  end
+
+  it "las traducciones a otros nativos que la vieja no tenía pasan a la vieja" do
+    en = Language.find_by(code: "en")
+    fr = create(:language, :francés)
+    old = create(:sense, language: user_language.language, native: en)
+    dup = create(:sense, language: user_language.language, native: en, data: { "dup" => true })
+    dup.translate!(fr, { "fr" => true })
+    allow(SensePicker).to receive(:same_sense).and_return(1)
+
+    SenseDedupeJob.perform_now(dup.id)
+    expect(old.translations.map { |t| [ t.native_language_id, t.data ] }).to contain_exactly([ en.id, {} ], [ fr.id, { "fr" => true } ])
   end
 end

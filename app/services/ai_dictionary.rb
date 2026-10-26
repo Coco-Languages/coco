@@ -59,6 +59,17 @@ class AiDictionary
        locución. Ante la duda quédate con lo que se buscó: ampliar de más es peor que no
        ampliar.
 
+       LEMA. En lemma pon la forma de diccionario de la unidad analizada (analyzed_unit,
+       o lo que se buscó): verbos en infinitivo y sin pronombres pegados ("corriste" →
+       "correr", "dámelo" → "dar"), adjetivos en masculino singular, sustantivos en
+       singular ("mejores" → "mejor"), y locuciones en su forma canónica de diccionario
+       ("te echo mucho de menos" → "echar de menos"). Si ya está en forma de diccionario,
+       repítela. null si detected_case no es target_language.
+       Define el LEMA en este sentido, no la forma: short_gloss, el significado general y
+       los ejemplos tienen que servir igual para "corro" que para "corriste". Lo propio de
+       la forma buscada (tiempo, persona, número), si ayuda, va en el significado en
+       contexto.
+
     3. Si está en el idioma NATIVO: da las maneras de decir esto en el idioma
        TARGET, ORDENADAS de la más a la menos recomendada para este contexto.
        Para cada opción da: la frase en target, su traducción/gloss de vuelta al
@@ -241,6 +252,8 @@ class AiDictionary
       # la unidad realmente analizada cuando difiere de lo buscado; null si coinciden.
       # Dos casos: la locución completa (click en una palabra suelta) o la ortografía corregida (typo).
       analyzed_unit: { anyOf: [{ type: 'string' }, { type: 'null' }] },
+      # la forma de diccionario ("correr" para "corriste"): la acepción cuelga de ella (Lemma)
+      lemma: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       other_language_name: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       # 1-10; el backend lo cruza con el nivel del usuario (CaptureVerdict) — el modelo solo mide
       frequency_level: { anyOf: [{ enum: (1..10).to_a }, { type: 'null' }] },
@@ -270,7 +283,7 @@ class AiDictionary
       }
       # grammar: desactivado — ver nota en GRAMMAR_VERSION_SCHEMA arriba
     },
-    required: %w[detected_case analyzed_unit other_language_name frequency_level transparency register region short_gloss
+    required: %w[detected_case analyzed_unit lemma other_language_name frequency_level transparency register region short_gloss
                  translation_options brief_meaning meaning]
   }.freeze
 
@@ -355,6 +368,7 @@ class AiDictionary
     {
       'detected_case' => 'target_language',
       'analyzed_unit' => nil,
+      'lemma' => nil,
       'other_language_name' => nil,
       'frequency_level' => 4,
       'transparency' => 'opaque',
