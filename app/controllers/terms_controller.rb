@@ -1,0 +1,33 @@
+# La lista de cosas por aprender y el detalle de cada entrada.
+class TermsController < ApplicationController
+  before_action :set_term, except: :index
+
+  # GET /lista: la banda más frecuente primero (los huecos más básicos del mapa). Top 5 destacado.
+  def index
+    @terms = current_language.captured_terms.prioritized_list.map { |term| TermSummary.for(term, current_language) }
+  end
+
+  # GET /terminos/:id: también es donde aterriza una búsqueda (?buscado=lo que se escribió).
+  def show
+    @summary = TermSummary.for(@term, current_language)
+    @response = @term.ai_responses.select { |r| r.question.nil? }.min_by(&:created_at)&.response_json
+  end
+
+  # PATCH /terminos/:id/lista: la captura completa pasa a la lista, sin más decisiones.
+  def add_to_list
+    @term.add_to_list!
+    redirect_to term_path(@term), notice: "En tu lista."
+  end
+
+  # PATCH /terminos/:id/descartar
+  def discard
+    @term.update!(state: :discarded)
+    redirect_to terms_path
+  end
+
+  private
+
+  def set_term
+    @term = current_language.captured_terms.includes(:ai_responses).find(params[:id])
+  end
+end

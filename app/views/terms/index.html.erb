@@ -1,0 +1,22 @@
+<div class="aidict-page">
+  <div class="aidict-header">
+    <h1 class="aidict-title">Términos capturados</h1>
+  </div>
+
+  <%= render "dictionary/level_picker" %>
+
+  <% if @terms.empty? %>
+    <p class="aidict-notice">Tu lista está vacía. Busca algo en el diccionario y dale “Agregar a mi lista”.</p>
+  <% else %>
+    <h2 class="aidict-subtitle">Lo más importante ahora</h2>
+    <div class="aidict-rows">
+      <%= render partial: "terms/row", collection: @terms.first(5), as: :term, locals: { highlighted: true } %>
+    </div>
+    <% if @terms.size > 5 %>
+      <h2 class="aidict-subtitle aidict-subtitle--rest">Todo lo demás</h2>
+      <div class="aidict-rows">
+        <%= render partial: "terms/row", collection: @terms.drop(5), as: :term, locals: { highlighted: false } %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

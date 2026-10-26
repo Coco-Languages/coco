@@ -1,0 +1,23 @@
+# La página de inicio: buscar. Las pestañas son señal (mode_hint), no ruteo.
+class SearchesController < ApplicationController
+  # GET /?word=X&context=Y&mode=expression pre-llena el formulario (Atajo de iOS, links).
+  # Con &go=1 además busca solo, sin tocar el botón.
+  def new
+  end
+
+  # POST /buscar
+  def create
+    return redirect_to(root_path, alert: "Escribe una palabra o frase.") if params[:word].blank?
+
+    result = CaptureSearch.new(
+      user_language: current_language, native_language: native_language,
+      params: { word_or_phrase: params[:word].strip, context_sentence: params[:context].to_s.strip,
+                mode_hint: params[:mode].presence || "meaning" }
+    ).call
+    redirect_to term_path(result.term, buscado: params[:word].strip)
+  rescue AiDictionary::Error => e
+    Rails.logger.error("AiDictionary error: #{e.message}")
+    redirect_to root_path(word: params[:word], context: params[:context], mode: params[:mode]),
+                alert: "La búsqueda falló. Intenta de nuevo."
+  end
+end

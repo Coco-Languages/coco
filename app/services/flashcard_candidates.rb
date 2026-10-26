@@ -1,0 +1,96 @@
+# Dado un CapturedTerm, propone las cartas que se pueden sacar de él.
+#
+# CERO llamadas a la IA: todo sale del response_json que ya se guardó al buscar. Crear una carta
+# es instantáneo y gratis. Esa es justamente la razón de que los tipos de carta sean fijos —
+# si hicieran falta decisiones caras, habría que volver a llamar al modelo.
+#
+# El usuario elige UNA de las candidatas en el modal (ver coco-hq/archive/VERSION1_TASKS.md sección 4).
+class FlashcardCandidates
+  # Devuelve un array de hashes {card_type, front, back, extra} — listos para crear una Flashcard.
+  def self.for(captured_term)
+    data = initial_response(captured_term)
+    return [] if data.blank?
+
+    case data['detected_case']
+    when 'target_language' then from_target(captured_term, data)
+    when 'native_language' then from_native(captured_term, data)
+    else [] # other_language / unrecognizable: no hay material para una carta
+    end
+  end
+
+  # El término está en idioma meta ("¿qué quiere decir X?"): hasta 3 candidatas.
+  def self.from_target(captured_term, data)
+    gloss = data['short_gloss'] || {}
+    term = captured_term.term
+    cards = []
+
+    # 1. definition — frente: la seña monolingüe en meta, con la traducción de hint debajo.
+    # Se usa el disambiguator y NO primary_meaning: el disambiguator ya está escrito corto
+    # (≤ 8 palabras por el punto 10 del prompt), o sea ya es material de frente de carta;
+    # primary_meaning es un párrafo de diccionario.
+    if gloss['disambiguator'].present?
+      cards << {
+        card_type: 'definition',
+        front: gloss['disambiguator'],
+        back: term,
+        extra: { 'hint' => gloss['translation'] }.compact
+      }
+    end
+
+    # 2. term_translation — frente: solo la traducción al nativo.
+    # OJO: ambigua cuando la traducción inversa no es única ("muffled, dull" → amortiguado /
+    # apagado / sordo). Hoy se ofrece igual y el usuario decide; el campo `reverse_lookup`
+    # del prompt (pendiente) es lo que permitiría filtrarla automáticamente.
+    if gloss['translation'].present?
+      cards << { card_type: 'term_translation', front: gloss['translation'], back: term, extra: {} }
+    end
+
+    # 3. phrase_translation — frente: la oración en nativo, dorso: la misma en meta.
+    # Se prefiere la MÁS CORTA de las que contienen el término (ver pick_example).
+    example = pick_example(data, term)
+    if example
+      cards << {
+        card_type: 'phrase_translation',
+        front: example['translation'],
+        back: example['sentence'],
+        extra: {}
+      }
+    end
+
+    cards
+  end
+
+  # El término está en idioma nativo ("¿cómo digo X?"): la mejor opción es la primera,
+  # porque translation_options viene ORDENADO de más a menos recomendada.
+  def self.from_native(captured_term, data)
+    best = (data['translation_options'] || []).first
+    return [] if best.blank? || best['target_phrase'].blank?
+
+    [{
+      card_type: 'term_translation',
+      front: captured_term.term,
+      back: best['target_phrase'],
+      extra: { 'hint' => best['usage_note_native_lang'] }.compact
+    }]
+  end
+
+  # La frase más SIMPLE disponible, y "simple" se aproxima por "corta" — sin pedirle nada más
+  # a la IA. Una carta de producción con una oración larga mide varias cosas a la vez y se falla
+  # por cualquiera de ellas; la corta mide el término.
+  # Se filtra primero a las que contienen el término (una frase que no lo contiene no lo enseña)
+  # y solo si ninguna lo contiene se cae al conjunto completo.
+  def self.pick_example(data, term)
+    examples = data.dig('meaning', 'target_language_version', 'example_sentences') ||
+               data.dig('meaning', 'native_language_version', 'example_sentences') || []
+    valid = examples.select { |ex| ex['sentence'].present? && ex['translation'].present? }
+    con_termino = valid.select { |ex| ex['sentence'].to_s.downcase.include?(term.to_s.downcase) }
+    (con_termino.presence || valid).min_by { |ex| ex['sentence'].to_s.length }
+  end
+
+  # la definición inicial (question: nil); los follow-ups del botón "?" no generan cartas
+  def self.initial_response(captured_term)
+    captured_term.ai_responses.sort_by(&:created_at).first&.response_json
+  end
+
+  private_class_method :from_target, :from_native, :pick_example, :initial_response
+end

@@ -1,0 +1,9 @@
+<%# Término, gloss, etiquetas de uso y nivel: lo primero que se ve de una entrada. %>
+<div class="aidict-result-top">
+  <div>
+    <span class="aidict-term"><%= summary["term"] %></span>
+    <%= render "dictionary/gloss", gloss: (response || {})["short_gloss"] || summary["short_gloss"], term: summary["term"], fallback: summary["translation"] %>
+    <%= render "dictionary/usage_tags", summary: summary %>
+  </div>
+</div>
+<%= render "dictionary/level_badge", summary: summary %>

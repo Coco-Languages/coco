@@ -1,0 +1,17 @@
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+
+development:
+  <<: *default
+  database: coco_development
+
+test:
+  <<: *default
+  database: coco_test
+
+# En producción, DATABASE_URL es la base propia de esta app (el Postgres de Railway).
+production:
+  <<: *default
+  url: <%= ENV["DATABASE_URL"] %>

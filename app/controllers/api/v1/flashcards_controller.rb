@@ -1,0 +1,136 @@
+# Mazo V1 (ver coco-hq/archive/VERSION1_TASKS.md sección 4).
+class Api::V1::FlashcardsController < Api::BaseController
+  before_action :authenticate_user!
+  include StudyLanguage
+
+  # GET /api/v1/captured_terms/:id/flashcard_candidates
+  # Las cartas que se pueden sacar de esta entrada. No crea nada.
+  def candidates
+    term = find_term || return
+    render json: { candidates: FlashcardCandidates.for(term) }
+  end
+
+  # POST /api/v1/flashcards
+  # params: captured_term_id (opcional), card_type, front, back, extra
+  # Crear la carta marca la entrada como `learned` — ya se procesó, sale de la lista.
+  def create
+    term = params[:captured_term_id].present? ? (find_term(params[:captured_term_id]) || return) : nil
+
+    flashcard = @user_language.flashcards.new(
+      captured_term: term,
+      card_type: params[:card_type],
+      front: params[:front],
+      back: params[:back],
+      extra: params[:extra].presence || {}
+    )
+
+    return render json: { error: flashcard.errors.full_messages.to_sentence }, status: :unprocessable_content unless flashcard.save
+
+    term&.update!(state: :learned)
+    render json: { flashcard: flashcard_json(flashcard) }
+  rescue ArgumentError => e # card_type fuera del enum
+    render json: { error: e.message }, status: :unprocessable_content
+  end
+
+  # GET /api/v1/flashcards — el mazo completo
+  def index
+    cards = @user_language.flashcards.includes(:captured_term).order(created_at: :desc)
+    render json: {
+      flashcards: cards.map { |f| flashcard_json(f) },
+      due_count: @user_language.flashcards.due.count
+    }
+  end
+
+  # GET /api/v1/flashcards/due — la cola completa de la sesión.
+  # Se devuelve la lista entera, no una carta: el frontend lleva la cola en memoria y reinserta
+  # las que siguen en aprendizaje unas posiciones más adelante (como Anki). Cada calificación
+  # se manda al servidor al instante, así que salirse de la página no pierde progreso — solo
+  # la posición en la cola.
+  def due
+    cards = @user_language.flashcards.due.includes(:captured_term)
+    render json: {
+      flashcards: cards.map { |f| flashcard_json(f) },
+      remaining: cards.size,
+      finished_today: @user_language.flashcards.finished_today.count
+    }
+  end
+
+  # GET /api/v1/flashcards/:id/source — el "Ver más" del dorso.
+  # Se carga BAJO DEMANDA, no en el payload de estudio: el response_json pesa ~4KB por carta.
+  def source
+    card = find_card || return
+    term = card.captured_term
+    return render json: { captured_term: nil, response: nil } if term.nil?
+
+    render json: {
+      captured_term: term.attributes.slice('id', 'term', 'context', 'translation', 'frequency_level', 'transparency'),
+      response: term.ai_responses.order(:created_at).first&.response_json
+    }
+  end
+
+  # PUT /api/v1/flashcards/:id/study — params: quality ('wrong'|'hard'|'good'|'easy')
+  # La califica el estudiante, no la máquina: no se compara lo que escribió con el dorso.
+  def study
+    card = find_card || return
+    quality = params[:quality].to_s
+    unless %w[wrong hard good easy].include?(quality)
+      return render json: { error: 'quality debe ser wrong, hard, good o easy' }, status: :unprocessable_content
+    end
+
+    card.study(quality)
+    render json: { flashcard: flashcard_json(card) }
+  end
+
+  # PUT /api/v1/flashcards/:id — editar el texto de la carta a mano.
+  # params: front, back (cualquiera de los dos, o ambos)
+  #
+  # Solo toca el contenido, NUNCA el estado SRS: corregir una definición mal redactada no
+  # debería reiniciar el calendario de una carta que ya llevas meses repasando.
+  def update
+    card = find_card || return
+
+    cambios = params.slice(:front, :back).to_unsafe_h.reject { |_, v| v.nil? }
+    return render json: { error: 'Nada que actualizar' }, status: :unprocessable_content if cambios.empty?
+
+    return render json: { flashcard: flashcard_json(card) }, status: :ok if card.update(cambios)
+
+    render json: { error: card.errors.full_messages.to_sentence }, status: :unprocessable_content
+  end
+
+  # DELETE /api/v1/flashcards/:id
+  def destroy
+    card = find_card || return
+    card.destroy!
+    render json: { ok: true }
+  end
+
+  private
+
+  def find_card
+    card = @user_language.flashcards.find_by(id: params[:id])
+    render json: { error: 'Flashcard no encontrada' }, status: :not_found if card.nil?
+    card
+  end
+
+  def find_term(id = params[:id])
+    term = @user_language.captured_terms.find_by(id: id)
+    render json: { error: 'CapturedTerm no encontrado' }, status: :not_found if term.nil?
+    term
+  end
+
+  def flashcard_json(card)
+    card.attributes
+        # `step` lo necesita el frontend: step 1 = graduada, sale de la cola de la sesión;
+        # por debajo, la carta se reinserta más adelante (learning steps).
+        .slice('id', 'card_type', 'front', 'back', 'extra', 'captured_term_id', 'step',
+               'next_action_date', 'interval', 'repetition_streak', 'created_at')
+        .merge('has_source' => card.captured_term_id.present?,
+               # la oración real donde apareció el término. Viaja en el payload de estudio (no
+               # detrás del "Ver más") a propósito: la carta debe quedarse atada al contexto en
+               # el que se capturó, que es el principio de la metodología. Es una sola línea;
+               # lo pesado (response_json completo) sigue siendo bajo demanda.
+               'context' => card.captured_term&.context,
+               # qué botones pintar y a cuánto empuja cada uno; el juego cambia con el step
+               'study_buttons' => card.study_buttons)
+  end
+end

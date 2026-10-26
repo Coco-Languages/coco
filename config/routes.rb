@@ -1,0 +1,52 @@
+Rails.application.routes.draw do
+  get "up" => "rails/health#show", as: :rails_health_check
+  get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
+  get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
+
+  # La app (Hotwire)
+  root "searches#new"
+  get "/entrar" => "sessions#new", as: :login
+  post "/entrar" => "sessions#create"
+  delete "/salir" => "sessions#destroy", as: :logout
+  get "/registro" => "registrations#new", as: :signup
+  post "/registro" => "registrations#create"
+  post "/buscar" => "searches#create", as: :search
+  get "/lista" => "terms#index", as: :terms
+  resources :terms, path: "terminos", only: :show do
+    member do
+      patch :add_to_list, path: "lista"
+      patch :discard, path: "descartar"
+    end
+    resource :card, path: "carta", only: %i[new create], path_names: { new: "" }
+  end
+  resources :cards, path: "cartas", only: %i[edit update], path_names: { edit: "editar" } do
+    get :source, path: "fuente", on: :member
+  end
+  get "/estudiar" => "study#show", as: :study
+  patch "/estudiar/:id" => "study#grade", as: :grade
+  patch "/nivel" => "levels#update", as: :level
+
+  # API de la extensión: mismas rutas que la app vieja (cocomio-languages/config/routes.rb).
+  post "/login" => "api/sessions#create"
+  delete "/users/logout" => "api/sessions#destroy"
+
+  namespace :api do
+    namespace :v1 do
+      get "/my_languages" => "ai_dictionary#languages"
+      put "/my_languages/:id" => "ai_dictionary#update_language"
+      post "/ai_dictionary/search" => "ai_dictionary#search"
+      get "/captured_terms" => "ai_dictionary#list"
+      get "/captured_terms/:id" => "ai_dictionary#show"
+      put "/captured_terms/:id/add_to_list" => "ai_dictionary#add_to_list"
+      put "/captured_terms/:id/discard" => "ai_dictionary#discard"
+      get "/captured_terms/:id/flashcard_candidates" => "flashcards#candidates"
+      get "/flashcards/due" => "flashcards#due" # antes de /:id para que "due" no se lea como id
+      get "/flashcards" => "flashcards#index"
+      post "/flashcards" => "flashcards#create"
+      get "/flashcards/:id/source" => "flashcards#source"
+      put "/flashcards/:id/study" => "flashcards#study"
+      put "/flashcards/:id" => "flashcards#update"
+      delete "/flashcards/:id" => "flashcards#destroy"
+    end
+  end
+end

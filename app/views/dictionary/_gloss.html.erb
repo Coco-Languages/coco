@@ -1,0 +1,12 @@
+<%# El gloss en dos líneas: arriba la seña monolingüe que distingue el sentido, abajo el
+    equivalente en el otro idioma. `translation` del CapturedTerm las trae pegadas (heredado). %>
+<% css_class = local_assigns.fetch(:css_class, "aidict-gloss") %>
+<% if gloss.present? && (gloss["disambiguator"].present? || gloss["translation"].present?) %>
+  <span class="<%= css_class %>">
+    <% if gloss["disambiguator"].present? %><span class="aidict-gloss-sense"><%= gloss["disambiguator"] %></span><% end %>
+    <% translation = strip_echoed_term(gloss["translation"], term) %>
+    <% if translation.present? %><span class="aidict-gloss-translation"><%= translation %></span><% end %>
+  </span>
+<% elsif local_assigns[:fallback].present? %>
+  <span class="<%= css_class %>"><%= fallback %></span>
+<% end %>

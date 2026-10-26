@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <title><%= content_for(:title) || "Coco" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#0b1622">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Coco">
+    <meta name="application-name" content="Coco">
+    <meta name="mobile-web-app-capable" content="yes">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <%= yield :head %>
+
+    <%= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.png">
+
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body>
+    <main class="frame">
+      <% if flash[:notice] %>
+        <div class="aidict-flash" data-controller="dismiss">
+          <span><%= flash[:notice] %></span>
+          <%= link_to "Estudiar ahora", study_path, class: "aidict-flash-link" if flash[:study_link] %>
+          <button class="aidict-flash-close" data-action="dismiss#close">×</button>
+        </div>
+      <% end %>
+      <% if flash[:alert] %><p class="aidict-error"><%= flash[:alert] %></p><% end %>
+      <%= yield %>
+    </main>
+
+    <% if current_user %>
+      <nav class="tabbar">
+        <%= link_to "Buscar", root_path, class: ["tabbar-item", ("tabbar-item--active" if controller_name == "searches" || params[:buscado])] %>
+        <%= link_to "Lista", terms_path, class: ["tabbar-item", ("tabbar-item--active" if controller_name.in?(%w[terms cards]) && !params[:buscado])] %>
+        <%= link_to "Estudiar", study_path, class: ["tabbar-item", ("tabbar-item--active" if controller_name == "study")] %>
+      </nav>
+    <% end %>
+  </body>
+</html>

@@ -1,0 +1,1109 @@
+/* La V1, con el CSS de la webapp vieja (cocomio-webapp/src/Components/AiDictionary/AiDictionary.css).
+   Lenguaje visual oscuro (#0b1622 / #1b2734, acento #267dff, gradiente naranja en títulos). */
+
+.aidict-page {
+  min-height: 100%;
+  color: #e8ecf1;
+  font-size: 16px;
+  line-height: 1.55;
+  padding: 8px 4px 24px;
+}
+
+.aidict-container {
+  max-width: 700px;
+  margin: 0 auto;
+}
+
+.aidict-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 20px;
+}
+
+/* mismo gradiente que "Mi inbox" */
+.aidict-title {
+  font-size: 26px;
+  font-weight: 600;
+  margin: 0;
+  display: inline-block;
+  background: -webkit-linear-gradient(26.12deg, #ff5562 14.22%, #fd9d5d 90.1%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: rgba(0, 0, 0, 0.0001);
+}
+
+.aidict-link-list {
+  color: #267dff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.aidict-link-list:hover {
+  text-decoration: underline;
+  color: #5f9dff;
+}
+
+/* pestañas */
+.aidict-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.aidict-tab {
+  flex: 1;
+  padding: 10px 14px;
+  border: 1.5px solid #2e3f52;
+  border-radius: 999px;
+  background: transparent;
+  color: #898d92;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.aidict-tab--active {
+  background: #267dff;
+  border-color: #267dff;
+  color: #fff;
+  box-shadow: 0px 5px 4px rgba(0, 0, 0, 0.25);
+}
+
+/* form */
+.aidict-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.aidict-input {
+  width: 100%;
+  padding: 13px 16px;
+  border: 1.5px solid #2e3f52;
+  border-radius: 12px;
+  background: #0b1622;
+  font-size: 17px;
+  color: #e8ecf1;
+  outline: none;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.aidict-input::placeholder {
+  color: #5c6773;
+}
+
+.aidict-input:focus {
+  border-color: #267dff;
+  box-shadow: 0 0 0 3px rgba(38, 125, 255, 0.18);
+}
+
+.aidict-input--word {
+  font-weight: 600;
+}
+
+.aidict-btn-search {
+  align-self: flex-end;
+  padding: 11px 28px;
+  border: none;
+  border-radius: 999px;
+  background: #267dff;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.aidict-btn-search:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* resultado */
+.aidict-result {
+  background: #0b1622;
+  border: 1px solid #2e3f52;
+  border-radius: 16px;
+  padding: 22px 24px;
+}
+
+.aidict-result-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.aidict-term {
+  font-size: 24px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-right: 10px;
+}
+
+/* Bloque de resultado/detalle: las dos piezas del gloss van en líneas separadas.
+   Arriba la seña que distingue el sentido, abajo la traducción, que es lo que
+   más se busca de un vistazo y por eso va menos atenuada. */
+.aidict-gloss {
+  display: block;
+  color: #898d92;
+  font-size: 15px;
+}
+
+.aidict-gloss .aidict-gloss-sense {
+  display: block;
+  margin-top: 5px;
+}
+
+.aidict-gloss .aidict-gloss-translation {
+  display: block;
+  margin-top: 3px;
+  color: #c9ced4;
+}
+
+.aidict-context-line {
+  color: #898d92;
+  font-style: italic;
+  margin: 4px 0 10px;
+}
+
+.aidict-chip {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.aidict-chip--score {
+  background: rgba(252, 199, 40, 0.15);
+  color: #fcc728;
+}
+
+.aidict-chip--commonality {
+  background: rgba(38, 125, 255, 0.15);
+  color: #5f9dff;
+  margin: 6px 0;
+}
+
+/* toggle de idioma */
+.aidict-langtoggle {
+  display: inline-flex;
+  gap: 2px;
+  background: #1b2734;
+  border-radius: 999px;
+  padding: 3px;
+  margin: 10px 0 6px;
+}
+
+.aidict-langtoggle-btn {
+  border: none;
+  background: transparent;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #898d92;
+  cursor: pointer;
+}
+
+.aidict-langtoggle-btn--active {
+  background: #267dff;
+  color: #fff;
+}
+
+/* secciones */
+.aidict-section {
+  margin-top: 18px;
+}
+
+.aidict-section-title {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: #fd9d5d;
+  margin: 0 0 8px;
+}
+
+.aidict-version {
+  margin-bottom: 12px;
+}
+
+.aidict-version--native {
+  color: #aeb6bf;
+}
+
+.aidict-primary-meaning {
+  margin: 0 0 6px;
+}
+
+.aidict-contextual {
+  border-left: 3px solid #267dff;
+  padding-left: 12px;
+  margin: 8px 0;
+}
+
+.aidict-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #898d92;
+}
+
+.aidict-relation {
+  color: #898d92;
+  font-size: 14px;
+}
+
+.aidict-examples {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
+
+.aidict-examples li {
+  padding: 8px 12px;
+  background: #1b2734;
+  border-radius: 10px;
+  margin-bottom: 6px;
+}
+
+.aidict-example-sentence {
+  display: block;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.aidict-example-translation {
+  display: block;
+  color: #898d92;
+  font-size: 14px;
+}
+
+/* opciones (modo "cómo digo") */
+.aidict-options {
+  padding-left: 20px;
+  margin: 0;
+}
+
+.aidict-option {
+  margin-bottom: 14px;
+}
+
+.aidict-option-phrase {
+  font-size: 18px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.aidict-option-translation {
+  color: #898d92;
+  font-size: 14px;
+}
+
+.aidict-option-note {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
+.aidict-option-note--native {
+  color: #aeb6bf;
+}
+
+/* acciones */
+.aidict-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+  align-items: center;
+}
+
+.aidict-btn-add {
+  padding: 11px 22px;
+  border: none;
+  border-radius: 999px;
+  background: #267dff;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.aidict-btn-add--done {
+  background: rgba(48, 209, 88, 0.15);
+  color: #30d158;
+  cursor: default;
+}
+
+.aidict-btn-ask {
+  width: 42px;
+  height: 42px;
+  border: 1.5px solid #2e3f52;
+  border-radius: 50%;
+  background: transparent;
+  color: #898d92;
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.aidict-btn-discard {
+  padding: 9px 18px;
+  border: 1.5px solid #6e3a44;
+  border-radius: 999px;
+  background: transparent;
+  color: #ff5562;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.aidict-btn-back {
+  border: none;
+  background: transparent;
+  color: #267dff;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+  padding: 0;
+  margin-bottom: 14px;
+}
+
+/* lista */
+.aidict-subtitle {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: #fcc728;
+  margin: 22px 0 10px;
+}
+
+.aidict-subtitle--rest {
+  color: #898d92;
+}
+
+.aidict-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.aidict-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 13px 16px;
+  background: #0b1622;
+  border: 1px solid #2e3f52;
+  border-radius: 12px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 16px;
+  color: #e8ecf1;
+}
+
+.aidict-row:hover {
+  border-color: #267dff;
+}
+
+.aidict-row--top {
+  border-color: rgba(252, 199, 40, 0.45);
+  background: #101d2c;
+}
+
+.aidict-row-term {
+  font-weight: 700;
+  color: #ffffff;
+}
+
+/* Fila de la lista: una sola línea — aquí la densidad importa más que el respiro.
+   Las dos piezas se separan con un punto medio y distinto tono. */
+.aidict-row-gloss {
+  color: #898d92;
+  font-size: 14px;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aidict-row-gloss .aidict-gloss-sense::after {
+  content: ' · ';
+  opacity: 0.5;
+}
+
+.aidict-row-gloss .aidict-gloss-translation {
+  color: #c9ced4;
+}
+
+.aidict-error {
+  color: #ff5562;
+  background: rgba(255, 85, 98, 0.1);
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+
+.aidict-notice {
+  color: #898d92;
+}
+
+.aidict-unit-notice {
+  margin-bottom: 18px;
+}
+
+@media (max-width: 560px) {
+  .aidict-result {
+    padding: 16px;
+  }
+
+  .aidict-tabs {
+    flex-direction: column;
+  }
+}
+
+/* ============ Mazo de flashcards (VERSION1) ============ */
+
+.aidict-header-links {
+  display: flex;
+  gap: 18px;
+}
+
+/* --- Modal "Añadir al mazo" --- */
+
+.aidict-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 11, 18, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 1000;
+}
+
+.aidict-modal {
+  background: #1b2734;
+  border-radius: 14px;
+  padding: 22px;
+  width: 100%;
+  max-width: 520px;
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+.aidict-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.aidict-modal-title {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.aidict-modal-close {
+  background: none;
+  border: none;
+  color: #898d92;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.aidict-modal-help {
+  color: #898d92;
+  font-size: 14px;
+  margin: 0 0 14px;
+}
+
+/* las 3 opciones como tarjetitas lado a lado */
+.aidict-cardopts {
+  display: flex;
+  gap: 12px;
+  align-items: stretch;
+}
+
+/* el botón es la COLUMNA entera: etiqueta arriba, carta en medio, explicación abajo.
+   Sin fondo ni borde propios — el único rectángulo visible es la carta. */
+.aidict-cardopt {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* las 3 etiquetas son de una palabra y caben en una línea, así que las cartas
+   arrancan parejas sin necesidad de fijar altura */
+.aidict-cardopt-label {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #6b7684;
+}
+
+.aidict-cardopt--selected .aidict-cardopt-label {
+  color: #fd9d5d;
+}
+
+/* LA CARTA: solo frente, línea y dorso. Nada más entra aquí.
+   flex:1 la estira a la altura de la más alta, así las 3 quedan parejas. */
+.aidict-cardopt-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: #0b1622;
+  border: 2px solid #2e3d4d;
+  border-radius: 10px;
+  overflow: hidden;
+  transition: border-color 0.15s ease;
+}
+
+.aidict-cardopt:hover .aidict-cardopt-card {
+  border-color: #46586d;
+}
+
+.aidict-cardopt--selected .aidict-cardopt-card {
+  border-color: #267dff;
+}
+
+/* las dos caras; la línea punteada las separa */
+.aidict-cardopt-face {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  flex: 1;
+  padding: 14px 12px;
+  word-break: break-word;
+}
+
+.aidict-cardopt-face--back {
+  border-top: 1px dashed #2e3d4d;
+  flex: 0 0 auto;
+}
+
+.aidict-cardopt-front {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.aidict-cardopt-hint {
+  color: #898d92;
+  font-size: 12px;
+}
+
+.aidict-cardopt-back {
+  color: #267dff;
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.aidict-cardopt-help {
+  color: #6b7684;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.aidict-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+/* --- Botones compartidos --- */
+
+.aidict-btn-primary {
+  background: #267dff;
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 20px;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.aidict-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.aidict-btn-ghost {
+  background: none;
+  border: 1px solid #2e3d4d;
+  color: #c9ced4;
+  border-radius: 10px;
+  padding: 8px 16px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* --- Sesión de estudio --- */
+
+.aidict-progress-count {
+  color: #898d92;
+  font-size: 14px;
+}
+
+.aidict-progress-bar {
+  height: 6px;
+  background: #1b2734;
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 22px;
+}
+
+.aidict-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ff5562, #fd9d5d);
+  transition: width 0.25s ease;
+}
+
+.aidict-card {
+  background: #1b2734;
+  border-radius: 14px;
+  padding: 30px 24px;
+  text-align: center;
+}
+
+.aidict-card-front {
+  font-size: 22px;
+  margin: 0 0 4px;
+}
+
+.aidict-card-hint {
+  color: #898d92;
+  margin: 0 0 20px;
+}
+
+.aidict-card-input {
+  width: 100%;
+  background: #0b1622;
+  border: 1px solid #2e3d4d;
+  border-radius: 10px;
+  padding: 12px 14px;
+  color: #e8ecf1;
+  font-size: 16px;
+  text-align: center;
+  margin: 14px 0;
+}
+
+.aidict-card-input:focus {
+  outline: none;
+  border-color: #267dff;
+}
+
+.aidict-btn-reveal {
+  width: 100%;
+}
+
+.aidict-card-reveal {
+  border-top: 1px solid #2e3d4d;
+  margin-top: 20px;
+  padding-top: 20px;
+}
+
+/* lo que escribió el estudiante: neutro a propósito, ni rojo ni verde.
+   La máquina no califica — el estudiante decide con los 4 botones. */
+.aidict-card-yours {
+  color: #898d92;
+  margin: 0 0 8px;
+}
+
+.aidict-card-back {
+  font-size: 24px;
+  font-weight: 600;
+  color: #267dff;
+  margin: 0 0 18px;
+}
+
+/* el contexto original de la captura, sobre el botón de "Ver más" */
+.aidict-card-context {
+  color: #898d92;
+  font-style: italic;
+  font-size: 15px;
+  margin: 0 0 16px;
+}
+
+.aidict-card-source {
+  text-align: left;
+  margin-top: 18px;
+  border-top: 1px solid #2e3d4d;
+  padding-top: 14px;
+}
+
+.aidict-grades {
+  display: flex;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+.aidict-grade {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 6px;
+  font-weight: 600;
+  font-size: 14px;
+  color: #0b1622;
+  cursor: pointer;
+}
+
+/* MISMA CAJA para los cuatro, no mismo alto. Sus proporciones son muy distintas
+   (button_regular es 38x15, casi 2.5:1) y a alto fijo ese salía del doble de ancho que los
+   demás y dominaba la fila. Con caja fija el viewBox los encaja dentro conservando su forma
+   (preserveAspectRatio por defecto), así los cuatro ocupan el mismo espacio óptico. */
+.aidict-grade-icon {
+  width: 30px;
+  height: 20px;
+  margin-bottom: 2px;
+}
+
+/* cuánto empuja la carta este botón; currentColor para que herede el del botón */
+.aidict-grade-interval {
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+.aidict-grade--wrong {
+  background: #ff5562;
+  color: #fff;
+}
+.aidict-grade--hard {
+  background: #fd9d5d;
+}
+.aidict-grade--good {
+  background: #4ac48a;
+}
+.aidict-grade--easy {
+  background: #7fb3ff;
+}
+
+.aidict-done {
+  background: #1b2734;
+  border-radius: 14px;
+  padding: 40px 24px;
+  text-align: center;
+}
+
+.aidict-done .aidict-notice {
+  margin: 10px 0 20px;
+}
+
+@media (max-width: 560px) {
+  .aidict-grades {
+    flex-wrap: wrap;
+  }
+
+  .aidict-grade {
+    flex: 1 1 44%;
+  }
+
+  /* en móvil las tarjetitas se apilan */
+  .aidict-cardopts {
+    flex-direction: column;
+  }
+}
+
+/* confirmación efímera tras añadir una carta al mazo */
+.aidict-flash {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(74, 196, 138, 0.12);
+  border: 1px solid rgba(74, 196, 138, 0.35);
+  border-radius: 10px;
+  padding: 11px 14px;
+  margin-bottom: 18px;
+}
+
+.aidict-flash > span {
+  flex: 1;
+  color: #8fe0b6;
+}
+
+.aidict-flash-link {
+  color: #4ac48a;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.aidict-flash-close {
+  background: none;
+  border: none;
+  color: #4ac48a;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+
+/* --- Editar el texto de la carta a mano --- */
+
+/* dentro del modal, sobre la tarjetita seleccionada */
+.aidict-cardopt-input {
+  width: 100%;
+  background: #16212e;
+  border: 1px solid #267dff;
+  border-radius: 6px;
+  padding: 6px 8px;
+  color: #e8ecf1;
+  font: inherit;
+  font-size: 13px;
+  text-align: center;
+  resize: vertical;
+  min-height: 58px;
+}
+
+.aidict-cardopt-input--back {
+  color: #267dff;
+  font-weight: 600;
+  min-height: 44px;
+}
+
+.aidict-cardopt-input:focus {
+  outline: none;
+}
+
+/* en la sesión de estudio */
+.aidict-btn-link,
+.aidict-btn-link-strong {
+  background: none;
+  border: none;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.aidict-btn-link {
+  color: #6b7684;
+}
+
+.aidict-btn-link:hover {
+  color: #c9ced4;
+}
+
+.aidict-btn-link-strong {
+  color: #267dff;
+  font-weight: 600;
+}
+
+/* barra de edición encima de la carta */
+.aidict-card-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
+  margin-bottom: 8px;
+  min-height: 18px;
+}
+
+.aidict-card--editing {
+  outline: 1px solid #267dff;
+}
+
+/* el texto editable ocupa el sitio exacto del <p> que reemplaza: hereda su tipografía
+   (la clase del <p> se le pasa también) y solo añade un subrayado punteado. Sin caja,
+   sin etiqueta y sin campos nuevos — se edita donde está. */
+.aidict-inline-edit {
+  display: block;
+  width: 100%;
+  background: none;
+  border: none;
+  border-bottom: 1px dashed #46586d;
+  border-radius: 0;
+  padding: 0 0 2px;
+  margin: 0 0 6px;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  overflow: hidden;
+  resize: none;
+}
+
+.aidict-inline-edit:focus {
+  outline: none;
+  border-bottom-color: #267dff;
+}
+
+/* niveles de frecuencia + veredicto (LevelBadge / FluencyLevelPicker) */
+.aidict-level {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+
+.aidict-level--compact {
+  margin: 0;
+  flex-wrap: nowrap;
+}
+
+.aidict-chip--level {
+  position: relative;
+  background: rgba(137, 141, 146, 0.15);
+  color: #ced4da;
+  cursor: help; /* el tooltip explica por qué importa la banda */
+  outline: none;
+}
+
+/* sin banda (no reconocida, otro idioma, nombre propio): gris, sin semáforo */
+.aidict-chip--noband {
+  background: rgba(137, 141, 146, 0.12);
+  color: #898d92;
+  font-weight: 600;
+}
+
+/* ⓘ = "aquí hay más": avisa que el chip tiene tooltip */
+.aidict-tip-icon {
+  margin-left: 5px;
+  opacity: 0.7;
+  font-weight: 400;
+}
+
+/* Tooltip propio y no el `title` nativo: sale al instante (el nativo tarda ~1s) y con :focus
+   también funciona con un tap en móvil. El texto viene de data-tip (levelTip en levels.js). */
+.aidict-chip--level:hover::after,
+.aidict-chip--level:focus::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  width: 260px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #1b2734;
+  border: 1px solid #2c3a4a;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  color: #e9ecef;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  white-space: pre-line;
+  text-align: left;
+}
+
+/* semáforo de respaldo por frecuencia: solo cuando no hay veredicto (ver bandTier en levels.js) */
+.aidict-chip--band-top1000 {
+  background: rgba(18, 184, 134, 0.3);
+  color: #38d9a9;
+}
+
+.aidict-chip--band-top2000 {
+  background: rgba(18, 184, 134, 0.14);
+  color: #96f2d7;
+}
+
+.aidict-chip--band-top5000 {
+  background: rgba(252, 199, 40, 0.18);
+  color: #fcc728;
+}
+
+.aidict-chip--band-rare {
+  background: rgba(247, 103, 7, 0.18);
+  color: #ff8a4c;
+}
+
+/* el veredicto lleva el color: es lo que cambia de palabra a palabra y dice qué hacer */
+.aidict-chip--deck_now {
+  background: rgba(18, 184, 134, 0.3);
+  color: #38d9a9;
+}
+
+.aidict-chip--later {
+  background: rgba(252, 199, 40, 0.24);
+  color: #fcc728;
+}
+
+.aidict-chip--no_card {
+  background: rgba(137, 141, 146, 0.18);
+  color: #adb5bd;
+}
+
+.aidict-level-note {
+  font-size: 13px;
+  color: #898d92;
+}
+
+.aidict-link-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #5f9dff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.aidict-link-button:hover {
+  text-decoration: underline;
+}
+
+.aidict-level-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: #898d92;
+}
+
+.aidict-level-picker select {
+  background: #1b2734;
+  color: #e9ecef;
+  border: 1px solid #2c3a4a;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 14px;
+}
+
+/* etiquetas de uso (UsageTags): registro y región junto al gloss */
+.aidict-usage {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 0;
+}
+
+.aidict-chip--usage {
+  background: rgba(137, 141, 146, 0.15);
+  color: #ced4da;
+  font-size: 12px;
+}
+
+/* vulgar / ofensivo: aquí SÍ va rojo — es una advertencia, no una opinión sobre la palabra */
+.aidict-chip--warning {
+  background: rgba(250, 82, 82, 0.18);
+  color: #ff8787;
+}

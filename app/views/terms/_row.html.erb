@@ -1,0 +1,6 @@
+<%= link_to term_path(term["id"]), class: ["aidict-row", ("aidict-row--top" if highlighted)] do %>
+  <span class="aidict-row-term"><%= term["term"] %></span>
+  <%= render "dictionary/gloss", gloss: term["short_gloss"], term: term["term"], fallback: term["translation"], css_class: "aidict-row-gloss" %>
+  <%= render "dictionary/usage_tags", summary: term, only_warnings: true %>
+  <%= render "dictionary/level_badge", summary: term, compact: true %>
+<% end %>
