@@ -240,3 +240,19 @@ es:
   api:
     search_failed: La búsqueda falló, intenta de nuevo.
     no_such_language: No tienes ese idioma
+  pages:
+    privacy:
+      title: "Política de privacidad"
+      updated: "Última actualización: 26 de octubre de 2026."
+      collect_title: "Qué guardamos"
+      collect: "Tu nombre, tu correo, tu contraseña (cifrada), tus idiomas y las palabras que buscas, con la frase donde las encontraste y el dominio de la página (solo el dominio, nunca la dirección completa)."
+      use_title: "Para qué"
+      use: "Solo para que Coco funcione: explicarte las palabras, guardarlas en tu lista y en tu mazo, y repasarlas."
+      share_title: "Con quién"
+      share: "Con nadie, salvo Anthropic, que genera las explicaciones a partir de la palabra y su frase. No vendemos datos ni mostramos anuncios."
+      sites_title: "La extensión de Chrome"
+      sites: "La extensión se carga en todas las páginas para que puedas seleccionar una palabra, pero solo envía algo cuando tú lo pides: el texto seleccionado, su frase y el dominio de la página. No guardamos el dominio de sitios privados como el correo, los chats o los documentos."
+      delete_title: "Borrar tus datos"
+      delete: "Escríbenos y borramos tu cuenta y todo lo que guardaste."
+      contact_title: "Contacto"
+      contact: "michaelsking1993@gmail.com"

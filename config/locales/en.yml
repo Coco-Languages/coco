@@ -240,3 +240,19 @@ en:
   api:
     search_failed: The search failed, try again.
     no_such_language: You don't have that language
+  pages:
+    privacy:
+      title: "Privacy policy"
+      updated: "Last updated: October 26, 2026."
+      collect_title: "What we store"
+      collect: "Your name, email, password (encrypted), your languages, and the words you look up, with the sentence you found them in and the page's domain (only the domain, never the full address)."
+      use_title: "What for"
+      use: "Only to make Coco work: explain the words, save them to your list and deck, and help you review them."
+      share_title: "Who we share it with"
+      share: "Nobody, except Anthropic, which writes the explanations from the word and its sentence. We don't sell data or show ads."
+      sites_title: "The Chrome extension"
+      sites: "The extension loads on every page so you can select a word, but it only sends something when you ask: the selected text, its sentence and the page's domain. We don't store the domain of private sites such as email, chats or documents."
+      delete_title: "Deleting your data"
+      delete: "Write to us and we'll delete your account and everything you saved."
+      contact_title: "Contact"
+      contact: "michaelsking1993@gmail.com"

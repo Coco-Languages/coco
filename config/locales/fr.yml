@@ -238,3 +238,19 @@ fr:
   api:
     search_failed: La recherche a échoué, réessaie.
     no_such_language: Tu n'as pas cette langue
+  pages:
+    privacy:
+      title: "Politique de confidentialité"
+      updated: "Dernière mise à jour : 26 octobre 2026."
+      collect_title: "Ce que nous gardons"
+      collect: "Ton nom, ton e-mail, ton mot de passe (chiffré), tes langues et les mots que tu cherches, avec la phrase où tu les as trouvés et le domaine de la page (seulement le domaine, jamais l'adresse complète)."
+      use_title: "Pour quoi faire"
+      use: "Seulement pour faire marcher Coco : t'expliquer les mots, les garder dans ta liste et ton paquet, et t'aider à les réviser."
+      share_title: "Avec qui"
+      share: "Personne, sauf Anthropic, qui rédige les explications à partir du mot et de sa phrase. Nous ne vendons pas de données et n'affichons pas de publicité."
+      sites_title: "L'extension Chrome"
+      sites: "L'extension se charge sur toutes les pages pour que tu puisses sélectionner un mot, mais elle n'envoie rien sans que tu le demandes : le texte sélectionné, sa phrase et le domaine de la page. Nous ne gardons pas le domaine des sites privés comme l'e-mail, les chats ou les documents."
+      delete_title: "Supprimer tes données"
+      delete: "Écris-nous et nous supprimons ton compte et tout ce que tu as gardé."
+      contact_title: "Contact"
+      contact: "michaelsking1993@gmail.com"
