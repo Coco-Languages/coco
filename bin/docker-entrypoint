@@ -1,0 +1,6 @@
+#!/bin/bash -e
+
+# Sin db:prepare a propósito: en producción la base es la de la app vieja (cocomio-languages),
+# que ya tiene las tablas. Migrar aquí intentaría crearlas otra vez. Ver CLAUDE.md.
+
+exec "${@}"

@@ -1,0 +1,8 @@
+<div class="aidict-page">
+  <%= form_with url: login_path, class: "login" do |f| %>
+    <h1 class="aidict-title">Coco</h1>
+    <%= f.email_field :email, class: "aidict-input", placeholder: "correo", autocomplete: "username", autofocus: true, required: true %>
+    <%= f.password_field :password, class: "aidict-input", placeholder: "contraseña", autocomplete: "current-password", required: true %>
+    <%= f.submit "Entrar", class: "aidict-btn-search", data: { turbo_submits_with: "Entrando…" } %>
+  <% end %>
+</div>

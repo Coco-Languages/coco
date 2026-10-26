@@ -1,0 +1,17 @@
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+
+development:
+  <<: *default
+  database: coco_development
+
+test:
+  <<: *default
+  database: coco_test
+
+# En producción, DATABASE_URL apunta a la base de la app vieja (ver CLAUDE.md: base compartida).
+production:
+  <<: *default
+  url: <%= ENV["DATABASE_URL"] %>

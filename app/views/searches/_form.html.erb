@@ -1,0 +1,24 @@
+<%# Las pestañas son señal (mode_hint), no ruteo: la plantilla la decide la respuesta. %>
+<% tabs = {
+     "meaning" => { label: "¿Qué quiere decir...?", word: "palabra o frase (en el idioma que aprendes)",
+                    context: "el contexto donde la viste/oíste (muy recomendado)" },
+     "expression" => { label: "¿Cómo digo...?", word: "lo que quieres decir (en tu idioma)",
+                       context: "contexto: ¿dónde/para qué lo quieres decir?" }
+   } %>
+<% mode = tabs.key?(params[:mode]) ? params[:mode] : "meaning" %>
+<%= form_with url: search_path, class: "aidict-form", data: { controller: "search", search_go_value: params[:go].present? && params[:word].present? } do |f| %>
+  <div class="aidict-tabs">
+    <% tabs.each do |key, tab| %>
+      <label class="aidict-tab <%= "aidict-tab--active" if key == mode %>" data-search-target="tab">
+        <%= f.radio_button :mode, key, checked: key == mode, hidden: true, data: { action: "search#pick", word: tab[:word], context: tab[:context] } %>
+        <%= tab[:label] %>
+      </label>
+    <% end %>
+  </div>
+  <%= f.text_field :word, value: params[:word], class: "aidict-input aidict-input--word", placeholder: tabs[mode][:word],
+                   autofocus: local_assigns.fetch(:autofocus, true), autocomplete: "off", autocapitalize: "off", enterkeyhint: "search",
+                   data: { search_target: "word" } %>
+  <%= f.text_area :context, value: params[:context], class: "aidict-input aidict-input--context", rows: 2,
+                  placeholder: tabs[mode][:context], data: { search_target: "context" } %>
+  <%= f.submit "Buscar", class: "aidict-btn-search", data: { turbo_submits_with: "Buscando…" } %>
+<% end %>

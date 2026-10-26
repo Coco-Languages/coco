@@ -1,0 +1,466 @@
+require 'rails_helper'
+
+RSpec.describe 'FlashcardsController', type: :request do
+  let(:language_role) { create(:language_role, :student) }
+  let(:headers) { valid_headers }
+  let!(:user) { language_role.user }
+
+  before do
+    user.language_roles.create!(is_native: true, language_id: create(:language, :inglés).id)
+  end
+
+  # otro rol del mismo usuario: sirve para probar que todo está scopeado al rol ACTIVO,
+  # que es donde viven los datos (ver CapturedTerm/Flashcard belongs_to :language_role)
+  def otro_rol
+    LanguageRole.create!(user: user, language: create(:language, :italiano),
+                         is_native: false, is_active: false, is_teacher: false)
+  end
+
+  # crea una entrada de la lista con su definición inicial, como la dejaría una búsqueda real
+  def captured_with(data, term: 'amortiguado')
+    ct = language_role.captured_terms.create!(term: term, state: :on_list, priority_score: 70)
+    ct.ai_responses.create!(question: nil, response_json: data, meta: {})
+    ct
+  end
+
+  let(:target_data) do
+    {
+      'detected_case' => 'target_language',
+      'short_gloss' => { 'disambiguator' => 'de sonido apagado, sin claridad',
+                         'translation' => 'muffled, dull' },
+      'meaning' => {
+        'target_language_version' => {
+          'primary_meaning' => 'que suena apagado',
+          'example_sentences' => [
+            { 'sentence' => 'Se oían voces amortiguadas.', 'translation' => 'Muffled voices could be heard.' }
+          ]
+        }
+      }
+    }
+  end
+
+  describe 'GET /api/v1/captured_terms/:id/flashcard_candidates' do
+    it 'propone las 3 cartas cuando el término está en idioma meta' do
+      ct = captured_with(target_data)
+
+      get "/api/v1/captured_terms/#{ct.id}/flashcard_candidates", headers: headers
+
+      expect(response).to have_http_status(:ok)
+      types = json[:candidates].map { |c| c[:card_type] }
+      expect(types).to eq(%w[definition term_translation phrase_translation])
+
+      definition = json[:candidates][0]
+      # el frente es la definición, NUNCA la palabra meta — son cartas de producción
+      expect(definition[:front]).to eq('de sonido apagado, sin claridad')
+      expect(definition[:back]).to eq('amortiguado')
+      expect(definition[:extra][:hint]).to eq('muffled, dull')
+
+      expect(json[:candidates][1][:front]).to eq('muffled, dull')
+      expect(json[:candidates][1][:back]).to eq('amortiguado')
+
+      # frase: frente en nativo, dorso en meta
+      expect(json[:candidates][2][:front]).to eq('Muffled voices could be heard.')
+      expect(json[:candidates][2][:back]).to eq('Se oían voces amortiguadas.')
+    end
+
+    it 'prefiere un ejemplo que contenga el término' do
+      data = target_data.deep_dup
+      data['meaning']['target_language_version']['example_sentences'] = [
+        { 'sentence' => 'No se oía nada.', 'translation' => 'Nothing could be heard.' },
+        { 'sentence' => 'Un ruido amortiguado.', 'translation' => 'A muffled noise.' }
+      ]
+
+      get "/api/v1/captured_terms/#{captured_with(data).id}/flashcard_candidates", headers: headers
+
+      expect(json[:candidates].last[:back]).to eq('Un ruido amortiguado.')
+    end
+
+    it 'entre los ejemplos con el término, elige el más corto' do
+      data = target_data.deep_dup
+      data['meaning']['target_language_version']['example_sentences'] = [
+        { 'sentence' => 'Se oían voces amortiguadas a través de la pared del fondo.',
+          'translation' => 'Muffled voices could be heard through the far wall.' },
+        { 'sentence' => 'Un ruido amortiguado.', 'translation' => 'A muffled noise.' },
+        { 'sentence' => 'El sonido llegaba amortiguado por la distancia.',
+          'translation' => 'The sound arrived muffled by the distance.' }
+      ]
+
+      get "/api/v1/captured_terms/#{captured_with(data).id}/flashcard_candidates", headers: headers
+
+      expect(json[:candidates].last[:back]).to eq('Un ruido amortiguado.')
+      expect(json[:candidates].last[:front]).to eq('A muffled noise.')
+    end
+
+    it 'en dirección nativa propone la opción mejor rankeada (translation_options viene ordenado)' do
+      data = {
+        'detected_case' => 'native_language',
+        'translation_options' => [
+          { 'target_phrase' => 'echar de menos', 'usage_note_native_lang' => 'most common in Spain' },
+          { 'target_phrase' => 'extrañar', 'usage_note_native_lang' => 'Latin America' }
+        ]
+      }
+
+      get "/api/v1/captured_terms/#{captured_with(data, term: 'to miss').id}/flashcard_candidates",
+          headers: headers
+
+      expect(json[:candidates].size).to eq(1)
+      expect(json[:candidates][0][:card_type]).to eq('term_translation')
+      expect(json[:candidates][0][:front]).to eq('to miss')
+      expect(json[:candidates][0][:back]).to eq('echar de menos')
+    end
+
+    it 'no propone nada si el término no se reconoció' do
+      ct = captured_with({ 'detected_case' => 'unrecognizable' }, term: 'ndo la')
+
+      get "/api/v1/captured_terms/#{ct.id}/flashcard_candidates", headers: headers
+
+      expect(json[:candidates]).to eq([])
+    end
+
+    it 'devuelve 404 para una entrada de otro rol' do
+      otro = otro_rol.captured_terms.create!(term: 'ajeno', state: :on_list)
+
+      get "/api/v1/captured_terms/#{otro.id}/flashcard_candidates", headers: headers
+
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
+  describe 'POST /api/v1/flashcards' do
+    it 'crea la carta, la deja lista para estudiar hoy y marca la entrada como learned' do
+      ct = captured_with(target_data)
+
+      post '/api/v1/flashcards',
+           params: { captured_term_id: ct.id, card_type: 'definition',
+                     front: 'de sonido apagado', back: 'amortiguado', extra: { hint: 'muffled' } },
+           headers: headers
+
+      expect(response).to have_http_status(:ok)
+      card = Flashcard.last
+      expect(card.language_role_id).to eq(language_role.id)
+      expect(card.card_type).to eq('definition')
+      expect(card.captured_term_id).to eq(ct.id)
+      expect(card.extra['hint']).to eq('muffled')
+      expect(ct.reload.state).to eq('learned')
+
+      # arranca en el estado inicial del SRS y vence de inmediato
+      expect(card.step).to eq(-1)
+      expect(card.ease_factor).to eq(2.5)
+      expect(card.interval).to eq(0)
+      expect(card.next_action_date).to be_present
+      expect(Flashcard.due).to include(card)
+    end
+
+    it 'rechaza un card_type inválido' do
+      post '/api/v1/flashcards',
+           params: { card_type: 'imagen', front: 'a', back: 'b' }, headers: headers
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(Flashcard.count).to eq(0)
+    end
+
+    it 'rechaza una carta sin frente' do
+      post '/api/v1/flashcards',
+           params: { card_type: 'definition', back: 'amortiguado' }, headers: headers
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+  end
+
+  describe 'GET /api/v1/flashcards/due' do
+    it 'devuelve la cola del día, más vencidas primero' do
+      vieja = language_role.flashcards.create!(card_type: 'definition', front: 'a', back: 'b',
+                                               next_action_date: 3.days.ago)
+      reciente = language_role.flashcards.create!(card_type: 'definition', front: 'c', back: 'd',
+                                                  next_action_date: 1.hour.ago)
+      language_role.flashcards.create!(card_type: 'definition', front: 'e', back: 'f',
+                                       step: 1, next_action_date: 2.days.from_now)
+
+      get '/api/v1/flashcards/due', headers: headers
+
+      expect(json[:flashcards].map { |f| f[:id] }).to eq([vieja.id, reciente.id])
+      expect(json[:remaining]).to eq(2) # la de pasado mañana no cuenta
+    end
+
+    it 'una carta en aprendizaje agendada dentro de hoy sigue en la cola' do
+      # el caso de "le doy Bien, salgo y vuelvo a los 2 minutos": no debe desaparecer,
+      # porque el horizonte es el fin del día, no "ahora"
+      aprendiendo = language_role.flashcards.create!(card_type: 'definition', front: 'a', back: 'b',
+                                                     step: 0, next_action_date: 10.minutes.from_now)
+
+      get '/api/v1/flashcards/due', headers: headers
+
+      expect(json[:flashcards].map { |f| f[:id] }).to eq([aprendiendo.id])
+    end
+
+    it 'cuenta como terminadas hoy las estudiadas hoy que ya salieron del día' do
+      language_role.flashcards.create!(card_type: 'definition', front: 'graduada', back: 'b',
+                                       step: 1, last_action_date: 1.hour.ago,
+                                       next_action_date: 2.days.from_now)
+      language_role.flashcards.create!(card_type: 'definition', front: 'pendiente', back: 'b',
+                                       next_action_date: 1.hour.ago)
+
+      get '/api/v1/flashcards/due', headers: headers
+
+      expect(json[:remaining]).to eq(1)
+      expect(json[:finished_today]).to eq(1)
+    end
+
+    it 'devuelve la cola vacía cuando no hay nada por estudiar' do
+      language_role.flashcards.create!(card_type: 'definition', front: 'graduada', back: 'b',
+                                       step: 1, next_action_date: 2.days.from_now)
+
+      get '/api/v1/flashcards/due', headers: headers
+
+      expect(json[:flashcards]).to eq([])
+      expect(json[:remaining]).to eq(0)
+    end
+
+    it 'el total del día no se mueve al estudiar: la carta solo pasa de pendiente a terminada' do
+      card = language_role.flashcards.create!(card_type: 'definition', front: 'a', back: 'b',
+                                              step: 0) # a un acierto de graduarse
+
+      get '/api/v1/flashcards/due', headers: headers
+      antes = json[:remaining] + json[:finished_today]
+
+      put "/api/v1/flashcards/#{card.id}/study", params: { quality: 'good' }, headers: headers
+      get '/api/v1/flashcards/due', headers: headers
+
+      expect(json[:remaining] + json[:finished_today]).to eq(antes)
+      expect(json[:remaining]).to eq(0)
+      expect(json[:finished_today]).to eq(1)
+    end
+  end
+
+  describe 'PUT /api/v1/flashcards/:id/study' do
+    let(:card) do
+      language_role.flashcards.create!(card_type: 'definition', front: 'a', back: 'b')
+    end
+
+    it 'avanza el SRS y agenda la siguiente repetición' do
+      put "/api/v1/flashcards/#{card.id}/study", params: { quality: 'good' }, headers: headers
+
+      expect(response).to have_http_status(:ok)
+      card.reload
+      expect(card.step).to eq(0) # -1 => 0 al acertar
+      expect(card.repetition_streak).to eq(1)
+      expect(card.last_action_quality).to eq(4)
+      expect(card.next_action_date).to be > Time.zone.now
+      expect(card.repetitions.count).to eq(1)
+    end
+
+    it 'conserva el medio día del step -1 (interval float, no integer como en items)' do
+      put "/api/v1/flashcards/#{card.id}/study", params: { quality: 'good' }, headers: headers
+
+      expect(card.reload.interval).to eq(0.5)
+    end
+
+    it 'una carta sin graduar vuelve en minutos, no en medio día' do
+      put "/api/v1/flashcards/#{card.id}/study", params: { quality: 'good' }, headers: headers
+
+      card.reload
+      expect(card.step).to eq(0) # sigue en aprendizaje
+      expect(card.next_action_date).to be_within(1.minute).of(10.minutes.from_now)
+    end
+
+    it 'al graduarse (step 1) respeta el calendario SRS y se va a mañana' do
+      card.update!(step: 0)
+
+      put "/api/v1/flashcards/#{card.id}/study", params: { quality: 'good' }, headers: headers
+
+      card.reload
+      expect(card.step).to eq(1)
+      expect(card.interval).to eq(1)
+      expect(card.next_action_date).to be > 12.hours.from_now
+    end
+
+    it 'con wrong mantiene la carta en el suelo' do
+      put "/api/v1/flashcards/#{card.id}/study", params: { quality: 'wrong' }, headers: headers
+
+      card.reload
+      expect(card.step).to eq(-1)
+      expect(card.repetition_streak).to eq(-1)
+      expect(card.interval).to eq(0)
+    end
+
+    it 'rechaza una calidad desconocida' do
+      put "/api/v1/flashcards/#{card.id}/study", params: { quality: 'mas o menos' }, headers: headers
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+  end
+
+  describe 'contexto original en la carta' do
+    it 'la oración de la captura viaja en el payload de estudio, no detrás del "Ver más"' do
+      ct = captured_with(target_data)
+      ct.update!(context: 'Me senté en el banco del parque a esperarla.')
+      language_role.flashcards.create!(card_type: 'definition', front: 'a', back: 'b',
+                                       captured_term: ct)
+
+      get '/api/v1/flashcards/due', headers: headers
+
+      expect(json[:flashcards][0][:context]).to eq('Me senté en el banco del parque a esperarla.')
+    end
+
+    it 'viene null si la carta no salió de la lista' do
+      language_role.flashcards.create!(card_type: 'definition', front: 'a', back: 'b')
+
+      get '/api/v1/flashcards/due', headers: headers
+
+      expect(json[:flashcards][0][:context]).to be_nil
+    end
+  end
+
+  describe 'study_buttons (qué botones pinta la UI y a cuánto empujan)' do
+    let(:card) do
+      language_role.flashcards.create!(card_type: 'definition', front: 'a', back: 'b')
+    end
+
+    it 'en una carta nueva solo ofrece Mal y Bien, ambos dentro de la sesión' do
+      card # recién creada: step -1
+
+      get '/api/v1/flashcards/due', headers: headers
+
+      botones = json[:flashcards][0][:study_buttons]
+      expect(botones.keys).to match_array(%i[wrong good])
+      # el módulo diría "medio día" para good, pero #study lo pisa con LEARNING_STEP:
+      # se anuncia el tiempo real, no el teórico
+      expect(botones[:good]).to eq('10 min')
+      expect(botones[:wrong]).to eq('10 min')
+    end
+
+    it 'a un acierto de graduarse, Bien ya empuja a días' do
+      card.update!(step: 0, last_action_quality: 4)
+
+      get '/api/v1/flashcards/due', headers: headers
+
+      botones = json[:flashcards][0][:study_buttons]
+      expect(botones[:good]).to eq('1 día')
+      expect(botones[:easy]).to eq('4 días')
+      expect(botones[:wrong]).to eq('10 min') # fallar siempre devuelve a la sesión
+    end
+
+    it 'ya graduada ofrece los cuatro, escalados por el ease factor' do
+      card.update!(step: 1, interval: 6, ease_factor: 2.5, last_action_quality: 4)
+
+      get '/api/v1/flashcards/due', headers: headers
+
+      botones = json[:flashcards][0][:study_buttons]
+      expect(botones.keys).to match_array(%i[wrong hard good easy])
+      expect(botones[:hard]).to eq('9 días')
+      expect(botones[:good]).to eq('15 días')
+      expect(botones[:easy]).to eq('22 días')
+    end
+
+    it 'no ofrece el botón Fácil en step 0 si la anterior se falló' do
+      card.update!(step: 0, last_action_quality: 0)
+
+      get '/api/v1/flashcards/due', headers: headers
+
+      expect(json[:flashcards][0][:study_buttons].keys).to match_array(%i[wrong good])
+    end
+  end
+
+  describe 'GET /api/v1/flashcards/:id/source' do
+    it 'devuelve la definición completa del término de origen (el "Ver más" del dorso)' do
+      ct = captured_with(target_data)
+      card = language_role.flashcards.create!(card_type: 'definition', front: 'a', back: 'b',
+                                              captured_term: ct)
+
+      get "/api/v1/flashcards/#{card.id}/source", headers: headers
+
+      expect(json[:captured_term][:term]).to eq('amortiguado')
+      expect(json[:response][:short_gloss][:translation]).to eq('muffled, dull')
+    end
+
+    it 'devuelve null si la carta no viene de la lista' do
+      card = language_role.flashcards.create!(card_type: 'definition', front: 'a', back: 'b')
+
+      get "/api/v1/flashcards/#{card.id}/source", headers: headers
+
+      expect(json[:captured_term]).to be_nil
+      expect(json[:response]).to be_nil
+    end
+  end
+
+  describe 'GET /api/v1/flashcards' do
+    it 'solo devuelve las cartas del rol activo' do
+      language_role.flashcards.create!(card_type: 'definition', front: 'mía', back: 'b')
+      otro_rol.flashcards.create!(card_type: 'definition', front: 'ajena', back: 'b')
+
+      get '/api/v1/flashcards', headers: headers
+
+      expect(json[:flashcards].map { |f| f[:front] }).to eq(['mía'])
+      expect(json[:due_count]).to eq(1)
+    end
+  end
+
+  describe 'PUT /api/v1/flashcards/:id (editar a mano)' do
+    let(:card) do
+      language_role.flashcards.create!(card_type: 'definition', front: 'texto malo', back: 'banco')
+    end
+
+    it 'actualiza el texto sin tocar el calendario SRS' do
+      card.update!(step: 1, interval: 30, ease_factor: 2.6, repetition_streak: 7,
+                   next_action_date: 20.days.from_now)
+      antes = card.next_action_date
+
+      put "/api/v1/flashcards/#{card.id}",
+          params: { front: 'asiento largo en un lugar público' }, headers: headers
+
+      expect(response).to have_http_status(:ok)
+      card.reload
+      expect(card.front).to eq('asiento largo en un lugar público')
+      expect(card.back).to eq('banco') # lo que no se manda no se toca
+      # corregir un texto mal redactado no debe reiniciar una carta que ya llevas meses repasando
+      expect(card.step).to eq(1)
+      expect(card.interval).to eq(30)
+      expect(card.repetition_streak).to eq(7)
+      expect(card.next_action_date).to be_within(1.second).of(antes)
+    end
+
+    it 'permite cambiar frente y dorso a la vez' do
+      put "/api/v1/flashcards/#{card.id}",
+          params: { front: 'nuevo frente', back: 'nuevo dorso' }, headers: headers
+
+      card.reload
+      expect(card.front).to eq('nuevo frente')
+      expect(card.back).to eq('nuevo dorso')
+    end
+
+    it 'rechaza dejar el frente vacío' do
+      put "/api/v1/flashcards/#{card.id}", params: { front: '' }, headers: headers
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(card.reload.front).to eq('texto malo')
+    end
+
+    it 'rechaza una petición sin nada que cambiar' do
+      put "/api/v1/flashcards/#{card.id}", params: {}, headers: headers
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    it 'devuelve 404 para una carta de otro rol' do
+      ajena = otro_rol.flashcards.create!(card_type: 'definition', front: 'a', back: 'b')
+
+      put "/api/v1/flashcards/#{ajena.id}", params: { front: 'hackeado' }, headers: headers
+
+      expect(response).to have_http_status(:not_found)
+      expect(ajena.reload.front).to eq('a')
+    end
+  end
+
+  describe 'DELETE /api/v1/flashcards/:id' do
+    it 'borra la carta pero no la entrada de la lista' do
+      ct = captured_with(target_data)
+      card = language_role.flashcards.create!(card_type: 'definition', front: 'a', back: 'b',
+                                              captured_term: ct)
+
+      delete "/api/v1/flashcards/#{card.id}", headers: headers
+
+      expect(Flashcard.count).to eq(0)
+      expect(CapturedTerm.find_by(id: ct.id)).to be_present
+    end
+  end
+end

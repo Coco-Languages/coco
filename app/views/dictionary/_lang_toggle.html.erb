@@ -1,0 +1,7 @@
+<%# Idioma de lectura: meta, nativo o ambos. Todo viene en la página; solo cambia qué se ve. %>
+<div class="aidict-langtoggle">
+  <% { "target" => "Meta", "native" => "Nativo", "both" => "Ambos" }.each do |key, label| %>
+    <button type="button" class="aidict-langtoggle-btn <%= "aidict-langtoggle-btn--active" if key == "target" %>"
+            data-langview-target="button" data-view="<%= key %>" data-action="langview#show"><%= label %></button>
+  <% end %>
+</div>

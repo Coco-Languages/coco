@@ -1,0 +1,26 @@
+<%# ¿Qué tan común es? ¿Vale mi tiempo ahora? El veredicto lo calcula CaptureVerdict. %>
+<% compact = local_assigns.fetch(:compact, false) %>
+<% info = level_info(summary["frequency_level"]) %>
+<% rec = summary["recommendation"] || {} %>
+<% no_band = no_band_reason(summary) %>
+<div class="aidict-level <%= "aidict-level--compact" if compact %>">
+  <% if info %>
+    <span class="aidict-chip aidict-chip--level <%= "aidict-chip--band-#{band_tier(info[:level])}" unless rec["verdict"] %>"
+          data-tip="<%= level_tip(info) %>" <%= "tabindex=0" unless compact %>>
+      <%= info[:label] %> · <%= info[:range] %><span class="aidict-tip-icon" aria-hidden="true">ⓘ</span>
+    </span>
+  <% end %>
+  <% if no_band %><span class="aidict-chip aidict-chip--noband"><%= no_band %></span><% end %>
+  <% if rec["verdict"] %>
+    <span class="aidict-chip aidict-chip--verdict aidict-chip--<%= rec["verdict"] %>" title="<%= rec["reason"] %>"><%= verdict_label(rec) %></span>
+  <% end %>
+  <% unless compact %>
+    <% if summary["times_seen"].to_i > 1 %>
+      <span class="aidict-level-note"><%= summary["times_seen"] %>ª vez que la capturas</span>
+    <% end %>
+    <% if rec["reason"] %><span class="aidict-level-note"><%= rec["reason"] %></span><% end %>
+    <% if !rec["verdict"] && summary["fluency_level"].nil? && summary["frequency_level"] %>
+      <%= render "dictionary/level_picker" %>
+    <% end %>
+  <% end %>
+</div>

@@ -1,0 +1,309 @@
+require 'rails_helper'
+
+RSpec.describe 'AiDictionaryController', type: :request do
+
+  let(:language_role) { create(:language_role, :student) }
+  let(:headers) { valid_headers }
+  let!(:user) { language_role.user }
+
+  before do
+    user.language_roles.create!(is_native: true, language_id: create(:language, :inglés).id)
+  end
+
+  describe 'AiDictionary.thinking_config' do
+    it 'usa adaptive en la familia Opus/Sonnet' do
+      expect(AiDictionary.thinking_config('claude-opus-5')).to eq(type: 'adaptive')
+      expect(AiDictionary.thinking_config('claude-sonnet-5')).to eq(type: 'adaptive')
+    end
+
+    it 'lo omite en Haiku, que no soporta adaptive thinking (la API devuelve 400)' do
+      expect(AiDictionary.thinking_config('claude-haiku-4-5')).to be_nil
+    end
+  end
+
+  describe 'POST /api/v1/ai_dictionary/search' do
+    it 'crea un CapturedTerm con su AiResponse inicial y devuelve la respuesta' do
+      post '/api/v1/ai_dictionary/search',
+           params: { word_or_phrase: 'llevar', context_sentence: 'Llevo dos horas esperando.' },
+           headers: headers
+
+      expect(response).to have_http_status(:ok)
+      term = CapturedTerm.last
+      expect(CapturedTerm.count).to eq(1)
+      expect(term.term).to eq('llevar')
+      expect(term.context).to eq('Llevo dos horas esperando.')
+      expect(term.language_role_id).to eq(language_role.id)
+      expect(term.state).to eq('captured')
+      expect(term.frequency_level).to eq(4)
+      expect(term.transparency).to eq('opaque')
+      expect(term.translation).to eq('(sentido de prueba) test gloss for llevar')
+
+      expect(term.ai_responses.count).to eq(1)
+      ai_response = term.ai_responses.first
+      expect(ai_response.question).to eq(nil)
+      expect(ai_response.response_json['detected_case']).to eq('target_language')
+      expect(ai_response.meta['model']).to eq('test-model')
+      expect(ai_response.meta['usage']['input_tokens']).to eq(100)
+      expect(ai_response.response_json).not_to have_key('usage') # meta va aparte, no ensucia el contenido
+
+      expect(json[:captured_term][:id]).to eq(term.id)
+      expect(json[:response][:frequency_level]).to eq(4)
+      expect(json[:captured_term][:register]).to eq('neutral') # etiquetas de uso, a la vista junto al gloss
+      expect(json[:captured_term]).to have_key(:region)
+    end
+
+    it 'cuando la unidad de significado difiere de lo buscado, guarda la locución en la lista' do
+      data = AiDictionary.test_data('onda').merge('analyzed_unit' => 'qué onda')
+      allow(AiDictionary).to receive(:lookup)
+        .and_return(AiDictionary::Result.new(data, { 'model' => 'test-model' }))
+
+      post '/api/v1/ai_dictionary/search',
+           params: { word_or_phrase: 'onda', context_sentence: '¿Qué onda, wey?' },
+           headers: headers
+
+      term = CapturedTerm.last
+      expect(term.term).to eq('qué onda')                                   # lo que hay que aprender
+      expect(term.ai_responses.first.meta['searched_term']).to eq('onda')   # lo que se clickeó
+    end
+
+    describe 'deduplicación' do
+      def search(word, level)
+        data = AiDictionary.test_data(word).merge('frequency_level' => level)
+        allow(AiDictionary).to receive(:lookup).and_return(AiDictionary::Result.new(data, { 'model' => 'test-model' }))
+        post '/api/v1/ai_dictionary/search', params: { word_or_phrase: word, context_sentence: "ctx #{level}" }, headers: headers
+      end
+
+      it 'reusa la entrada existente y la primera banda gana' do
+        search('aprovechar', 6)
+        search('Aprovechar', 5) # el modelo baila ±1 banda entre llamadas
+
+        expect(CapturedTerm.count).to eq(1)
+        term = CapturedTerm.last
+        expect(term.frequency_level).to eq(6)
+        expect(term.ai_responses.count).to eq(2) # cada captura conserva su contexto
+        expect(term.ai_responses.last.meta['context_sentence']).to eq('ctx 5')
+        expect(json[:captured_term][:times_seen]).to eq(2)
+      end
+
+      it 'una entrada vieja sin etiquetas de uso las gana al volver a buscarla' do
+        vieja = language_role.captured_terms.create!(term: 'no mames', frequency_level: 4)
+        vieja.ai_responses.create!(question: nil, response_json: { 'detected_case' => 'target_language' })
+        data = AiDictionary.test_data('no mames').merge('register' => 'vulgar', 'region' => 'México')
+        allow(AiDictionary).to receive(:lookup).and_return(AiDictionary::Result.new(data, { 'model' => 'test-model' }))
+
+        post '/api/v1/ai_dictionary/search', params: { word_or_phrase: 'no mames' }, headers: headers
+
+        expect(json[:captured_term][:id]).to eq(vieja.id)
+        expect(json[:captured_term][:register]).to eq('vulgar')
+        expect(json[:captured_term][:region]).to eq('México')
+      end
+
+      it 'ignora signos y mayúsculas en los extremos' do
+        search('qué onda', 4)
+        search('¿Qué onda?', 4)
+
+        expect(CapturedTerm.count).to eq(1)
+        expect(CapturedTerm.last.term).to eq('qué onda')
+      end
+
+      it 'volver a topártela rescata una entrada descartada' do
+        search('aprovechar', 6)
+        CapturedTerm.last.update!(state: :discarded)
+        search('aprovechar', 6)
+
+        expect(CapturedTerm.last.state).to eq('captured')
+      end
+
+      it 'agregar a la lista no saca del mazo una entrada ya aprendida' do
+        search('aprovechar', 6)
+        term = CapturedTerm.last
+        term.update!(state: :learned)
+
+        put "/api/v1/captured_terms/#{term.id}/add_to_list", headers: headers
+
+        expect(response).to have_http_status(:ok)
+        expect(term.reload.state).to eq('learned')
+      end
+    end
+
+    describe 'reciclaje de búsquedas' do
+
+      def search(word, context, as: headers)
+        post '/api/v1/ai_dictionary/search', params: { word_or_phrase: word, context_sentence: context }, headers: as
+      end
+
+      it 'misma palabra y mismo contexto: no vuelve a llamar a la IA ni cuenta otro encuentro' do
+        expect(AiDictionary).to receive(:lookup).once.and_call_original
+
+        search('llevar', 'Llevo dos horas esperando.')
+        search('Llevar', '  llevo dos horas   esperando. ') # mayúsculas y espacios no cuentan
+
+        expect(response).to have_http_status(:ok)
+        term = CapturedTerm.last
+        expect(term.ai_responses.count).to eq(1)
+        expect(json[:captured_term][:times_seen]).to eq(1)
+        expect(json[:response][:detected_case]).to eq('target_language')
+      end
+
+      it 'contexto distinto: vuelve a preguntar (puede ser otro sentido)' do
+        expect(AiDictionary).to receive(:lookup).twice.and_call_original
+
+        search('banco', 'Me senté en el banco del parque.')
+        search('banco', 'Fui al banco a sacar dinero.')
+
+        expect(CapturedTerm.last.ai_responses.count).to eq(2)
+      end
+
+      it 'entre usuarios: la segunda persona recibe la respuesta guardada, en su propia entrada' do
+        expect(AiDictionary).to receive(:lookup).once.and_call_original
+        search('llevar', 'Llevo dos horas esperando.')
+
+        otro = User.create!(name: 'otro', email: 'otro@gmail.com', password: 'holahola', password_confirmation: 'holahola')
+        otro.language_roles.create!(is_active: true, is_native: false, language_id: language_role.language.id)
+        otro.language_roles.create!(is_native: true, language: Language.find_by(unicode: 'en') || Language.where.not(id: language_role.language.id).first)
+        search('llevar', 'Llevo dos horas esperando.', as: { 'Authorization' => "Bearer #{ApiToken.issue(otro)}" })
+
+        expect(response).to have_http_status(:ok)
+        expect(CapturedTerm.count).to eq(2)
+        copia = CapturedTerm.last.ai_responses.first
+        expect(copia.meta['recycled_from']).to eq(CapturedTerm.first.ai_responses.first.id)
+      end
+    end
+
+    it 'requiere word_or_phrase' do
+      post '/api/v1/ai_dictionary/search', params: { context_sentence: 'hola' }, headers: headers
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(CapturedTerm.count).to eq(0)
+    end
+  end
+
+  describe 'PUT /api/v1/captured_terms/:id/add_to_list y /discard' do
+    let!(:term) { language_role.captured_terms.create!(term: 'llevar') }
+
+    it 'pasa la captura a on_list' do
+      put "/api/v1/captured_terms/#{term.id}/add_to_list", headers: headers
+      expect(term.reload.state).to eq('on_list')
+    end
+
+    it 'descarta la captura' do
+      put "/api/v1/captured_terms/#{term.id}/discard", headers: headers
+      expect(term.reload.state).to eq('discarded')
+    end
+
+    it 'no toca capturas de otro language_role' do
+      other_user = User.create!(name: 'otro', email: 'otro@gmail.com', password: 'holahola', password_confirmation: 'holahola')
+      other_role = other_user.language_roles.create!(is_active: true, is_native: false, language_id: language_role.language.id)
+      other_term = other_role.captured_terms.create!(term: 'ajeno')
+      put "/api/v1/captured_terms/#{other_term.id}/add_to_list", headers: headers
+      expect(response).to have_http_status(:not_found)
+      expect(other_term.reload.state).to eq('captured')
+    end
+  end
+
+  # El selector de idioma de la extensión: capturar en otro idioma sin cambiar el rol activo
+  # de la cuenta, que es lo que se llevaría por delante la sesión de la webapp.
+  describe 'selector de idioma (language_role_id)' do
+    let!(:otro_rol) { user.language_roles.create!(is_native: false, is_active: false, language: create(:language, :francés)) }
+
+    it 'GET /api/v1/my_languages devuelve los roles de estudio, sin el nativo' do
+      get '/api/v1/my_languages', headers: headers
+
+      ids = json[:language_roles].map { |r| r[:id] }
+      expect(ids).to match_array([language_role.id, otro_rol.id])
+      expect(json[:language_roles].find { |r| r[:id] == language_role.id }[:active]).to eq(true)
+    end
+
+    it 'la búsqueda guarda el término en el rol pedido, no en el activo' do
+      post '/api/v1/ai_dictionary/search',
+           params: { word_or_phrase: 'llevar', language_role_id: otro_rol.id },
+           headers: headers
+
+      expect(response).to have_http_status(:ok)
+      expect(CapturedTerm.last.language_role_id).to eq(otro_rol.id)
+      expect(user.language_roles.find(language_role.id).is_active).to eq(true) # el rol activo no se toca
+    end
+
+    it 'PUT /api/v1/my_languages/:id fija el nivel del usuario en ese idioma' do
+      put "/api/v1/my_languages/#{otro_rol.id}", params: { fluency_level: 5 }, headers: headers
+
+      expect(response).to have_http_status(:ok)
+      expect(otro_rol.reload.fluency_level).to eq(5)
+    end
+
+    it 'rechaza niveles fuera de 1-10' do
+      put "/api/v1/my_languages/#{otro_rol.id}", params: { fluency_level: 11 }, headers: headers
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(otro_rol.reload.fluency_level).to be_nil
+    end
+
+    it 'rechaza un rol que no es del usuario' do
+      ajeno = create(:user).language_roles.create!(is_native: false, is_active: true, language: Language.first)
+
+      post '/api/v1/ai_dictionary/search',
+           params: { word_or_phrase: 'llevar', language_role_id: ajeno.id },
+           headers: headers
+
+      expect(response).to have_http_status(:not_found)
+      expect(CapturedTerm.count).to eq(0)
+    end
+  end
+
+  describe 'GET /api/v1/captured_terms' do
+    it 'devuelve solo las on_list, ordenadas por banda de frecuencia (la más básica primero) con nils al final' do
+      rara   = language_role.captured_terms.create!(term: 'rara',   state: :on_list, frequency_level: 9)
+      basica = language_role.captured_terms.create!(term: 'básica', state: :on_list, frequency_level: 2)
+      sin_banda = language_role.captured_terms.create!(term: 'sin banda', state: :on_list)
+      language_role.captured_terms.create!(term: 'solo capturado') # state: captured — no debe salir
+
+      get '/api/v1/captured_terms', headers: headers
+
+      ids = json[:captured_terms].map { |ct| ct[:id] }
+      expect(ids).to eq([basica.id, rara.id, sin_banda.id])
+    end
+
+    it 'incluye el veredicto calculado con el nivel del usuario y las veces que se capturó' do
+      language_role.update!(fluency_level: 3)
+      term = language_role.captured_terms.create!(term: 'aprovechar', state: :on_list, frequency_level: 5, transparency: 'opaque')
+      2.times { term.ai_responses.create!(question: nil, response_json: {}) } # dos capturas
+      term.ai_responses.create!(question: '¿y en pasado?', response_json: {}) # un follow-up no cuenta
+
+      get '/api/v1/captured_terms', headers: headers
+
+      json_term = json[:captured_terms].first
+      expect(json_term[:times_seen]).to eq(2)
+      expect(json_term[:recommendation][:verdict]).to eq('deck_now') # banda 5 - 1 por repetición = siguiente nivel de 3
+      expect(json_term[:recommendation][:kind]).to eq('next_level')
+    end
+
+    it 'expone short_gloss para que la lista pinte las dos piezas por separado' do
+      term = language_role.captured_terms.create!(term: 'llevar', state: :on_list)
+      term.ai_responses.create!(
+        question: nil,
+        response_json: { 'short_gloss' => { 'disambiguator' => 'transportar a otro lugar',
+                                            'translation' => 'carry, take' } }
+      )
+
+      get '/api/v1/captured_terms', headers: headers
+
+      gloss = json[:captured_terms].first[:short_gloss]
+      expect(gloss[:disambiguator]).to eq('transportar a otro lugar')
+      expect(gloss[:translation]).to eq('carry, take')
+    end
+  end
+
+  describe 'GET /api/v1/captured_terms/:id' do
+    it 'devuelve la entrada con sus ai_responses en orden' do
+      term = language_role.captured_terms.create!(term: 'llevar')
+      term.ai_responses.create!(question: nil, response_json: { 'a' => 1 })
+      term.ai_responses.create!(question: '¿y esto?', response_json: { 'b' => 2 })
+
+      get "/api/v1/captured_terms/#{term.id}", headers: headers
+
+      expect(json[:captured_term][:term]).to eq('llevar')
+      expect(json[:ai_responses].size).to eq(2)
+      expect(json[:ai_responses].first[:question]).to eq(nil)
+      expect(json[:ai_responses].last[:question]).to eq('¿y esto?')
+    end
+  end
+end

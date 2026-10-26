@@ -1,0 +1,87 @@
+class Api::V1::AiDictionaryController < Api::BaseController
+  before_action :authenticate_user!
+  include V1Role
+  skip_before_action :set_v1_role, only: %i[languages update_language]
+
+  # GET /api/v1/my_languages: los idiomas que el usuario estudia, para el selector de la extensión.
+  def languages
+    roles = current_user.language_roles.includes(:language).reject(&:is_native)
+    render json: {
+      language_roles: roles.map do |role|
+        { id: role.id, language_id: role.language_id, name: role.language&.name, active: role.is_active,
+          fluency_level: role.fluency_level }
+      end
+    }
+  end
+
+  # PUT /api/v1/my_languages/:id: params fluency_level (1-10)
+  # Cambiar el nivel recalcula los veredictos de toda la lista sin llamar a la IA (ver CaptureVerdict).
+  def update_language
+    role = current_user.language_roles.find_by(id: params[:id], is_native: false)
+    return render json: { error: "No tienes ese idioma" }, status: :not_found if role.nil?
+
+    level = params[:fluency_level].to_i
+    return render json: { error: "fluency_level debe ir de 1 a 10" }, status: :unprocessable_content unless (1..10).cover?(level)
+
+    role.update!(fluency_level: level)
+    render json: { id: role.id, fluency_level: role.fluency_level }
+  end
+
+  # POST /api/v1/ai_dictionary/search: ver CaptureSearch para los parámetros.
+  # Crea un CapturedTerm (state: captured) + su AiResponse inicial y devuelve la respuesta completa.
+  def search
+    if params[:word_or_phrase].blank?
+      return render json: { error: "word_or_phrase es requerido" }, status: :unprocessable_content
+    end
+
+    result = CaptureSearch.new(role: @v1_role, native_language: @native_lang, params: search_params).call
+    render json: { captured_term: TermSummary.for(result.term, @v1_role), response: result.data }
+  rescue AiDictionary::Error => e
+    Rails.logger.error("AiDictionary error: #{e.message}")
+    render json: { error: "La búsqueda falló, intenta de nuevo." }, status: :bad_gateway
+  end
+
+  # GET /api/v1/captured_terms: la lista de cosas por aprender, en orden de prioridad
+  def list
+    render json: { captured_terms: @v1_role.captured_terms.prioritized_list.map { |ct| TermSummary.for(ct, @v1_role) } }
+  end
+
+  # GET /api/v1/captured_terms/:id: la entrada completa con sus ai_responses
+  def show
+    term = find_term || return
+    render json: {
+      captured_term: TermSummary.for(term, @v1_role),
+      ai_responses: term.ai_responses.order(:created_at).map do |r|
+        { id: r.id, question: r.question, response: r.response_json, created_at: r.created_at }
+      end
+    }
+  end
+
+  # PUT /api/v1/captured_terms/:id/add_to_list: la captura completa pasa a la lista, sin más decisiones.
+  # Una entrada ya aprendida (tiene carta) no vuelve a la lista.
+  def add_to_list
+    term = find_term || return
+    term.add_to_list!
+    render json: { captured_term: TermSummary.for(term, @v1_role) }
+  end
+
+  # PUT /api/v1/captured_terms/:id/discard
+  def discard
+    term = find_term || return
+    term.update!(state: :discarded)
+    render json: { captured_term: TermSummary.for(term, @v1_role) }
+  end
+
+  private
+
+  def search_params
+    params.permit(:word_or_phrase, :context_sentence, :context_url, :mode_hint, :known_language_hint,
+                  :context_type, :context_id)
+  end
+
+  def find_term
+    term = @v1_role.captured_terms.find_by(id: params[:id])
+    render json: { error: "CapturedTerm no encontrado" }, status: :not_found if term.nil?
+    term
+  end
+end

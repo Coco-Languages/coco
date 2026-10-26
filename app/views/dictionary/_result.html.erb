@@ -1,0 +1,54 @@
+<%# La respuesta estructurada del AI Dictionary. La plantilla la decide detected_case de la
+    RESPUESTA, nunca la pestaña. Gramática desactivada (ver AiDictionary). %>
+<% response ||= {} %>
+<% case response["detected_case"] %>
+<% when "native_language" %>
+  <div class="aidict-section">
+    <h3 class="aidict-section-title">Maneras de decirlo</h3>
+    <ol class="aidict-options">
+      <% Array(response["translation_options"]).each do |op| %>
+        <li class="aidict-option">
+          <div class="aidict-option-phrase"><%= op["target_phrase"] %></div>
+          <div class="aidict-option-translation"><%= op["native_translation"] %></div>
+          <p class="aidict-option-note lv-target"><%= op["usage_note_target_lang"] %></p>
+          <p class="aidict-option-note aidict-option-note--native lv-native"><%= op["usage_note_native_lang"] %></p>
+        </li>
+      <% end %>
+    </ol>
+  </div>
+<% when "other_language" %>
+  <div class="aidict-section">
+    <p class="aidict-notice">Esto parece estar en otro idioma<%= " (#{response["other_language_name"]})" if response["other_language_name"] %>.</p>
+    <% if response["brief_meaning"] %><p><%= response["brief_meaning"] %></p><% end %>
+  </div>
+<% when "unrecognizable" %>
+  <div class="aidict-section">
+    <p class="aidict-notice">No se pudo reconocer este término. Revisa que esté bien escrito o dale más contexto.</p>
+  </div>
+<% else %>
+  <% if (meaning = response["meaning"]) %>
+    <% target = meaning["target_language_version"] || {}; native = meaning["native_language_version"] || {} %>
+    <div class="aidict-section">
+      <h3 class="aidict-section-title">Significado</h3>
+      <%= render "dictionary/bilingual", target: target["primary_meaning"], native: native["primary_meaning"], css_class: "aidict-primary-meaning" %>
+      <% if target["contextual_meaning"].present? || native["contextual_meaning"].present? %>
+        <div class="aidict-contextual">
+          <span class="aidict-label">En este contexto</span>
+          <%= render "dictionary/bilingual", target: target["contextual_meaning"], native: native["contextual_meaning"] %>
+          <%= render "dictionary/bilingual", target: target["relation_to_primary"], native: native["relation_to_primary"], css_class: "aidict-relation" %>
+        </div>
+      <% end %>
+      <% if (commonality = target["commonality"] || native["commonality"]) %>
+        <span class="aidict-chip aidict-chip--commonality"><%= commonality %></span>
+      <% end %>
+      <ul class="aidict-examples">
+        <% Array(target["example_sentences"] || native["example_sentences"]).each do |ex| %>
+          <li>
+            <span class="aidict-example-sentence"><%= ex["sentence"] %></span>
+            <span class="aidict-example-translation"><%= ex["translation"] %></span>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+<% end %>

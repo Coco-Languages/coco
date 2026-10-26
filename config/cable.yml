@@ -1,0 +1,9 @@
+# Turbo Streams en un solo proceso: async basta (sin Redis ni tabla de Solid Cable).
+development:
+  adapter: async
+
+test:
+  adapter: test
+
+production:
+  adapter: async

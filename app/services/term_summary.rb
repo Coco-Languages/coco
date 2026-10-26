@@ -1,0 +1,47 @@
+# Lo que la UI necesita de un CapturedTerm sin cargar todas sus ai_responses: el gloss, las
+# etiquetas de uso, cuántas veces te lo topaste y el veredicto. Es el `captured_term` de la API.
+class TermSummary
+  def self.for(term, role)
+    new(term, role).as_json
+  end
+
+  def initialize(term, role)
+    @term = term
+    @role = role
+  end
+
+  # sort_by en Ruby y no .order en SQL: en la lista las ai_responses vienen precargadas,
+  # así que esto no dispara una query por término
+  def initial
+    @initial ||= @term.ai_responses.sort_by(&:created_at).first&.response_json || {}
+  end
+
+  # Cuántas veces te topaste con el término: una AiResponse inicial (question nil) por captura.
+  def times_seen
+    [ @term.ai_responses.to_a.count { |r| r.question.nil? }, 1 ].max
+  end
+
+  def verdict
+    CaptureVerdict.for(frequency_level: @term.frequency_level, transparency: @term.transparency,
+                       fluency_level: @role.fluency_level, times_seen: times_seen)
+  end
+
+  # `translation` es el gloss ya pegado en una línea (convención heredada, ver CapturedTerm).
+  # `short_gloss` expone las dos piezas por separado para que la UI las pinte en líneas distintas.
+  def as_json(*)
+    # etiquetas de uso: de la respuesta MÁS RECIENTE que las tenga, no de la inicial; así una
+    # entrada vieja las gana al volver a buscarla (la banda sí es "la primera gana"; una
+    # advertencia de registro no puede faltar)
+    tagged = @term.ai_responses.sort_by(&:created_at).reverse.map(&:response_json)
+                  .find { |json| json.is_a?(Hash) && json.key?("register") } || {}
+
+    @term.attributes
+         .slice("id", "term", "context", "translation", "frequency_level", "transparency", "state", "created_at")
+         .merge("short_gloss" => initial["short_gloss"], "times_seen" => times_seen,
+                # sin banda (null) la UI explica por qué: no reconocida, otro idioma o nombre propio
+                "detected_case" => initial["detected_case"],
+                "other_language_name" => initial["other_language_name"],
+                "register" => tagged["register"], "region" => tagged["region"],
+                "fluency_level" => @role.fluency_level, "recommendation" => verdict.as_json.stringify_keys)
+  end
+end

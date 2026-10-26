@@ -1,0 +1,48 @@
+<%# El resultado de una búsqueda y el detalle de una entrada de la lista: es la misma página. %>
+<div class="aidict-page">
+  <% if params[:buscado] %>
+    <%= render "searches/form", autofocus: false %>
+  <% else %>
+    <%= link_to "← Volver a la lista", terms_path, class: "aidict-btn-back" %>
+  <% end %>
+
+  <div class="aidict-result" data-controller="langview" data-lang-view="target">
+    <%= render "dictionary/term_head", summary: @summary, response: @response %>
+
+    <% if @term.context.present? && !params[:buscado] %>
+      <p class="aidict-context-line">“<%= @term.context %>”</p>
+    <% end %>
+
+    <%= render "dictionary/lang_toggle" %>
+
+    <%# Clickeaste una palabra suelta y la unidad de significado es otra ("onda" en "¿qué onda?"),
+        o era un error de escritura. Decírselo es la parte pedagógica del momento. %>
+    <% searched = params[:buscado].to_s.strip; unit = @response&.dig("analyzed_unit").to_s.strip %>
+    <% if searched.present? && unit.present? && !searched.casecmp?(unit) %>
+      <% phrase = unit.downcase.include?(searched.downcase) %>
+      <p class="aidict-notice aidict-unit-notice">
+        Buscaste <strong><%= searched %></strong><%= phrase ? ", pero aquí forma parte de " : ": se analiza " %><strong><%= unit %></strong><%= phrase ? ". Eso es lo que se explica abajo." : "." %>
+      </p>
+    <% end %>
+
+    <%= render "dictionary/result", response: @response %>
+
+    <div class="aidict-actions">
+      <% if capturable?(@summary) %>
+        <% if @term.state_learned? %>
+          <button class="aidict-btn-add aidict-btn-add--done" disabled>✓ Ya está en tu mazo</button>
+        <% else %>
+          <%= link_to "Añadir al mazo", new_term_card_path(@term), class: "aidict-btn-primary" %>
+          <% if @term.state_on_list? %>
+            <button class="aidict-btn-add aidict-btn-add--done" disabled>✓ En tu lista</button>
+          <% else %>
+            <%= button_to "+ Agregar a mi lista", add_to_list_term_path(@term), method: :patch, class: "aidict-btn-add" %>
+          <% end %>
+        <% end %>
+      <% end %>
+      <% unless @term.state_discarded? || @term.state_learned? %>
+        <%= button_to(@term.state_on_list? ? "Descartar de la lista" : "Descartar", discard_term_path(@term), method: :patch, class: "aidict-btn-discard") %>
+      <% end %>
+    </div>
+  </div>
+</div>
