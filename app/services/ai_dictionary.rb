@@ -63,7 +63,10 @@ class AiDictionary
        o lo que se buscó): verbos en infinitivo y sin pronombres pegados ("corriste" →
        "correr", "dámelo" → "dar"), adjetivos en masculino singular, sustantivos en
        singular ("mejores" → "mejor"), y locuciones en su forma canónica de diccionario
-       ("te echo mucho de menos" → "echar de menos"). Si ya está en forma de diccionario,
+       ("te echo mucho de menos" → "echar de menos"). Los verbos pronominales que el
+       diccionario lista aparte conservan el "se": "acuérdate" → "acordarse" (no
+       "acordar"), "me voy" → "irse", "me di cuenta" → "darse cuenta"; solo se quitan
+       los pronombres de objeto ("dámelo" → "dar"). Si ya está en forma de diccionario,
        repítela. null si detected_case no es target_language.
        Define el LEMA en este sentido, no la forma: short_gloss, el significado general y
        los ejemplos tienen que servir igual para "corro" que para "corriste". Lo propio de

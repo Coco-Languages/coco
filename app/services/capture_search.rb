@@ -75,7 +75,8 @@ class CaptureSearch
   # "correr (corriste)". Sin lema (¿cómo digo?, otro idioma, respuestas viejas), lo buscado.
   def find_or_capture(data, sense = nil, split: false)
     seen = self.class.normalized_term(data["analyzed_unit"].presence || @params[:word_or_phrase])
-    term_text = sense&.lemma_text || data["lemma"].presence&.then { |lemma| self.class.normalized_term(lemma) }.presence || seen
+    lemma = data["lemma"].presence if data["detected_case"] == "target_language"
+    term_text = sense&.lemma_text || lemma&.then { |lemma| self.class.normalized_term(lemma) }.presence || seen
     same_text = @user_language.captured_terms.where("LOWER(term) = ?", term_text.downcase).order(:created_at)
     existing = @user_language.captured_terms.find_by(sense_id: sense.id) if sense
     existing ||= split ? same_text.find_by(sense_id: nil) : same_text.first
@@ -142,7 +143,12 @@ class CaptureSearch
     # sin oración no hay sentido que distinguir: la respuesta es la acepción principal, y guardarla
     # duplicaría acepciones cada vez que alguien busca la palabra suelta
     return [ nil, picker_meta, false ] if lemma.nil? || @params[:context_sentence].blank?
-    return [ picked.tap { |sense| sense.translate!(@native_language, data) }, picker_meta, true ] if picked
+    # el traductor falló y contestó la llamada completa: su respuesta es la traducción de la elegida,
+    # solo si habla del mismo lema (si analizó otra cosa, "qué onda" en vez de "onda", sigue abajo)
+    if picked&.lemma_id == lemma.id
+      picked.translate!(@native_language, data)
+      return [ picked, picker_meta, true ]
+    end
     return [ record_sense(data, lemma), picker_meta, true ] if @params[:force_new_sense]
 
     picker_meta = picker_meta.to_h
@@ -152,13 +158,13 @@ class CaptureSearch
     # El lema puede tener acepciones que el selector no vio: una forma que el diccionario todavía
     # no ligaba a su lema ("corriste" antes de aprenderla). Se le pregunta ahora, con la respuesta
     # completa ya en mano: si es una de ellas, la entrada es esa y no nace un duplicado.
-    unseen = Sense.where(lemma: lemma)
+    unseen = Sense.where(lemma: lemma).preload(:lemma)
                   .where.not(id: picker_meta["picker_candidates"].to_a)
                   .order(sense_examples_count: :desc, id: :asc).limit(12).to_a
     if unseen.any?
       sense, late_meta = SensePicker.pick(word: @params[:word_or_phrase], context: @params[:context_sentence], candidates: unseen)
       picker_meta = picker_meta.merge(late_meta.transform_keys { |k| "late_#{k}" })
-      return [ sense, picker_meta, true ] if sense
+      return [ sense.tap { |s| s.translate!(@native_language, data) }, picker_meta, true ] if sense
 
       known_new &&= late_meta["picker_choice"] == 0
       split = known_new

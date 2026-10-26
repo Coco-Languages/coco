@@ -51,6 +51,10 @@ RSpec.describe SenseDedupeJob, type: :request do
     expect(term.ai_responses.map { |r| r.meta["sense_id"] }.uniq).to eq([ original.id ])
   end
 
+  it "se encola recién después del commit (el rechazo corre dentro de un lock)" do
+    expect(SenseDedupeJob.enqueue_after_transaction_commit).to be(true)
+  end
+
   it "si Haiku dice que es otra acepción, no toca nada" do
     search("banco", "Me senté en el banco del parque.")
     reject_reused("Fui al banco a sacar dinero.")

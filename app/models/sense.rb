@@ -28,7 +28,7 @@ class Sense < ApplicationRecord
   # siempre <10), así que caben enteras en el prompt del selector. Primero las del lema mismo,
   # después las locuciones: con una palabra corta ("la", "de") las locuciones son muchas.
   def self.candidates_for(word, language:, limit: 12)
-    joins(:lemma).where(lemma_id: Lemma.possible_for(word, language: language).select(:id))
+    joins(:lemma).preload(:lemma).where(lemma_id: Lemma.possible_for(word, language: language).select(:id))
                  .order(Arel.sql("lemmas.key LIKE '% %'"), sense_examples_count: :desc, id: :asc).limit(limit)
   end
 
@@ -48,7 +48,9 @@ class Sense < ApplicationRecord
   # La respuesta completa de la IA para otro nativo pasa a ser la traducción de esta acepción.
   # Si ya la tenía, se queda la primera (como la banda: la primera medición gana).
   def translate!(native_language, data)
-    translations.create_or_find_by!(native_language_id: native_language&.id) { |translation| translation.data = data }
+    # find_by antes: el índice único no frena dos nil (NULL ≠ NULL en Postgres)
+    translations.find_by(native_language_id: native_language&.id) ||
+      translations.create_or_find_by!(native_language_id: native_language&.id) { |translation| translation.data = data }
   end
 
   # La respuesta lista para mostrar en OTRA oración (quizás con otra forma: "corre" en vez de
@@ -121,8 +123,11 @@ class Sense < ApplicationRecord
     transaction do
       sense_examples.update_all(sense_id: target.id)
       # las traducciones a nativos que target no tenía pasan a target; las demás sobran
-      translations.where.not(native_language_id: target.translations.pluck(:native_language_id))
-                  .update_all(sense_id: target.id)
+      # (el nativo nil va aparte: NOT IN nunca incluye los NULL)
+      taken = target.translations.pluck(:native_language_id)
+      movable = translations.where.not(native_language_id: nil).where.not(native_language_id: taken.compact)
+      movable = movable.or(translations.where(native_language_id: nil)) unless taken.include?(nil)
+      movable.update_all(sense_id: target.id)
       AiResponse.where("meta->>'sense_id' = ?", id.to_s)
                 .update_all([ "meta = jsonb_set(meta, '{sense_id}', to_jsonb(?::bigint))", target.id ])
       captured_terms.each do |term|

@@ -144,6 +144,38 @@ RSpec.describe "Lemas", type: :request do
       expect(Sense.count).to eq(1)
       expect(Sense.last.translations.pluck(:native_language_id)).to contain_exactly(english.id, french.id)
     end
+
+    it "si la traducción falla y la llamada completa analizó otro lema, no se guarda como traducción de la elegida" do
+      search("onda", "Tiene buena onda.")
+      picked = Sense.last
+      picker_chooses(1)
+      allow(SenseTranslator).to receive(:translate).and_raise("overloaded")
+      ai_says("qué onda", analyzed_unit: "qué onda")
+
+      search("onda", "¿Qué onda, wey?", as: other_user("fr1@example.com", native: french))
+      expect(picked.translations.pluck(:native_language_id)).to eq([ english.id ])
+      expect(CapturedTerm.last.term).to eq("qué onda")
+    end
+
+    it "el selector tardío elige una acepción de otro nativo: la respuesta completa queda como su traducción" do
+      ai_says("correr")
+      search("corriste", "¿Corriste ayer en el parque?")
+      picker_chooses(1)
+
+      search("corrió", "El perro corrió.", as: other_user("fr1@example.com", native: french))
+      expect(Sense.count).to eq(1)
+      expect(Sense.last.translations.pluck(:native_language_id)).to contain_exactly(english.id, french.id)
+    end
+
+    it "una traducción sin idioma nativo no se duplica y pasa a la vieja al fusionar" do
+      en_sense = create(:sense, language: lang, native: english)
+      dup = create(:sense, language: lang)
+      dup.translate!(nil, { "otra" => true })
+      expect(dup.translations.where(native_language_id: nil).count).to eq(1)
+
+      dup.merge_into!(en_sense)
+      expect(en_sense.translations.pluck(:native_language_id)).to contain_exactly(english.id, nil)
+    end
   end
 
   describe "web" do
