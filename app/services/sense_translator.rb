@@ -10,8 +10,11 @@ class SenseTranslator
 
   SYSTEM_PROMPT = <<~PROMPT.freeze
     Eres el traductor de un diccionario para estudiantes de idiomas. Recibes una acepción ya
-    escrita en el idioma meta (la palabra, su seña corta, su significado y oraciones de ejemplo)
-    y el idioma nativo del estudiante. Tradúcela a ese idioma nativo:
+    escrita en el idioma meta (la palabra, su seña corta, su significado, su registro y región, y
+    oraciones de ejemplo) y el idioma nativo del estudiante. A veces también llega cómo quedó en
+    otro idioma (reference_translation): úsala solo como referencia del matiz, no la traduzcas.
+    Tradúcela al idioma nativo, respetando el registro (una palabra vulgar o de jerga se traduce
+    con un equivalente igual de vulgar o coloquial, no con uno neutro):
 
     - gloss_translation: SOLO el equivalente de la palabra en este sentido, brevísimo (ej. para
       "llevar" en el sentido "transportar a otro lugar": "carry, take"). Nunca repitas la palabra
@@ -58,8 +61,10 @@ class SenseTranslator
     content = {
       word: sense.lemma_text, target_language: sense.language.name, native_language: native_language&.name || "inglés",
       disambiguator: sense.data.dig("short_gloss", "disambiguator"), primary_meaning: target["primary_meaning"],
-      example_sentences: examples.map { |example| example["sentence"] }
-    }.to_json
+      register: sense.data["register"], region: sense.data["region"],
+      example_sentences: examples.map { |example| example["sentence"] },
+      reference_translation: reference(sense)
+    }.compact.to_json
     response = HTTParty.post(
       AiDictionary::API_URL,
       timeout: TIMEOUT,
@@ -78,6 +83,15 @@ class SenseTranslator
     parsed = JSON.parse(response.body)
     text = (parsed["content"] || []).find { |block| block["type"] == "text" }&.dig("text")
     [ JSON.parse(text.to_s), parsed["usage"] ]
+  end
+
+  # Cómo quedó en el nativo con que nació la acepción: el gloss y el significado (el matiz).
+  def self.reference(sense)
+    translation = sense.translations.order(:id).first
+    return nil if translation.nil?
+
+    { language: translation.native_language&.name, gloss: translation.data.dig("short_gloss", "translation"),
+      meaning: translation.data.dig("meaning", "native_language_version", "primary_meaning") }.compact.presence
   end
 
   # La respuesta original con lo que depende del nativo reemplazado por la traducción. Lo que
@@ -106,5 +120,5 @@ class SenseTranslator
       "example_translations" => examples.map { |example| "[#{code}] #{example['sentence']}" } }
   end
 
-  private_class_method :call_api, :merge, :fake
+  private_class_method :call_api, :reference, :merge, :fake
 end

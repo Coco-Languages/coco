@@ -40,6 +40,7 @@ RSpec.describe SenseTranslator do
     expect(HTTParty).to have_received(:post) do |_url, opts|
       content = JSON.parse(JSON.parse(opts[:body])["messages"][0]["content"])
       expect(content).to include("word" => "llevar", "native_language" => "Frances", "example_sentences" => [ "Lleva la caja." ])
+      expect(content["reference_translation"]).to eq("gloss" => "carry, take", "meaning" => "To move something.")
     end
   end
 
