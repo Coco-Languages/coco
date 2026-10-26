@@ -6,7 +6,8 @@
     <%= link_to t(".back"), terms_path, class: "aidict-btn-back" %>
   <% end %>
 
-  <div class="aidict-result" data-controller="langview" data-lang-view="target">
+  <%# data-search-stale: una búsqueda nueva desde aquí la esconde mientras llega la respuesta %>
+  <div class="aidict-result" data-controller="langview" data-lang-view="target" data-search-stale>
     <%= render "dictionary/term_head", summary: @summary, response: @response %>
 
     <% if @term.context.present? && !params[:buscado] %>

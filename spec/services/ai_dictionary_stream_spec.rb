@@ -1,0 +1,57 @@
+require "rails_helper"
+
+RSpec.describe AiDictionary do
+  describe ".parse_head" do
+    it "espera a que la cabeza esté completa" do
+      expect(AiDictionary.parse_head('{"detected_case":"target_language","analyzed_unit":null,"short_gloss":{"disamb')).to be_nil
+    end
+
+    it "la devuelve en cuanto empieza la primera clave que no es de la cabeza" do
+      text = '{"detected_case":"target_language", "analyzed_unit":null,"short_gloss":{"disambiguator":"a, \"b\"","translation":"carry"},' \
+             '"frequency_level":3,"transparency":"opaque","register":"neutral","region":null, "other_language_name": nu'
+      expect(AiDictionary.parse_head(text)).to eq(
+        "detected_case" => "target_language", "analyzed_unit" => nil,
+        "short_gloss" => { "disambiguator" => 'a, "b"', "translation" => "carry" },
+        "frequency_level" => 3, "transparency" => "opaque", "register" => "neutral", "region" => nil
+      )
+    end
+  end
+
+  describe ".post_streaming" do
+    def sse(type, payload) = "event: #{type}\ndata: #{payload.merge(type: type).to_json}\n\n"
+
+    it "junta el texto, avisa la cabeza una vez y arma el mensaje" do
+      data = AiDictionary.test_data("llevar")
+      json = data.to_json
+      cut = json.index('"other_language_name"') + 5
+      events = sse("message_start", message: { model: "claude-x", usage: { input_tokens: 10 } }) +
+               sse("content_block_delta", delta: { type: "text_delta", text: json[0...cut] }) +
+               sse("content_block_delta", delta: { type: "text_delta", text: json[cut..] }) +
+               sse("message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 99 })
+      # los fragmentos de la red no respetan los límites de los eventos
+      fragments = events.chars.each_slice(37).map { |chars| chars.join.tap { |s| s.define_singleton_method(:code) { 200 } } }
+      allow(HTTParty).to receive(:post) do |*, **, &block|
+        fragments.each { |f| block.call(f) }
+        double(code: 200)
+      end
+
+      heads = []
+      message = AiDictionary.post_streaming({}, ->(head) { heads << head })
+
+      expect(heads).to eq([ data.slice(*AiDictionary::HEAD_KEYS) ])
+      expect(JSON.parse(message["content"][0]["text"])).to eq(data)
+      expect(message).to include("model" => "claude-x", "stop_reason" => "end_turn")
+      expect(message["usage"]).to eq("input_tokens" => 10, "output_tokens" => 99)
+    end
+  end
+
+  describe ".thinking_config" do
+    it "apaga el thinking como lo acepta cada modelo" do
+      expect(AiDictionary.thinking_config("claude-sonnet-5")).to eq(type: "disabled")
+      expect(AiDictionary.thinking_config("claude-haiku-5-5")).to eq(type: "disabled")
+      expect(AiDictionary.thinking_config("claude-sonnet-5-5")).to eq(type: "between_tools")
+      expect(AiDictionary.thinking_config("claude-opus-5-5")).to be_nil
+      expect(AiDictionary.thinking_config("claude-haiku-4-5")).to be_nil
+    end
+  end
+end

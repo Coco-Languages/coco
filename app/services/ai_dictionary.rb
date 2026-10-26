@@ -15,14 +15,16 @@ class AiDictionary
       'claude-sonnet-5'
   end
 
-  # Haiku 4.5 no soporta adaptive thinking (devuelve 400: "adaptive thinking is not supported
-  # on this model"), a diferencia de la familia Opus/Sonnet actual. Se OMITE el parámetro en vez
-  # de caer al viejo budget_tokens: para comparar modelos queremos el comportamiento por defecto
-  # de cada uno, no un budget inventado por nosotros. Devuelve nil = no mandar la clave.
+  # Sin thinking: la respuesta en dos tiempos necesita que el gloss empiece a salir al instante, y
+  # el orden del schema (unidad → significado → banda → resto) hace de razonamiento. Cómo se apaga
+  # depende del modelo: Sonnet 5.5 rechaza "disabled" y usa "between_tools"; Opus 5.5 y Fable no
+  # dejan apagarlo (se omite); Haiku 4.5 no piensa si no se le pide. nil = no mandar la clave.
   def self.thinking_config(model_name = model)
-    return nil if model_name.to_s.include?('haiku')
+    name = model_name.to_s
+    return nil if name.include?('haiku-4') || name.match?(/opus-5-5|fable/)
+    return { type: 'between_tools' } if name.include?('sonnet-5-5')
 
-    { type: 'adaptive' }
+    { type: 'disabled' }
   end
 
   def self.api_key
@@ -238,21 +240,24 @@ class AiDictionary
     type: 'object', additionalProperties: false,
     properties: {
       detected_case: { enum: %w[target_language native_language other_language unrecognizable] },
+      # El ORDEN de estas claves es el orden en que el modelo escribe: unidad → significado → banda →
+      # resto. Sin thinking, ese orden es su razonamiento, y lo primero (HEAD_KEYS) sale en <3 s y se
+      # muestra antes de que llegue el matiz (respuesta en dos tiempos).
       # la unidad realmente analizada cuando difiere de lo buscado; null si coinciden.
       # Dos casos: la locución completa (click en una palabra suelta) o la ortografía corregida (typo).
       analyzed_unit: { anyOf: [{ type: 'string' }, { type: 'null' }] },
-      other_language_name: { anyOf: [{ type: 'string' }, { type: 'null' }] },
+      short_gloss: {
+        type: 'object', additionalProperties: false,
+        properties: { disambiguator: { type: 'string' }, translation: { type: 'string' } },
+        required: %w[disambiguator translation]
+      },
       # 1-10; el backend lo cruza con el nivel del usuario (CaptureVerdict) — el modelo solo mide
       frequency_level: { anyOf: [{ enum: (1..10).to_a }, { type: 'null' }] },
       transparency: { anyOf: [{ enum: %w[obvious partial opaque] }, { type: 'null' }] },
       # etiquetas de uso (punto 12): la advertencia a la vista junto al gloss
       register: { anyOf: [{ enum: %w[neutral colloquial slang vulgar offensive formal literary technical] }, { type: 'null' }] },
       region: { anyOf: [{ type: 'string' }, { type: 'null' }] },
-      short_gloss: {
-        type: 'object', additionalProperties: false,
-        properties: { disambiguator: { type: 'string' }, translation: { type: 'string' } },
-        required: %w[disambiguator translation]
-      },
+      other_language_name: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       translation_options: { anyOf: [{ type: 'array', items: TRANSLATION_OPTION_SCHEMA }, { type: 'null' }] },
       brief_meaning: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       meaning: {
@@ -270,9 +275,12 @@ class AiDictionary
       }
       # grammar: desactivado — ver nota en GRAMMAR_VERSION_SCHEMA arriba
     },
-    required: %w[detected_case analyzed_unit other_language_name frequency_level transparency register region short_gloss
+    required: %w[detected_case analyzed_unit short_gloss frequency_level transparency register region other_language_name
                  translation_options brief_meaning meaning]
   }.freeze
+
+  # Lo primero que escribe el modelo: lo que se muestra en <3 s, antes del matiz.
+  HEAD_KEYS = OUTPUT_SCHEMA[:properties].keys.take_while { |k| k != :other_language_name }.map(&:to_s).freeze
 
   # Huella del prompt + schema. Entra en la llave de reciclaje de búsquedas
   # (AiDictionaryController#lookup_key): cambiar el prompt invalida solo las respuestas viejas,
@@ -285,10 +293,14 @@ class AiDictionary
   Result = Struct.new(:data, :meta)
 
   # Devuelve un Result. Lanza AiDictionary::Error si la llamada o el parseo fallan.
+  # Con bloque, la respuesta llega en streaming y el bloque recibe la cabeza (HEAD_KEYS: unidad,
+  # gloss, banda, etiquetas) en cuanto el modelo la termina de escribir, antes del matiz.
   def self.lookup(word_or_phrase:, context_sentence: nil, target_language:, native_language:,
-                  known_language_hint: nil, mode_hint: nil)
+                  known_language_hint: nil, mode_hint: nil, &on_head)
     # en desarrollo sin ANTHROPIC_API_KEY, la respuesta enlatada: se puede probar la app sin gastar
-    return test_response(word_or_phrase) if Rails.env.test? || (Rails.env.development? && api_key.blank?)
+    if Rails.env.test? || (Rails.env.development? && api_key.blank?)
+      return test_response(word_or_phrase).tap { |result| on_head&.call(result.data.slice(*HEAD_KEYS)) }
+    end
 
     user_message = {
       word_or_phrase: word_or_phrase,
@@ -299,32 +311,21 @@ class AiDictionary
       mode_hint: mode_hint
     }.compact.map { |k, v| "#{k}: #{v}" }.join("\n")
 
+    body = {
+      model: model,
+      max_tokens: MAX_TOKENS,
+      thinking: thinking_config, # nil => .compact lo saca del body
+      system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
+      output_config: { format: { type: 'json_schema', schema: OUTPUT_SCHEMA } },
+      messages: [{ role: 'user', content: user_message }]
+    }.compact
+
     started_at = Time.current
-    response = HTTParty.post(
-      API_URL,
-      timeout: 120,
-      headers: {
-        'x-api-key' => api_key,
-        'anthropic-version' => ANTHROPIC_VERSION,
-        'content-type' => 'application/json'
-      },
-      body: {
-        model: model,
-        max_tokens: MAX_TOKENS,
-        thinking: thinking_config, # nil => .compact lo saca del body
-        system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
-        output_config: { format: { type: 'json_schema', schema: OUTPUT_SCHEMA } },
-        messages: [{ role: 'user', content: user_message }]
-      }.compact.to_json
-    )
-
-    raise Error, "Anthropic API error #{response.code}: #{response.body}" unless response.code == 200
-
-    parsed = JSON.parse(response.body)
+    parsed = on_head ? post_streaming(body, on_head) : post(body)
     raise Error, "La búsqueda fue rechazada (refusal): #{parsed.dig('stop_details', 'explanation')}" if parsed['stop_reason'] == 'refusal'
 
     text_block = (parsed['content'] || []).find { |block| block['type'] == 'text' }
-    raise Error, "Respuesta sin bloque de texto: #{response.body}" if text_block.nil?
+    raise Error, "Respuesta sin bloque de texto: #{parsed.to_json}" if text_block.nil?
 
     Result.new(
       JSON.parse(text_block['text']),
@@ -333,11 +334,82 @@ class AiDictionary
         'model' => parsed['model'] || model,
         'stop_reason' => parsed['stop_reason'],
         'seconds' => (Time.current - started_at).round(2),
+        'head_seconds' => parsed['head_seconds'],
         'usage' => parsed['usage']
-      }
+      }.compact
     )
   rescue JSON::ParserError => e
     raise Error, "No se pudo parsear la respuesta del AI Dictionary: #{e.message}"
+  end
+
+  def self.headers
+    { 'x-api-key' => api_key, 'anthropic-version' => ANTHROPIC_VERSION, 'content-type' => 'application/json' }
+  end
+
+  def self.post(body)
+    response = HTTParty.post(API_URL, timeout: 120, headers: headers, body: body.to_json)
+    raise Error, "Anthropic API error #{response.code}: #{response.body}" unless response.code == 200
+
+    JSON.parse(response.body)
+  end
+
+  # Streaming (SSE): junta el texto y arma un mensaje con la misma forma que el de #post.
+  def self.post_streaming(body, on_head)
+    started_at = Time.current
+    message = { 'content' => [{ 'type' => 'text', 'text' => +'' }], 'usage' => {} }
+    text = message['content'][0]['text']
+    pending = +''
+    error_body = +''
+    head_sent = false
+
+    response = HTTParty.post(API_URL, timeout: 120, headers: headers, body: body.merge(stream: true).to_json,
+                                      stream_body: true) do |fragment|
+      next error_body << fragment unless fragment.code == 200
+
+      pending << fragment.to_s.gsub("\r\n", "\n")
+      while (cut = pending.index("\n\n"))
+        event = pending.slice!(0, cut + 2)
+        data = event.lines.find { |line| line.start_with?('data:') }&.delete_prefix('data:')&.strip
+        next if data.blank?
+
+        payload = JSON.parse(data)
+        case payload['type']
+        when 'message_start'
+          message['model'] = payload.dig('message', 'model')
+          message['usage'].merge!(payload.dig('message', 'usage') || {})
+        when 'content_block_delta'
+          next unless payload.dig('delta', 'type') == 'text_delta'
+
+          text << payload.dig('delta', 'text').to_s
+          next if head_sent || (head = parse_head(text)).nil?
+
+          head_sent = true
+          message['head_seconds'] = (Time.current - started_at).round(2)
+          on_head.call(head)
+        when 'message_delta'
+          message['stop_reason'] = payload.dig('delta', 'stop_reason')
+          message['stop_details'] = payload.dig('delta', 'stop_details')
+          message['usage'].merge!(payload['usage'] || {})
+        when 'error'
+          raise Error, "Anthropic API error (stream): #{data}"
+        end
+      end
+    end
+    raise Error, "Anthropic API error #{response.code}: #{error_body}" unless response.code == 200
+
+    message
+  end
+
+  # La cabeza ya está completa cuando el modelo empieza la primera clave que no es de la cabeza:
+  # lo anterior, cerrado con "}", es JSON válido. nil mientras no llegue.
+  def self.parse_head(text)
+    cut = text =~ /,\s*"#{OUTPUT_SCHEMA[:properties].keys[HEAD_KEYS.size]}"\s*:/
+    return nil if cut.nil?
+
+    head = JSON.parse("#{text[0...cut]}}")
+    head.slice(*HEAD_KEYS) if HEAD_KEYS.all? { |key| head.key?(key) }
+  rescue JSON::ParserError
+    nil
   end
 
   # respuesta enlatada para el ambiente de test (mismo patrón que WebServices.get_parseo)
@@ -355,12 +427,12 @@ class AiDictionary
     {
       'detected_case' => 'target_language',
       'analyzed_unit' => nil,
-      'other_language_name' => nil,
+      'short_gloss' => { 'disambiguator' => '(sentido de prueba)', 'translation' => "test gloss for #{word_or_phrase}" },
       'frequency_level' => 4,
       'transparency' => 'opaque',
       'register' => 'neutral',
       'region' => nil,
-      'short_gloss' => { 'disambiguator' => '(sentido de prueba)', 'translation' => "test gloss for #{word_or_phrase}" },
+      'other_language_name' => nil,
       'translation_options' => nil,
       'brief_meaning' => nil,
       'meaning' => {

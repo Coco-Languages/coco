@@ -16,8 +16,10 @@ class CaptureSearch
     @params = params.to_h.symbolize_keys
   end
 
-  # Lanza AiDictionary::Error si la IA falla.
-  def call
+  # Lanza AiDictionary::Error si la IA falla. Con bloque, recibe la cabeza de la respuesta
+  # (AiDictionary::HEAD_KEYS) en cuanto llega, antes del matiz; si se recicla o se reusa una
+  # acepción, la respuesta completa ya está y no hay cabeza que adelantar.
+  def call(&on_head)
     key = lookup_key
     unless @params[:force_new_sense]
       recycled = recycle(key)
@@ -33,7 +35,8 @@ class CaptureSearch
       target_language: @user_language.language.name,
       native_language: @native_language&.name,
       known_language_hint: @params[:known_language_hint],
-      mode_hint: @params[:mode_hint]
+      mode_hint: @params[:mode_hint],
+      &on_head
     )
 
     data = result.data

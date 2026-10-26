@@ -56,6 +56,7 @@ en:
         context: "context: where/why do you want to say it?"
       submit: Search
       submitting: Searching…
+      nuance_coming: The nuance is on its way…
     create:
       blank: Type a word or phrase.
       failed: The search failed. Try again.

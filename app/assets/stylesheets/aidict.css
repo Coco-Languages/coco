@@ -1152,3 +1152,13 @@
 /* English · Español · Français, al pie de la lista y del login */
 .aidict-locale-switch { display: flex; justify-content: center; gap: 14px; margin: 28px 0 8px; font-size: 13px; color: #9aa4b2; }
 .aidict-locale-switch a { color: #5f9dff; text-decoration: none; }
+
+/* Respuesta en dos tiempos: el gloss ya está, el matiz viene en camino */
+.aidict-nuance-coming {
+  margin-top: 12px;
+  animation: aidict-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes aidict-pulse {
+  50% { opacity: 0.4; }
+}

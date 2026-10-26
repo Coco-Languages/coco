@@ -1,3 +1,18 @@
-<svg width="512" height="512" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="256" cy="256" r="256" fill="red"/>
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <!-- Coco: un coco con el gradiente de los títulos sobre el fondo de la app. Fondo a sangre y el
+       coco dentro de la zona segura, para que sirva también de ícono "maskable". -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0.14" stop-color="#ff5562"/>
+      <stop offset="0.9" stop-color="#fd9d5d"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="#0b1622"/>
+  <circle cx="256" cy="268" r="150" fill="url(#g)"/>
+  <path d="M256 118 C 296 76, 344 72, 372 100 C 326 102, 292 116, 262 140 Z" fill="#3ccf8e"/>
+  <g fill="#0b1622">
+    <circle cx="214" cy="236" r="20"/>
+    <circle cx="298" cy="236" r="20"/>
+    <ellipse cx="256" cy="304" rx="22" ry="26"/>
+  </g>
 </svg>

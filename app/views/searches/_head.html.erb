@@ -1,0 +1,8 @@
+<%# El primer tiempo de la respuesta: lo que la IA escribe primero (AiDictionary::HEAD_KEYS), con el
+    veredicto ya calculado. El matiz llega después con la página del término. %>
+<% head ||= {} %>
+<% summary = head_summary(head, searched) %>
+<div class="aidict-result">
+  <%= render "dictionary/term_head", summary: summary, response: head %>
+  <p class="aidict-notice aidict-nuance-coming"><%= t("searches.form.nuance_coming") %></p>
+</div>

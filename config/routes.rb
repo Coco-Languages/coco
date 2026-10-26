@@ -11,6 +11,7 @@ Rails.application.routes.draw do
   get "/registro" => "registrations#new", as: :signup
   post "/registro" => "registrations#create"
   post "/buscar" => "searches#create", as: :search
+  post "/buscar/vivo" => "search_streams#create", as: :search_stream # en dos tiempos (search_controller.js)
   get "/lista" => "terms#index", as: :terms
   resources :terms, path: "terminos", only: :show do
     member do

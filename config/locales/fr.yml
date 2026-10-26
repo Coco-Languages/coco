@@ -55,6 +55,7 @@ fr:
         context: "contexte : où/pourquoi veux-tu le dire ?"
       submit: Chercher
       submitting: Recherche…
+      nuance_coming: La nuance arrive…
     create:
       blank: Écris un mot ou une expression.
       failed: La recherche a échoué. Réessaie.

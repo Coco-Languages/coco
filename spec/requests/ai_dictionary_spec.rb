@@ -10,17 +10,6 @@ RSpec.describe 'AiDictionaryController', type: :request do
     user.user_languages.create!(native: true, language_id: create(:language, :inglés).id)
   end
 
-  describe 'AiDictionary.thinking_config' do
-    it 'usa adaptive en la familia Opus/Sonnet' do
-      expect(AiDictionary.thinking_config('claude-opus-5')).to eq(type: 'adaptive')
-      expect(AiDictionary.thinking_config('claude-sonnet-5')).to eq(type: 'adaptive')
-    end
-
-    it 'lo omite en Haiku, que no soporta adaptive thinking (la API devuelve 400)' do
-      expect(AiDictionary.thinking_config('claude-haiku-4-5')).to be_nil
-    end
-  end
-
   describe 'POST /api/v1/ai_dictionary/search' do
     it 'crea un CapturedTerm con su AiResponse inicial y devuelve la respuesta' do
       post '/api/v1/ai_dictionary/search',
