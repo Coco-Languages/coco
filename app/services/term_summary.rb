@@ -5,6 +5,18 @@ class TermSummary
     new(term, user_language).as_json
   end
 
+  # La cabeza de una respuesta en camino (búsqueda en dos tiempos, AiDictionary::HEAD_KEYS) con la
+  # forma de as_json, para pintarla igual. Banda y veredicto son provisionales: si el término ya
+  # estaba en tu lista, la respuesta completa trae su banda guardada y cuántas veces te lo topaste.
+  def self.for_head(head, searched, user_language)
+    verdict = CaptureVerdict.for(frequency_level: head["frequency_level"], transparency: head["transparency"],
+                                 fluency_level: user_language.fluency_level)
+    head.slice("frequency_level", "transparency", "register", "region", "detected_case", "short_gloss")
+        .merge("term" => CaptureSearch.normalized_term(head["analyzed_unit"].presence || searched),
+               "times_seen" => 1, "fluency_level" => user_language.fluency_level,
+               "recommendation" => verdict.as_json.stringify_keys)
+  end
+
   def initialize(term, user_language)
     @term = term
     @user_language = user_language

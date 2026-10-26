@@ -37,6 +37,7 @@ Rails.application.routes.draw do
       get "/my_languages" => "ai_dictionary#languages"
       put "/my_languages/:id" => "ai_dictionary#update_language"
       post "/ai_dictionary/search" => "ai_dictionary#search"
+      post "/ai_dictionary/search_stream" => "search_streams#create" # en dos tiempos (NDJSON)
       get "/captured_terms" => "ai_dictionary#list"
       get "/captured_terms/:id" => "ai_dictionary#show"
       put "/captured_terms/:id/add_to_list" => "ai_dictionary#add_to_list"

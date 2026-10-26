@@ -85,15 +85,8 @@ module DictionaryHelper
     right && left.strip.casecmp?(term.to_s.strip) ? right.strip : translation.to_s
   end
 
-  # La cabeza de una respuesta en camino (searches/_head) con la forma de TermSummary, para pintarla
-  # con los mismos parciales. Banda y veredicto son provisionales: si el término ya estaba en tu
-  # lista, la página del término usa su banda guardada y cuántas veces te lo topaste.
+  # La cabeza de una respuesta en camino (searches/_head), con la forma de TermSummary.
   def head_summary(head, searched)
-    verdict = CaptureVerdict.for(frequency_level: head["frequency_level"], transparency: head["transparency"],
-                                 fluency_level: current_language.fluency_level)
-    head.slice("frequency_level", "transparency", "register", "region", "detected_case", "short_gloss")
-        .merge("term" => CaptureSearch.normalized_term(head["analyzed_unit"].presence || searched),
-               "times_seen" => 1, "fluency_level" => current_language.fluency_level,
-               "recommendation" => verdict.as_json.stringify_keys)
+    TermSummary.for_head(head, searched, current_language)
   end
 end

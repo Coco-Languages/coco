@@ -33,3 +33,37 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     expect(response.body).to include("search-answer", "The search failed")
   end
 end
+
+RSpec.describe "POST /api/v1/ai_dictionary/search_stream", type: :request do
+  let(:language_role) { create(:user_language, :student, fluency_level: 4) }
+  let!(:user) { language_role.user }
+
+  before { user.user_languages.create!(native: true, language_id: create(:language, :inglés).id) }
+
+  def lines = response.body.lines.map { |line| JSON.parse(line) }
+
+  it "manda la cabeza y luego lo mismo que search" do
+    post "/api/v1/ai_dictionary/search_stream",
+         params: { word_or_phrase: "llevar", context_sentence: "Llevo dos horas esperando." }, headers: valid_headers
+
+    expect(response.media_type).to eq("application/x-ndjson")
+    head, result = lines
+    expect(head["head"]["captured_term"]).to include("term" => "llevar", "frequency_level" => 4,
+                                                     "recommendation" => include("verdict" => "deck_now"))
+    expect(head["head"]["response"]["short_gloss"]["translation"]).to eq("test gloss for llevar")
+    expect(head["head"]["response"]).not_to have_key("meaning")
+    expect(result["result"]["captured_term"]).to include("id" => CapturedTerm.last.id, "state" => "captured")
+    expect(result["result"]["response"]["meaning"]).to be_present
+  end
+
+  it "avisa el error en la última línea" do
+    allow(AiDictionary).to receive(:lookup).and_raise(AiDictionary::Error, "boom")
+    post "/api/v1/ai_dictionary/search_stream", params: { word_or_phrase: "llevar" }, headers: valid_headers
+    expect(lines.last).to have_key("error")
+  end
+
+  it "pide sesión" do
+    post "/api/v1/ai_dictionary/search_stream", params: { word_or_phrase: "llevar" }
+    expect(response).to have_http_status(:unauthorized)
+  end
+end
