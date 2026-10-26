@@ -72,7 +72,7 @@ RSpec.describe "App web", type: :request do
   describe "idioma de la interfaz" do
     it "sigue el idioma nativo (inglés aquí)" do
       get "/lista"
-      expect(response.body).to include('lang="en"', "Captured terms", "My level in")
+      expect(response.body).to include('lang="en"', "Captured terms", "My level in", "A few words show up far more")
     end
 
     it "un nativo de español la ve en español" do

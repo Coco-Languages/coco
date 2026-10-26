@@ -149,6 +149,10 @@ en:
       label: My level in %{language}
       option: "%{level} · I know %{mastery}"
       prompt: Choose…
+      info: |-
+        A few words show up far more than the rest: if you learn the ones at your level first, you understand more of the real language, faster.
+
+        Your level is how far you've mastered %{language}, counted in words by frequency: 4 = you already know the 1,000 most used. With that, Coco tells you whether what you look up is a gap in your map (more common than your level: learn it now), your next level (+1) or something for later. Changing it doesn't call the AI again.
     times_seen: "Captured %{count} times"
     level_tip: "Frequency level %{level} of 10"
     no_band:

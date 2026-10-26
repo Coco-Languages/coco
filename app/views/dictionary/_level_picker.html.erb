@@ -1,6 +1,9 @@
 <%# "Mi nivel" en el idioma activo. Cambiarlo recalcula los veredictos sin llamar a la IA. %>
 <%= form_with url: level_path, method: :patch, class: "aidict-level-picker", data: { controller: "autosubmit" } do |f| %>
   <span><%= t(".label", language: current_language.display_name) %></span>
+  <%# en inglés los idiomas van con mayúscula; en español y francés, no %>
+  <% language = I18n.locale == :en ? current_language.display_name : current_language.display_name.downcase %>
+  <span class="aidict-info" tabindex="0" role="note" data-tip="<%= t(".info", language: language) %>">ⓘ</span>
   <%= f.select :fluency_level,
                options_for_select(level_options, current_language.fluency_level),
                { prompt: t(".prompt") }, data: { action: "autosubmit#submit" } %>

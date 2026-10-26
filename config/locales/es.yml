@@ -149,6 +149,10 @@ es:
       label: Mi nivel en %{language}
       option: "%{level} · domino %{mastery}"
       prompt: Elige…
+      info: |-
+        Unas pocas palabras aparecen muchísimo más que el resto: si aprendes primero las de tu nivel, entiendes más del idioma real, más rápido.
+
+        Tu nivel es hasta dónde dominas %{language}, contado en palabras por frecuencia: 4 = ya conoces las 1.000 más usadas. Con eso Coco te dice si lo que buscas es un hueco en tu mapa (más común que tu nivel: apréndela ya), tu siguiente nivel (+1) o algo para después. Cambiarlo no vuelve a llamar a la IA.
     times_seen: "%{count}ª vez que la capturas"
     level_tip: "Nivel %{level} de 10 en frecuencia"
     no_band:
