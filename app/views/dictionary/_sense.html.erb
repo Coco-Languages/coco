@@ -8,8 +8,8 @@
         <% sense["examples"].each do |example| %>
           <li>
             “<%= example["sentence"] %>”
-            <% if example["context_url"].present? && (host = URI.parse(example["context_url"]).host rescue nil) %>
-              <%= link_to host.delete_prefix("www."), example["context_url"], class: "aidict-sense-source", target: "_blank", rel: "noopener" %>
+            <% if (origin = Sense.public_origin(example["context_url"])) %>
+              <%= link_to URI.parse(origin).host.delete_prefix("www."), origin, class: "aidict-sense-source", target: "_blank", rel: "noopener" %>
             <% end %>
           </li>
         <% end %>

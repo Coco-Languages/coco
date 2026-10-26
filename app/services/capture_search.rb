@@ -37,7 +37,7 @@ class CaptureSearch
     )
 
     data = result.data
-    sense = record_sense(data)
+    sense = record_sense(data, picker_meta)
     # entrada aparte solo si el selector de verdad dijo "ninguna de las guardadas": sin selector
     # (sin oración, sin candidatas o falló) no sabemos si es otro sentido, y se reusa por texto
     term = find_or_capture(data, sense, split: @params[:force_new_sense].present? || picker_meta.to_h["picker_choice"] == 0)
@@ -108,13 +108,22 @@ class CaptureSearch
     return [ nil, nil ] unless sense_lookup?
 
     candidates = Sense.candidates_for(@params[:word_or_phrase], language: @user_language.language, native_language: @native_language)
+    return [ nil, { "picker_candidates" => [] } ] if candidates.empty?
+
     SensePicker.pick(word: @params[:word_or_phrase], context: @params[:context_sentence], candidates: candidates)
   end
 
-  def record_sense(data)
+  # Acepción nueva solo cuando se sabe que es nueva: no había ninguna guardada, el selector dijo
+  # "ninguna", o el usuario rechazó la reusada. Si el selector no contestó (falló, sin API key),
+  # guardarla duplicaría una acepción que quizás ya existe.
+  def record_sense(data, picker_meta)
     # sin oración no hay sentido que distinguir: la respuesta es la acepción principal, y guardarla
     # duplicaría acepciones cada vez que alguien busca la palabra suelta
     return nil unless sense_lookup? && data["detected_case"] == "target_language" && @params[:context_sentence].present?
+
+    known_new = @params[:force_new_sense].present? || picker_meta.to_h["picker_choice"] == 0 ||
+                picker_meta.to_h["picker_candidates"] == []
+    return nil unless known_new
 
     Sense.record!(data: data, searched: @params[:word_or_phrase], language: @user_language.language, native_language: @native_language)
   end
@@ -140,7 +149,10 @@ class CaptureSearch
   # Si la llave ya está en TU entrada, es la misma oración vista otra vez (un re-clic), no un
   # encuentro nuevo: no se duplica la AiResponse ni sube times_seen.
   def recycle(key)
-    cached = AiResponse.where(question: nil).where("meta->>'lookup_key' = ?", key).order(created_at: :desc).first
+    # una respuesta que salió de reusar acepción no se recicla: si el selector se equivocó, el
+    # otro usuario recibiría el error sin el "¿No es este sentido?" (y sin pasar por el selector)
+    cached = AiResponse.where(question: nil).where("meta->>'lookup_key' = ?", key)
+                       .where("meta->>'reused_sense' IS NULL").order(created_at: :desc).first
     return nil if cached.nil?
 
     data = cached.response_json
@@ -166,7 +178,8 @@ class CaptureSearch
 
   def encounter_meta(key)
     { "lookup_key" => key, "searched_term" => @params[:word_or_phrase],
-      "context_sentence" => @params[:context_sentence], "context_url" => @params[:context_url] }
+      "context_sentence" => @params[:context_sentence], "context_url" => @params[:context_url],
+      "mode_hint" => @params[:mode_hint], "known_language_hint" => @params[:known_language_hint] }.compact
   end
 
   def rendered_gloss(result)

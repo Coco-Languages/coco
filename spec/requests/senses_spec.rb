@@ -110,6 +110,67 @@ RSpec.describe "Diccionario por acepciones", type: :request do
     expect(sentences).not_to include("Mi diario: hoy me senté en un banco.")
   end
 
+  it "las palabras cortas encuentran su acepción aunque haya muchas unidades más populares que las contienen" do
+    nat = Language.find_by(code: "en")
+    60.times { |i| Sense.create!(language: user_language.language, native_language: nat, unit: "palabra#{i}", unit_key: "palabra#{i}", sense_examples_count: 5) }
+    la = Sense.create!(language: user_language.language, native_language: nat, unit: "la", unit_key: "la")
+    Sense.create!(language: user_language.language, native_language: nat, unit: "a.m.", unit_key: "a.m.")
+
+    expect(Sense.candidates_for("la", language: user_language.language, native_language: nat)).to eq([ la ])
+    expect(Sense.candidates_for("a.m.", language: user_language.language, native_language: nat).map(&:unit)).to eq([ "a.m." ])
+  end
+
+  it "si el selector falla, la llamada completa no duplica la acepción" do
+    search("banco", "Me senté en el banco del parque.")
+    allow(SensePicker).to receive(:pick).and_return([ nil, { "picker_error" => "timeout" } ])
+
+    search("banco", "Fui al banco a sacar dinero.")
+    expect(Sense.count).to eq(1)
+    expect(CapturedTerm.count).to eq(1) # sin respuesta del selector, se deduplica por texto como antes
+  end
+
+  it "una respuesta que salió de reusar acepción no se recicla a otra persona" do
+    search("banco", "Me senté en el banco del parque.")
+    picker_chooses(1)
+    search("banco", "Fui al banco a sacar dinero.") # el selector se equivoca
+
+    other = other_user("otra@example.com")
+    search("banco", "Fui al banco a sacar dinero.", as: other)
+    expect(CapturedTerm.last.ai_responses.last.meta).not_to have_key("recycled_from")
+    expect(json[:sense][:rejectable]).to be(true) # pasó por el selector: puede rechazarlo
+  end
+
+  describe "URL de los ejemplos" do
+    it "solo guarda el origen http(s) público: ni javascript:, ni rutas, ni sitios privados" do
+      expect(Sense.public_origin("javascript://example.com/%0aalert(1)")).to be_nil
+      expect(Sense.public_origin("https://www.ElPais.com/nota?token=secreto")).to eq("https://www.elpais.com")
+      expect(Sense.public_origin("https://mail.google.com/mail/u/0/#inbox")).to be_nil
+      expect(Sense.public_origin("https://web.whatsapp.com/")).to be_nil
+      expect(Sense.public_origin("no es url")).to be_nil
+    end
+
+    it "lo capturado en un sitio privado no se le muestra a otros" do
+      search("banco", "Me senté en el banco del parque.")
+      picker_chooses(1)
+      search("banco", "Te veo en el banco de siempre.", as: other_user("gmail@example.com"),
+                                                        context_url: "https://mail.google.com/mail/u/0/#inbox/abc")
+      search("banco", "Otro banco más en la plaza.")
+
+      expect(json[:sense][:examples].map { |e| e[:sentence] }).not_to include("Te veo en el banco de siempre.")
+    end
+
+    it "la vista no pinta un href javascript: aunque esté en la base" do
+      search("banco", "Me senté en el banco del parque.")
+      Sense.last.sense_examples.update_all(context_url: "javascript://example.com/%0aalert(1)", user_id: user.id)
+      picker_chooses(1)
+      post "/entrar", params: { email: user.email, password: "12345678" }
+      post "/buscar", params: { word: "banco", context: "Otra oración con banco.", mode: "meaning" }
+      follow_redirect!
+      expect(response.body).to include("Me senté en el banco del parque.")
+      expect(response.body).not_to include("javascript:")
+    end
+  end
+
   describe "¿No es este sentido?" do
     before do
       search("banco", "Me senté en el banco del parque.")
@@ -133,6 +194,30 @@ RSpec.describe "Diccionario por acepciones", type: :request do
       expect(new_term.sense).to eq(Sense.last)
       expect(Sense.last.sense_examples.pluck(:sentence)).to eq([ "Fui al banco a sacar dinero." ])
       expect(json[:sense][:rejectable]).to be(false)
+    end
+
+    it "si la entrada estaba en tu lista, la nueva hereda la lista; con preguntas de seguimiento no se borra" do
+      search("banco", "Fui al banco a sacar dinero.")
+      term = CapturedTerm.last
+      expect(term.ai_responses.count).to eq(2) # la del parque + la reusada
+      first_response = term.ai_responses.order(:created_at).first
+      first_response.destroy! # que la entrada solo exista por la búsqueda reusada
+      term.add_to_list!
+      term.ai_responses.create!(question: "¿Y en plural?", response_json: {}, meta: {})
+
+      post "/api/v1/captured_terms/#{term.id}/other_sense", headers: headers
+
+      expect(response).to have_http_status(:ok)
+      expect(CapturedTerm.find(json[:captured_term][:id])).to be_state_on_list
+      expect(CapturedTerm.exists?(term.id)).to be(true) # tiene una pregunta de seguimiento
+    end
+
+    it "la búsqueda nueva conserva las pistas de la original" do
+      search("banco", "Fui al banco a sacar dinero.", known_language_hint: "target")
+      expect(AiDictionary).to receive(:lookup).with(hash_including(known_language_hint: "target")).and_call_original
+
+      post "/api/v1/captured_terms/#{CapturedTerm.last.id}/other_sense", headers: headers
+      expect(response).to have_http_status(:ok)
     end
 
     it "API: 422 si la respuesta no salió de reusar una acepción" do
