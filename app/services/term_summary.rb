@@ -22,7 +22,7 @@ class TermSummary
   end
 
   def verdict
-    CaptureVerdict.for(frequency_level: @term.frequency_level, transparency: @term.transparency,
+    CaptureVerdict.for(frequency_level: @term.frequency_level,
                        fluency_level: @user_language.fluency_level, times_seen: times_seen)
   end
 
@@ -36,7 +36,7 @@ class TermSummary
                   .find { |json| json.is_a?(Hash) && json.key?("register") } || {}
 
     @term.attributes
-         .slice("id", "term", "form", "context", "translation", "frequency_level", "transparency", "state", "created_at")
+         .slice("id", "term", "form", "context", "translation", "frequency_level", "state", "created_at")
          .merge("short_gloss" => initial["short_gloss"], "times_seen" => times_seen,
                 # sin banda (null) la UI explica por qué: no reconocida, otro idioma o nombre propio
                 "detected_case" => initial["detected_case"],

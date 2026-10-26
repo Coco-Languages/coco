@@ -31,8 +31,7 @@ module DictionaryHelper
   ].freeze
 
   # Lo que el backend decide (CaptureVerdict); aquí solo se traduce a texto.
-  VERDICT_LABEL = { "deck_now" => "Vale la pena ahora", "later" => "Mejor para después",
-                    "no_card" => "No necesita carta" }.freeze
+  VERDICT_LABEL = { "deck_now" => "Vale la pena ahora", "later" => "Mejor para después" }.freeze
   # "Al mazo ya" tiene dos casos y la etiqueta dice cuál.
   DECK_NOW_KIND_LABEL = { "gap" => "Hueco en tu mapa", "next_level" => "Siguiente nivel (+1)" }.freeze
 

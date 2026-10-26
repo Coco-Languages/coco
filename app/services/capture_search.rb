@@ -85,7 +85,6 @@ class CaptureSearch
       changes[:state] = :captured if existing.state_discarded? # volver a topártela la rescata
       # entradas viejas sin banda: se completa con la primera medición que llegue
       changes[:frequency_level] = data["frequency_level"] if existing.frequency_level.nil?
-      changes[:transparency] = data["transparency"] if existing.transparency.nil?
       changes[:sense_id] = sense.id if sense && existing.sense_id.nil?
       existing.update!(changes) if changes.any?
       return existing
@@ -100,7 +99,6 @@ class CaptureSearch
       context: @params[:context_sentence],
       translation: rendered_gloss(data),
       frequency_level: data["frequency_level"],
-      transparency: data["transparency"],
       context_url: @params[:context_url],
       sense: sense
     )

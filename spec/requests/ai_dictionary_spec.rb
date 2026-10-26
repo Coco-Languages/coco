@@ -35,7 +35,6 @@ RSpec.describe 'AiDictionaryController', type: :request do
       expect([term.user_id, term.language_id]).to eq([user.id, language_role.language_id])
       expect(term.state).to eq('captured')
       expect(term.frequency_level).to eq(4)
-      expect(term.transparency).to eq('opaque')
       expect(term.translation).to eq('(sentido de prueba) test gloss for llevar')
 
       expect(term.ai_responses.count).to eq(1)
@@ -264,7 +263,7 @@ RSpec.describe 'AiDictionaryController', type: :request do
 
     it 'incluye el veredicto calculado con el nivel del usuario y las veces que se capturó' do
       language_role.update!(fluency_level: 3)
-      term = language_role.captured_terms.create!(term: 'aprovechar', state: :on_list, frequency_level: 5, transparency: 'opaque')
+      term = language_role.captured_terms.create!(term: 'aprovechar', state: :on_list, frequency_level: 5)
       2.times { term.ai_responses.create!(question: nil, response_json: {}) } # dos capturas
       term.ai_responses.create!(question: '¿y en pasado?', response_json: {}) # un follow-up no cuenta
 

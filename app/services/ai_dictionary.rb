@@ -110,11 +110,11 @@ class AiDictionary
     8. Da tu respuesta completa en AMBOS idiomas — versión target y versión
        nativa — como partes separadas del JSON, nunca mezcladas en el mismo texto.
 
-    9. FREQUENCY_LEVEL (1-10) y TRANSPARENCY — la base para decidir si vale la
-       pena aprender esto. Tú NO decides si el estudiante debe aprenderlo: solo
-       mides. La decisión la toma otra parte del sistema con estas dos medidas.
+    9. FREQUENCY_LEVEL (1-10) — la base para decidir si vale la pena aprender
+       esto. Tú NO decides si el estudiante debe aprenderlo: solo mides. La
+       decisión la toma otra parte del sistema con esta medida.
 
-       a) frequency_level: la banda de frecuencia del término en el idioma
+       frequency_level: la banda de frecuencia del término en el idioma
           meta, estimando su rango como lema (no como forma conjugada:
           "llevo" cuenta como "llevar") en un corpus general que mezcle habla
           y escritura. Bandas:
@@ -139,15 +139,6 @@ class AiDictionary
           decir algo), mide la opción recomendada en idioma meta.
           null solo si detected_case es other_language o unrecognizable, o si
           es un nombre propio.
-
-       b) transparency: qué tanto entiende el término alguien cuyo idioma es
-          el NATIVO del estudiante, sin haberlo estudiado nunca.
-          - obvious: se entiende solo (cognado transparente: "importante"
-            para un anglohablante, "hospital" para un hispanohablante)
-          - partial: se parece, pero engaña o le falta algo (falsos amigos
-            parciales, sentido distinto al del cognado)
-          - opaque: no hay manera de adivinarlo
-          null en los mismos casos que frequency_level.
 
     10. SHORT_GLOSS: el resumen para listas, en dos partes que se muestran en
        LÍNEAS SEPARADAS junto al término. Dos reglas de forma:
@@ -257,7 +248,6 @@ class AiDictionary
       other_language_name: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       # 1-10; el backend lo cruza con el nivel del usuario (CaptureVerdict) — el modelo solo mide
       frequency_level: { anyOf: [{ enum: (1..10).to_a }, { type: 'null' }] },
-      transparency: { anyOf: [{ enum: %w[obvious partial opaque] }, { type: 'null' }] },
       # etiquetas de uso (punto 12): la advertencia a la vista junto al gloss
       register: { anyOf: [{ enum: %w[neutral colloquial slang vulgar offensive formal literary technical] }, { type: 'null' }] },
       region: { anyOf: [{ type: 'string' }, { type: 'null' }] },
@@ -283,7 +273,7 @@ class AiDictionary
       }
       # grammar: desactivado — ver nota en GRAMMAR_VERSION_SCHEMA arriba
     },
-    required: %w[detected_case analyzed_unit lemma other_language_name frequency_level transparency register region short_gloss
+    required: %w[detected_case analyzed_unit lemma other_language_name frequency_level register region short_gloss
                  translation_options brief_meaning meaning]
   }.freeze
 
@@ -371,7 +361,6 @@ class AiDictionary
       'lemma' => nil,
       'other_language_name' => nil,
       'frequency_level' => 4,
-      'transparency' => 'opaque',
       'register' => 'neutral',
       'region' => nil,
       'short_gloss' => { 'disambiguator' => '(sentido de prueba)', 'translation' => "test gloss for #{word_or_phrase}" },
