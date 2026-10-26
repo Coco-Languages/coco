@@ -131,6 +131,10 @@ en:
       one: "%{count} year"
       other: "%{count} years"
   dictionary:
+    sense:
+      examples: Other real examples
+      other_sense: Not this meaning?
+      searching_other_sense: Looking for another meaning…
     lang_toggle:
       target: Target
       native: Native

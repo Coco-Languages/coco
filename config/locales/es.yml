@@ -131,6 +131,10 @@ es:
       one: "%{count} año"
       other: "%{count} años"
   dictionary:
+    sense:
+      examples: Otros ejemplos reales
+      other_sense: "¿No es este sentido?"
+      searching_other_sense: Buscando otro sentido…
     lang_toggle:
       target: Meta
       native: Nativo
