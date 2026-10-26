@@ -1,6 +1,10 @@
 <%# "Mi nivel" en el idioma activo. Cambiarlo recalcula los veredictos sin llamar a la IA. %>
 <%= form_with url: level_path, method: :patch, class: "aidict-level-picker", data: { controller: "autosubmit" } do |f| %>
   <span>Mi nivel en <%= current_language.name %></span>
+  <span class="aidict-info" tabindex="0" role="note"
+        data-tip="Unas pocas palabras aparecen muchísimo más que el resto: si aprendes primero las de tu nivel, entiendes más del idioma real, más rápido.
+
+Tu nivel es hasta dónde dominas <%= current_language.name.downcase %>, contado en palabras por frecuencia: 4 = ya conoces las 1.000 más usadas. Con eso Coco te dice si lo que buscas es un hueco en tu mapa (más común que tu nivel: apréndela ya), tu siguiente nivel (+1) o algo para después. Cambiarlo no vuelve a llamar a la IA.">ⓘ</span>
   <%= f.select :fluency_level,
                options_for_select(DictionaryHelper::LEVELS.map { |l| [ "#{l[:level]} · domino #{l[:mastery]}", l[:level] ] }, current_language.fluency_level),
                { prompt: "Elige…" }, data: { action: "autosubmit#submit" } %>
