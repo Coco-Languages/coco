@@ -24,9 +24,11 @@ class CaptureSearch
       return recycled if recycled
 
       picked, picker_meta = pick_sense
-      reused = picked&.data_for(@params[:word_or_phrase], @native_language)
-      return reuse(picked, reused, key, picker_meta) if reused
-      # si la acepción todavía no está traducida a tu idioma nativo, la llamada completa la traduce
+      if picked
+        reused = picked.data_for(@params[:word_or_phrase], @native_language) || translate(picked, picker_meta)
+        return reuse(picked, reused, key, picker_meta) if reused
+        # si la traducción falló, la llamada completa contesta y su respuesta queda como la traducción
+      end
     end
 
     result = AiDictionary.lookup(
@@ -172,6 +174,18 @@ class CaptureSearch
     sense = Sense.record!(data: data, lemma: lemma, native_language: @native_language)
     SenseDedupeJob.perform_later(sense.id) # ¿ya existía con otras palabras? se fusiona en segundo plano
     sense
+  end
+
+  # La acepción todavía no está en tu idioma nativo: se traduce (SenseTranslator, barato) en vez de
+  # regenerarla. Devuelve la respuesta lista para mostrar, o nil si falló.
+  def translate(sense, picker_meta)
+    data, meta = SenseTranslator.translate(sense, @native_language)
+    sense.translate!(@native_language, data)
+    picker_meta.merge!(meta)
+    sense.data_for(@params[:word_or_phrase], @native_language)
+  rescue StandardError => e
+    Rails.logger.warn("SenseTranslator falló, se sigue con la llamada completa: #{e.class}: #{e.message}")
+    nil
   end
 
   # La acepción ya estaba: se muestra sin llamar a la IA completa y esta oración se suma como ejemplo.

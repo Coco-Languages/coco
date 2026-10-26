@@ -1,0 +1,110 @@
+# Traduce una acepción a otro idioma nativo sin regenerarla: la definición es UNA, en el idioma
+# meta; a cada nativo se le traduce lo que depende de él (el gloss, la versión nativa del
+# significado y la traducción de los ejemplos). Lo demás (definición en meta, ejemplos, banda,
+# registro, región) se copia tal cual. Lo usa CaptureSearch cuando el selector elige una acepción
+# que todavía no está en tu idioma. Diseño: coco-hq/docs/diccionario-por-acepciones.md.
+class SenseTranslator
+  MODEL_DEFAULT = "claude-haiku-5-5".freeze
+  TIMEOUT = 20
+  MAX_TOKENS = 2_000
+
+  SYSTEM_PROMPT = <<~PROMPT.freeze
+    Eres el traductor de un diccionario para estudiantes de idiomas. Recibes una acepción ya
+    escrita en el idioma meta (la palabra, su seña corta, su significado y oraciones de ejemplo)
+    y el idioma nativo del estudiante. Tradúcela a ese idioma nativo:
+
+    - gloss_translation: SOLO el equivalente de la palabra en este sentido, brevísimo (ej. para
+      "llevar" en el sentido "transportar a otro lugar": "carry, take"). Nunca repitas la palabra
+      del idioma meta.
+    - primary_meaning: el significado, traducido fielmente al idioma nativo. Mismo contenido, sin
+      agregar ni quitar.
+    - example_translations: la traducción natural de cada oración de ejemplo, en el mismo orden
+      y la misma cantidad que te llegan.
+  PROMPT
+
+  OUTPUT_SCHEMA = {
+    type: "object", additionalProperties: false,
+    properties: {
+      gloss_translation: { type: "string" },
+      primary_meaning: { type: "string" },
+      example_translations: { type: "array", items: { type: "string" } }
+    },
+    required: %w[gloss_translation primary_meaning example_translations]
+  }.freeze
+
+  def self.model
+    ENV["SENSE_TRANSLATOR_MODEL"] || MODEL_DEFAULT
+  end
+
+  # Devuelve [data, meta]: data es la respuesta de la acepción en ese nativo (misma forma que la
+  # del AI Dictionary). Lanza si la API falla: CaptureSearch sigue con la llamada completa.
+  def self.translate(sense, native_language)
+    source = sense.data
+    target = source.dig("meaning", "target_language_version") || {}
+    examples = Array(target["example_sentences"])
+    if Rails.env.test? || AiDictionary.api_key.blank?
+      return [ merge(source, fake(source, native_language, examples)), { "translator_model" => "test" } ]
+    end
+
+    started_at = Time.current
+    output, usage = call_api(sense, native_language, target, examples)
+    raise "SenseTranslator: #{examples.size} ejemplos, #{output['example_translations'].size} traducciones" if output["example_translations"].size != examples.size
+
+    [ merge(source, output), { "translator_model" => model, "translator_seconds" => (Time.current - started_at).round(2),
+                               "translator_usage" => usage } ]
+  end
+
+  def self.call_api(sense, native_language, target, examples)
+    content = {
+      word: sense.lemma_text, target_language: sense.language.name, native_language: native_language&.name || "inglés",
+      disambiguator: sense.data.dig("short_gloss", "disambiguator"), primary_meaning: target["primary_meaning"],
+      example_sentences: examples.map { |example| example["sentence"] }
+    }.to_json
+    response = HTTParty.post(
+      AiDictionary::API_URL,
+      timeout: TIMEOUT,
+      headers: { "x-api-key" => AiDictionary.api_key, "anthropic-version" => AiDictionary::ANTHROPIC_VERSION,
+                 "content-type" => "application/json" },
+      body: {
+        model: model, max_tokens: MAX_TOKENS,
+        thinking: { type: "disabled" }, # traducir no necesita pensar: velocidad
+        system: SYSTEM_PROMPT,
+        output_config: { format: { type: "json_schema", schema: OUTPUT_SCHEMA } },
+        messages: [ { role: "user", content: content } ]
+      }.to_json
+    )
+    raise "Anthropic API error #{response.code}: #{response.body.to_s.truncate(300)}" unless response.code == 200
+
+    parsed = JSON.parse(response.body)
+    text = (parsed["content"] || []).find { |block| block["type"] == "text" }&.dig("text")
+    [ JSON.parse(text.to_s), parsed["usage"] ]
+  end
+
+  # La respuesta original con lo que depende del nativo reemplazado por la traducción. Lo que
+  # explicaba la oración original (contextual_meaning) se va: lo saca igual Sense#data_for.
+  def self.merge(source, output)
+    data = source.deep_dup
+    data["short_gloss"] = (data["short_gloss"] || {}).merge("translation" => output["gloss_translation"])
+    target = data.dig("meaning", "target_language_version")
+    return data if target.nil?
+
+    target["example_sentences"] = Array(target["example_sentences"]).each_with_index.map do |example, i|
+      example.merge("translation" => output["example_translations"][i])
+    end
+    data["meaning"]["native_language_version"] = {
+      "primary_meaning" => output["primary_meaning"], "contextual_meaning" => nil, "relation_to_primary" => nil,
+      "commonality" => target["commonality"], "example_sentences" => target["example_sentences"].map(&:dup)
+    }
+    data
+  end
+
+  # en test y en desarrollo sin API key: una traducción enlatada, para poder probar el flujo gratis
+  def self.fake(source, native_language, examples)
+    code = native_language&.code || "?"
+    { "gloss_translation" => "[#{code}] #{source.dig('short_gloss', 'translation')}",
+      "primary_meaning" => "[#{code}] #{source.dig('meaning', 'target_language_version', 'primary_meaning')}",
+      "example_translations" => examples.map { |example| "[#{code}] #{example['sentence']}" } }
+  end
+
+  private_class_method :call_api, :merge, :fake
+end

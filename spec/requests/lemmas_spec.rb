@@ -116,19 +116,33 @@ RSpec.describe "Lemas", type: :request do
   describe "una acepción para todos los idiomas nativos" do
     let(:french) { create(:language, :francés) }
 
-    it "otro nativo reusa la acepción: la primera vez la llamada completa la traduce, después se reusa" do
+    it "otro nativo reusa la acepción: se traduce (sin la llamada completa) y la traducción queda para los demás" do
       search("banco", "Me senté en el banco del parque.")
       picker_chooses(1)
+
+      expect(AiDictionary).not_to receive(:lookup)
+      search("banco", "El banco estaba mojado.", as: other_user("fr1@example.com", native: french))
+      expect(Sense.count).to eq(1)
+      expect(Sense.last.translations.pluck(:native_language_id)).to contain_exactly(english.id, french.id)
+      expect(json[:response][:short_gloss][:translation]).to start_with("[fr]")
+      expect(json[:sense][:rejectable]).to be(true)
+      expect(CapturedTerm.last.ai_responses.last.meta).to include("translator_model" => "test")
+
+      expect(SenseTranslator).not_to receive(:translate)
+      search("banco", "Un banco de madera.", as: other_user("fr2@example.com", native: french))
+      expect(json[:response][:short_gloss][:translation]).to start_with("[fr]")
+      expect(Sense.last.sense_examples_count).to eq(3)
+    end
+
+    it "si la traducción falla, la llamada completa contesta y queda como la traducción" do
+      search("banco", "Me senté en el banco del parque.")
+      picker_chooses(1)
+      allow(SenseTranslator).to receive(:translate).and_raise("overloaded")
 
       expect(AiDictionary).to receive(:lookup).once.and_call_original
       search("banco", "El banco estaba mojado.", as: other_user("fr1@example.com", native: french))
       expect(Sense.count).to eq(1)
       expect(Sense.last.translations.pluck(:native_language_id)).to contain_exactly(english.id, french.id)
-      expect(json[:sense][:rejectable]).to be(false)
-
-      search("banco", "Un banco de madera.", as: other_user("fr2@example.com", native: french)) # sin llamada completa
-      expect(json[:sense][:rejectable]).to be(true)
-      expect(Sense.last.sense_examples_count).to eq(3)
     end
   end
 
