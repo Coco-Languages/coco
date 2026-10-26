@@ -1107,3 +1107,33 @@
   background: rgba(250, 82, 82, 0.18);
   color: #ff8787;
 }
+
+/* El diccionario por acepciones: otros ejemplos reales y "¿No es este sentido?" */
+.aidict-sense-examples ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.aidict-sense-examples li {
+  color: #c9ced4;
+  font-style: italic;
+  margin-bottom: 6px;
+}
+
+.aidict-sense-source {
+  margin-left: 6px;
+  color: #898d92;
+  font-size: 12px;
+  font-style: normal;
+}
+
+.aidict-btn-other-sense {
+  margin: 4px 0 14px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #898d92;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}

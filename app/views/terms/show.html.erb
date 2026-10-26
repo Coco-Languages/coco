@@ -27,6 +27,8 @@
 
     <%= render "dictionary/result", response: @response %>
 
+    <%= render "dictionary/sense", sense: @sense, term: @term %>
+
     <div class="aidict-actions">
       <% if capturable?(@summary) %>
         <% if @term.state_learned? %>

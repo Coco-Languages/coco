@@ -8,6 +8,8 @@ class CapturedTerm < ApplicationRecord
   #   context_url      = fuente externa (ej. la URL de la página desde la extensión Chrome)
   belongs_to :user
   belongs_to :language # el idioma META de la búsqueda, no el del término
+  # la acepción del diccionario de Coco (nil: búsquedas "¿cómo digo?" y entradas viejas)
+  belongs_to :sense, optional: true
   has_many :ai_responses, dependent: :destroy
   # nullify: si se borra la entrada de la lista, la carta sobrevive (pierde el "Ver más")
   has_many :flashcards, dependent: :nullify

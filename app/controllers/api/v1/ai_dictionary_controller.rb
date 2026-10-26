@@ -35,7 +35,20 @@ class Api::V1::AiDictionaryController < Api::BaseController
     end
 
     result = CaptureSearch.new(user_language: @user_language, native_language: @native_language, params: search_params).call
-    render json: { captured_term: TermSummary.for(result.term, @user_language), response: result.data }
+    render json: search_json(result)
+  rescue AiDictionary::Error => e
+    Rails.logger.error("AiDictionary error: #{e.message}")
+    render json: { error: "La búsqueda falló, intenta de nuevo." }, status: :bad_gateway
+  end
+
+  # POST /api/v1/captured_terms/:id/other_sense: "¿No es este sentido?". Misma respuesta que search,
+  # con la entrada nueva. 422 si la última respuesta no salió de reusar una acepción.
+  def other_sense
+    term = find_term || return
+    result = SenseRejection.call(term: term, user_language: @user_language, native_language: @native_language)
+    return render json: { error: "No hay acepción reusada que rechazar" }, status: :unprocessable_content if result.nil?
+
+    render json: search_json(result)
   rescue AiDictionary::Error => e
     Rails.logger.error("AiDictionary error: #{e.message}")
     render json: { error: "La búsqueda falló, intenta de nuevo." }, status: :bad_gateway
@@ -76,6 +89,13 @@ class Api::V1::AiDictionaryController < Api::BaseController
 
   def search_params
     params.permit(:word_or_phrase, :context_sentence, :context_url, :mode_hint, :known_language_hint)
+  end
+
+  # `sense` (puede ser null): la acepción del diccionario de Coco, sus otros ejemplos reales y si
+  # se puede rechazar ("¿No es este sentido?"). Campo nuevo: la extensión vieja lo ignora.
+  def search_json(result)
+    { captured_term: TermSummary.for(result.term, @user_language), response: result.data,
+      sense: Sense.summary_for(result.term.reload, current_user) }
   end
 
   def find_term

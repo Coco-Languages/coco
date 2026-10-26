@@ -2,12 +2,14 @@
 # Lo usan las dos puertas: la API de la extensión y la página de búsqueda.
 #
 # Si ya se preguntó exactamente lo mismo (misma palabra y mismo contexto), recicla sin llamar a
-# la IA: ver #recycle.
+# la IA: ver #recycle. Si no, busca la acepción en el diccionario de Coco (Sense + SensePicker) y
+# solo si no está llama a la IA, que crea la acepción. Cada búsqueda suma su oración como ejemplo.
 class CaptureSearch
   Result = Struct.new(:term, :data)
 
   # params: word_or_phrase (requerido), context_sentence, context_url, mode_hint
   #         ('meaning' | 'expression'), known_language_hint
+  #         force_new_sense: true = "¿No es este sentido?": ni reciclar ni reusar acepción
   def initialize(user_language:, native_language:, params:)
     @user_language = user_language
     @native_language = native_language
@@ -17,8 +19,13 @@ class CaptureSearch
   # Lanza AiDictionary::Error si la IA falla.
   def call
     key = lookup_key
-    recycled = recycle(key)
-    return recycled if recycled
+    unless @params[:force_new_sense]
+      recycled = recycle(key)
+      return recycled if recycled
+
+      sense, picker_meta = pick_sense
+      return reuse(sense, key, picker_meta) if sense
+    end
 
     result = AiDictionary.lookup(
       word_or_phrase: @params[:word_or_phrase],
@@ -30,11 +37,15 @@ class CaptureSearch
     )
 
     data = result.data
-    term = find_or_capture(data)
+    sense = record_sense(data)
+    # entrada aparte solo si el selector de verdad dijo "ninguna de las guardadas": sin selector
+    # (sin oración, sin candidatas o falló) no sabemos si es otro sentido, y se reusa por texto
+    term = find_or_capture(data, sense, split: @params[:force_new_sense].present? || picker_meta.to_h["picker_choice"] == 0)
     # Cada búsqueda deja su AiResponse con SU contexto, aunque el término ya existiera: es un
     # encuentro nuevo en el mundo real (times_seen) y la respuesta explica ESTA oración.
-    term.ai_responses.create!(question: nil, response_json: data, meta: result.meta.merge(encounter_meta(key)))
-    Result.new(term, data)
+    meta = result.meta.merge(encounter_meta(key)).merge(picker_meta || {})
+    meta["sense_id"] = sense.id if sense
+    add_encounter(term, sense, data, meta)
   end
 
   # "¿Qué onda?" y "qué onda" son el mismo término: fuera signos y espacios de los extremos.
@@ -53,9 +64,14 @@ class CaptureSearch
   # Límite conocido: dos sentidos distintos del mismo término ("banco" asiento / "banco" dinero)
   # caen en la misma entrada. La definición canónica es la primera; las siguientes quedan como
   # AiResponses con su propio contexto.
-  def find_or_capture(data)
+  #
+  # split: true = la entrada es la de esa acepción ("banco" asiento y "banco" dinero son dos); una
+  # entrada del mismo texto sin acepción la adopta. Sin split, una entrada por texto, como antes.
+  def find_or_capture(data, sense = nil, split: false)
     term_text = self.class.normalized_term(data["analyzed_unit"].presence || @params[:word_or_phrase])
-    existing = @user_language.captured_terms.where("LOWER(term) = ?", term_text.downcase).order(:created_at).first
+    same_text = @user_language.captured_terms.where("LOWER(term) = ?", term_text.downcase).order(:created_at)
+    existing = @user_language.captured_terms.find_by(sense_id: sense.id) if sense
+    existing ||= split ? same_text.find_by(sense_id: nil) : same_text.first
 
     if existing
       changes = {}
@@ -63,6 +79,7 @@ class CaptureSearch
       # entradas viejas sin banda: se completa con la primera medición que llegue
       changes[:frequency_level] = data["frequency_level"] if existing.frequency_level.nil?
       changes[:transparency] = data["transparency"] if existing.transparency.nil?
+      changes[:sense_id] = sense.id if sense && existing.sense_id.nil?
       existing.update!(changes) if changes.any?
       return existing
     end
@@ -76,8 +93,43 @@ class CaptureSearch
       translation: rendered_gloss(data),
       frequency_level: data["frequency_level"],
       transparency: data["transparency"],
-      context_url: @params[:context_url]
+      context_url: @params[:context_url],
+      sense: sense
     )
+  end
+
+  # Las acepciones solo existen para "¿qué quiere decir?" en el idioma meta: una búsqueda
+  # "¿cómo digo?" o en otro idioma no es una acepción del diccionario.
+  def sense_lookup?
+    @params[:mode_hint].to_s != "expression"
+  end
+
+  def pick_sense
+    return [ nil, nil ] unless sense_lookup?
+
+    candidates = Sense.candidates_for(@params[:word_or_phrase], language: @user_language.language, native_language: @native_language)
+    SensePicker.pick(word: @params[:word_or_phrase], context: @params[:context_sentence], candidates: candidates)
+  end
+
+  def record_sense(data)
+    # sin oración no hay sentido que distinguir: la respuesta es la acepción principal, y guardarla
+    # duplicaría acepciones cada vez que alguien busca la palabra suelta
+    return nil unless sense_lookup? && data["detected_case"] == "target_language" && @params[:context_sentence].present?
+
+    Sense.record!(data: data, searched: @params[:word_or_phrase], language: @user_language.language, native_language: @native_language)
+  end
+
+  # La acepción ya estaba: se muestra sin llamar a la IA completa y esta oración se suma como ejemplo.
+  def reuse(sense, key, picker_meta)
+    data = sense.data_for(@params[:word_or_phrase])
+    term = find_or_capture(data, sense, split: true)
+    add_encounter(term, sense, data, encounter_meta(key).merge(picker_meta).merge("sense_id" => sense.id, "reused_sense" => true))
+  end
+
+  def add_encounter(term, sense, data, meta)
+    response = term.ai_responses.create!(question: nil, response_json: data, meta: meta)
+    sense&.add_example!(user: term.user, sentence: @params[:context_sentence], context_url: @params[:context_url], ai_response: response)
+    Result.new(term, data)
   end
 
   # Reciclaje: misma palabra + mismo contexto (+ mismos idiomas, pistas, modelo y prompt) ⇒ la
@@ -92,15 +144,13 @@ class CaptureSearch
     return nil if cached.nil?
 
     data = cached.response_json
-    term = find_or_capture(data)
-    unless term.ai_responses.any? { |r| r.meta.is_a?(Hash) && r.meta["lookup_key"] == key }
-      term.ai_responses.create!(
-        question: nil,
-        response_json: data,
-        meta: encounter_meta(key).merge("recycled_from" => cached.id, "model" => cached.meta["model"])
-      )
-    end
-    Result.new(term, data)
+    sense = Sense.find_by(id: cached.meta["sense_id"])
+    term = find_or_capture(data, sense, split: sense.present?)
+    return Result.new(term, data) if term.ai_responses.any? { |r| r.meta.is_a?(Hash) && r.meta["lookup_key"] == key }
+
+    meta = encounter_meta(key).merge("recycled_from" => cached.id, "model" => cached.meta["model"])
+    meta["sense_id"] = sense.id if sense
+    add_encounter(term, sense, data, meta)
   end
 
   def lookup_key
