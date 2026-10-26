@@ -38,4 +38,4 @@ In development without `ANTHROPIC_API_KEY`, `AiDictionary` returns the canned te
 
 ## Deploy
 
-Not decided yet (Railway vs. others: see `coco-hq/NOW.md`). Needs: `DATABASE_URL`, `SECRET_KEY_BASE`, `DEVISE_SECRET_KEY` (same as the old app), `ANTHROPIC_API_KEY`. The `Dockerfile` works on Railway, Render, Fly or Kamal.
+Railway (decided 2026-10-26). `bin/prod-console` opens a Rails console *inside* the production container via `railway ssh` (prod code, env vars and data), unlike the old app's `bin/prod`, which runs local code with `railway run`. Needs: `DATABASE_URL`, `SECRET_KEY_BASE`, `DEVISE_SECRET_KEY` (same as the old app), `ANTHROPIC_API_KEY`. The `Dockerfile` works on Railway, Render, Fly or Kamal.

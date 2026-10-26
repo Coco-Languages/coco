@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Consola de Rails DENTRO del contenedor de producción en Railway (railway ssh): el código, las
+# variables y los datos son exactamente los de prod. No es `railway run`, que corre tu código local.
+#
+#   bin/prod-console            # rails console
+#   bin/prod-console bash       # una shell en el contenedor
+#
+# Requiere el CLI de Railway y, una vez, `railway link` a este servicio.
+set -e
+if [ "$1" = "bash" ]; then
+  exec railway ssh
+fi
+exec railway ssh -- sh -c "cd /rails && bin/rails console"
