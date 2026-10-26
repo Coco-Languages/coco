@@ -8,6 +8,8 @@ Rails.application.routes.draw do
   get "/entrar" => "sessions#new", as: :login
   post "/entrar" => "sessions#create"
   delete "/salir" => "sessions#destroy", as: :logout
+  get "/registro" => "registrations#new", as: :signup
+  post "/registro" => "registrations#create"
   post "/buscar" => "searches#create", as: :search
   get "/lista" => "terms#index", as: :terms
   resources :terms, path: "terminos", only: :show do

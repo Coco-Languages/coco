@@ -6,6 +6,8 @@ class User < ApplicationRecord
   has_many :flashcards, dependent: :destroy
 
   normalizes :email, with: ->(email) { email.strip.downcase }
+  validates :email, presence: true, uniqueness: true
+  validates :password, length: { minimum: 8 }, allow_nil: true
 
   def native_language
     user_languages.find(&:native)&.language

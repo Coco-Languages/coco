@@ -19,14 +19,14 @@ RSpec.describe "Login de la API", type: :request do
     expect(response.headers["Authorization"]).to be_nil
   end
 
-  it "acepta el hash de Devise de la app vieja (bcrypt con cost 11, sin pepper)" do
+  it "acepta un hash bcrypt de Devise (cost 11, sin pepper), por si se importan cuentas viejas" do
     user.update_column(:password_digest, BCrypt::Password.create("de-devise", cost: 11))
     post "/login", params: { user: { email: "paco@example.com", password: "de-devise" } }, as: :json
 
     expect(response).to have_http_status(:ok)
   end
 
-  it "acepta un token con los claims de devise-jwt firmado con el mismo secreto" do
+  it "acepta un token con la forma de devise-jwt firmado con su secreto" do
     payload = { "sub" => user.id.to_s, "scp" => "user", "aud" => nil, "iat" => Time.now.to_i,
                 "exp" => 1.day.from_now.to_i, "jti" => SecureRandom.uuid }
     token = JWT.encode(payload, ApiToken.secret, "HS256")

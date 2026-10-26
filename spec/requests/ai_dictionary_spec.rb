@@ -237,15 +237,15 @@ RSpec.describe 'AiDictionaryController', type: :request do
       expect(otro_rol.reload.fluency_level).to be_nil
     end
 
-    it 'rechaza un rol que no es del usuario' do
-      ajeno = create(:user).user_languages.create!(native: false, active: true, language: Language.first)
+    it 'un idioma que no es del usuario cae a su idioma activo (la extensión puede traer un id viejo)' do
+      ajeno = create(:user).user_languages.create!(native: false, active: true, language: create(:language, :italiano))
 
       post '/api/v1/ai_dictionary/search',
            params: { word_or_phrase: 'llevar', language_role_id: ajeno.id },
            headers: headers
 
-      expect(response).to have_http_status(:not_found)
-      expect(CapturedTerm.count).to eq(0)
+      expect(response).to have_http_status(:ok)
+      expect([CapturedTerm.last.user_id, CapturedTerm.last.language_id]).to eq([user.id, language_role.language_id])
     end
   end
 

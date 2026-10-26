@@ -1,12 +1,13 @@
-# El JWT de la API, compatible con el que emitía devise-jwt en la app vieja: mismo secreto
-# (DEVISE_SECRET_KEY, o JWT_SECRET con el mismo valor), mismo algoritmo y mismos claims. Así la extensión sigue con su sesión
-# aunque apunte a esta app, y los tokens de una app sirven en la otra mientras convivan.
+# El JWT de la API, con la forma del que emitía devise-jwt en la app vieja (mismo algoritmo, mismos
+# claims y el token en el header Authorization): es el contrato de la extensión.
+# Secreto propio (JWT_SECRET), NO el de la app vieja: aquí los ids de usuario son otros, y un token
+# viejo firmado con el mismo secreto entraría como otra persona.
 module ApiToken
   ALG = "HS256".freeze
   EXPIRATION = 3.months
 
   def self.secret
-    ENV["JWT_SECRET"].presence || ENV["DEVISE_SECRET_KEY"].presence || Rails.application.secret_key_base
+    ENV["JWT_SECRET"].presence || Rails.application.secret_key_base
   end
 
   def self.issue(user)
