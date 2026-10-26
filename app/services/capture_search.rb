@@ -7,9 +7,9 @@ class CaptureSearch
   Result = Struct.new(:term, :data)
 
   # params: word_or_phrase (requerido), context_sentence, context_url, mode_hint
-  #         ('meaning' | 'expression'), known_language_hint, context_type, context_id
-  def initialize(role:, native_language:, params:)
-    @role = role
+  #         ('meaning' | 'expression'), known_language_hint
+  def initialize(user_language:, native_language:, params:)
+    @user_language = user_language
     @native_language = native_language
     @params = params.to_h.symbolize_keys
   end
@@ -23,7 +23,7 @@ class CaptureSearch
     result = AiDictionary.lookup(
       word_or_phrase: @params[:word_or_phrase],
       context_sentence: @params[:context_sentence],
-      target_language: @role.language.name,
+      target_language: @user_language.language.name,
       native_language: @native_language&.name,
       known_language_hint: @params[:known_language_hint],
       mode_hint: @params[:mode_hint]
@@ -55,7 +55,7 @@ class CaptureSearch
   # AiResponses con su propio contexto.
   def find_or_capture(data)
     term_text = self.class.normalized_term(data["analyzed_unit"].presence || @params[:word_or_phrase])
-    existing = @role.captured_terms.where("LOWER(term) = ?", term_text.downcase).order(:created_at).first
+    existing = @user_language.captured_terms.where("LOWER(term) = ?", term_text.downcase).order(:created_at).first
 
     if existing
       changes = {}
@@ -70,20 +70,15 @@ class CaptureSearch
     # Si el modelo determinó que la unidad de significado es otra (click en "onda" dentro de
     # "¿qué onda?"), lo que entra a la lista es la locución: es lo que hay que aprender.
     # Lo que el usuario buscó se preserva en ai_responses.meta para no perder la traza.
-    @role.captured_terms.create!(
+    @user_language.captured_terms.create!(
       term: term_text,
       context: @params[:context_sentence],
       translation: rendered_gloss(data),
       frequency_level: data["frequency_level"],
       transparency: data["transparency"],
-      contextable_type: CONTEXTABLE_CLASS[@params[:context_type]],
-      contextable_id: @params[:context_id],
       context_url: @params[:context_url]
     )
   end
-
-  # Mismo mapa que Api::V1::SearchController::CONTEXTABLE_CLASS en la app vieja.
-  CONTEXTABLE_CLASS = { "user_output" => "UserOutput", "media_text" => "MediaText", "item" => "Item" }.freeze
 
   # Reciclaje: misma palabra + mismo contexto (+ mismos idiomas, pistas, modelo y prompt) ⇒ la
   # respuesta sería la misma, así que se devuelve la guardada sin llamar a la IA: gratis e
@@ -112,7 +107,7 @@ class CaptureSearch
     parts = [
       self.class.normalized_term(@params[:word_or_phrase]).downcase,
       @params[:context_sentence].to_s.squish.downcase,
-      @role.language.name, @native_language&.name,
+      @user_language.language.name, @native_language&.name,
       @params[:mode_hint].presence || "meaning", @params[:known_language_hint].to_s,
       AiDictionary.model, AiDictionary::PROMPT_FINGERPRINT
     ]

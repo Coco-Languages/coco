@@ -11,7 +11,7 @@ test:
   <<: *default
   database: coco_test
 
-# En producción, DATABASE_URL apunta a la base de la app vieja (ver CLAUDE.md: base compartida).
+# En producción, DATABASE_URL es la base propia de esta app (el Postgres de Railway).
 production:
   <<: *default
   url: <%= ENV["DATABASE_URL"] %>

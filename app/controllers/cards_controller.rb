@@ -10,14 +10,14 @@ class CardsController < ApplicationController
   # GET /terminos/:term_id/carta: las candidatas (FlashcardCandidates, cero llamadas a la IA).
   # Cada una se puede editar antes de crearla.
   def new
-    @term = current_role.captured_terms.includes(:ai_responses).find(params[:term_id])
+    @term = current_language.captured_terms.includes(:ai_responses).find(params[:term_id])
     @candidates = FlashcardCandidates.for(@term)
   end
 
   # POST /terminos/:term_id/carta. Crear la carta marca la entrada como `learned`: sale de la lista.
   def create
-    term = current_role.captured_terms.find(params[:term_id])
-    card = current_role.flashcards.new(captured_term: term, card_type: params[:card_type],
+    term = current_language.captured_terms.find(params[:term_id])
+    card = current_language.flashcards.new(captured_term: term, card_type: params[:card_type],
                                        front: params[:front], back: params[:back],
                                        extra: params[:extra]&.to_unsafe_h || {})
     if card.save
@@ -31,12 +31,12 @@ class CardsController < ApplicationController
 
   # GET /cartas/:id/editar: desde la sesión de estudio, donde te das cuenta de que está mal redactada.
   def edit
-    @card = current_role.flashcards.find(params[:id])
+    @card = current_language.flashcards.find(params[:id])
   end
 
   # PATCH /cartas/:id: solo el texto, NUNCA el estado SRS.
   def update
-    card = current_role.flashcards.find(params[:id])
+    card = current_language.flashcards.find(params[:id])
     if card.update(params.permit(:front, :back))
       redirect_to study_path
     else
@@ -46,7 +46,7 @@ class CardsController < ApplicationController
 
   # GET /cartas/:id/fuente: el "Ver más" del dorso, bajo demanda (turbo frame perezoso).
   def source
-    card = current_role.flashcards.find(params[:id])
+    card = current_language.flashcards.find(params[:id])
     @response = card.captured_term&.ai_responses&.order(:created_at)&.first&.response_json
     render layout: false
   end

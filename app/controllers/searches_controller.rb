@@ -10,7 +10,7 @@ class SearchesController < ApplicationController
     return redirect_to(root_path, alert: "Escribe una palabra o frase.") if params[:word].blank?
 
     result = CaptureSearch.new(
-      role: current_role, native_language: native_language,
+      user_language: current_language, native_language: native_language,
       params: { word_or_phrase: params[:word].strip, context_sentence: params[:context].to_s.strip,
                 mode_hint: params[:mode].presence || "meaning" }
     ).call

@@ -10,7 +10,8 @@
 class Flashcard < ApplicationRecord
   include SpacedRepetition
 
-  belongs_to :language_role
+  belongs_to :user
+  belongs_to :language
   belongs_to :captured_term, optional: true
   has_many :repetitions, class_name: 'FlashcardRepetition', dependent: :destroy
 

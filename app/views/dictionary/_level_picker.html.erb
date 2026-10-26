@@ -1,8 +1,8 @@
 <%# "Mi nivel" en el idioma activo. Cambiarlo recalcula los veredictos sin llamar a la IA. %>
 <%= form_with url: level_path, method: :patch, class: "aidict-level-picker", data: { controller: "autosubmit" } do |f| %>
-  <span>Mi nivel en <%= current_role.language.name %></span>
+  <span>Mi nivel en <%= current_language.name %></span>
   <%= f.select :fluency_level,
-               options_for_select(DictionaryHelper::LEVELS.map { |l| [ "#{l[:level]} · domino #{l[:mastery]}", l[:level] ] }, current_role.fluency_level),
+               options_for_select(DictionaryHelper::LEVELS.map { |l| [ "#{l[:level]} · domino #{l[:mastery]}", l[:level] ] }, current_language.fluency_level),
                { prompt: "Elige…" }, data: { action: "autosubmit#submit" } %>
   <%= hidden_field_tag :back, request.fullpath %>
 <% end %>

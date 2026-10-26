@@ -1,3 +1,3 @@
 class Language < ApplicationRecord
-  has_many :language_roles
+  has_many :user_languages
 end

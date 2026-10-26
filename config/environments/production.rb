@@ -44,8 +44,7 @@ Rails.application.configure do
   config.active_support.report_deprecations = false
 
   # Replace the default in-process memory cache store with a durable alternative.
-  # Una sola base (la de la app vieja, compartida esta semana): nada de Solid Cache/Queue/Cable,
-  # que piden tablas o bases propias.
+  # Sin Solid Cache/Queue/Cable por ahora (piden bases o tablas propias): un solo proceso basta.
   config.cache_store = :memory_store
 
   # Replace the default in-process and non-durable queuing backend for Active Job.

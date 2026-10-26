@@ -1,9 +1,9 @@
 FactoryBot.define do
   factory :language do
-    trait(:inglés) { name { "Inglés" } ; unicode { "en" } }
-    trait(:español) { name { "Español" } ; unicode { "es" } }
-    trait(:chino) { name { "Mandarín" } ; unicode { "zh" } }
-    trait(:francés) { name { "Frances" } ; unicode { "fr" } }
-    trait(:italiano) { name { "Italiano" } ; unicode { "it" } }
+    trait(:inglés) { name { "Inglés" } ; code { "en" } }
+    trait(:español) { name { "Español" } ; code { "es" } }
+    trait(:chino) { name { "Mandarín" } ; code { "zh" } }
+    trait(:francés) { name { "Frances" } ; code { "fr" } }
+    trait(:italiano) { name { "Italiano" } ; code { "it" } }
   end
 end

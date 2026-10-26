@@ -1,15 +1,13 @@
 class CapturedTerm < ApplicationRecord
   # translation = gloss corto listo para mostrar (ej. en la lista priorizada) sin tener que
-  # parsear ai_responses. El flujo viejo (search_controller) lo llena con Google Translate;
-  # el AI Dictionary debe escribir aquí su definición de una línea. La respuesta rica completa
+  # parsear ai_responses: el AI Dictionary escribe aquí su definición de una línea. La respuesta rica completa
   # (definición en ambos idiomas, ejemplos, gramática) vive en ai_responses.response_json.
   #
-  # Tres "contextos" distintos, no redundantes:
+  # Dos "contextos" distintos, no redundantes:
   #   context          = la oración literal donde apareció el término (alimenta al AI)
-  #   contextable      = objeto fuente dentro de Coco (UserOutput/MediaText/Item)
   #   context_url      = fuente externa (ej. la URL de la página desde la extensión Chrome)
-  belongs_to :language_role, optional: true
-  # contextable_type/id se guardan tal cual: en esta app no existen los modelos de Coco a los que apuntan.
+  belongs_to :user
+  belongs_to :language # el idioma META de la búsqueda, no el del término
   has_many :ai_responses, dependent: :destroy
   # nullify: si se borra la entrada de la lista, la carta sobrevive (pierde el "Ver más")
   has_many :flashcards, dependent: :nullify

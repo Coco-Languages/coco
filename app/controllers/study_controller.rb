@@ -7,15 +7,15 @@
 class StudyController < ApplicationController
   # GET /estudiar
   def show
-    due = current_role.flashcards.due
+    due = current_language.flashcards.due
     @remaining = due.count
-    @finished = current_role.flashcards.finished_today.count
+    @finished = current_language.flashcards.finished_today.count
     @card = due.includes(:captured_term).first
   end
 
   # PATCH /estudiar/:id: quality wrong | hard | good | easy
   def grade
-    card = current_role.flashcards.find(params[:id])
+    card = current_language.flashcards.find(params[:id])
     card.study(params[:quality]) if %w[wrong hard good easy].include?(params[:quality])
     redirect_to study_path
   end

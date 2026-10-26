@@ -3,10 +3,10 @@ require "rails_helper"
 # El recorrido de la app web: entrar → buscar → lista → carta → estudiar.
 RSpec.describe "App web", type: :request do
   let!(:user) { create(:user, email: "michael@example.com", password: "secreto123") }
-  let!(:role) { create(:language_role, :student, user: user, fluency_level: 4) }
+  let!(:role) { create(:user_language, :student, user: user, fluency_level: 4) }
 
   before do
-    user.language_roles.create!(is_native: true, language: create(:language, :inglés))
+    user.user_languages.create!(native: true, language: create(:language, :inglés))
     post "/entrar", params: { email: "michael@example.com", password: "secreto123" }
   end
 

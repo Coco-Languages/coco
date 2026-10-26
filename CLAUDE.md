@@ -26,11 +26,11 @@ In development without `ANTHROPIC_API_KEY`, `AiDictionary` returns the canned te
 
 ## Gotchas
 
-- **Production shares the old app's Postgres** (`DATABASE_URL` = the `cocomio-languages` database). The tables already exist there, so **never run `db:migrate` / `db:prepare` against production** (the Docker entrypoint doesn't). `db/migrate` only builds the dev/test schema, copied from the old `schema.rb`. Any new column needs a migration in `cocomio-languages` while both apps live, or a decision to cut over first.
-- **Passwords:** `users.encrypted_password` is Devise's bcrypt hash; `User` aliases it to `password_digest` for `has_secure_password`. Same passwords work in both apps.
-- **API tokens (`ApiToken`)** reproduce devise-jwt's: HS256 with `DEVISE_SECRET_KEY`, claims `sub` (id as string), `scp: "user"`, `aud: nil`, `jti`, 3-month `exp`; logout writes `jwt_blacklists`. With the same secret, tokens are valid in both apps. Spec pins it.
-- **One database, no Solid Cache/Queue/Cable:** they need their own tables. Cache is memory, jobs and cable are `async` (single process).
-- `captured_terms.contextable_*` point to old-app models that don't exist here; they're stored as plain columns.
+- **No `LanguageRole`** (refactored out 2026-10-26). The list and the deck belong to `user_id` + `language_id` (the *target* language of the search). `UserLanguage` is just "my languages" (native, active, `fluency_level`); `user_language.captured_terms` / `.flashcards` are instance-scoped associations (`where(user_id:)` on `language_id`) so creating through them fills both keys. Don't eager-load them.
+- **The extension's API still says `language_role_id` / `language_roles`** (old contract). Those are `UserLanguage` ids now; the import kept the old role ids, so the extension's remembered language still matches.
+- **Importing the old app** (once, into an empty DB): `OLD_DATABASE_URL=... bin/rails import:old_app` (`lib/tasks/import_old_app.rake`). Keeps ids, drops teacher-only roles, copies Devise's bcrypt hash into `password_digest` (same format), resets sequences.
+- **API tokens (`ApiToken`)** reproduce devise-jwt's: HS256 with `JWT_SECRET` (or `DEVISE_SECRET_KEY`), claims `sub` (id as string), `scp: "user"`, `aud: nil`, `jti`, 3-month `exp`; logout writes `revoked_tokens`. Use the old app's secret value so the extension's existing session survives the move. Spec pins it.
+- **No Solid Cache/Queue/Cable yet:** memory cache, `async` jobs and cable (single process). Add them when there's a second process or real background work.
 - V1 model gotchas (`Flashcard#interval` float, `due` horizon = end of day, `LEARNING_STEP`, `set_srs_defaults`, recycling key, `analyzed_unit`) are the same as in `cocomio-languages/CLAUDE.md` › "V1 gotchas"; the code and specs came over unchanged.
 - The study queue is server-side: `due` ordered by `next_action_date`, so an ungraduated card (+10 min) goes behind the ones already due. The old React page reinserted it N cards later in memory.
 - **Mirror in the extension:** the level bands and labels in `DictionaryHelper` are mirrored in `coco-extension/render.js`.
@@ -38,4 +38,4 @@ In development without `ANTHROPIC_API_KEY`, `AiDictionary` returns the canned te
 
 ## Deploy
 
-Railway (decided 2026-10-26). `bin/prod-console` opens a Rails console *inside* the production container via `railway ssh` (prod code, env vars and data), unlike the old app's `bin/prod`, which runs local code with `railway run`. Needs: `DATABASE_URL`, `SECRET_KEY_BASE`, `DEVISE_SECRET_KEY` (same as the old app), `ANTHROPIC_API_KEY`. The `Dockerfile` works on Railway, Render, Fly or Kamal.
+Railway (decided 2026-10-26), with its own Postgres; `db:prepare` runs on boot (Docker entrypoint). `bin/prod-console` opens a Rails console *inside* the production container via `railway ssh` (prod code, env vars and data), unlike the old app's `bin/prod`, which runs local code with `railway run`. Needs: `DATABASE_URL`, `SECRET_KEY_BASE`, `JWT_SECRET` (the old app's `DEVISE_SECRET_KEY` value), `ANTHROPIC_API_KEY`.

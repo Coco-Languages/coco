@@ -15,35 +15,36 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_26_000001) do
   enable_extension "pg_catalog.plpgsql"
 
   create_table "ai_responses", force: :cascade do |t|
-    t.bigint "captured_term_id"
+    t.bigint "captured_term_id", null: false
     t.text "question"
-    t.jsonb "response_json", default: {}
-    t.jsonb "meta", default: {}
+    t.jsonb "response_json", default: {}, null: false
+    t.jsonb "meta", default: {}, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index "((meta ->> 'lookup_key'::text))", name: "index_ai_responses_on_lookup_key"
     t.index ["captured_term_id"], name: "index_ai_responses_on_captured_term_id"
   end
 
   create_table "captured_terms", force: :cascade do |t|
-    t.string "term"
+    t.bigint "user_id", null: false
+    t.bigint "language_id", null: false
+    t.string "term", null: false
     t.string "translation"
-    t.bigint "language_role_id"
-    t.string "contextable_type"
-    t.bigint "contextable_id"
-    t.string "context_url"
     t.text "context"
+    t.string "context_url"
     t.integer "state", default: 0, null: false
     t.integer "priority_score"
     t.integer "frequency_level"
     t.string "transparency"
-    t.datetime "created_at", default: -> { "now()" }, null: false
-    t.datetime "updated_at", default: -> { "now()" }, null: false
-    t.index ["contextable_type", "contextable_id"], name: "index_captured_terms_on_contextable_type_and_contextable_id"
-    t.index ["language_role_id"], name: "index_captured_terms_on_language_role_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["language_id"], name: "index_captured_terms_on_language_id"
+    t.index ["user_id", "language_id", "state"], name: "index_captured_terms_on_user_id_and_language_id_and_state"
+    t.index ["user_id"], name: "index_captured_terms_on_user_id"
   end
 
   create_table "flashcard_repetitions", force: :cascade do |t|
-    t.bigint "flashcard_id"
+    t.bigint "flashcard_id", null: false
     t.integer "quality"
     t.float "interval"
     t.float "ease"
@@ -54,7 +55,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_26_000001) do
   end
 
   create_table "flashcards", force: :cascade do |t|
-    t.bigint "language_role_id"
+    t.bigint "user_id", null: false
+    t.bigint "language_id", null: false
     t.bigint "captured_term_id"
     t.integer "card_type", null: false
     t.text "front", null: false
@@ -63,7 +65,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_26_000001) do
     t.datetime "next_action_date"
     t.datetime "last_action_date"
     t.integer "repetition_streak"
-    t.boolean "last_guess_true"
     t.integer "last_action_quality"
     t.integer "step"
     t.float "interval"
@@ -71,47 +72,55 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_26_000001) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["captured_term_id"], name: "index_flashcards_on_captured_term_id"
-    t.index ["language_role_id"], name: "index_flashcards_on_language_role_id"
-    t.index ["next_action_date"], name: "index_flashcards_on_next_action_date"
-  end
-
-  create_table "jwt_blacklists", force: :cascade do |t|
-    t.string "jti"
-    t.datetime "exp"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["jti"], name: "index_jwt_blacklists_on_jti"
-  end
-
-  create_table "language_roles", force: :cascade do |t|
-    t.bigint "user_id"
-    t.bigint "language_id"
-    t.boolean "is_native"
-    t.boolean "is_active"
-    t.boolean "is_teacher", default: false
-    t.integer "fluency_level"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["language_id"], name: "index_language_roles_on_language_id"
-    t.index ["user_id"], name: "index_language_roles_on_user_id"
+    t.index ["language_id"], name: "index_flashcards_on_language_id"
+    t.index ["user_id", "language_id", "next_action_date"], name: "idx_on_user_id_language_id_next_action_date_3e868c1759"
+    t.index ["user_id"], name: "index_flashcards_on_user_id"
   end
 
   create_table "languages", force: :cascade do |t|
-    t.string "name"
-    t.string "unicode"
-    t.integer "state", default: 0
+    t.string "name", null: false
+    t.string "code"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
   end
 
+  create_table "revoked_tokens", force: :cascade do |t|
+    t.string "jti", null: false
+    t.datetime "exp"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["jti"], name: "index_revoked_tokens_on_jti", unique: true
+  end
+
+  create_table "user_languages", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "language_id", null: false
+    t.boolean "native", default: false, null: false
+    t.boolean "active", default: false, null: false
+    t.integer "fluency_level"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["language_id"], name: "index_user_languages_on_language_id"
+    t.index ["user_id", "language_id"], name: "index_user_languages_on_user_id_and_language_id", unique: true
+    t.index ["user_id"], name: "index_user_languages_on_user_id"
+  end
+
   create_table "users", force: :cascade do |t|
-    t.string "email", default: "", null: false
-    t.string "encrypted_password", default: "", null: false
+    t.string "email", null: false
+    t.string "password_digest", null: false
     t.string "name"
-    t.string "interface_language"
-    t.datetime "confirmed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["email"], name: "index_users_on_email", unique: true
   end
+
+  add_foreign_key "ai_responses", "captured_terms"
+  add_foreign_key "captured_terms", "languages"
+  add_foreign_key "captured_terms", "users"
+  add_foreign_key "flashcard_repetitions", "flashcards", on_delete: :cascade
+  add_foreign_key "flashcards", "captured_terms", on_delete: :nullify
+  add_foreign_key "flashcards", "languages"
+  add_foreign_key "flashcards", "users"
+  add_foreign_key "user_languages", "languages"
+  add_foreign_key "user_languages", "users"
 end

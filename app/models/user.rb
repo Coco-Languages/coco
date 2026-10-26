@@ -1,20 +1,23 @@
 class User < ApplicationRecord
-  # La contraseña vive en `encrypted_password` (columna de Devise en la app vieja). Es el mismo
-  # hash bcrypt que usa has_secure_password, así que las contraseñas de siempre siguen sirviendo.
-  alias_attribute :password_digest, :encrypted_password
   has_secure_password
 
-  has_many :language_roles, dependent: :destroy
+  has_many :user_languages, dependent: :destroy
+  has_many :captured_terms, dependent: :destroy
+  has_many :flashcards, dependent: :destroy
 
   normalizes :email, with: ->(email) { email.strip.downcase }
 
-  def native_role
-    language_roles.find(&:is_native)
+  def native_language
+    user_languages.find(&:native)&.language
   end
 
-  # El rol sobre el que opera la V1 por defecto: el idioma activo de la cuenta.
-  def active_role
-    language_roles.find { |role| role.is_active && !role.is_native } ||
-      language_roles.reject(&:is_native).first
+  # Los idiomas que estudia (todo menos el nativo)
+  def study_languages
+    user_languages.reject(&:native)
+  end
+
+  # Con el que abre la app: el marcado como activo, o el primero que estudia.
+  def active_language
+    study_languages.find(&:active) || study_languages.first
   end
 end

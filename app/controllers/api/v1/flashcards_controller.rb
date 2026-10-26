@@ -1,7 +1,7 @@
 # Mazo V1 (ver coco-hq/archive/VERSION1_TASKS.md sección 4).
 class Api::V1::FlashcardsController < Api::BaseController
   before_action :authenticate_user!
-  include V1Role
+  include StudyLanguage
 
   # GET /api/v1/captured_terms/:id/flashcard_candidates
   # Las cartas que se pueden sacar de esta entrada. No crea nada.
@@ -16,7 +16,7 @@ class Api::V1::FlashcardsController < Api::BaseController
   def create
     term = params[:captured_term_id].present? ? (find_term(params[:captured_term_id]) || return) : nil
 
-    flashcard = @v1_role.flashcards.new(
+    flashcard = @user_language.flashcards.new(
       captured_term: term,
       card_type: params[:card_type],
       front: params[:front],
@@ -34,10 +34,10 @@ class Api::V1::FlashcardsController < Api::BaseController
 
   # GET /api/v1/flashcards — el mazo completo
   def index
-    cards = @v1_role.flashcards.includes(:captured_term).order(created_at: :desc)
+    cards = @user_language.flashcards.includes(:captured_term).order(created_at: :desc)
     render json: {
       flashcards: cards.map { |f| flashcard_json(f) },
-      due_count: @v1_role.flashcards.due.count
+      due_count: @user_language.flashcards.due.count
     }
   end
 
@@ -47,11 +47,11 @@ class Api::V1::FlashcardsController < Api::BaseController
   # se manda al servidor al instante, así que salirse de la página no pierde progreso — solo
   # la posición en la cola.
   def due
-    cards = @v1_role.flashcards.due.includes(:captured_term)
+    cards = @user_language.flashcards.due.includes(:captured_term)
     render json: {
       flashcards: cards.map { |f| flashcard_json(f) },
       remaining: cards.size,
-      finished_today: @v1_role.flashcards.finished_today.count
+      finished_today: @user_language.flashcards.finished_today.count
     }
   end
 
@@ -107,13 +107,13 @@ class Api::V1::FlashcardsController < Api::BaseController
   private
 
   def find_card
-    card = @v1_role.flashcards.find_by(id: params[:id])
+    card = @user_language.flashcards.find_by(id: params[:id])
     render json: { error: 'Flashcard no encontrada' }, status: :not_found if card.nil?
     card
   end
 
   def find_term(id = params[:id])
-    term = @v1_role.captured_terms.find_by(id: id)
+    term = @user_language.captured_terms.find_by(id: id)
     render json: { error: 'CapturedTerm no encontrado' }, status: :not_found if term.nil?
     term
   end

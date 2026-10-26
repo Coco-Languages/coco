@@ -1,6 +1,8 @@
 #!/bin/bash -e
 
-# Sin db:prepare a propósito: en producción la base es la de la app vieja (cocomio-languages),
-# que ya tiene las tablas. Migrar aquí intentaría crearlas otra vez. Ver CLAUDE.md.
+# If running the rails server then create or migrate existing database
+if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
+  ./bin/rails db:prepare
+fi
 
 exec "${@}"

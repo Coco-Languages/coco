@@ -2,12 +2,12 @@ require 'rails_helper'
 
 RSpec.describe 'AiDictionaryController', type: :request do
 
-  let(:language_role) { create(:language_role, :student) }
+  let(:language_role) { create(:user_language, :student) }
   let(:headers) { valid_headers }
   let!(:user) { language_role.user }
 
   before do
-    user.language_roles.create!(is_native: true, language_id: create(:language, :inglés).id)
+    user.user_languages.create!(native: true, language_id: create(:language, :inglés).id)
   end
 
   describe 'AiDictionary.thinking_config' do
@@ -32,7 +32,7 @@ RSpec.describe 'AiDictionaryController', type: :request do
       expect(CapturedTerm.count).to eq(1)
       expect(term.term).to eq('llevar')
       expect(term.context).to eq('Llevo dos horas esperando.')
-      expect(term.language_role_id).to eq(language_role.id)
+      expect([term.user_id, term.language_id]).to eq([user.id, language_role.language_id])
       expect(term.state).to eq('captured')
       expect(term.frequency_level).to eq(4)
       expect(term.transparency).to eq('opaque')
@@ -159,8 +159,8 @@ RSpec.describe 'AiDictionaryController', type: :request do
         search('llevar', 'Llevo dos horas esperando.')
 
         otro = User.create!(name: 'otro', email: 'otro@gmail.com', password: 'holahola', password_confirmation: 'holahola')
-        otro.language_roles.create!(is_active: true, is_native: false, language_id: language_role.language.id)
-        otro.language_roles.create!(is_native: true, language: Language.find_by(unicode: 'en') || Language.where.not(id: language_role.language.id).first)
+        otro.user_languages.create!(active: true, native: false, language_id: language_role.language.id)
+        otro.user_languages.create!(native: true, language: Language.find_by(code: 'en') || Language.where.not(id: language_role.language.id).first)
         search('llevar', 'Llevo dos horas esperando.', as: { 'Authorization' => "Bearer #{ApiToken.issue(otro)}" })
 
         expect(response).to have_http_status(:ok)
@@ -192,7 +192,7 @@ RSpec.describe 'AiDictionaryController', type: :request do
 
     it 'no toca capturas de otro language_role' do
       other_user = User.create!(name: 'otro', email: 'otro@gmail.com', password: 'holahola', password_confirmation: 'holahola')
-      other_role = other_user.language_roles.create!(is_active: true, is_native: false, language_id: language_role.language.id)
+      other_role = other_user.user_languages.create!(active: true, native: false, language_id: language_role.language.id)
       other_term = other_role.captured_terms.create!(term: 'ajeno')
       put "/api/v1/captured_terms/#{other_term.id}/add_to_list", headers: headers
       expect(response).to have_http_status(:not_found)
@@ -203,7 +203,7 @@ RSpec.describe 'AiDictionaryController', type: :request do
   # El selector de idioma de la extensión: capturar en otro idioma sin cambiar el rol activo
   # de la cuenta, que es lo que se llevaría por delante la sesión de la webapp.
   describe 'selector de idioma (language_role_id)' do
-    let!(:otro_rol) { user.language_roles.create!(is_native: false, is_active: false, language: create(:language, :francés)) }
+    let!(:otro_rol) { user.user_languages.create!(native: false, active: false, language: create(:language, :francés)) }
 
     it 'GET /api/v1/my_languages devuelve los roles de estudio, sin el nativo' do
       get '/api/v1/my_languages', headers: headers
@@ -219,8 +219,8 @@ RSpec.describe 'AiDictionaryController', type: :request do
            headers: headers
 
       expect(response).to have_http_status(:ok)
-      expect(CapturedTerm.last.language_role_id).to eq(otro_rol.id)
-      expect(user.language_roles.find(language_role.id).is_active).to eq(true) # el rol activo no se toca
+      expect(CapturedTerm.last.language_id).to eq(otro_rol.language_id)
+      expect(user.user_languages.find(language_role.id).active).to eq(true) # el idioma activo no se toca
     end
 
     it 'PUT /api/v1/my_languages/:id fija el nivel del usuario en ese idioma' do
@@ -238,7 +238,7 @@ RSpec.describe 'AiDictionaryController', type: :request do
     end
 
     it 'rechaza un rol que no es del usuario' do
-      ajeno = create(:user).language_roles.create!(is_native: false, is_active: true, language: Language.first)
+      ajeno = create(:user).user_languages.create!(native: false, active: true, language: Language.first)
 
       post '/api/v1/ai_dictionary/search',
            params: { word_or_phrase: 'llevar', language_role_id: ajeno.id },

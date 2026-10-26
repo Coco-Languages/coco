@@ -1,19 +1,18 @@
 require 'rails_helper'
 
 RSpec.describe 'FlashcardsController', type: :request do
-  let(:language_role) { create(:language_role, :student) }
+  let(:language_role) { create(:user_language, :student) }
   let(:headers) { valid_headers }
   let!(:user) { language_role.user }
 
   before do
-    user.language_roles.create!(is_native: true, language_id: create(:language, :inglés).id)
+    user.user_languages.create!(native: true, language_id: create(:language, :inglés).id)
   end
 
   # otro rol del mismo usuario: sirve para probar que todo está scopeado al rol ACTIVO,
-  # que es donde viven los datos (ver CapturedTerm/Flashcard belongs_to :language_role)
+  # (los datos viven en usuario + idioma: ver UserLanguage)
   def otro_rol
-    LanguageRole.create!(user: user, language: create(:language, :italiano),
-                         is_native: false, is_active: false, is_teacher: false)
+    UserLanguage.create!(user: user, language: create(:language, :italiano), native: false, active: false)
   end
 
   # crea una entrada de la lista con su definición inicial, como la dejaría una búsqueda real
@@ -137,7 +136,7 @@ RSpec.describe 'FlashcardsController', type: :request do
 
       expect(response).to have_http_status(:ok)
       card = Flashcard.last
-      expect(card.language_role_id).to eq(language_role.id)
+      expect([card.user_id, card.language_id]).to eq([user.id, language_role.language_id])
       expect(card.card_type).to eq('definition')
       expect(card.captured_term_id).to eq(ct.id)
       expect(card.extra['hint']).to eq('muffled')

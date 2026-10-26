@@ -4,12 +4,12 @@ class TermsController < ApplicationController
 
   # GET /lista: la banda más frecuente primero (los huecos más básicos del mapa). Top 5 destacado.
   def index
-    @terms = current_role.captured_terms.prioritized_list.map { |term| TermSummary.for(term, current_role) }
+    @terms = current_language.captured_terms.prioritized_list.map { |term| TermSummary.for(term, current_language) }
   end
 
   # GET /terminos/:id: también es donde aterriza una búsqueda (?buscado=lo que se escribió).
   def show
-    @summary = TermSummary.for(@term, current_role)
+    @summary = TermSummary.for(@term, current_language)
     @response = @term.ai_responses.select { |r| r.question.nil? }.min_by(&:created_at)&.response_json
   end
 
@@ -28,6 +28,6 @@ class TermsController < ApplicationController
   private
 
   def set_term
-    @term = current_role.captured_terms.includes(:ai_responses).find(params[:id])
+    @term = current_language.captured_terms.includes(:ai_responses).find(params[:id])
   end
 end

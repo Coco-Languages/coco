@@ -1,13 +1,13 @@
 # Lo que la UI necesita de un CapturedTerm sin cargar todas sus ai_responses: el gloss, las
 # etiquetas de uso, cuántas veces te lo topaste y el veredicto. Es el `captured_term` de la API.
 class TermSummary
-  def self.for(term, role)
-    new(term, role).as_json
+  def self.for(term, user_language)
+    new(term, user_language).as_json
   end
 
-  def initialize(term, role)
+  def initialize(term, user_language)
     @term = term
-    @role = role
+    @user_language = user_language
   end
 
   # sort_by en Ruby y no .order en SQL: en la lista las ai_responses vienen precargadas,
@@ -23,7 +23,7 @@ class TermSummary
 
   def verdict
     CaptureVerdict.for(frequency_level: @term.frequency_level, transparency: @term.transparency,
-                       fluency_level: @role.fluency_level, times_seen: times_seen)
+                       fluency_level: @user_language.fluency_level, times_seen: times_seen)
   end
 
   # `translation` es el gloss ya pegado en una línea (convención heredada, ver CapturedTerm).
@@ -42,6 +42,6 @@ class TermSummary
                 "detected_case" => initial["detected_case"],
                 "other_language_name" => initial["other_language_name"],
                 "register" => tagged["register"], "region" => tagged["region"],
-                "fluency_level" => @role.fluency_level, "recommendation" => verdict.as_json.stringify_keys)
+                "fluency_level" => @user_language.fluency_level, "recommendation" => verdict.as_json.stringify_keys)
   end
 end

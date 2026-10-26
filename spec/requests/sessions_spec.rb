@@ -20,7 +20,7 @@ RSpec.describe "Login de la API", type: :request do
   end
 
   it "acepta el hash de Devise de la app vieja (bcrypt con cost 11, sin pepper)" do
-    user.update_column(:encrypted_password, BCrypt::Password.create("de-devise", cost: 11))
+    user.update_column(:password_digest, BCrypt::Password.create("de-devise", cost: 11))
     post "/login", params: { user: { email: "paco@example.com", password: "de-devise" } }, as: :json
 
     expect(response).to have_http_status(:ok)
