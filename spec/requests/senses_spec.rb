@@ -1,0 +1,243 @@
+require "rails_helper"
+
+# El diccionario que crece por acepciones (coco-hq/docs/diccionario-por-acepciones.md).
+RSpec.describe "Diccionario por acepciones", type: :request do
+  let(:user_language) { create(:user_language, :student) }
+  let!(:user) { user_language.user }
+  let(:headers) { valid_headers }
+
+  before { user.user_languages.create!(native: true, language: create(:language, :inglés)) }
+
+  def search(word, context, as: headers, **extra)
+    post "/api/v1/ai_dictionary/search", params: { word_or_phrase: word, context_sentence: context, **extra }, headers: as
+  end
+
+  # el selector elige la primera candidata (o ninguna con choice 0)
+  def picker_chooses(choice)
+    allow(SensePicker).to receive(:pick) do |candidates:, **|
+      [ choice.positive? ? candidates[choice - 1] : nil, { "picker_choice" => choice, "picker_model" => "test-picker" } ]
+    end
+  end
+
+  def other_user(email)
+    other = create(:user, email: email)
+    other.user_languages.create!(active: true, native: false, language: user_language.language)
+    other.user_languages.create!(native: true, language: Language.find_by(code: "en"))
+    { "Authorization" => "Bearer #{ApiToken.issue(other)}" }
+  end
+
+  it "la primera búsqueda en contexto crea la acepción, con esa oración como primer ejemplo" do
+    search("banco", "Me senté en el banco del parque.")
+
+    sense = Sense.last
+    expect(sense.unit).to eq("banco")
+    expect(sense.language).to eq(user_language.language)
+    expect(sense.sense_examples.pluck(:sentence)).to eq([ "Me senté en el banco del parque." ])
+    expect(CapturedTerm.last.sense).to eq(sense)
+    expect(CapturedTerm.last.ai_responses.last.meta["sense_id"]).to eq(sense.id)
+    expect(json[:sense][:id]).to eq(sense.id)
+    expect(json[:sense][:examples]).to eq([]) # la oración que estás viendo no se repite
+    expect(json[:sense][:rejectable]).to be(false)
+  end
+
+  it "si el selector la encuentra, se reusa sin llamar a la IA y suma el ejemplo" do
+    search("banco", "Me senté en el banco del parque.")
+    picker_chooses(1)
+    expect(AiDictionary).not_to receive(:lookup)
+
+    search("banco", "Los viejitos estaban en un banco de la plaza.")
+
+    expect(response).to have_http_status(:ok)
+    expect(CapturedTerm.count).to eq(1)
+    term = CapturedTerm.last
+    expect(term.ai_responses.count).to eq(2)
+    expect(term.ai_responses.last.meta).to include("reused_sense" => true, "picker_model" => "test-picker")
+    expect(Sense.count).to eq(1)
+    expect(Sense.last.sense_examples_count).to eq(2)
+    expect(json[:sense][:examples].map { |e| e[:sentence] }).to eq([ "Me senté en el banco del parque." ])
+    expect(json[:sense][:rejectable]).to be(true)
+    expect(json[:captured_term][:times_seen]).to eq(2)
+    # lo que explicaba la oración original no viaja a la nueva
+    expect(json[:response][:meaning][:native_language_version][:contextual_meaning]).to be_nil
+  end
+
+  it "si el selector dice que ninguna, la IA crea otra acepción y otra entrada (banco asiento / banco dinero)" do
+    search("banco", "Me senté en el banco del parque.")
+    picker_chooses(0)
+    expect(AiDictionary).to receive(:lookup).once.and_call_original
+
+    search("banco", "Fui al banco a sacar dinero.")
+
+    expect(Sense.count).to eq(2)
+    expect(CapturedTerm.count).to eq(2)
+    expect(CapturedTerm.pluck(:sense_id).uniq.size).to eq(2)
+  end
+
+  it "le pasa al selector solo las acepciones de esa palabra, como palabra completa" do
+    search("banco", "Me senté en el banco del parque.")
+    data = AiDictionary.test_data("onda").merge("analyzed_unit" => "qué onda")
+    allow(AiDictionary).to receive(:lookup).and_return(AiDictionary::Result.new(data, { "model" => "test-model" }))
+    search("onda", "¿Qué onda, wey?")
+    Sense.create!(language: user_language.language, native_language: Language.find_by(code: "en"), unit: "ondas", unit_key: "ondas")
+
+    candidates = Sense.candidates_for("Onda", language: user_language.language, native_language: Language.find_by(code: "en"))
+    expect(candidates.map(&:unit)).to eq([ "qué onda" ])
+  end
+
+  it "sin oración no hay acepción ni selector: se reusa la entrada por texto, como antes" do
+    expect(SensePicker).not_to receive(:call_api)
+    search("banco", "")
+    search("banco", "")
+
+    expect(Sense.count).to eq(0)
+    expect(CapturedTerm.count).to eq(1)
+  end
+
+  it "una búsqueda ¿cómo digo? no crea acepciones" do
+    search("to miss someone", "I miss you so much.", mode_hint: "expression")
+    expect(Sense.count).to eq(0)
+  end
+
+  it "los ejemplos de otros se ven solo si vienen de una página pública" do
+    search("banco", "Me senté en el banco del parque.")
+    picker_chooses(1)
+    search("banco", "Mi diario: hoy me senté en un banco.", as: other_user("diario@example.com"))
+    search("banco", "El banco de madera estaba mojado.", as: other_user("web@example.com"), context_url: "https://www.elpais.com/nota")
+
+    search("banco", "Otro banco más en la plaza.")
+    sentences = json[:sense][:examples].map { |e| e[:sentence] }
+    expect(sentences).to include("Me senté en el banco del parque.", "El banco de madera estaba mojado.")
+    expect(sentences).not_to include("Mi diario: hoy me senté en un banco.")
+  end
+
+  it "las palabras cortas encuentran su acepción aunque haya muchas unidades más populares que las contienen" do
+    nat = Language.find_by(code: "en")
+    60.times { |i| Sense.create!(language: user_language.language, native_language: nat, unit: "palabra#{i}", unit_key: "palabra#{i}", sense_examples_count: 5) }
+    la = Sense.create!(language: user_language.language, native_language: nat, unit: "la", unit_key: "la")
+    Sense.create!(language: user_language.language, native_language: nat, unit: "a.m.", unit_key: "a.m.")
+
+    expect(Sense.candidates_for("la", language: user_language.language, native_language: nat)).to eq([ la ])
+    expect(Sense.candidates_for("a.m.", language: user_language.language, native_language: nat).map(&:unit)).to eq([ "a.m." ])
+  end
+
+  it "si el selector falla, la llamada completa no duplica la acepción" do
+    search("banco", "Me senté en el banco del parque.")
+    allow(SensePicker).to receive(:pick).and_return([ nil, { "picker_error" => "timeout" } ])
+
+    search("banco", "Fui al banco a sacar dinero.")
+    expect(Sense.count).to eq(1)
+    expect(CapturedTerm.count).to eq(1) # sin respuesta del selector, se deduplica por texto como antes
+  end
+
+  it "una respuesta que salió de reusar acepción no se recicla a otra persona" do
+    search("banco", "Me senté en el banco del parque.")
+    picker_chooses(1)
+    search("banco", "Fui al banco a sacar dinero.") # el selector se equivoca
+
+    other = other_user("otra@example.com")
+    search("banco", "Fui al banco a sacar dinero.", as: other)
+    expect(CapturedTerm.last.ai_responses.last.meta).not_to have_key("recycled_from")
+    expect(json[:sense][:rejectable]).to be(true) # pasó por el selector: puede rechazarlo
+  end
+
+  describe "URL de los ejemplos" do
+    it "solo guarda el origen http(s) público: ni javascript:, ni rutas, ni sitios privados" do
+      expect(Sense.public_origin("javascript://example.com/%0aalert(1)")).to be_nil
+      expect(Sense.public_origin("https://www.ElPais.com/nota?token=secreto")).to eq("https://www.elpais.com")
+      expect(Sense.public_origin("https://mail.google.com/mail/u/0/#inbox")).to be_nil
+      expect(Sense.public_origin("https://web.whatsapp.com/")).to be_nil
+      expect(Sense.public_origin("no es url")).to be_nil
+    end
+
+    it "lo capturado en un sitio privado no se le muestra a otros" do
+      search("banco", "Me senté en el banco del parque.")
+      picker_chooses(1)
+      search("banco", "Te veo en el banco de siempre.", as: other_user("gmail@example.com"),
+                                                        context_url: "https://mail.google.com/mail/u/0/#inbox/abc")
+      search("banco", "Otro banco más en la plaza.")
+
+      expect(json[:sense][:examples].map { |e| e[:sentence] }).not_to include("Te veo en el banco de siempre.")
+    end
+
+    it "la vista no pinta un href javascript: aunque esté en la base" do
+      search("banco", "Me senté en el banco del parque.")
+      Sense.last.sense_examples.update_all(context_url: "javascript://example.com/%0aalert(1)", user_id: user.id)
+      picker_chooses(1)
+      post "/entrar", params: { email: user.email, password: "12345678" }
+      post "/buscar", params: { word: "banco", context: "Otra oración con banco.", mode: "meaning" }
+      follow_redirect!
+      expect(response.body).to include("Me senté en el banco del parque.")
+      expect(response.body).not_to include("javascript:")
+    end
+  end
+
+  describe "¿No es este sentido?" do
+    before do
+      search("banco", "Me senté en el banco del parque.")
+      picker_chooses(1)
+    end
+
+    it "API: vuelve a buscar con la llamada completa y borra la búsqueda equivocada" do
+      search("banco", "Fui al banco a sacar dinero.", as: other_user("otra@example.com"))
+      wrong_term = CapturedTerm.last
+      expect(Sense.last.sense_examples_count).to eq(2)
+
+      expect(AiDictionary).to receive(:lookup).once.and_call_original
+      post "/api/v1/captured_terms/#{wrong_term.id}/other_sense",
+           headers: { "Authorization" => "Bearer #{ApiToken.issue(wrong_term.user)}" }
+
+      expect(response).to have_http_status(:ok)
+      expect(Sense.count).to eq(2)
+      expect(Sense.first.reload.sense_examples_count).to eq(1) # la oración equivocada ya no es su ejemplo
+      expect(CapturedTerm.exists?(wrong_term.id)).to be(false) # solo existía por el error
+      new_term = CapturedTerm.find(json[:captured_term][:id])
+      expect(new_term.sense).to eq(Sense.last)
+      expect(Sense.last.sense_examples.pluck(:sentence)).to eq([ "Fui al banco a sacar dinero." ])
+      expect(json[:sense][:rejectable]).to be(false)
+    end
+
+    it "si la entrada estaba en tu lista, la nueva hereda la lista; con preguntas de seguimiento no se borra" do
+      search("banco", "Fui al banco a sacar dinero.")
+      term = CapturedTerm.last
+      expect(term.ai_responses.count).to eq(2) # la del parque + la reusada
+      first_response = term.ai_responses.order(:created_at).first
+      first_response.destroy! # que la entrada solo exista por la búsqueda reusada
+      term.add_to_list!
+      term.ai_responses.create!(question: "¿Y en plural?", response_json: {}, meta: {})
+
+      post "/api/v1/captured_terms/#{term.id}/other_sense", headers: headers
+
+      expect(response).to have_http_status(:ok)
+      expect(CapturedTerm.find(json[:captured_term][:id])).to be_state_on_list
+      expect(CapturedTerm.exists?(term.id)).to be(true) # tiene una pregunta de seguimiento
+    end
+
+    it "la búsqueda nueva conserva las pistas de la original" do
+      search("banco", "Fui al banco a sacar dinero.", known_language_hint: "target")
+      expect(AiDictionary).to receive(:lookup).with(hash_including(known_language_hint: "target")).and_call_original
+
+      post "/api/v1/captured_terms/#{CapturedTerm.last.id}/other_sense", headers: headers
+      expect(response).to have_http_status(:ok)
+    end
+
+    it "API: 422 si la respuesta no salió de reusar una acepción" do
+      post "/api/v1/captured_terms/#{CapturedTerm.first.id}/other_sense", headers: headers
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    it "web: el término muestra los ejemplos y el botón, y el botón busca otro sentido" do
+      post "/entrar", params: { email: user.email, password: "12345678" }
+      post "/buscar", params: { word: "banco", context: "Fui al banco a sacar dinero.", mode: "meaning" }
+      term = CapturedTerm.last
+      follow_redirect!
+      expect(response.body).to include("Otros ejemplos reales", "Me senté en el banco del parque.", "¿No es este sentido?")
+
+      patch "/terminos/#{term.id}/otro-sentido"
+      new_term = CapturedTerm.last
+      expect(new_term.sense).not_to eq(term.sense)
+      expect(response).to redirect_to(term_path(new_term, buscado: "banco"))
+      # la entrada tenía otra búsqueda válida (la del parque): se queda, sin la equivocada
+      expect(term.reload.ai_responses.count).to eq(1)
+    end
+  end
+end

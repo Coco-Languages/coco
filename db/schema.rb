@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_26_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_26_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -38,7 +38,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_26_000001) do
     t.string "transparency"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "sense_id"
     t.index ["language_id"], name: "index_captured_terms_on_language_id"
+    t.index ["sense_id"], name: "index_captured_terms_on_sense_id"
     t.index ["user_id", "language_id", "state"], name: "index_captured_terms_on_user_id_and_language_id_and_state"
     t.index ["user_id"], name: "index_captured_terms_on_user_id"
   end
@@ -92,6 +94,33 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_26_000001) do
     t.index ["jti"], name: "index_revoked_tokens_on_jti", unique: true
   end
 
+  create_table "sense_examples", force: :cascade do |t|
+    t.bigint "sense_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "ai_response_id"
+    t.text "sentence"
+    t.string "context_url"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["ai_response_id"], name: "index_sense_examples_on_ai_response_id"
+    t.index ["sense_id"], name: "index_sense_examples_on_sense_id"
+    t.index ["user_id"], name: "index_sense_examples_on_user_id"
+  end
+
+  create_table "senses", force: :cascade do |t|
+    t.bigint "language_id", null: false
+    t.bigint "native_language_id"
+    t.string "unit", null: false
+    t.string "unit_key", null: false
+    t.jsonb "data", default: {}, null: false
+    t.integer "sense_examples_count", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["language_id", "native_language_id", "unit_key"], name: "idx_on_language_id_native_language_id_unit_key_e91ea7b0f3"
+    t.index ["language_id"], name: "index_senses_on_language_id"
+    t.index ["native_language_id"], name: "index_senses_on_native_language_id"
+  end
+
   create_table "user_languages", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "language_id", null: false
@@ -116,11 +145,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_26_000001) do
 
   add_foreign_key "ai_responses", "captured_terms"
   add_foreign_key "captured_terms", "languages"
+  add_foreign_key "captured_terms", "senses", on_delete: :nullify
   add_foreign_key "captured_terms", "users"
   add_foreign_key "flashcard_repetitions", "flashcards", on_delete: :cascade
   add_foreign_key "flashcards", "captured_terms", on_delete: :nullify
   add_foreign_key "flashcards", "languages"
   add_foreign_key "flashcards", "users"
+  add_foreign_key "sense_examples", "ai_responses", on_delete: :nullify
+  add_foreign_key "sense_examples", "senses", on_delete: :cascade
+  add_foreign_key "sense_examples", "users", on_delete: :cascade
+  add_foreign_key "senses", "languages"
+  add_foreign_key "senses", "languages", column: "native_language_id"
   add_foreign_key "user_languages", "languages"
   add_foreign_key "user_languages", "users"
 end
