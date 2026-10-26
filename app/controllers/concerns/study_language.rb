@@ -17,6 +17,6 @@ module StudyLanguage
     @user_language = languages.find { |ul| ul.id == params[:language_role_id].to_i && !ul.native } if params[:language_role_id].present?
     @user_language ||= current_user.active_language
 
-    render json: { error: "No tienes ese idioma" }, status: :not_found if @user_language.nil?
+    render json: { error: I18n.t("api.no_such_language") }, status: :not_found if @user_language.nil?
   end
 end

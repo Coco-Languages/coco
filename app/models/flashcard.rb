@@ -67,17 +67,17 @@ class Flashcard < ApplicationRecord
   private
 
   def human_learning_step
-    "#{(LEARNING_STEP / 60).to_i} min"
+    I18n.t('intervals.minutes', count: (LEARNING_STEP / 60).to_i)
   end
 
   def human_days(days)
-    return human_learning_step if days.to_f.zero?
-    return "#{(days.to_f * 24).round} h" if days.to_f < 1
-    return '1 día' if days.to_f.round == 1
-    return "#{days.to_f.round} días" if days.to_f < 30
-    return "#{(days.to_f / 30).round} meses" if days.to_f < 365
+    days = days.to_f
+    return human_learning_step if days.zero?
+    return I18n.t('intervals.hours', count: (days * 24).round) if days < 1
+    return I18n.t('intervals.days', count: days.round) if days < 30
+    return I18n.t('intervals.months', count: (days / 30).round) if days < 365
 
-    "#{(days.to_f / 365).round(1)} años"
+    I18n.t('intervals.years', count: (days / 365).round(1))
   end
 
   # Mismos valores de arranque que Item#set_defaults, con una diferencia: solo rellena lo que

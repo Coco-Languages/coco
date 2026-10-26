@@ -1,20 +1,20 @@
 <div class="aidict-page">
   <%= form_with url: signup_path, class: "login" do |f| %>
-    <h1 class="aidict-title">Crear cuenta</h1>
-    <%= f.text_field :name, value: params[:name], class: "aidict-input", placeholder: "tu nombre", autocomplete: "name", required: true %>
-    <%= f.email_field :email, value: params[:email], class: "aidict-input", placeholder: "correo", autocomplete: "username", required: true %>
-    <%= f.password_field :password, class: "aidict-input", placeholder: "contraseña", autocomplete: "new-password", minlength: 8, required: true %>
-    <% options = Language::OFFERED.map { |code, name| [ name, code ] } %>
-    <label class="aidict-level-picker"><span>Tu idioma</span>
+    <h1 class="aidict-title"><%= t(".title") %></h1>
+    <%= f.text_field :name, value: params[:name], class: "aidict-input", placeholder: t(".name"), autocomplete: "name", required: true %>
+    <%= f.email_field :email, value: params[:email], class: "aidict-input", placeholder: t(".email"), autocomplete: "username", required: true %>
+    <%= f.password_field :password, class: "aidict-input", placeholder: t(".password"), autocomplete: "new-password", minlength: 8, required: true %>
+    <% options = Language::OFFERED.keys.map { |code| [ t(code, scope: :languages), code ] } %>
+    <label class="aidict-level-picker"><span><%= t(".native") %></span>
       <%= f.select :native, options_for_select(options, params[:native] || "en") %></label>
-    <label class="aidict-level-picker"><span>Aprendes</span>
+    <label class="aidict-level-picker"><span><%= t(".learning") %></span>
       <%= f.select :learning, options_for_select(options, params[:learning] || "es") %></label>
-    <label class="aidict-level-picker"><span>Tu nivel</span>
+    <label class="aidict-level-picker"><span><%= t(".level") %></span>
       <%= f.select :fluency_level,
-                   options_for_select(DictionaryHelper::LEVELS.map { |l| [ "#{l[:level]} · domino #{l[:mastery]}", l[:level] ] }, params[:fluency_level]),
-                   { include_blank: "No sé todavía" } %></label>
-    <%= f.text_field :invite_code, class: "aidict-input", placeholder: "código de invitación", autocapitalize: "off", required: true %>
-    <%= f.submit "Crear cuenta", class: "aidict-btn-search", data: { turbo_submits_with: "Creando…" } %>
-    <%= link_to "Ya tengo cuenta", login_path, class: "aidict-link-list" %>
+                   options_for_select(level_options, params[:fluency_level]),
+                   { include_blank: t(".level_unknown") } %></label>
+    <%= f.text_field :invite_code, class: "aidict-input", placeholder: t(".invite_code"), autocapitalize: "off", required: true %>
+    <%= f.submit t(".submit"), class: "aidict-btn-search", data: { turbo_submits_with: t(".submitting") } %>
+    <%= link_to t(".have_account"), login_path, class: "aidict-link-list" %>
   <% end %>
 </div>

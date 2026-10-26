@@ -8,7 +8,7 @@ class Api::V1::AiDictionaryController < Api::BaseController
     languages = current_user.user_languages.includes(:language).reject(&:native)
     render json: {
       language_roles: languages.map do |ul|
-        { id: ul.id, language_id: ul.language_id, name: ul.name, active: ul == current_user.active_language,
+        { id: ul.id, language_id: ul.language_id, name: ul.display_name, active: ul == current_user.active_language,
           fluency_level: ul.fluency_level }
       end
     }
@@ -18,7 +18,7 @@ class Api::V1::AiDictionaryController < Api::BaseController
   # Cambiar el nivel recalcula los veredictos de toda la lista sin llamar a la IA (ver CaptureVerdict).
   def update_language
     user_language = current_user.user_languages.find_by(id: params[:id], native: false)
-    return render json: { error: "No tienes ese idioma" }, status: :not_found if user_language.nil?
+    return render json: { error: I18n.t("api.no_such_language") }, status: :not_found if user_language.nil?
 
     level = params[:fluency_level].to_i
     return render json: { error: "fluency_level debe ir de 1 a 10" }, status: :unprocessable_content unless (1..10).cover?(level)
@@ -38,7 +38,7 @@ class Api::V1::AiDictionaryController < Api::BaseController
     render json: { captured_term: TermSummary.for(result.term, @user_language), response: result.data }
   rescue AiDictionary::Error => e
     Rails.logger.error("AiDictionary error: #{e.message}")
-    render json: { error: "La búsqueda falló, intenta de nuevo." }, status: :bad_gateway
+    render json: { error: I18n.t("api.search_failed") }, status: :bad_gateway
   end
 
   # GET /api/v1/captured_terms: la lista de cosas por aprender, en orden de prioridad

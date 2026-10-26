@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="<%= I18n.locale %>">
   <head>
     <title><%= content_for(:title) || "Coco" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -28,8 +28,8 @@
       <% if flash[:notice] %>
         <div class="aidict-flash" data-controller="dismiss">
           <span><%= flash[:notice] %></span>
-          <%= link_to "Estudiar ahora", study_path, class: "aidict-flash-link" if flash[:study_link] %>
-          <button class="aidict-flash-close" data-action="dismiss#close">×</button>
+          <%= link_to t("nav.study_now"), study_path, class: "aidict-flash-link" if flash[:study_link] %>
+          <button class="aidict-flash-close" data-action="dismiss#close" aria-label="<%= t("nav.close") %>">×</button>
         </div>
       <% end %>
       <% if flash[:alert] %><p class="aidict-error"><%= flash[:alert] %></p><% end %>
@@ -38,9 +38,9 @@
 
     <% if current_user %>
       <nav class="tabbar">
-        <%= link_to "Buscar", root_path, class: ["tabbar-item", ("tabbar-item--active" if controller_name == "searches" || params[:buscado])] %>
-        <%= link_to "Lista", terms_path, class: ["tabbar-item", ("tabbar-item--active" if controller_name.in?(%w[terms cards]) && !params[:buscado])] %>
-        <%= link_to "Estudiar", study_path, class: ["tabbar-item", ("tabbar-item--active" if controller_name == "study")] %>
+        <%= link_to t("nav.search"), root_path, class: ["tabbar-item", ("tabbar-item--active" if controller_name == "searches" || params[:buscado])] %>
+        <%= link_to t("nav.list"), terms_path, class: ["tabbar-item", ("tabbar-item--active" if controller_name.in?(%w[terms cards]) && !params[:buscado])] %>
+        <%= link_to t("nav.study"), study_path, class: ["tabbar-item", ("tabbar-item--active" if controller_name == "study")] %>
       </nav>
     <% end %>
   </body>

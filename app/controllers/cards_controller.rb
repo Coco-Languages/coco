@@ -1,12 +1,6 @@
 # Sacar UNA carta de una entrada de la lista, y editar el texto de una carta.
 # PRINCIPIO: el frente NUNCA es la palabra en idioma meta (cartas de producción).
 class CardsController < ApplicationController
-  CARD_TYPE_LABEL = { "definition" => "Definición", "term_translation" => "Traducción",
-                      "phrase_translation" => "Frase" }.freeze
-  CARD_TYPE_HELP = { "definition" => "Lees la definición y produces la palabra.",
-                     "term_translation" => "Lees la traducción y produces la palabra.",
-                     "phrase_translation" => "Lees la frase en tu idioma y la traduces entera." }.freeze
-
   # GET /terminos/:term_id/carta: las candidatas (FlashcardCandidates, cero llamadas a la IA).
   # Cada una se puede editar antes de crearla.
   def new
@@ -23,9 +17,9 @@ class CardsController < ApplicationController
     if card.save
       term.update!(state: :learned)
       flash[:study_link] = true
-      redirect_to terms_path, notice: "“#{card.back}” añadido a tu mazo."
+      redirect_to terms_path, notice: t(".notice", back: card.back)
     else
-      redirect_to new_term_card_path(term), alert: "El frente y el dorso no pueden quedar vacíos."
+      redirect_to new_term_card_path(term), alert: t("cards.blank")
     end
   end
 
@@ -40,7 +34,7 @@ class CardsController < ApplicationController
     if card.update(params.permit(:front, :back))
       redirect_to study_path
     else
-      redirect_to edit_card_path(card), alert: "El frente y el dorso no pueden quedar vacíos."
+      redirect_to edit_card_path(card), alert: t("cards.blank")
     end
   end
 

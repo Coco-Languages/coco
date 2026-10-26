@@ -7,7 +7,7 @@ class SearchesController < ApplicationController
 
   # POST /buscar
   def create
-    return redirect_to(root_path, alert: "Escribe una palabra o frase.") if params[:word].blank?
+    return redirect_to(root_path, alert: t(".blank")) if params[:word].blank?
 
     result = CaptureSearch.new(
       user_language: current_language, native_language: native_language,
@@ -18,6 +18,6 @@ class SearchesController < ApplicationController
   rescue AiDictionary::Error => e
     Rails.logger.error("AiDictionary error: #{e.message}")
     redirect_to root_path(word: params[:word], context: params[:context], mode: params[:mode]),
-                alert: "La búsqueda falló. Intenta de nuevo."
+                alert: t(".failed")
   end
 end

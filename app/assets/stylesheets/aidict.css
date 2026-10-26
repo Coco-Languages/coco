@@ -1107,3 +1107,7 @@
   background: rgba(250, 82, 82, 0.18);
   color: #ff8787;
 }
+
+/* English · Español, al pie de la lista y del login */
+.aidict-locale-switch { display: flex; justify-content: center; gap: 14px; margin: 28px 0 8px; font-size: 13px; color: #9aa4b2; }
+.aidict-locale-switch a { color: #5f9dff; text-decoration: none; }

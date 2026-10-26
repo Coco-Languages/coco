@@ -16,7 +16,7 @@ class TermsController < ApplicationController
   # PATCH /terminos/:id/lista: la captura completa pasa a la lista, sin más decisiones.
   def add_to_list
     @term.add_to_list!
-    redirect_to term_path(@term), notice: "En tu lista."
+    redirect_to term_path(@term), notice: t(".notice")
   end
 
   # PATCH /terminos/:id/descartar
