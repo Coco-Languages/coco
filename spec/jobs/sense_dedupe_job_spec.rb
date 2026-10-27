@@ -51,7 +51,14 @@ RSpec.describe SenseDedupeJob, type: :request do
     expect(SensePicker).to have_received(:same_sense)
       .with(duplicate, [ original ], rejected: { sense: original, sentence: "Había un banco de madera junto al lago." })
 
-    expect(Sense.exists?(duplicate.id)).to be(false)
+    # no se borra: queda como historia, apuntando a la que la absorbió, y ya no es candidata
+    duplicate.reload
+    expect([ duplicate.merged_into, duplicate.merged_at.present? ]).to eq([ original, true ])
+    expect(duplicate.merge_meta).to include("choice" => 1, "candidates" => [ original.id ], "rejected_id" => original.id,
+                                            "sentence" => "Había un banco de madera junto al lago.")
+    expect(duplicate.sense_examples_count).to eq(0)
+    expect(Sense.candidates_for("banco", language: original.language, context: "el banco")).to eq([ original ])
+    expect { SenseDedupeJob.perform_now(duplicate.id) }.not_to raise_error
     expect(original.reload.sense_examples.pluck(:sentence))
       .to contain_exactly("Me senté en el banco del parque.", "Había un banco de madera junto al lago.")
     expect(original.sense_examples_count).to eq(2)

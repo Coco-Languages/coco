@@ -15,6 +15,10 @@ class Sense < ApplicationRecord
   has_many :translations, class_name: "SenseTranslation", dependent: :delete_all
   has_many :sense_examples, dependent: :delete_all
   has_many :captured_terms, dependent: :nullify
+  # fusionada en otra (merge_into!): queda como historia, nunca se vuelve a elegir
+  belongs_to :merged_into, class_name: "Sense", optional: true
+
+  scope :live, -> { where(merged_into_id: nil) }
 
   # Lo que sí depende de la oración: al reusar la acepción en otra oración, sobra.
   CONTEXT_FIELDS = %w[contextual_meaning relation_to_primary].freeze
@@ -32,7 +36,7 @@ class Sense < ApplicationRecord
   # siempre <10), así que caben enteras en el prompt del selector. Primero las del lema mismo,
   # después las locuciones: con una palabra corta ("la", "de") las locuciones son muchas.
   def self.candidates_for(word, language:, context: nil, limit: 12)
-    joins(:lemma).preload(:lemma).where(lemma_id: Lemma.possible_for(word, language: language, context: context).select(:id))
+    live.joins(:lemma).preload(:lemma).where(lemma_id: Lemma.possible_for(word, language: language, context: context).select(:id))
                  .order(Arel.sql("lemmas.key LIKE '% %'"), sense_examples_count: :desc, id: :asc).limit(limit)
   end
 
@@ -121,9 +125,11 @@ class Sense < ApplicationRecord
   end
 
   # Fusiona esta acepción (duplicada) en `target`: ejemplos, entradas y respuestas pasan a target,
-  # y esta se borra. Si un usuario queda con dos entradas de la misma acepción, se juntan en la
+  # y esta queda como historia (merged_into, merged_at y meta: por qué se fusionó), sin borrarse. Si un usuario queda con dos entradas de la misma acepción, se juntan en la
   # más vieja (su estado más avanzado gana, y sus búsquedas y cartas pasan a ella).
-  def merge_into!(target)
+  def merge_into!(target, meta = {})
+    raise ArgumentError, "solo se fusionan acepciones vivas" if merged_into_id || target.merged_into_id || target.id == id
+
     transaction do
       sense_examples.update_all(sense_id: target.id)
       # las traducciones a nativos que target no tenía pasan a target; las demás sobran
@@ -145,7 +151,8 @@ class Sense < ApplicationRecord
         end
       end
       Sense.reset_counters(target.id, :sense_examples)
-      reload.destroy!
+      Sense.reset_counters(id, :sense_examples)
+      update!(merged_into: target, merged_at: Time.current, merge_meta: meta)
     end
   end
 

@@ -169,7 +169,7 @@ class CaptureSearch
     # El lema puede tener acepciones que el selector no vio: una forma que el diccionario todavía
     # no ligaba a su lema ("corriste" antes de aprenderla). Se le pregunta ahora, con la respuesta
     # completa ya en mano: si es una de ellas, la entrada es esa y no nace un duplicado.
-    unseen = Sense.where(lemma: lemma).preload(:lemma)
+    unseen = Sense.live.where(lemma: lemma).preload(:lemma)
                   .where.not(id: picker_meta["picker_candidates"].to_a)
                   .order(sense_examples_count: :desc, id: :asc).limit(12).to_a
     if unseen.any?

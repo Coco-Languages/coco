@@ -250,7 +250,7 @@ RSpec.describe "Lemas", type: :request do
     # el modelo de fusión decide que B se equivocó: vuelve a la acepción de siempre, sin duplicado
     allow(SensePicker).to receive(:same_sense).and_return(1)
     SenseDedupeJob.perform_now(nueva.id, correr.id, "Corro cada mañana.")
-    expect(Sense.exists?(nueva.id)).to be(false)
+    expect(nueva.reload.merged_into).to eq(correr)
     expect(CapturedTerm.where(user: b_term.user).pluck(:sense_id)).to eq([ correr.id ])
 
     # C (también francés) repite la búsqueda de B: se recicla la respuesta, y cae en la acepción que quedó

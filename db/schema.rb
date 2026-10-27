@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_26_000003) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_27_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -147,8 +147,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_26_000003) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "lemma_id", null: false
+    t.bigint "merged_into_id"
+    t.datetime "merged_at"
+    t.jsonb "merge_meta"
     t.index ["language_id"], name: "index_senses_on_language_id"
     t.index ["lemma_id"], name: "index_senses_on_lemma_id"
+    t.index ["merged_into_id"], name: "index_senses_on_merged_into_id"
   end
 
   create_table "user_languages", force: :cascade do |t|
@@ -191,6 +195,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_26_000003) do
   add_foreign_key "sense_translations", "senses", on_delete: :cascade
   add_foreign_key "senses", "languages"
   add_foreign_key "senses", "lemmas"
+  add_foreign_key "senses", "senses", column: "merged_into_id"
   add_foreign_key "user_languages", "languages"
   add_foreign_key "user_languages", "users"
 end

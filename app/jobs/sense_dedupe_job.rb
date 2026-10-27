@@ -11,17 +11,21 @@ class SenseDedupeJob < ApplicationJob
   # oración; el modelo lo sabe y solo fusiona en ella si el usuario claramente se equivocó.
   def perform(sense_id, rejected_id = nil, sentence = nil)
     sense = Sense.find_by(id: sense_id)
-    return if sense.nil?
+    return if sense.nil? || sense.merged_into_id
 
     # mismo lema: "onda" y "qué onda" son lemas distintos aunque compartan palabra
-    older = Sense.where(lemma_id: sense.lemma_id).preload(:lemma)
+    older = Sense.live.where(lemma_id: sense.lemma_id).preload(:lemma)
                  .where("id < ?", sense.id).order(sense_examples_count: :desc).limit(12).to_a
     return if older.empty?
     return if Rails.env.development? && AiDictionary.api_key.blank?
 
     rejected = older.find { |s| s.id == rejected_id.to_i } if rejected_id
     choice = SensePicker.same_sense(sense, older, rejected: rejected && { sense: rejected, sentence: sentence })
-    sense.merge_into!(older[choice - 1]) if choice.positive?
+    return unless choice.positive?
+
+    sense.merge_into!(older[choice - 1], { "model" => SensePicker.dedupe_model, "choice" => choice,
+                                           "candidates" => older.map(&:id), "rejected_id" => rejected&.id,
+                                           "sentence" => (sentence if rejected) }.compact)
   rescue StandardError => e
     # sin respuesta no se fusiona nada: un duplicado es mejor que una fusión equivocada
     Rails.logger.warn("SenseDedupeJob(#{sense_id}) falló: #{e.class}: #{e.message}")
