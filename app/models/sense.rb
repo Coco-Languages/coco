@@ -125,8 +125,9 @@ class Sense < ApplicationRecord
   end
 
   # Fusiona esta acepción (duplicada) en `target`: ejemplos, entradas y respuestas pasan a target,
-  # y esta queda como historia (merged_into, merged_at y meta: por qué se fusionó), sin borrarse. Si un usuario queda con dos entradas de la misma acepción, se juntan en la
-  # más vieja (su estado más avanzado gana, y sus búsquedas y cartas pasan a ella).
+  # y esta queda como historia (merged_into, merged_at y meta: por qué se fusionó), sin borrarse.
+  # Si un usuario queda con dos entradas de la misma acepción, se juntan en la más vieja (su
+  # estado más avanzado gana, y sus búsquedas y cartas pasan a ella).
   def merge_into!(target, meta = {})
     raise ArgumentError, "solo se fusionan acepciones vivas" if merged_into_id || target.merged_into_id || target.id == id
 
