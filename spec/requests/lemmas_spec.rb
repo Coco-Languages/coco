@@ -126,6 +126,18 @@ RSpec.describe "Lemas", type: :request do
     expect(Sense.candidates_for("cuenta", language: lang, context: "Abrí una cuenta.")).to eq([])
   end
 
+  it "el filtro de locuciones no mira acentos ni pronombres pegados al verbo" do
+    que_onda = create(:sense, language: lang, text: "qué onda")
+    pelo = create(:sense, language: lang, text: "tomarle el pelo")
+    pasarla = create(:sense, language: lang, text: "pasársela bien")
+    Inflection.create!(language: lang, form: "tomó", lemma: Lemma.for!(lang, "tomar"), source: "list")
+    Inflection.create!(language: lang, form: "pasé", lemma: Lemma.for!(lang, "pasar"), source: "list")
+
+    expect(Sense.candidates_for("onda", language: lang, context: "que onda wey")).to eq([ que_onda ])
+    expect(Sense.candidates_for("pelo", language: lang, context: "Me tomó el pelo.")).to eq([ pelo ])
+    expect(Sense.candidates_for("bien", language: lang, context: "Me la pasé bien.")).to eq([ pasarla ])
+  end
+
   it "una oración entera no es una entrada de diccionario: sin lema ni acepción, la entrada es lo buscado" do
     ai_says(nil)
     search("me gusta la manera en la que hablas, ", "Me gusta la manera en la que hablas, de verdad.")

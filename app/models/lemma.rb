@@ -34,7 +34,7 @@ class Lemma < ApplicationRecord
     locutions = where(language: language).where("lemmas.key LIKE '% %'")
                                          .where("lemmas.key ~ ?", "(^|[^[:alnum:]_])(#{alternatives})([^[:alnum:]_]|$)")
     present = words_in("#{word} #{context}", language)
-    fitting = locutions.pluck(:id, :key).select { |_, k| words_of(k).all? { |w| present.include?(w) || present.include?(w.delete_suffix("se")) } }
+    fitting = locutions.pluck(:id, :key).select { |_, k| words_of(k).all? { |w| present.include?(fold(w)) } }
     direct.or(where(id: fitting.map(&:first)))
   end
 
@@ -42,11 +42,22 @@ class Lemma < ApplicationRecord
     text.to_s.downcase.scan(/[\p{L}\p{N}]+/)
   end
 
-  # Las palabras del texto y sus lemas: "te echo de menos" → te, echo, echar, de, menos...
-  # (un verbo pronominal de una locución, "darse cuenta", vale también sin el "se": "me di cuenta")
+  # Las palabras del texto y sus lemas, sin acentos: "te echo de menos" → te, echo, echar, de,
+  # menos... Sin acentos porque en chats y letras se escribe "que onda" por "qué onda".
   def self.words_in(text, language)
     tokens = words_of(text).uniq
-    tokens + where(id: Inflection.where(language: language, form: tokens).select(:lemma_id)).pluck(:key)
+    keys = where(id: Inflection.where(language: language, form: tokens).select(:lemma_id)).pluck(:key)
+    (tokens + keys).map { |w| fold(w) }.to_set
+  end
+
+  # Para comparar palabras de una locución con las de la oración: sin acentos, y un verbo sin sus
+  # pronombres pegados ("tomarle el pelo" vale con "me tomó el pelo", "darse cuenta" con "me di
+  # cuenta", "pasársela" con "la pasé"). Los pronombres son del español; en otro idioma casi nunca
+  # cambian nada y, si cambian, solo hacen el filtro más permisivo.
+  def self.fold(word)
+    plain = word.unicode_normalize(:nfd).gsub(/\p{Mn}/, "")
+    verb = plain.sub(/(?:se|me|te|nos|os|le|les|lo|los|la|las)+\z/, "")
+    verb.match?(/[aei]r\z/) ? verb : plain
   end
 
   def locution?
