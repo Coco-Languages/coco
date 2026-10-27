@@ -94,11 +94,12 @@ class AiDictionary
          this sense IS the most common one.
        - contextual_meaning: not the word's meaning (that is primary_meaning) but
          what surrounds it in THIS sentence: irony, sarcasm or a joke, a cultural
-         reference (a custom, a holiday, a famous person or place), who or what the
-         word points to in the text ("lo" = the car mentioned before). Not the
-         grammar of the form found (tense, person, number), and not a regional
-         meaning (that is this sense's meaning, with its region). null if there is
-         nothing like that (most sentences).
+         reference (a custom, a holiday, a famous person or place), and, only when
+         the searched word is itself a pronoun or reference, who or what it points
+         to ("lo" = the car mentioned before). Not the grammar of the form found
+         (tense, person, number), not the other words of the sentence ("te",
+         "mucho"), and not a regional meaning (that is this sense's meaning, with
+         its region). null if there is nothing like that (most sentences).
        Say how common this sense is (commonality). Give several example sentences
        with translations, all using this sense.
        - ORDER THE EXAMPLES FROM SHORTEST TO LONGEST, and make the first one as short

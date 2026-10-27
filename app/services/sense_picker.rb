@@ -40,11 +40,12 @@ class SensePicker
     surrounds the word in this sentence:
     - irony, sarcasm, exaggeration or a joke;
     - a cultural reference (a custom, a holiday, a famous person or place);
-    - who or what the word points to in the text, when it isn't obvious ("lo" = the car
-      mentioned before).
+    - only when the searched word is itself a pronoun or reference, who or what it points to
+      ("lo" = the car mentioned before).
     A regional MEANING is never a note: it is a different sense.
     One or two short sentences. Never repeat, paraphrase or stretch the definition, and don't
-    describe the grammar of the form found (tense, person, number). Most sentences have
+    describe the grammar of the form found (tense, person, number) or explain the other words
+    of the sentence. Most sentences have
     nothing like this: then both note fields are null.
     - contextual_meaning_target: the note in the target language, with simple, frequent words.
     - contextual_meaning_native: the same note in the learner's native language.
