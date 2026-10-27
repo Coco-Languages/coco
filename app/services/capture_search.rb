@@ -16,6 +16,7 @@ class CaptureSearch
   # params: word_or_phrase (requerido), context_sentence, context_url, mode_hint
   #         ('meaning' | 'expression'), known_language_hint
   #         force_new_sense: true = "¿No es este sentido?": ni reciclar ni reusar acepción
+  #         rejected_sense_id: la acepción que el usuario rechazó (la fusión lo tiene en cuenta)
   def initialize(user_language:, native_language:, params:)
     @user_language = user_language
     @native_language = native_language
@@ -57,7 +58,8 @@ class CaptureSearch
     add_encounter(term, sense, data, meta).tap do
       # al final, con la entrada y el ejemplo ya guardados: si el job fusiona antes, los movería a
       # una acepción borrada
-      SenseDedupeJob.perform_later(@new_sense.id) if @new_sense # ¿ya existía con otras palabras?
+      # ¿ya existía con otras palabras?
+      SenseDedupeJob.perform_later(@new_sense.id, @params[:rejected_sense_id], @params[:context_sentence]) if @new_sense
     end
   end
 

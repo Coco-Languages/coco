@@ -37,6 +37,11 @@ class SensePicker
     responde su número. Responde 0 si es un sentido distinto, más amplio, más estrecho, de otra
     categoría gramatical, o si dudas: fusionar dos sentidos distintos es mucho peor que dejar un
     duplicado.
+
+    Si una guardada viene marcada como RECHAZADA, un estudiante dijo que en esa oración la
+    palabra NO tiene ese sentido, y por eso se creó la nueva. Elige la rechazada solo si estás
+    seguro de que el estudiante se equivocó (la oración usa claramente ese mismo sentido); si
+    no, 0.
   PROMPT
 
   def self.model
@@ -69,8 +74,14 @@ class SensePicker
 
   # Devuelve el índice (1..n) de la guardada que es la misma acepción que `sense`, o 0. Lanza si
   # la API falla: el job decide (sin respuesta, no se fusiona nada).
-  def self.same_sense(sense, candidates)
-    choice, = choose(DEDUPE_PROMPT, "Nueva: #{sense.description}\n\nGuardadas:\n#{numbered(candidates)}", candidates.size,
+  # rejected: { sense:, sentence: } si la nueva salió de un "¿No es este sentido?" sobre esa guardada.
+  def self.same_sense(sense, candidates, rejected: nil)
+    list = numbered(candidates)
+    if rejected
+      n = candidates.index(rejected[:sense]) + 1
+      list = list.sub(/^#{n}\. .*$/) { |line| "#{line}\n   RECHAZADA para la oración: «#{rejected[:sentence]}»" }
+    end
+    choice, = choose(DEDUPE_PROMPT, "Nueva: #{sense.description}\n\nGuardadas:\n#{list}", candidates.size,
                      model_name: dedupe_model)
     choice.to_i
   end

@@ -17,7 +17,8 @@ class SenseRejection
         user_language: user_language, native_language: native_language,
         params: { word_or_phrase: meta["searched_term"], context_sentence: meta["context_sentence"],
                   context_url: meta["context_url"], mode_hint: meta["mode_hint"],
-                  known_language_hint: meta["known_language_hint"], force_new_sense: true }
+                  known_language_hint: meta["known_language_hint"], force_new_sense: true,
+                  rejected_sense_id: meta["sense_id"] }
       ).call
 
       SenseExample.where(ai_response_id: rejected.id).destroy_all

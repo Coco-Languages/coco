@@ -23,7 +23,7 @@ RSpec.describe SenseDedupeJob, type: :request do
 
   it "se encola al crear una acepción nueva cuando ya había candidatas" do
     search("banco", "Me senté en el banco del parque.") # primera acepción: sin candidatas, igual se encola
-    expect(SenseDedupeJob).to have_been_enqueued.with(Sense.last.id)
+    expect(SenseDedupeJob).to have_been_enqueued.with(Sense.last.id, nil, "Me senté en el banco del parque.")
   end
 
   it "se encola cuando la entrada y el ejemplo ya están guardados (si fusiona antes, apuntarían a una acepción borrada)" do
@@ -45,8 +45,11 @@ RSpec.describe SenseDedupeJob, type: :request do
     expect(duplicate).not_to eq(original)
     new_term = CapturedTerm.find(json[:captured_term][:id])
 
+    expect(SenseDedupeJob).to have_been_enqueued.with(duplicate.id, original.id, "Había un banco de madera junto al lago.")
     allow(SensePicker).to receive(:same_sense).and_return(1)
-    SenseDedupeJob.perform_now(duplicate.id)
+    SenseDedupeJob.perform_now(duplicate.id, original.id, "Había un banco de madera junto al lago.")
+    expect(SensePicker).to have_received(:same_sense)
+      .with(duplicate, [ original ], rejected: { sense: original, sentence: "Había un banco de madera junto al lago." })
 
     expect(Sense.exists?(duplicate.id)).to be(false)
     expect(original.reload.sense_examples.pluck(:sentence))

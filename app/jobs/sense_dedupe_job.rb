@@ -7,7 +7,9 @@ class SenseDedupeJob < ApplicationJob
   # commit, no encuentra la acepción y no fusiona nada
   self.enqueue_after_transaction_commit = true
 
-  def perform(sense_id)
+  # rejected_id/sentence: la nueva salió de un "¿No es este sentido?" sobre esa acepción en esa
+  # oración; el modelo lo sabe y solo fusiona en ella si el usuario claramente se equivocó.
+  def perform(sense_id, rejected_id = nil, sentence = nil)
     sense = Sense.find_by(id: sense_id)
     return if sense.nil?
 
@@ -17,7 +19,8 @@ class SenseDedupeJob < ApplicationJob
     return if older.empty?
     return if Rails.env.development? && AiDictionary.api_key.blank?
 
-    choice = SensePicker.same_sense(sense, older)
+    rejected = older.find { |s| s.id == rejected_id.to_i } if rejected_id
+    choice = SensePicker.same_sense(sense, older, rejected: rejected && { sense: rejected, sentence: sentence })
     sense.merge_into!(older[choice - 1]) if choice.positive?
   rescue StandardError => e
     # sin respuesta no se fusiona nada: un duplicado es mejor que una fusión equivocada

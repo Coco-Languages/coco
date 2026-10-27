@@ -35,6 +35,16 @@ RSpec.describe SensePicker do
     end
   end
 
+  it "same_sense marca la acepción que el usuario rechazó, con su oración" do
+    api_returns({ "content" => [ { "type" => "text", "text" => '{"choice":0}' } ] })
+    nueva = create(:sense, language: language, text: "banco", data: { "short_gloss" => { "disambiguator" => "mueble" } })
+    described_class.same_sense(nueva, senses, rejected: { sense: senses.last, sentence: "Un banco de madera." })
+    expect(HTTParty).to have_received(:post) do |_url, opts|
+      content = JSON.parse(opts[:body])["messages"][0]["content"]
+      expect(content).to include("1. banco — asiento\n2. banco — dinero\n   RECHAZADA para la oración: «Un banco de madera.»")
+    end
+  end
+
   it "un error de la API no rompe la búsqueda: cuenta como ninguna" do
     allow(Rails.env).to receive(:test?).and_return(false)
     allow(AiDictionary).to receive(:api_key).and_return("key")
