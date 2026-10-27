@@ -30,7 +30,7 @@ RSpec.describe SensePicker do
     expect(HTTParty).to have_received(:post) do |_url, opts|
       body = JSON.parse(opts[:body])
       expect(body["system"]).to include("editor de un diccionario")
-      expect(body["model"]).to eq("claude-sonnet-5")
+      expect(body["model"]).to eq("claude-sonnet-5-5")
       expect(body["messages"][0]["content"]).to include("Nueva: banco — dinero", "1. banco — asiento")
     end
   end

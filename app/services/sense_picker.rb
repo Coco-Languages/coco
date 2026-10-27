@@ -8,7 +8,7 @@ class SensePicker
   MODEL_DEFAULT = "claude-haiku-5-5".freeze
   # la fusión corre en segundo plano (nadie espera): vale un modelo más fino, porque fusionar dos
   # sentidos distintos es el error caro
-  DEDUPE_MODEL_DEFAULT = "claude-sonnet-5".freeze
+  DEDUPE_MODEL_DEFAULT = "claude-sonnet-5-5".freeze
   TIMEOUT = 8
 
   SYSTEM_PROMPT = <<~PROMPT.freeze
