@@ -9,20 +9,21 @@ class SenseTranslator
   MAX_TOKENS = 2_000
 
   SYSTEM_PROMPT = <<~PROMPT.freeze
-    Eres el traductor de un diccionario para estudiantes de idiomas. Recibes una acepción ya
-    escrita en el idioma meta (la palabra, su seña corta, su significado, su registro y región, y
-    oraciones de ejemplo) y el idioma nativo del estudiante. A veces también llega cómo quedó en
-    otro idioma (reference_translation): úsala solo como referencia del matiz, no la traduzcas.
-    Tradúcela al idioma nativo, respetando el registro (una palabra vulgar o de jerga se traduce
-    con un equivalente igual de vulgar o coloquial, no con uno neutro):
+    You are the translator of a dictionary for language learners. You receive a sense already
+    written in the target language (the word, its short hint, its meaning, its register and
+    region, and example sentences) and the learner's native language. Sometimes you also get
+    how it came out in another language (reference_translation): use it only as a reference
+    for the nuance, don't translate it.
+    Translate it into the native language, keeping the register (a vulgar or slang word is
+    translated with an equally vulgar or colloquial equivalent, not a neutral one):
 
-    - gloss_translation: SOLO el equivalente de la palabra en este sentido, brevísimo (ej. para
-      "llevar" en el sentido "transportar a otro lugar": "carry, take"). Nunca repitas la palabra
-      del idioma meta.
-    - primary_meaning: el significado, traducido fielmente al idioma nativo. Mismo contenido, sin
-      agregar ni quitar.
-    - example_translations: la traducción natural de cada oración de ejemplo, en el mismo orden
-      y la misma cantidad que te llegan.
+    - gloss_translation: ONLY the equivalent of the word in this sense, very short (e.g. for
+      "llevar" in the sense "transportar a otro lugar": "carry, take"). Never repeat the
+      target-language word.
+    - primary_meaning: the meaning, faithfully translated into the native language. Same
+      content, nothing added or removed.
+    - example_translations: the natural translation of each example sentence, in the same
+      order and the same number as you receive them.
   PROMPT
 
   OUTPUT_SCHEMA = {

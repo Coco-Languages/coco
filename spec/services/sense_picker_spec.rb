@@ -29,9 +29,9 @@ RSpec.describe SensePicker do
     expect(described_class.same_sense(senses.last, [ senses.first ])).to eq(1)
     expect(HTTParty).to have_received(:post) do |_url, opts|
       body = JSON.parse(opts[:body])
-      expect(body["system"]).to include("editor de un diccionario")
+      expect(body["system"]).to include("editor of a dictionary")
       expect(body["model"]).to eq("claude-sonnet-5-5")
-      expect(body["messages"][0]["content"]).to include("Nueva: banco — dinero", "1. banco — asiento")
+      expect(body["messages"][0]["content"]).to include("New: banco — dinero", "1. banco — asiento")
     end
   end
 
@@ -41,7 +41,7 @@ RSpec.describe SensePicker do
     described_class.same_sense(nueva, senses, rejected: { sense: senses.last, sentence: "Un banco de madera." })
     expect(HTTParty).to have_received(:post) do |_url, opts|
       content = JSON.parse(opts[:body])["messages"][0]["content"]
-      expect(content).to include("1. banco — asiento\n2. banco — dinero\n   RECHAZADA para la oración: «Un banco de madera.»")
+      expect(content).to include("1. banco — asiento\n2. banco — dinero\n   REJECTED for the sentence: «Un banco de madera.»")
     end
   end
 

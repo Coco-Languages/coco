@@ -12,36 +12,36 @@ class SensePicker
   TIMEOUT = 8
 
   SYSTEM_PROMPT = <<~PROMPT.freeze
-    Eres el índice de un diccionario de acepciones para estudiantes de idiomas. Recibes una
-    palabra o frase buscada, la oración donde apareció y una lista numerada de acepciones ya
-    guardadas (lema — sentido — explicación). Las acepciones están por lema: la palabra buscada
-    puede venir conjugada o en plural ("corriste" → "correr").
+    You are the index of a dictionary of word senses for language learners. You receive a
+    searched word or phrase, the sentence it appeared in, and a numbered list of senses
+    already stored (lemma — sense — explanation). Senses are grouped by lemma: the searched
+    word may come inflected ("corriste" → "correr", "went" → "go").
 
-    Elige la acepción que corresponde EXACTAMENTE al sentido con que se usa la palabra en esa
-    oración. Si la palabra forma parte de una locución presente en la oración (ej. "onda" en
-    "¿qué onda?") y hay una acepción de esa locución, elige la de la locución.
+    Pick the sense that matches EXACTLY the sense in which the word is used in that sentence.
+    If the word is part of a fixed expression present in the sentence (e.g. "onda" in
+    "¿qué onda?", "up" in "give up") and there is a sense for that expression, pick the
+    expression's sense.
 
-    Responde 0 si ninguna corresponde exactamente: otro sentido, otra categoría gramatical, un
-    sentido parecido pero distinto, o si dudas. Elegir mal es mucho peor que responder 0: con 0
-    se genera una definición nueva; con una elección equivocada el estudiante aprende un
-    significado que no es.
+    Answer 0 if none matches exactly: a different sense, a different part of speech, a similar
+    but different sense, or if you are unsure. Picking wrong is much worse than answering 0:
+    with 0 a new definition is generated; with a wrong pick the learner learns a meaning that
+    isn't the right one.
   PROMPT
 
   # Fusión de duplicadas (SenseDedupeJob): ¿la acepción recién creada es la misma que una guardada?
   DEDUPE_PROMPT = <<~PROMPT.freeze
-    Eres el editor de un diccionario de acepciones para estudiantes de idiomas. Recibes una
-    acepción recién creada y una lista numerada de acepciones ya guardadas del MISMO lema
-    (lema — sentido — explicación).
+    You are the editor of a dictionary of word senses for language learners. You receive a
+    newly created sense and a numbered list of stored senses of the SAME lemma
+    (lemma — sense — explanation).
 
-    Si la nueva es EXACTAMENTE el mismo sentido que una guardada (dicho con otras palabras),
-    responde su número. Responde 0 si es un sentido distinto, más amplio, más estrecho, de otra
-    categoría gramatical, o si dudas: fusionar dos sentidos distintos es mucho peor que dejar un
-    duplicado.
+    If the new one is EXACTLY the same sense as a stored one (said in other words), answer its
+    number. Answer 0 if it is a different, broader or narrower sense, a different part of
+    speech, or if you are unsure: merging two different senses is much worse than leaving a
+    duplicate.
 
-    Si una guardada viene marcada como RECHAZADA, un estudiante dijo que en esa oración la
-    palabra NO tiene ese sentido, y por eso se creó la nueva. Elige la rechazada solo si estás
-    seguro de que el estudiante se equivocó (la oración usa claramente ese mismo sentido); si
-    no, 0.
+    If a stored sense is marked REJECTED, a learner said the word does NOT have that sense in
+    that sentence, which is why the new one was created. Pick the rejected one only if you are
+    sure the learner was wrong (the sentence clearly uses that same sense); otherwise, 0.
   PROMPT
 
   def self.model
@@ -69,7 +69,7 @@ class SensePicker
   end
 
   def self.call_api(word, context, candidates)
-    choose(SYSTEM_PROMPT, "Buscado: #{word}\nOración: #{context}\n\nAcepciones:\n#{numbered(candidates)}", candidates.size)
+    choose(SYSTEM_PROMPT, "Searched: #{word}\nSentence: #{context}\n\nSenses:\n#{numbered(candidates)}", candidates.size)
   end
 
   # Devuelve el índice (1..n) de la guardada que es la misma acepción que `sense`, o 0. Lanza si
@@ -79,9 +79,9 @@ class SensePicker
     list = numbered(candidates)
     if rejected
       n = candidates.index(rejected[:sense]) + 1
-      list = list.sub(/^#{n}\. .*$/) { |line| "#{line}\n   RECHAZADA para la oración: «#{rejected[:sentence]}»" }
+      list = list.sub(/^#{n}\. .*$/) { |line| "#{line}\n   REJECTED for the sentence: «#{rejected[:sentence]}»" }
     end
-    choice, = choose(DEDUPE_PROMPT, "Nueva: #{sense.description}\n\nGuardadas:\n#{list}", candidates.size,
+    choice, = choose(DEDUPE_PROMPT, "New: #{sense.description}\n\nStored:\n#{list}", candidates.size,
                      model_name: dedupe_model)
     choice.to_i
   end
