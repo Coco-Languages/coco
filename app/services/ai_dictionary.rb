@@ -68,8 +68,6 @@ class AiDictionary
        dictionary entry.
        Define the LEMMA in this sense, not the form: short_gloss, the general meaning
        and the examples must work just as well for any other form of the lemma.
-       Whatever belongs to the searched form (tense, person, number), if it helps,
-       goes in the contextual meaning.
 
     3. If it is in the NATIVE language: give the ways to say this in the TARGET
        language, ORDERED from most to least recommended for this context. For each
@@ -87,9 +85,10 @@ class AiDictionary
          most common meaning in a few words and how this sense connects to it (e.g.
          "Most often: a bank (money); this is the other common sense, a bench").
          null if this sense IS the most common one.
-       - contextual_meaning: only what THIS sentence adds (the tense or person of
-         the form, irony, a cultural reference, who is speaking). null if it adds
-         nothing beyond primary_meaning.
+       - contextual_meaning: only what THIS sentence adds (irony, a cultural
+         reference, who or what the word refers to here). Not the grammar of the
+         form found (tense, person, number). null if it adds nothing beyond
+         primary_meaning.
        Say how common this sense is (commonality). Give several example sentences
        with translations, all using this sense.
        - ORDER THE EXAMPLES FROM SHORTEST TO LONGEST, and make the first one as short

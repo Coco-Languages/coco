@@ -31,13 +31,12 @@ class SensePicker
     If you pick a sense, also write the "in this sentence" note. The learner sees the sense's
     definition right above it, so write only what THIS sentence adds that the sense doesn't
     already say:
-    - the form found, when it isn't the lemma (tense, person, number: "corriste" → you
-      (informal) ran, in the past);
     - irony, exaggeration or a figurative twist;
     - a cultural or regional reference;
     - who or what the word refers to here, when it isn't obvious.
-    One or two short sentences. Never repeat or paraphrase the definition. Most sentences add
-    nothing: then both note fields are null.
+    One or two short sentences. Never repeat or paraphrase the definition, and don't describe
+    the grammar of the form found (tense, person, number). Most sentences add nothing: then
+    both note fields are null.
     - contextual_meaning_target: the note in the target language, with simple, frequent words.
     - contextual_meaning_native: the same note in the learner's native language.
     Both null, or both filled. Always both null when choice is 0.
