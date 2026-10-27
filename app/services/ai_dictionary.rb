@@ -93,8 +93,6 @@ class AiDictionary
          flashcards de traducción, y una oración larga mide varias cosas a la
          vez en vez de medir el término. Los siguientes pueden ser más ricos.
        - Si es un nombre propio, indícalo brevemente.
-       - Si es una selección de varias palabras, trátala como un todo, no palabra
-         por palabra.
 
     5. Si está en un tercer idioma (ni target ni nativo): indícalo claramente y
        da un significado breve, sin más detalle.
@@ -110,13 +108,7 @@ class AiDictionary
          tokenización, dilo brevemente en vez de inventar un significado. No te
          inventes una palabra plausible con tal de responder algo.
 
-    7. Sé breve pero no sacrifiques detalles importantes — el público es un
-       estudiante que todavía no domina el idioma.
-
-    8. Da tu respuesta completa en AMBOS idiomas — versión target y versión
-       nativa — como partes separadas del JSON, nunca mezcladas en el mismo texto.
-
-    9. FREQUENCY_LEVEL (1-10) — la base para decidir si vale la pena aprender
+    7. FREQUENCY_LEVEL (1-10) — la base para decidir si vale la pena aprender
        esto. Tú NO decides si el estudiante debe aprenderlo: solo mides. La
        decisión la toma otra parte del sistema con esta medida.
 
@@ -146,7 +138,7 @@ class AiDictionary
           null solo si detected_case es other_language o unrecognizable, o si
           es un nombre propio.
 
-    10. SHORT_GLOSS: el resumen para listas, en dos partes que se muestran en
+    8. SHORT_GLOSS: el resumen para listas, en dos partes que se muestran en
        LÍNEAS SEPARADAS junto al término. Dos reglas de forma:
        - NUNCA repitas el término buscado dentro del gloss: ya aparece impreso
          justo al lado, y repetirlo se lee mal.
@@ -163,17 +155,11 @@ class AiDictionary
        Ej. para "llevar": disambiguator "transportar a otro lugar",
        translation "carry, take".
 
-    11. VOCABULARIO DE DEFINICIÓN (aplica a todo lo escrito en idioma TARGET:
-        definiciones, disambiguator del gloss, notas de uso y gramática): usa
-        vocabulario simple de alta frecuencia — palabras que un estudiante
-        intermedio probablemente ya conoce — idealmente de frecuencia igual o
-        mayor que la del término definido. Si el término mismo es de altísima
-        frecuencia y no hay forma más simple de definirlo (ej. "yo", "de",
-        "ser"), no lo fuerces: apóyate en los ejemplos y la traducción. Nunca
-        sacrifiques exactitud — si necesitas una palabra menos común, úsala y
-        sigue.
+    9. VOCABULARIO DE DEFINICIÓN: en todo lo escrito en idioma TARGET usa palabras
+       más simples y frecuentes que el término definido, salvo que no las haya
+       ("yo", "de", "ser": apóyate en los ejemplos). La exactitud va primero.
 
-    12. ETIQUETAS DE USO — register y region. Se muestran como etiquetas junto
+    10. ETIQUETAS DE USO — register y region. Se muestran como etiquetas junto
         al gloss, a la vista sin desplegar nada: son la advertencia que el
         estudiante necesita ANTES de usar el término. Aplican al sentido
         analizado (si el término está en idioma nativo, a la opción recomendada
@@ -254,7 +240,7 @@ class AiDictionary
       other_language_name: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       # 1-10; el backend lo cruza con el nivel del usuario (CaptureVerdict) — el modelo solo mide
       frequency_level: { anyOf: [{ enum: (1..10).to_a }, { type: 'null' }] },
-      # etiquetas de uso (punto 12): la advertencia a la vista junto al gloss
+      # etiquetas de uso (punto 10): la advertencia a la vista junto al gloss
       register: { anyOf: [{ enum: %w[neutral colloquial slang vulgar offensive formal literary technical] }, { type: 'null' }] },
       region: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       short_gloss: {

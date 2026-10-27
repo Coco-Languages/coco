@@ -3,7 +3,7 @@
 module DictionaryHelper
   # Los 10 niveles de frecuencia. Misma escala para las palabras (frequency_level, lo pone la IA)
   # y para el usuario (fluency_level, lo fija él): un usuario de nivel N domina las bandas 1..N.
-  # Espejo de las bandas del punto 9 del prompt (AiDictionary::SYSTEM_PROMPT).
+  # Espejo de las bandas del punto 7 del prompt (AiDictionary::SYSTEM_PROMPT).
   #
   # Los textos viven en config/locales (dictionary.levels.level_N):
   # label = la palabra que se entiende al instante; es de FRECUENCIA, no de importancia.
@@ -14,7 +14,7 @@ module DictionaryHelper
   # "Al mazo ya" tiene dos casos y la etiqueta dice cuál (dictionary.deck_now_kinds).
   DECK_NOW_KINDS = %w[gap next_level].freeze
 
-  # Etiquetas de uso (punto 12 del prompt): la advertencia que hace falta ANTES de usar el término.
+  # Etiquetas de uso (punto 10 del prompt): la advertencia que hace falta ANTES de usar el término.
   REGISTERS = %w[colloquial slang vulgar offensive formal literary technical].freeze
   WARNING_REGISTERS = %w[vulgar offensive].freeze
 
