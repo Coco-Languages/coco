@@ -222,6 +222,44 @@ RSpec.describe "Lemas", type: :request do
     end
   end
 
+  # La historia completa de punta a punta: forma → lema → acepción → otro nativo la reusa traducida →
+  # la rechaza → nace otra → la fusión (sabiendo del rechazo) → una búsqueda reciclada cae en la que quedó.
+  it "historia: correr entre dos nativos, con rechazo, fusión y reciclaje" do
+    french = create(:language, :francés)
+    ai_says("correr")
+    search("corriste", "¿Corriste ayer en el parque?")
+    correr = Sense.last
+    expect(CapturedTerm.last).to have_attributes(term: "correr", form: "corriste", sense_id: correr.id)
+
+    # B (nativo francés) busca otra forma: la lista ya la liga a correr, el selector la elige y se traduce
+    Inflection.create!(language: lang, form: "corro", lemma: correr.lemma, source: "list")
+    picker_chooses(1)
+    b = other_user("b@example.com", native: french)
+    search("corro", "Corro cada mañana.", as: b)
+    b_term = CapturedTerm.find(json[:captured_term][:id])
+    expect(b_term).to have_attributes(term: "correr", form: "corro", sense_id: correr.id)
+    expect(json[:response][:short_gloss][:translation]).to start_with("[fr]")
+    expect(correr.translations.pluck(:native_language_id)).to contain_exactly(english.id, french.id)
+
+    # B dice "¿No es este sentido?": la llamada completa crea otra acepción y la fusión sabe del rechazo
+    post "/api/v1/captured_terms/#{b_term.id}/other_sense", headers: b
+    nueva = Sense.last
+    expect(nueva).not_to eq(correr)
+    expect(SenseDedupeJob).to have_been_enqueued.with(nueva.id, correr.id, "Corro cada mañana.")
+
+    # el modelo de fusión decide que B se equivocó: vuelve a la acepción de siempre, sin duplicado
+    allow(SensePicker).to receive(:same_sense).and_return(1)
+    SenseDedupeJob.perform_now(nueva.id, correr.id, "Corro cada mañana.")
+    expect(Sense.exists?(nueva.id)).to be(false)
+    expect(CapturedTerm.where(user: b_term.user).pluck(:sense_id)).to eq([ correr.id ])
+
+    # C (también francés) repite la búsqueda de B: se recicla la respuesta, y cae en la acepción que quedó
+    expect(AiDictionary).not_to receive(:lookup)
+    search("corro", "Corro cada mañana.", as: other_user("c@example.com", native: french))
+    expect(CapturedTerm.last).to have_attributes(term: "correr", sense_id: correr.id)
+    expect(CapturedTerm.last.ai_responses.last.meta).to include("recycled_from")
+  end
+
   describe "web" do
     before { post "/entrar", params: { email: user.email, password: "12345678" } }
 
