@@ -2,9 +2,14 @@
 # las oraciones reales donde alguien lo buscó (sense_examples). Es global: la respuesta no depende
 # de quién pregunta. La crea la primera búsqueda que no encuentra acepción (ver SensePicker).
 #
-# Una sola acepción por idioma meta, para todos los nativos: lo que depende del idioma nativo vive
-# en sus traducciones (SenseTranslation, la respuesta completa para ese nativo). `data` es la
-# respuesta con que nació; de ella el selector lee solo la parte en idioma meta (#description).
+# Una sola acepción por idioma meta, para todos los nativos. Cada dato vive en un solo lugar:
+#   - `data` (aquí): solo lo que está en idioma meta: seña corta, significado, el sentido más común,
+#     frecuencia, ejemplos, banda, registro, región (Sense.target_part).
+#   - SenseTranslation#data: solo lo de un nativo: gloss, significado y sentido más común traducidos,
+#     traducción de los ejemplos (Sense.native_part, la misma forma que devuelve SenseTranslator).
+#   - SenseExample: la oración real y lo que ESA oración agrega (contextual_meaning).
+#   - ai_responses: la respuesta tal como se mostró, como registro.
+# La respuesta para mostrar se arma de las dos primeras (#data_for), con la forma de siempre.
 #
 # "gloss" (short_gloss en data) = el resumen de una línea junto al término: disambiguator (seña
 # corta en idioma meta, "transportar a otro lugar") + translation (equivalente en tu nativo,
@@ -20,8 +25,8 @@ class Sense < ApplicationRecord
 
   scope :live, -> { where(merged_into_id: nil) }
 
-  # Lo que sí depende de la oración: solo vive en ai_responses, nunca en la acepción ni en sus
-  # traducciones (without_context). most_common_meaning es de la acepción y se queda.
+  # Lo que sí depende de la oración: vive en el ejemplo (SenseExample) y en ai_responses, nunca en
+  # la acepción ni en sus traducciones. most_common_meaning es de la acepción.
   CONTEXT_FIELDS = %w[contextual_meaning].freeze
 
   # Sitios donde lo que se lee es privado (correo, chats, documentos, IAs): una oración capturada
@@ -44,46 +49,69 @@ class Sense < ApplicationRecord
   # Una respuesta del AI Dictionary → acepción nueva de ese lema, ya traducida a ese nativo.
   def self.record!(data:, lemma:, native_language:)
     transaction do
-      sense = create!(language_id: lemma.language_id, lemma: lemma, data: without_context(data))
-      sense.translate!(native_language, data)
+      sense = create!(language_id: lemma.language_id, lemma: lemma, data: target_part(data))
+      sense.translate!(native_language, native_part(data))
       sense
     end
+  end
+
+  # De una respuesta completa del AI Dictionary, lo que está en idioma meta (es de la acepción, igual
+  # para todos los nativos). Sin contextual_meaning (es de la oración) ni traducciones.
+  def self.target_part(answer)
+    target = answer.dig("meaning", "target_language_version") || {}
+    { "frequency_level" => answer["frequency_level"], "register" => answer["register"], "region" => answer["region"],
+      "short_gloss" => { "disambiguator" => answer.dig("short_gloss", "disambiguator") },
+      "meaning" => { "target_language_version" => {
+        "primary_meaning" => target["primary_meaning"], "most_common_meaning" => target["most_common_meaning"],
+        "commonality" => target["commonality"],
+        "example_sentences" => Array(target["example_sentences"]).map { |example| { "sentence" => example["sentence"] } }
+      } } }
+  end
+
+  # De una respuesta completa, lo que depende del nativo. Misma forma que la salida de SenseTranslator.
+  def self.native_part(answer)
+    native = answer.dig("meaning", "native_language_version") || {}
+    { "gloss_translation" => answer.dig("short_gloss", "translation"),
+      "primary_meaning" => native["primary_meaning"], "most_common_meaning" => native["most_common_meaning"],
+      "example_translations" => Array(answer.dig("meaning", "target_language_version", "example_sentences")).map { |example| example["translation"] } }
   end
 
   def translation_for(native_language)
     translations.find_by(native_language_id: native_language&.id)
   end
 
-  # La respuesta completa de la IA para otro nativo pasa a ser la traducción de esta acepción.
+  # La parte de un nativo (native_part o SenseTranslator) pasa a ser la traducción de esta acepción.
   # Si ya la tenía, se queda la primera (como la banda: la primera medición gana).
-  def translate!(native_language, data)
+  def translate!(native_language, native_data)
     # find_by antes: el índice único no frena dos nil (NULL ≠ NULL en Postgres)
     translations.find_by(native_language_id: native_language&.id) ||
-      translations.create_or_find_by!(native_language_id: native_language&.id) { |translation| translation.data = self.class.without_context(data) }
+      translations.create_or_find_by!(native_language_id: native_language&.id) { |translation| translation.data = native_data }
   end
 
-  # La respuesta sin lo que explicaba la oración donde se buscó (CONTEXT_FIELDS): lo que se guarda
-  # como acepción o traducción sirve para cualquier oración.
-  def self.without_context(data)
-    copy = data.deep_dup
-    (copy["meaning"] || {}).each_value do |version|
-      CONTEXT_FIELDS.each { |field| version[field] = nil if version.is_a?(Hash) && version.key?(field) }
-    end
-    copy
-  end
-
-  # La respuesta lista para mostrar en OTRA oración (quizás con otra forma: "corre" en vez de
-  # "corrió"), en la traducción de ese nativo: sin lo que explicaba la oración original, con el
-  # lema, y con analyzed_unit solo si es una locución que no es lo que se buscó (la UI avisa:
-  # "onda" → "qué onda"). nil si todavía no está traducida a ese nativo.
+  # La respuesta lista para mostrar en cualquier oración (quizás con otra forma: "corre" en vez de
+  # "corrió"), armada con la forma de una respuesta del AI Dictionary: la parte en idioma meta más la
+  # traducción de ese nativo, con el lema, sin contextual_meaning (lo pone quien sepa de la oración),
+  # y con analyzed_unit solo si es una locución que no es lo que se buscó (la UI avisa: "onda" →
+  # "qué onda"). nil si todavía no está traducida a ese nativo.
   def data_for(searched, native_language)
-    data = translation_for(native_language)&.data
-    return nil if data.nil?
+    native = translation_for(native_language)&.data
+    return nil if native.nil?
 
-    copy = self.class.without_context(data)
-    copy["lemma"] = lemma_text
-    copy["analyzed_unit"] = lemma.locution? && Lemma.key_for(searched) != lemma.key ? lemma_text : nil
-    copy
+    target = data.dig("meaning", "target_language_version") || {}
+    examples = Array(target["example_sentences"]).each_with_index.map do |example, i|
+      { "sentence" => example["sentence"], "translation" => Array(native["example_translations"])[i] }
+    end
+    version = ->(source) {
+      { "primary_meaning" => source["primary_meaning"], "most_common_meaning" => source["most_common_meaning"],
+        "contextual_meaning" => nil, "commonality" => target["commonality"], "example_sentences" => examples.map(&:dup) }
+    }
+    { "detected_case" => "target_language", "lemma" => lemma_text,
+      "analyzed_unit" => (lemma_text if lemma.locution? && Lemma.key_for(searched) != lemma.key),
+      "other_language_name" => nil, "frequency_level" => data["frequency_level"],
+      "register" => data["register"], "region" => data["region"],
+      "short_gloss" => { "disambiguator" => data.dig("short_gloss", "disambiguator"), "translation" => native["gloss_translation"] },
+      "translation_options" => nil, "brief_meaning" => nil,
+      "meaning" => { "target_language_version" => version.(target), "native_language_version" => version.(native) } }
   end
 
   # Lo que lee el selector para distinguir esta acepción de las otras: solo la parte en idioma meta,
@@ -93,9 +121,14 @@ class Sense < ApplicationRecord
     [ lemma_text, data.dig("short_gloss", "disambiguator"), meaning.to_s.truncate(200) ].compact_blank.join(" — ")
   end
 
-  def add_example!(user:, sentence:, context_url:, ai_response:)
+  # contextual_meaning: lo que ESTA oración agrega (de la respuesta mostrada), en idioma meta y en
+  # el nativo de quien la buscó.
+  def add_example!(user:, sentence:, context_url:, ai_response:, native_language: nil)
+    meaning = ai_response&.response_json.to_h["meaning"] || {}
     sense_examples.create!(user: user, sentence: sentence.presence, context_url: self.class.public_origin(context_url),
-                           ai_response: ai_response)
+                           ai_response: ai_response, native_language: native_language,
+                           contextual_meaning: meaning.dig("target_language_version", "contextual_meaning").presence,
+                           contextual_meaning_native: meaning.dig("native_language_version", "contextual_meaning").presence)
   end
 
   # De la URL donde se capturó solo se guarda el origen ("https://elpais.com"): la ruta y la query

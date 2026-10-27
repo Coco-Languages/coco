@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_27_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_27_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -125,7 +125,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_27_000001) do
     t.string "context_url"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "contextual_meaning"
+    t.text "contextual_meaning_native"
+    t.bigint "native_language_id"
     t.index ["ai_response_id"], name: "index_sense_examples_on_ai_response_id"
+    t.index ["native_language_id"], name: "index_sense_examples_on_native_language_id"
     t.index ["sense_id"], name: "index_sense_examples_on_sense_id"
     t.index ["user_id"], name: "index_sense_examples_on_user_id"
   end
@@ -189,6 +193,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_27_000001) do
   add_foreign_key "inflections", "lemmas", on_delete: :cascade
   add_foreign_key "lemmas", "languages"
   add_foreign_key "sense_examples", "ai_responses", on_delete: :nullify
+  add_foreign_key "sense_examples", "languages", column: "native_language_id"
   add_foreign_key "sense_examples", "senses", on_delete: :cascade
   add_foreign_key "sense_examples", "users", on_delete: :cascade
   add_foreign_key "sense_translations", "languages", column: "native_language_id"

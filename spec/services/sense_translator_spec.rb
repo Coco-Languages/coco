@@ -4,17 +4,16 @@ RSpec.describe SenseTranslator do
   let(:french) { create(:language, :francés) }
   let(:sense) do
     create(:sense, text: "llevar", data: {
-             "short_gloss" => { "disambiguator" => "transportar a otro lugar", "translation" => "carry, take" },
+             "short_gloss" => { "disambiguator" => "transportar a otro lugar" },
              "frequency_level" => 2,
              "meaning" => {
                "target_language_version" => {
-                 "primary_meaning" => "Mover algo de un lugar a otro.", "contextual_meaning" => "En esta oración...",
-                 "most_common_meaning" => "Lo más común: tener puesto.", "commonality" => "muy común",
-                 "example_sentences" => [ { "sentence" => "Lleva la caja.", "translation" => "Carry the box." } ]
-               },
-               "native_language_version" => { "primary_meaning" => "To move something.", "example_sentences" => [] }
+                 "primary_meaning" => "Mover algo de un lugar a otro.", "most_common_meaning" => "Lo más común: tener puesto.",
+                 "commonality" => "muy común", "example_sentences" => [ { "sentence" => "Lleva la caja." } ]
+               }
              }
-           })
+           }, translation: { "gloss_translation" => "carry, take", "primary_meaning" => "To move something.",
+                             "most_common_meaning" => nil, "example_translations" => [ "Carry the box." ] })
   end
 
   def api_returns(output)
@@ -24,19 +23,24 @@ RSpec.describe SenseTranslator do
     allow(HTTParty).to receive(:post).and_return(double(code: 200, body: body.to_json))
   end
 
-  it "traduce solo lo que depende del nativo y copia el resto de la acepción" do
+  it "traduce solo lo que depende del nativo: el resto queda en la acepción, y la respuesta se arma de las dos" do
     api_returns("gloss_translation" => "porter, emmener", "primary_meaning" => "Déplacer quelque chose.",
                 "most_common_meaning" => "Le plus courant : porter (un vêtement).", "example_translations" => [ "Porte la boîte." ])
 
     data, meta = described_class.translate(sense, french)
-    expect(data["short_gloss"]).to eq("disambiguator" => "transportar a otro lugar", "translation" => "porter, emmener")
-    expect(data["frequency_level"]).to eq(2)
-    expect(data.dig("meaning", "target_language_version", "primary_meaning")).to eq("Mover algo de un lugar a otro.")
-    expect(data.dig("meaning", "target_language_version", "example_sentences"))
+    expect(data).to eq("gloss_translation" => "porter, emmener", "primary_meaning" => "Déplacer quelque chose.",
+                       "most_common_meaning" => "Le plus courant : porter (un vêtement).", "example_translations" => [ "Porte la boîte." ])
+
+    sense.translate!(french, data)
+    answer = sense.data_for("llevo", french)
+    expect(answer["short_gloss"]).to eq("disambiguator" => "transportar a otro lugar", "translation" => "porter, emmener")
+    expect(answer["frequency_level"]).to eq(2)
+    expect(answer.dig("meaning", "target_language_version", "primary_meaning")).to eq("Mover algo de un lugar a otro.")
+    expect(answer.dig("meaning", "target_language_version", "example_sentences"))
       .to eq([ { "sentence" => "Lleva la caja.", "translation" => "Porte la boîte." } ])
-    expect(data.dig("meaning", "native_language_version")).to include("primary_meaning" => "Déplacer quelque chose.",
-                                                                       "most_common_meaning" => "Le plus courant : porter (un vêtement).",
-                                                                       "commonality" => "muy común")
+    expect(answer.dig("meaning", "native_language_version")).to include("primary_meaning" => "Déplacer quelque chose.",
+                                                                         "most_common_meaning" => "Le plus courant : porter (un vêtement).",
+                                                                         "contextual_meaning" => nil, "commonality" => "muy común")
     expect(meta).to include("translator_model" => "claude-haiku-5-5", "translator_usage" => { "output_tokens" => 40 })
     expect(HTTParty).to have_received(:post) do |_url, opts|
       content = JSON.parse(JSON.parse(opts[:body])["messages"][0]["content"])

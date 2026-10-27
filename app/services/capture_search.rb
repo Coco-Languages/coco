@@ -5,7 +5,8 @@
 # Orden (#call), de lo más barato a lo más caro:
 #   1. Reciclar: misma palabra + misma oración ya preguntada ⇒ la respuesta guardada (#recycle).
 #   2. Acepciones guardadas de los lemas de la palabra (Sense.candidates_for) ⇒ SensePicker elige.
-#      Si elige una, se reusa (traducida a tu nativo si hace falta, SenseTranslator).
+#      Si elige una, se reusa (traducida a tu nativo si hace falta, SenseTranslator), y ContextNote
+#      escribe lo que agrega esta oración.
 #   3. Si no: la llamada completa (AiDictionary), que dice el lema. Si ese lema tiene acepciones
 #      que el selector no vio, elige de nuevo (#settle_sense); si no, nace una acepción nueva y
 #      SenseDedupeJob revisa en segundo plano que no sea un duplicado.
@@ -157,7 +158,7 @@ class CaptureSearch
     # el traductor falló y contestó la llamada completa: su respuesta es la traducción de la elegida,
     # solo si habla del mismo lema (si analizó otra cosa, "qué onda" en vez de "onda", sigue abajo)
     if picked&.lemma_id == lemma.id
-      picked.translate!(@native_language, data)
+      picked.translate!(@native_language, Sense.native_part(data))
       return [ picked, picker_meta, true ]
     end
     return [ record_sense(data, lemma), picker_meta, true ] if @params[:force_new_sense]
@@ -175,7 +176,7 @@ class CaptureSearch
     if unseen.any?
       sense, late_meta = SensePicker.pick(word: @params[:word_or_phrase], context: @params[:context_sentence], candidates: unseen)
       picker_meta = picker_meta.merge(late_meta.transform_keys { |k| "late_#{k}" })
-      return [ sense.tap { |s| s.translate!(@native_language, data) }, picker_meta, true ] if sense
+      return [ sense.tap { |s| s.translate!(@native_language, Sense.native_part(data)) }, picker_meta, true ] if sense
 
       known_new &&= late_meta["picker_choice"] == 0
       split = known_new
@@ -201,15 +202,24 @@ class CaptureSearch
     nil
   end
 
-  # La acepción ya estaba: se muestra sin llamar a la IA completa y esta oración se suma como ejemplo.
+  # La acepción ya estaba: se muestra sin llamar a la IA completa y esta oración se suma como ejemplo,
+  # con su nota "En esta oración" (ContextNote; sin nota si no agrega nada o si falla).
   def reuse(sense, data, key, picker_meta)
+    note, note_meta = ContextNote.write(sense: sense, word: @params[:word_or_phrase], sentence: @params[:context_sentence],
+                                        native_language: @native_language)
+    picker_meta = picker_meta.merge(note_meta)
+    if note
+      data["meaning"]["target_language_version"]["contextual_meaning"] = note["target"]
+      data["meaning"]["native_language_version"]["contextual_meaning"] = note["native"]
+    end
     term = find_or_capture(data, sense, split: true)
     add_encounter(term, sense, data, encounter_meta(key).merge(picker_meta).merge("sense_id" => sense.id, "reused_sense" => true))
   end
 
   def add_encounter(term, sense, data, meta)
     response = term.ai_responses.create!(question: nil, response_json: data, meta: meta)
-    sense&.add_example!(user: term.user, sentence: @params[:context_sentence], context_url: @params[:context_url], ai_response: response)
+    sense&.add_example!(user: term.user, sentence: @params[:context_sentence], context_url: @params[:context_url],
+                        ai_response: response, native_language: @native_language)
     Result.new(term, data)
   end
 

@@ -43,22 +43,22 @@ class SenseTranslator
     ENV["SENSE_TRANSLATOR_MODEL"] || MODEL_DEFAULT
   end
 
-  # Devuelve [data, meta]: data es la respuesta de la acepción en ese nativo (misma forma que la
-  # del AI Dictionary). Lanza si la API falla: CaptureSearch sigue con la llamada completa.
+  # Devuelve [data, meta]: data es la parte de ese nativo (la forma de Sense.native_part), lista
+  # para Sense#translate!. Lanza si la API falla: CaptureSearch sigue con la llamada completa.
   def self.translate(sense, native_language)
     source = sense.data
     target = source.dig("meaning", "target_language_version") || {}
     examples = Array(target["example_sentences"])
     if Rails.env.test? || AiDictionary.api_key.blank?
-      return [ merge(source, fake(source, native_language, examples)), { "translator_model" => "test" } ]
+      return [ fake(source, native_language, examples), { "translator_model" => "test" } ]
     end
 
     started_at = Time.current
     output, usage = call_api(sense, native_language, target, examples)
     raise "SenseTranslator: #{examples.size} ejemplos, #{output['example_translations'].size} traducciones" if output["example_translations"].size != examples.size
 
-    [ merge(source, output), { "translator_model" => model, "translator_seconds" => (Time.current - started_at).round(2),
-                               "translator_usage" => usage } ]
+    [ output.slice(*OUTPUT_SCHEMA[:required]),
+      { "translator_model" => model, "translator_seconds" => (Time.current - started_at).round(2), "translator_usage" => usage } ]
   end
 
   def self.call_api(sense, native_language, target, examples)
@@ -94,37 +94,18 @@ class SenseTranslator
     translation = sense.translations.order(:id).first
     return nil if translation.nil?
 
-    { language: translation.native_language&.name, gloss: translation.data.dig("short_gloss", "translation"),
-      meaning: translation.data.dig("meaning", "native_language_version", "primary_meaning") }.compact.presence
-  end
-
-  # La respuesta original con lo que depende del nativo reemplazado por la traducción. Lo que
-  # explicaba la oración original (contextual_meaning) nunca está: la acepción se guarda sin eso.
-  def self.merge(source, output)
-    data = source.deep_dup
-    data["short_gloss"] = (data["short_gloss"] || {}).merge("translation" => output["gloss_translation"])
-    target = data.dig("meaning", "target_language_version")
-    return data if target.nil?
-
-    target["example_sentences"] = Array(target["example_sentences"]).each_with_index.map do |example, i|
-      example.merge("translation" => output["example_translations"][i])
-    end
-    data["meaning"]["native_language_version"] = {
-      "primary_meaning" => output["primary_meaning"], "most_common_meaning" => output["most_common_meaning"],
-      "contextual_meaning" => nil,
-      "commonality" => target["commonality"], "example_sentences" => target["example_sentences"].map(&:dup)
-    }
-    data
+    { language: translation.native_language&.name, gloss: translation.data["gloss_translation"],
+      meaning: translation.data["primary_meaning"] }.compact.presence
   end
 
   # en test y en desarrollo sin API key: una traducción enlatada, para poder probar el flujo gratis
   def self.fake(source, native_language, examples)
     code = native_language&.code || "?"
-    { "gloss_translation" => "[#{code}] #{source.dig('short_gloss', 'translation')}",
+    { "gloss_translation" => "[#{code}] #{source.dig('short_gloss', 'disambiguator')}",
       "primary_meaning" => "[#{code}] #{source.dig('meaning', 'target_language_version', 'primary_meaning')}",
       "most_common_meaning" => source.dig("meaning", "target_language_version", "most_common_meaning")&.then { |m| "[#{code}] #{m}" },
       "example_translations" => examples.map { |example| "[#{code}] #{example['sentence']}" } }
   end
 
-  private_class_method :call_api, :reference, :merge, :fake
+  private_class_method :call_api, :reference, :fake
 end

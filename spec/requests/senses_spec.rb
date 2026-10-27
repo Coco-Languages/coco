@@ -32,7 +32,7 @@ RSpec.describe "Diccionario por acepciones", type: :request do
 
     sense = Sense.last
     expect(sense.lemma_text).to eq("banco")
-    expect(sense.translation_for(Language.find_by(code: "en")).data["short_gloss"]).to be_present
+    expect(sense.translation_for(Language.find_by(code: "en")).data["gloss_translation"]).to be_present
     expect(sense.language).to eq(user_language.language)
     expect(sense.sense_examples.pluck(:sentence)).to eq([ "Me senté en el banco del parque." ])
     expect(CapturedTerm.last.sense).to eq(sense)
@@ -42,7 +42,7 @@ RSpec.describe "Diccionario por acepciones", type: :request do
     expect(json[:sense][:rejectable]).to be(false)
   end
 
-  it "la acepción guarda el sentido más común pero no lo que explicaba la oración (eso queda en la búsqueda)" do
+  it "cada dato en un solo lugar: la acepción (meta), su traducción (nativo) y el ejemplo (lo de su oración)" do
     answer = AiDictionary.test_response("banco").data
     answer["meaning"].each_value do |version|
       version["most_common_meaning"] = "Lo más común: la institución del dinero."
@@ -52,17 +52,44 @@ RSpec.describe "Diccionario por acepciones", type: :request do
     search("banco", "Me senté en el banco del parque.")
 
     sense = Sense.last
-    [ sense.data, sense.translations.first.data ].each do |stored|
-      expect(stored.dig("meaning", "target_language_version"))
-        .to include("most_common_meaning" => "Lo más común: la institución del dinero.", "contextual_meaning" => nil)
-    end
-    expect(CapturedTerm.last.ai_responses.last.response_json.dig("meaning", "target_language_version", "contextual_meaning"))
-      .to eq("Aquí: el del parque.")
+    expect(sense.data.dig("meaning", "target_language_version")).to eq(
+      "primary_meaning" => "significado de prueba", "most_common_meaning" => "Lo más común: la institución del dinero.",
+      "commonality" => "común", "example_sentences" => [ { "sentence" => "Oración de ejemplo." } ]
+    )
+    expect(sense.data["short_gloss"]).to eq("disambiguator" => "(sentido de prueba)")
+    expect(sense.translations.first.data).to eq(
+      "gloss_translation" => "test gloss for banco", "primary_meaning" => "test meaning",
+      "most_common_meaning" => "Lo más común: la institución del dinero.", "example_translations" => [ "Example sentence." ]
+    )
+    example = sense.sense_examples.last
+    expect([ example.contextual_meaning, example.contextual_meaning_native ]).to eq([ "Aquí: el del parque.", "Aquí: el del parque." ])
+    expect(example.native_language).to eq(Language.find_by(code: "en"))
 
+    # reusada en otra oración: la respuesta se arma igual que una completa, y ContextNote pone la nota
     picker_chooses(1)
+    allow(ContextNote).to receive(:write).and_return([ { "target" => "Aquí: de madera, junto al lago.", "native" => "Here: a wooden one." },
+                                                       { "note_model" => "test-note" } ])
     search("banco", "Había un banco de madera junto al lago.")
+    expect(ContextNote).to have_received(:write).with(sense: sense, word: "banco", sentence: "Había un banco de madera junto al lago.",
+                                                      native_language: Language.find_by(code: "en"))
+    expect(json[:response]).to include(short_gloss: { disambiguator: "(sentido de prueba)", translation: "test gloss for banco" },
+                                       frequency_level: 4, lemma: "banco")
     expect(json[:response][:meaning][:target_language_version])
-      .to include(most_common_meaning: "Lo más común: la institución del dinero.", contextual_meaning: nil)
+      .to include(most_common_meaning: "Lo más común: la institución del dinero.", contextual_meaning: "Aquí: de madera, junto al lago.",
+                  example_sentences: [ { sentence: "Oración de ejemplo.", translation: "Example sentence." } ])
+    expect(json[:response][:meaning][:native_language_version]).to include(contextual_meaning: "Here: a wooden one.")
+    expect(sense.sense_examples.order(:id).last.contextual_meaning).to eq("Aquí: de madera, junto al lago.")
+    expect(CapturedTerm.last.ai_responses.last.meta).to include("note_model" => "test-note", "reused_sense" => true)
+  end
+
+  it "si ContextNote no tiene nada que agregar (o falla), la respuesta reusada va sin nota" do
+    search("banco", "Me senté en el banco del parque.")
+    picker_chooses(1)
+    allow(ContextNote).to receive(:write).and_return([ nil, { "note_error" => "timeout" } ])
+    search("banco", "Había un banco de madera junto al lago.")
+    expect(response).to have_http_status(:ok)
+    expect(json[:response][:meaning][:target_language_version][:contextual_meaning]).to be_nil
+    expect(Sense.last.sense_examples.order(:id).last.contextual_meaning).to be_nil
   end
 
   it "si el selector la encuentra, se reusa sin llamar a la IA y suma el ejemplo" do
