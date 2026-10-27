@@ -100,6 +100,19 @@ RSpec.describe SenseDedupeJob, type: :request do
     expect(term.reload.sense).to eq(old)
   end
 
+  it "dos entradas de un usuario se juntan en la más vieja, y una captura viva rescata una descartada" do
+    lang = user_language.language
+    old = create(:sense, language: lang)
+    dup = create(:sense, language: lang)
+    older = CapturedTerm.create!(user: user, language: lang, term: "banco", form: "bancos", sense: dup, created_at: 2.days.ago)
+    newer = CapturedTerm.create!(user: user, language: lang, term: "banco", sense: old, state: :discarded)
+    allow(SensePicker).to receive(:same_sense).and_return(1)
+
+    SenseDedupeJob.perform_now(dup.id)
+    expect(CapturedTerm.exists?(newer.id)).to be(false)
+    expect(older.reload).to have_attributes(sense_id: old.id, form: "bancos", state: "captured")
+  end
+
   it "las traducciones a otros nativos que la vieja no tenía pasan a la vieja" do
     en = Language.find_by(code: "en")
     fr = create(:language, :francés)

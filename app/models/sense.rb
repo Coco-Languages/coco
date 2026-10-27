@@ -137,14 +137,20 @@ class Sense < ApplicationRecord
       captured_terms.each do |term|
         keeper = CapturedTerm.where(user_id: term.user_id, language_id: term.language_id, sense_id: target.id)
                              .where.not(id: term.id).order(:created_at).first
-        keeper ? self.class.fold_term!(term, into: keeper) : term.update!(sense_id: target.id)
+        if keeper.nil? || keeper.created_at > term.created_at
+          term.update!(sense_id: target.id)
+          self.class.fold_term!(keeper, into: term) if keeper
+        else
+          self.class.fold_term!(term, into: keeper)
+        end
       end
       Sense.reset_counters(target.id, :sense_examples)
       reload.destroy!
     end
   end
 
-  STATE_RANK = { "captured" => 0, "discarded" => 0, "on_list" => 1, "learned" => 2 }.freeze
+  # descartada es la más baja: volver a capturarla la rescata, como en CaptureSearch#find_or_capture
+  STATE_RANK = { "discarded" => -1, "captured" => 0, "on_list" => 1, "learned" => 2 }.freeze
 
   def self.fold_term!(term, into:)
     term.ai_responses.update_all(captured_term_id: into.id)
