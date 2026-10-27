@@ -24,7 +24,8 @@ class SensePicker
     expression's sense.
 
     Answer 0 if none matches exactly: a different sense, a different part of speech, a similar
-    but different sense, or if you are unsure. Picking wrong is much worse than answering 0:
+    but different sense, a regional use with its own meaning ("padre" = cool in Mexico is not
+    "padre" = father), or if you are unsure. Picking wrong is much worse than answering 0:
     with 0 a new definition is generated; with a wrong pick the learner learns a meaning that
     isn't the right one.
 
@@ -36,8 +37,10 @@ class SensePicker
     meaning (the definition, shown right above it, already covers that); it is about what
     surrounds the word in this sentence:
     - irony, sarcasm, exaggeration or a joke;
-    - a cultural or regional reference;
-    - who or what the word refers to here, when it isn't obvious.
+    - a cultural reference (a custom, a holiday, a famous person or place);
+    - who or what the word points to in the text, when it isn't obvious ("lo" = the car
+      mentioned before).
+    A regional MEANING is never a note: it is a different sense.
     One or two short sentences. Never repeat, paraphrase or stretch the definition, and don't
     describe the grammar of the form found (tense, person, number). Most sentences have
     nothing like this: then both note fields are null.
