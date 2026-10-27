@@ -36,6 +36,12 @@ module Coco
     # config.time_zone = "Central Time (US & Canada)"
     # config.eager_load_paths << Rails.root.join("extras")
 
+    # La interfaz en inglés, español y francés. Sin señal (sin sesión ni Accept-Language), español,
+    # como era antes. Ver ApplicationController#ui_locale.
+    config.i18n.available_locales = %i[en es fr]
+    config.i18n.default_locale = :es
+    config.i18n.fallbacks = [ :es ]
+
     # Don't generate system test files.
     config.generators.system_tests = nil
   end

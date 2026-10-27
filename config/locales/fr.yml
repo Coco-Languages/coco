@@ -1,0 +1,254 @@
+# L'interface en français. Mêmes clés que en.yml et es.yml.
+fr:
+  languages:
+    es: Espagnol
+    en: Anglais
+    fr: Français
+    pt: Portugais
+    it: Italien
+    de: Allemand
+  nav:
+    search: Chercher
+    list: Liste
+    study: Étudier
+    study_now: Étudier maintenant
+    close: Fermer
+    ui_language: Langue de l'interface
+  sessions:
+    new:
+      email: e-mail
+      password: mot de passe
+      submit: Se connecter
+      submitting: Connexion…
+      signup: Créer un compte
+    create:
+      invalid: E-mail ou mot de passe incorrect.
+  registrations:
+    new:
+      title: Créer un compte
+      name: ton nom
+      email: e-mail
+      password: mot de passe
+      native: Ta langue
+      learning: Tu apprends
+      level: Ton niveau
+      level_unknown: Je ne sais pas encore
+      invite_code: code d'invitation
+      submit: Créer un compte
+      submitting: Création…
+      have_account: J'ai déjà un compte
+    create:
+      bad_invite: Ce code d'invitation ne marche pas.
+      same_language: La langue que tu apprends doit être différente de la tienne.
+      check_data: Vérifie tes informations.
+  searches:
+    new:
+      title: Dictionnaire
+    form:
+      meaning:
+        label: Que veut dire... ?
+        word: mot ou expression (dans la langue que tu apprends)
+        context: le contexte où tu l'as vu/entendu (très recommandé)
+      expression:
+        label: Comment dire... ?
+        word: ce que tu veux dire (dans ta langue)
+        context: "contexte : où/pourquoi veux-tu le dire ?"
+      submit: Chercher
+      submitting: Recherche…
+    create:
+      blank: Écris un mot ou une expression.
+      failed: La recherche a échoué. Réessaie.
+  terms:
+    index:
+      title: Termes capturés
+      empty: Ta liste est vide. Cherche quelque chose dans le dictionnaire et appuie sur « Ajouter à ma liste ».
+      top: Le plus important maintenant
+      rest: Tout le reste
+    show:
+      back: "← Retour à la liste"
+      searched_phrase_html: Tu as cherché <strong>%{searched}</strong>, mais ici ça fait partie de <strong>%{unit}</strong>. C'est ce qui est expliqué ci-dessous.
+      searched_unit_html: "Tu as cherché <strong>%{searched}</strong> : on analyse <strong>%{unit}</strong>."
+      in_deck: "✓ Déjà dans ton paquet"
+      add_to_deck: Ajouter au paquet
+      on_list: "✓ Dans ta liste"
+      add_to_list: "+ Ajouter à ma liste"
+      discard_from_list: Retirer de la liste
+      discard: Écarter
+    add_to_list:
+      notice: Dans ta liste.
+  cards:
+    types:
+      definition: Définition
+      term_translation: Traduction
+      phrase_translation: Phrase
+    help:
+      definition: Tu lis la définition et tu produis le mot.
+      term_translation: Tu lis la traduction et tu produis le mot.
+      phrase_translation: Tu lis la phrase dans ta langue et tu la traduis en entier.
+    new:
+      title: Ajouter au paquet
+      no_material: Il n'y a pas de quoi faire une carte avec ce terme.
+      help: Choisis-en une. C'est toujours toi qui produis la version dans la langue cible. Tu peux corriger le texte avant.
+      submit: Ajouter celle-ci
+      submitting: Ajout…
+    edit:
+      back: "← Retour à l'étude"
+      title: Modifier la carte
+      help: Changer le texte ne touche pas à son calendrier de révision.
+      submit: Enregistrer
+    create:
+      notice: "« %{back} » ajouté à ton paquet."
+    blank: Le recto et le verso ne peuvent pas être vides.
+  study:
+    show:
+      done: Tu as fini pour aujourd'hui
+      empty: Tu n'as pas de cartes à étudier. Ajoutes-en depuis ta liste.
+      reviewed:
+        one: "%{count} carte révisée."
+        other: "%{count} cartes révisées."
+      back_to_list: "← Retour à ma liste"
+      title: Étudier
+      edit_card: Modifier la carte
+      answer_placeholder: Écris ta réponse…
+      show_answer: Voir la réponse
+      more: Voir plus
+    grades:
+      wrong: Raté
+      hard: Difficile
+      good: Bien
+      easy: Facile
+  intervals:
+    minutes: "%{count} min"
+    hours: "%{count} h"
+    days:
+      one: "%{count} jour"
+      other: "%{count} jours"
+    months:
+      one: "%{count} mois"
+      other: "%{count} mois"
+    years:
+      one: "%{count} an"
+      other: "%{count} ans"
+  dictionary:
+    sense:
+      examples: Autres exemples réels
+      other_sense: Ce n'est pas ce sens ?
+      searching_other_sense: Recherche d'un autre sens…
+    lang_toggle:
+      target: Cible
+      native: Natif
+      both: Les deux
+    result:
+      ways_to_say_it: Façons de le dire
+      other_language: Ça semble être une autre langue
+      unrecognizable: Ce terme n'a pas pu être reconnu. Vérifie l'orthographe ou donne plus de contexte.
+      meaning: Sens
+      in_context: Dans ce contexte
+    level_picker:
+      label: Mon niveau en %{language}
+      option: "%{level} · je maîtrise %{mastery}"
+      prompt: Choisis…
+      info: |-
+        Quelques mots apparaissent bien plus que les autres : si tu apprends d'abord ceux de ton niveau, tu comprends plus de la vraie langue, plus vite.
+
+        Ton niveau, c'est jusqu'où tu maîtrises ta langue cible (%{language}), compté en mots par fréquence : 4 = tu connais déjà les 1 000 plus utilisés. Avec ça, Coco te dit si ce que tu cherches est un trou dans ta carte (plus courant que ton niveau : apprends-le maintenant), ton niveau suivant (+1) ou quelque chose pour plus tard. Le changer ne rappelle pas l'IA.
+    times_seen: "Capturé %{count} fois"
+    level_tip: "Niveau %{level} sur 10 en fréquence"
+    no_band:
+      unrecognizable: Non reconnu · vérifie l'orthographe
+      other_language: Autre langue
+      proper_noun: Nom propre
+    commonality:
+      very_common: très courant
+      common: courant
+      uncommon: peu courant
+      rare: rare
+    verdicts:
+      deck_now: Ça vaut le coup maintenant
+      later: Plutôt pour plus tard
+    deck_now_kinds:
+      gap: Trou dans ta carte
+      next_level: Niveau suivant (+1)
+    registers:
+      colloquial: Familier
+      slang: Argot
+      vulgar: "⚠ Vulgaire"
+      offensive: "⚠ Offensant"
+      formal: Soutenu
+      literary: Littéraire
+      technical: Technique
+    levels:
+      level_1:
+        label: Essentiel
+        range: 1–100
+        mastery: les 100 plus utilisés
+        explain: Il fait partie des 100 mots les plus utilisés. À eux seuls, ils couvrent environ la moitié de n'importe quel texte.
+      level_2:
+        label: Essentiel
+        range: 100–300
+        mastery: les 300 plus utilisés
+        explain: "Il fait partie des 300 mots les plus utilisés : le squelette de la langue. Il apparaît dans presque chaque phrase."
+      level_3:
+        label: Très courant
+        range: 300–600
+        mastery: les 600 plus utilisés
+        explain: Il fait partie des 600 mots les plus utilisés. Du vocabulaire de tous les jours.
+      level_4:
+        label: Très courant
+        range: 600–1 000
+        mastery: les 1 000 plus utilisés
+        explain: Il fait partie des 1 000 mots les plus utilisés. Ces 1 000 couvrent ~76–88 % de ce que tu lis ou entends. Peu de mots valent autant.
+      level_5:
+        label: Courant
+        range: 1 000–2 000
+        mastery: les 2 000 plus utilisés
+        explain: "Il est entre le 1 000e et le 2 000e. Avec les 2 000 premiers, tu couvres ~84–93 % d'un texte : tu peux déjà deviner beaucoup par le contexte."
+      level_6:
+        label: Intermédiaire
+        range: 2 000–3 500
+        mastery: les 3 500 plus utilisés
+        explain: Il est entre le 2 000e et le 3 500e. Avec 3 000 mots, tu couvres ~88–94 %. Chaque mot ici apporte moins, mais apporte encore.
+      level_7:
+        label: Intermédiaire
+        range: 3 500–5 000
+        mastery: les 5 000 plus utilisés
+        explain: "Il est entre le 3 500e et le 5 000e. Rendements décroissants : chaque mot apporte peu à lui seul."
+      level_8:
+        label: Peu courant
+        range: 5 000–10 000
+        mastery: les 10 000 plus utilisés
+        explain: "Il est entre le 5 000e et le 10 000e. Il apporte peu à ta compréhension générale : il vaut le coup s'il compte pour toi, pas pour sa fréquence."
+      level_9:
+        label: Rare
+        range: 10 000–20 000
+        mastery: les 20 000 plus utilisés
+        explain: Il est entre le 10 000e et le 20 000e. Du vocabulaire de lecteur avancé ou d'un domaine précis.
+      level_10:
+        label: Niche
+        range: plus de 20 000
+        mastery: plus de 20 000
+        explain: "Au-delà du 20 000e mot : niche, technique ou très régional. Apprends-le seulement s'il te sert."
+  capture_verdict:
+    set_level: Indique ton niveau pour savoir si ça vaut le coup maintenant
+    gap: "Basique pour ton niveau : un trou dans ta carte"
+    next_level: "Une bande au-dessus de ton niveau : ton niveau suivant"
+    later: Encore loin de ton niveau
+  api:
+    search_failed: La recherche a échoué, réessaie.
+    no_such_language: Tu n'as pas cette langue
+  pages:
+    privacy:
+      title: "Politique de confidentialité"
+      updated: "Dernière mise à jour : 26 octobre 2026."
+      collect_title: "Ce que nous gardons"
+      collect: "Ton nom, ton e-mail, ton mot de passe (chiffré), tes langues et les mots que tu cherches, avec la phrase où tu les as trouvés et le domaine de la page (seulement le domaine, jamais l'adresse complète)."
+      use_title: "Pour quoi faire"
+      use: "Seulement pour faire marcher Coco : t'expliquer les mots, les garder dans ta liste et ton paquet, et t'aider à les réviser."
+      share_title: "Avec qui"
+      share: "Personne, sauf Anthropic, qui rédige les explications à partir du mot et de sa phrase. Nous ne vendons pas de données et n'affichons pas de publicité."
+      sites_title: "L'extension Chrome"
+      sites: "L'extension se charge sur toutes les pages pour que tu puisses sélectionner un mot, mais elle n'envoie rien sans que tu le demandes : le texte sélectionné, sa phrase et le domaine de la page. Nous ne gardons pas le domaine des sites privés comme l'e-mail, les chats ou les documents."
+      delete_title: "Supprimer tes données"
+      delete: "Écris-nous et nous supprimons ton compte et tout ce que tu as gardé."
+      contact_title: "Contact"
+      contact: "michaelsking1993@gmail.com"

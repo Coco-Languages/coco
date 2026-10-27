@@ -3,7 +3,7 @@
 <% if sense %>
   <% if sense["examples"].any? %>
     <div class="aidict-section aidict-sense-examples">
-      <h3 class="aidict-section-title">Otros ejemplos reales</h3>
+      <h3 class="aidict-section-title"><%= t(".examples") %></h3>
       <ul>
         <% sense["examples"].each do |example| %>
           <li>
@@ -17,7 +17,7 @@
     </div>
   <% end %>
   <% if sense["rejectable"] %>
-    <%= button_to "¿No es este sentido?", other_sense_term_path(term), method: :patch, class: "aidict-btn-other-sense",
-                  form: { data: { turbo_submits_with: "Buscando otro sentido…" } } %>
+    <%= button_to t(".other_sense"), other_sense_term_path(term), method: :patch, class: "aidict-btn-other-sense",
+                  form: { data: { turbo_submits_with: t(".searching_other_sense") } } %>
   <% end %>
 <% end %>

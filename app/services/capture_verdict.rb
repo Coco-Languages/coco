@@ -28,18 +28,18 @@ class CaptureVerdict
 
   def self.for(frequency_level:, fluency_level:, times_seen: 1)
     return Result.new(verdict: nil, reason: nil) if frequency_level.nil?
-    return Result.new(verdict: nil, reason: 'Fija tu nivel para saber si vale ahora') if fluency_level.nil?
+    return Result.new(verdict: nil, reason: I18n.t('capture_verdict.set_level')) if fluency_level.nil?
 
     # Tu propio corpus pesa: si ya te la topaste antes, importa en TU mundo aunque el corpus diga otra cosa.
     effective = times_seen > 1 ? frequency_level - REPEAT_BOOST : frequency_level
     gap = effective - fluency_level
 
     if gap <= 0
-      Result.new(verdict: 'deck_now', kind: 'gap', reason: 'Básica para tu nivel: es un hueco en tu mapa')
+      Result.new(verdict: 'deck_now', kind: 'gap', reason: I18n.t('capture_verdict.gap'))
     elsif gap <= FRONTIER
-      Result.new(verdict: 'deck_now', kind: 'next_level', reason: 'Una banda arriba de tu nivel: tu siguiente nivel')
+      Result.new(verdict: 'deck_now', kind: 'next_level', reason: I18n.t('capture_verdict.next_level'))
     else
-      Result.new(verdict: 'later', reason: 'Todavía lejos de tu nivel')
+      Result.new(verdict: 'later', reason: I18n.t('capture_verdict.later'))
     end
   end
 end

@@ -1,0 +1,256 @@
+# La interfaz en español. Espejo: en.yml (mismas claves). Las bandas, etiquetas y veredictos
+# también viven en coco-extension/_locales/*/messages.json: si cambian aquí, cambian allá.
+es:
+  languages:
+    es: Español
+    en: Inglés
+    fr: Francés
+    pt: Portugués
+    it: Italiano
+    de: Alemán
+  nav:
+    search: Buscar
+    list: Lista
+    study: Estudiar
+    study_now: Estudiar ahora
+    close: Cerrar
+    ui_language: Idioma de la interfaz
+  sessions:
+    new:
+      email: correo
+      password: contraseña
+      submit: Entrar
+      submitting: Entrando…
+      signup: Crear cuenta
+    create:
+      invalid: Correo o contraseña incorrectos.
+  registrations:
+    new:
+      title: Crear cuenta
+      name: tu nombre
+      email: correo
+      password: contraseña
+      native: Tu idioma
+      learning: Aprendes
+      level: Tu nivel
+      level_unknown: No sé todavía
+      invite_code: código de invitación
+      submit: Crear cuenta
+      submitting: Creando…
+      have_account: Ya tengo cuenta
+    create:
+      bad_invite: Ese código de invitación no sirve.
+      same_language: El idioma que aprendes tiene que ser distinto del tuyo.
+      check_data: Revisa los datos.
+  searches:
+    new:
+      title: Diccionario
+    form:
+      meaning:
+        label: "¿Qué quiere decir...?"
+        word: palabra o frase (en el idioma que aprendes)
+        context: el contexto donde la viste/oíste (muy recomendado)
+      expression:
+        label: "¿Cómo digo...?"
+        word: lo que quieres decir (en tu idioma)
+        context: "contexto: ¿dónde/para qué lo quieres decir?"
+      submit: Buscar
+      submitting: Buscando…
+    create:
+      blank: Escribe una palabra o frase.
+      failed: La búsqueda falló. Intenta de nuevo.
+  terms:
+    index:
+      title: Términos capturados
+      empty: Tu lista está vacía. Busca algo en el diccionario y dale “Agregar a mi lista”.
+      top: Lo más importante ahora
+      rest: Todo lo demás
+    show:
+      back: "← Volver a la lista"
+      searched_phrase_html: Buscaste <strong>%{searched}</strong>, pero aquí forma parte de <strong>%{unit}</strong>. Eso es lo que se explica abajo.
+      searched_unit_html: "Buscaste <strong>%{searched}</strong>: se analiza <strong>%{unit}</strong>."
+      in_deck: "✓ Ya está en tu mazo"
+      add_to_deck: Añadir al mazo
+      on_list: "✓ En tu lista"
+      add_to_list: "+ Agregar a mi lista"
+      discard_from_list: Descartar de la lista
+      discard: Descartar
+    add_to_list:
+      notice: En tu lista.
+  cards:
+    types:
+      definition: Definición
+      term_translation: Traducción
+      phrase_translation: Frase
+    help:
+      definition: Lees la definición y produces la palabra.
+      term_translation: Lees la traducción y produces la palabra.
+      phrase_translation: Lees la frase en tu idioma y la traduces entera.
+    new:
+      title: Añadir al mazo
+      no_material: No hay material para hacer una carta de este término.
+      help: Elige una. Siempre produces tú la versión en idioma meta. Puedes corregir el texto antes.
+      submit: Añadir esta
+      submitting: Añadiendo…
+    edit:
+      back: "← Volver a estudiar"
+      title: Editar carta
+      help: Cambiar el texto no toca su calendario de repaso.
+      submit: Guardar
+    create:
+      notice: "“%{back}” añadido a tu mazo."
+    blank: El frente y el dorso no pueden quedar vacíos.
+  study:
+    show:
+      done: Terminaste por hoy
+      empty: No tienes cartas por estudiar. Añade alguna desde tu lista.
+      reviewed:
+        one: "%{count} carta repasada."
+        other: "%{count} cartas repasadas."
+      back_to_list: "← Volver a mi lista"
+      title: Estudiar
+      edit_card: Editar carta
+      answer_placeholder: Escribe tu respuesta…
+      show_answer: Ver respuesta
+      more: Ver más
+    grades:
+      wrong: Mal
+      hard: Regular
+      good: Bien
+      easy: Fácil
+  intervals:
+    minutes: "%{count} min"
+    hours: "%{count} h"
+    days:
+      one: "%{count} día"
+      other: "%{count} días"
+    months:
+      one: "%{count} mes"
+      other: "%{count} meses"
+    years:
+      one: "%{count} año"
+      other: "%{count} años"
+  dictionary:
+    sense:
+      examples: Otros ejemplos reales
+      other_sense: "¿No es este sentido?"
+      searching_other_sense: Buscando otro sentido…
+    lang_toggle:
+      target: Meta
+      native: Nativo
+      both: Ambos
+    result:
+      ways_to_say_it: Maneras de decirlo
+      other_language: Esto parece estar en otro idioma
+      unrecognizable: No se pudo reconocer este término. Revisa que esté bien escrito o dale más contexto.
+      meaning: Significado
+      in_context: En este contexto
+    level_picker:
+      label: Mi nivel en %{language}
+      option: "%{level} · domino %{mastery}"
+      prompt: Elige…
+      info: |-
+        Unas pocas palabras aparecen muchísimo más que el resto: si aprendes primero las de tu nivel, entiendes más del idioma real, más rápido.
+
+        Tu nivel es hasta dónde dominas %{language}, contado en palabras por frecuencia: 4 = ya conoces las 1.000 más usadas. Con eso Coco te dice si lo que buscas es un hueco en tu mapa (más común que tu nivel: apréndela ya), tu siguiente nivel (+1) o algo para después. Cambiarlo no vuelve a llamar a la IA.
+    times_seen: "%{count}ª vez que la capturas"
+    level_tip: "Nivel %{level} de 10 en frecuencia"
+    no_band:
+      unrecognizable: No reconocida · revisa la ortografía
+      other_language: Otro idioma
+      proper_noun: Nombre propio
+    commonality:
+      very_common: muy común
+      common: común
+      uncommon: poco común
+      rare: raro
+    verdicts:
+      deck_now: Vale la pena ahora
+      later: Mejor para después
+    deck_now_kinds:
+      gap: Hueco en tu mapa
+      next_level: Siguiente nivel (+1)
+    registers:
+      colloquial: Coloquial
+      slang: Jerga
+      vulgar: "⚠ Vulgar"
+      offensive: "⚠ Ofensivo"
+      formal: Formal
+      literary: Literario
+      technical: Técnico
+    # Los 10 niveles de frecuencia (ver DictionaryHelper). label = frecuencia, no importancia.
+    levels:
+      level_1:
+        label: Esencial
+        range: 1–100
+        mastery: las 100 más usadas
+        explain: Está entre las 100 palabras más usadas. Solas cubren cerca de la mitad de cualquier texto.
+      level_2:
+        label: Esencial
+        range: 100–300
+        mastery: las 300 más usadas
+        explain: "Está entre las 300 palabras más usadas: el esqueleto del idioma. Aparece en casi cada oración."
+      level_3:
+        label: Muy común
+        range: 300–600
+        mastery: las 600 más usadas
+        explain: Está entre las 600 palabras más usadas. Vocabulario de todos los días.
+      level_4:
+        label: Muy común
+        range: 600–1.000
+        mastery: las 1.000 más usadas
+        explain: Está entre las 1.000 palabras más usadas. Esas 1.000 cubren ~76–88% de lo que lees u oyes. Pocas palabras valen tanto.
+      level_5:
+        label: Común
+        range: 1.000–2.000
+        mastery: las 2.000 más usadas
+        explain: "Está entre la 1.000 y la 2.000. Con las primeras 2.000 cubres ~84–93% de un texto: ya puedes adivinar mucho por contexto."
+      level_6:
+        label: Intermedia
+        range: 2.000–3.500
+        mastery: las 3.500 más usadas
+        explain: Está entre la 2.000 y la 3.500. Con 3.000 palabras cubres ~88–94%. Cada palabra aquí suma menos, pero sigue sumando.
+      level_7:
+        label: Intermedia
+        range: 3.500–5.000
+        mastery: las 5.000 más usadas
+        explain: "Está entre la 3.500 y la 5.000. Zona de rendimiento decreciente: cada palabra aporta poco por sí sola."
+      level_8:
+        label: Poco común
+        range: 5.000–10.000
+        mastery: las 10.000 más usadas
+        explain: "Está entre la 5.000 y la 10.000. Aporta poco a tu comprensión general: vale si te importa a ti, no por frecuencia."
+      level_9:
+        label: Rara
+        range: 10.000–20.000
+        mastery: las 20.000 más usadas
+        explain: Está entre la 10.000 y la 20.000. Vocabulario de lector avanzado o de un tema específico.
+      level_10:
+        label: Nicho
+        range: más de 20.000
+        mastery: más de 20.000
+        explain: "Más allá de la palabra 20.000: nicho, técnica o muy regional. Apréndela solo si te sirve a ti."
+  capture_verdict:
+    set_level: Fija tu nivel para saber si vale ahora
+    gap: "Básica para tu nivel: es un hueco en tu mapa"
+    next_level: "Una banda arriba de tu nivel: tu siguiente nivel"
+    later: Todavía lejos de tu nivel
+  api:
+    search_failed: La búsqueda falló, intenta de nuevo.
+    no_such_language: No tienes ese idioma
+  pages:
+    privacy:
+      title: "Política de privacidad"
+      updated: "Última actualización: 26 de octubre de 2026."
+      collect_title: "Qué guardamos"
+      collect: "Tu nombre, tu correo, tu contraseña (cifrada), tus idiomas y las palabras que buscas, con la frase donde las encontraste y el dominio de la página (solo el dominio, nunca la dirección completa)."
+      use_title: "Para qué"
+      use: "Solo para que Coco funcione: explicarte las palabras, guardarlas en tu lista y en tu mazo, y repasarlas."
+      share_title: "Con quién"
+      share: "Con nadie, salvo Anthropic, que genera las explicaciones a partir de la palabra y su frase. No vendemos datos ni mostramos anuncios."
+      sites_title: "La extensión de Chrome"
+      sites: "La extensión se carga en todas las páginas para que puedas seleccionar una palabra, pero solo envía algo cuando tú lo pides: el texto seleccionado, su frase y el dominio de la página. No guardamos el dominio de sitios privados como el correo, los chats o los documentos."
+      delete_title: "Borrar tus datos"
+      delete: "Escríbenos y borramos tu cuenta y todo lo que guardaste."
+      contact_title: "Contacto"
+      contact: "michaelsking1993@gmail.com"

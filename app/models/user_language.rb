@@ -12,5 +12,5 @@ class UserLanguage < ApplicationRecord
 
   validates :fluency_level, inclusion: { in: 1..10 }, allow_nil: true
 
-  delegate :name, to: :language
+  delegate :name, :display_name, to: :language
 end

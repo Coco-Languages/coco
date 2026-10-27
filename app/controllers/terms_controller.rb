@@ -17,7 +17,7 @@ class TermsController < ApplicationController
   # PATCH /terminos/:id/lista: la captura completa pasa a la lista, sin más decisiones.
   def add_to_list
     @term.add_to_list!
-    redirect_to term_path(@term), notice: "En tu lista."
+    redirect_to term_path(@term), notice: t(".notice")
   end
 
   # PATCH /terminos/:id/descartar
@@ -35,7 +35,7 @@ class TermsController < ApplicationController
     redirect_to term_path(result.term, buscado: searched.presence || result.term.term)
   rescue AiDictionary::Error => e
     Rails.logger.error("AiDictionary error: #{e.message}")
-    redirect_to term_path(@term), alert: "La búsqueda falló. Intenta de nuevo."
+    redirect_to term_path(@term), alert: t("searches.create.failed")
   end
 
   private

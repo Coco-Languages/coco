@@ -1,10 +1,13 @@
 class ApplicationController < ActionController::Base
+  include UiLocale
+
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   allow_browser versions: :modern
 
   # Changes to the importmap will invalidate the etag for HTML responses
   stale_when_importmap_changes
 
+  around_action :switch_locale
   before_action :require_login
   helper_method :current_user, :current_language
 
@@ -22,6 +25,17 @@ class ApplicationController < ActionController::Base
 
   def native_language
     current_user.native_language
+  end
+
+  # Idioma de la interfaz: el que eligió (cookie) > su idioma nativo > el del navegador > español.
+  # Paco ve Coco en español y Michael en inglés sin tocar nada.
+  def switch_locale(&action)
+    if (chosen = supported_locale(params[:locale]))
+      cookies.permanent[:locale] = chosen
+    end
+    locale = chosen || supported_locale(cookies[:locale]) ||
+             supported_locale(current_user&.native_language&.code) || browser_locale || I18n.default_locale
+    I18n.with_locale(locale, &action)
   end
 
   def require_login

@@ -11,7 +11,7 @@ class SessionsController < ApplicationController
       session[:user_id] = user.id
       redirect_to root_path
     else
-      flash.now[:alert] = "Correo o contraseña incorrectos."
+      flash.now[:alert] = t(".invalid")
       render :new, status: :unprocessable_content
     end
   end

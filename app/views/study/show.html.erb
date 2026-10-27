@@ -1,19 +1,16 @@
-<% buttons = { "wrong" => [ "Mal", "aidict-grade--wrong" ], "hard" => [ "Regular", "aidict-grade--hard" ],
-               "good" => [ "Bien", "aidict-grade--good" ], "easy" => [ "Fácil", "aidict-grade--easy" ] } %>
 <div class="aidict-page">
   <% if @card.nil? %>
     <div class="aidict-done">
-      <h1 class="aidict-title">Terminaste por hoy</h1>
+      <h1 class="aidict-title"><%= t(".done") %></h1>
       <p class="aidict-notice">
-        <%= @finished.zero? ? "No tienes cartas por estudiar. Añade alguna desde tu lista." :
-                              "#{@finished} #{@finished == 1 ? 'carta repasada' : 'cartas repasadas'}." %>
+        <%= @finished.zero? ? t(".empty") : t(".reviewed", count: @finished) %>
       </p>
-      <%= link_to "← Volver a mi lista", terms_path, class: "aidict-link-list" %>
+      <%= link_to t(".back_to_list"), terms_path, class: "aidict-link-list" %>
     </div>
   <% else %>
     <% total = @remaining + @finished %>
     <div class="aidict-header">
-      <h1 class="aidict-title">Estudiar</h1>
+      <h1 class="aidict-title"><%= t(".title") %></h1>
       <span class="aidict-progress-count"><%= @finished %>/<%= total %></span>
     </div>
     <div class="aidict-progress-bar">
@@ -21,7 +18,7 @@
     </div>
 
     <div class="aidict-card-toolbar">
-      <%= link_to "Editar carta", edit_card_path(@card), class: "aidict-btn-link" %>
+      <%= link_to t(".edit_card"), edit_card_path(@card), class: "aidict-btn-link" %>
     </div>
 
     <%# Escribes, revelas y TÚ decides: lo tuyo y la respuesta, en neutro, sin rojo ni verde. %>
@@ -30,9 +27,9 @@
       <% if @card.extra["hint"].present? %><p class="aidict-card-hint">(<%= @card.extra["hint"] %>)</p><% end %>
 
       <div data-reveal-target="question">
-        <input class="aidict-card-input" placeholder="Escribe tu respuesta…" autofocus autocomplete="off"
+        <input class="aidict-card-input" placeholder="<%= t(".answer_placeholder") %>" autofocus autocomplete="off"
                autocapitalize="off" enterkeyhint="done" data-reveal-target="answer" data-action="keydown.enter->reveal#show">
-        <button type="button" class="aidict-btn-primary aidict-btn-reveal" data-action="reveal#show">Ver respuesta</button>
+        <button type="button" class="aidict-btn-primary aidict-btn-reveal" data-action="reveal#show"><%= t(".show_answer") %></button>
       </div>
 
       <div data-reveal-target="answerSide" hidden>
@@ -48,17 +45,16 @@
 
         <% if @card.captured_term_id %>
           <details class="aidict-card-more">
-            <summary class="aidict-btn-ghost">Ver más</summary>
+            <summary class="aidict-btn-ghost"><%= t(".more") %></summary>
             <%= turbo_frame_tag "source_#{@card.id}", src: source_card_path(@card), loading: :lazy %>
           </details>
         <% end %>
 
         <div class="aidict-grades">
           <% @card.study_buttons.each do |quality, interval| %>
-            <% label, css = buttons[quality.to_s] %>
-            <%= button_to grade_path(@card, quality: quality), method: :patch, class: "aidict-grade #{css}" do %>
+            <%= button_to grade_path(@card, quality: quality), method: :patch, class: "aidict-grade aidict-grade--#{quality}" do %>
               <%= render "study/grade_icon", quality: quality.to_s %>
-              <span class="aidict-grade-label"><%= label %></span>
+              <span class="aidict-grade-label"><%= t(quality, scope: "study.grades") %></span>
               <span class="aidict-grade-interval"><%= interval %></span>
             <% end %>
           <% end %>

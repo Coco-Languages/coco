@@ -235,7 +235,7 @@ RSpec.describe "Diccionario por acepciones", type: :request do
       post "/buscar", params: { word: "banco", context: "Fui al banco a sacar dinero.", mode: "meaning" }
       term = CapturedTerm.last
       follow_redirect!
-      expect(response.body).to include("Otros ejemplos reales", "Me senté en el banco del parque.", "¿No es este sentido?")
+      expect(response.body).to include("Other real examples", "Me senté en el banco del parque.", "Not this meaning?")
 
       patch "/terminos/#{term.id}/otro-sentido"
       new_term = CapturedTerm.last

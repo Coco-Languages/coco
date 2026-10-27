@@ -1,16 +1,16 @@
 <%# Elegir qué carta sacar. Cada opción es una tarjetita editable: frente arriba, dorso abajo. %>
 <div class="aidict-page">
   <%= link_to "← #{@term.term}", term_path(@term), class: "aidict-btn-back" %>
-  <h1 class="aidict-modal-title">Añadir al mazo</h1>
+  <h1 class="aidict-modal-title"><%= t(".title") %></h1>
 
   <% if @candidates.empty? %>
-    <p class="aidict-notice">No hay material para hacer una carta de este término.</p>
+    <p class="aidict-notice"><%= t(".no_material") %></p>
   <% else %>
-    <p class="aidict-modal-help">Elige una. Siempre produces tú la versión en idioma meta. Puedes corregir el texto antes.</p>
+    <p class="aidict-modal-help"><%= t(".help") %></p>
     <div class="aidict-cardopts">
       <% @candidates.each do |card| %>
         <%= form_with url: term_card_path(@term), class: "aidict-cardopt" do |f| %>
-          <span class="aidict-cardopt-label"><%= CardsController::CARD_TYPE_LABEL[card[:card_type]] %></span>
+          <span class="aidict-cardopt-label"><%= t(card[:card_type], scope: "cards.types") %></span>
           <span class="aidict-cardopt-card">
             <span class="aidict-cardopt-face">
               <%= f.text_area :front, value: card[:front], class: "aidict-cardopt-input", rows: 2 %>
@@ -20,10 +20,10 @@
               <%= f.text_area :back, value: card[:back], class: "aidict-cardopt-input aidict-cardopt-input--back", rows: 1 %>
             </span>
           </span>
-          <span class="aidict-cardopt-help"><%= CardsController::CARD_TYPE_HELP[card[:card_type]] %></span>
+          <span class="aidict-cardopt-help"><%= t(card[:card_type], scope: "cards.help") %></span>
           <%= f.hidden_field :card_type, value: card[:card_type] %>
           <% card[:extra].each do |key, value| %><%= hidden_field_tag "extra[#{key}]", value %><% end %>
-          <%= f.submit "Añadir esta", class: "aidict-btn-primary", data: { turbo_submits_with: "Añadiendo…" } %>
+          <%= f.submit t(".submit"), class: "aidict-btn-primary", data: { turbo_submits_with: t(".submitting") } %>
         <% end %>
       <% end %>
     </div>
