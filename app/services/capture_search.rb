@@ -5,8 +5,8 @@
 # Orden (#call), de lo más barato a lo más caro:
 #   1. Reciclar: misma palabra + misma oración ya preguntada ⇒ la respuesta guardada (#recycle).
 #   2. Acepciones guardadas de los lemas de la palabra (Sense.candidates_for) ⇒ SensePicker elige.
-#      Si elige una, se reusa (traducida a tu nativo si hace falta, SenseTranslator), y ContextNote
-#      escribe lo que agrega esta oración.
+#      Si elige una, se reusa (traducida a tu nativo si hace falta, SenseTranslator), con la nota
+#      de lo que agrega esta oración que el selector escribe en la misma llamada.
 #   3. Si no: la llamada completa (AiDictionary), que dice el lema. Si ese lema tiene acepciones
 #      que el selector no vio, elige de nuevo (#settle_sense); si no, nace una acepción nueva y
 #      SenseDedupeJob revisa en segundo plano que no sea un duplicado.
@@ -130,7 +130,9 @@ class CaptureSearch
                                                                 context: @params[:context_sentence])
     return [ nil, { "picker_candidates" => [] } ] if candidates.empty?
 
-    SensePicker.pick(word: @params[:word_or_phrase], context: @params[:context_sentence], candidates: candidates)
+    picked, meta, @picker_note = SensePicker.pick(word: @params[:word_or_phrase], context: @params[:context_sentence],
+                                                  candidates: candidates, native_language: @native_language)
+    [ picked, meta ]
   end
 
   # El lema que dijo la IA ("correr" para "corriste"). El par forma → lema se aprende: la próxima
@@ -203,14 +205,11 @@ class CaptureSearch
   end
 
   # La acepción ya estaba: se muestra sin llamar a la IA completa y esta oración se suma como ejemplo,
-  # con su nota "En esta oración" (ContextNote; sin nota si no agrega nada o si falla).
+  # con su nota "En esta oración" (la escribió el selector; sin nota si no agrega nada).
   def reuse(sense, data, key, picker_meta)
-    note, note_meta = ContextNote.write(sense: sense, word: @params[:word_or_phrase], sentence: @params[:context_sentence],
-                                        native_language: @native_language)
-    picker_meta = picker_meta.merge(note_meta)
-    if note
-      data["meaning"]["target_language_version"]["contextual_meaning"] = note["target"]
-      data["meaning"]["native_language_version"]["contextual_meaning"] = note["native"]
+    if @picker_note
+      data["meaning"]["target_language_version"]["contextual_meaning"] = @picker_note["target"]
+      data["meaning"]["native_language_version"]["contextual_meaning"] = @picker_note["native"]
     end
     term = find_or_capture(data, sense, split: true)
     add_encounter(term, sense, data, encounter_meta(key).merge(picker_meta).merge("sense_id" => sense.id, "reused_sense" => true))

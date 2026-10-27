@@ -1,5 +1,6 @@
 # El selector barato del diccionario por acepciones: ¿alguna de las acepciones guardadas es el
-# sentido de esta palabra en esta oración? Si sí, se reusa (rápido y gratis); si no, la llamada
+# sentido de esta palabra en esta oración? Si sí, se reusa (rápido y gratis), y en la misma llamada
+# escribe la nota "En esta oración" (lo que esta oración agrega, o nada); si no, la llamada
 # completa del AI Dictionary crea una acepción nueva. Diseño: coco-hq/docs/diccionario-por-acepciones.md.
 #
 # Nunca rompe la búsqueda: cualquier error (API, timeout, JSON) cuenta como "ninguna" y se sigue
@@ -26,6 +27,20 @@ class SensePicker
     but different sense, or if you are unsure. Picking wrong is much worse than answering 0:
     with 0 a new definition is generated; with a wrong pick the learner learns a meaning that
     isn't the right one.
+
+    If you pick a sense, also write the "in this sentence" note. The learner sees the sense's
+    definition right above it, so write only what THIS sentence adds that the sense doesn't
+    already say:
+    - the form found, when it isn't the lemma (tense, person, number: "corriste" → you
+      (informal) ran, in the past);
+    - irony, exaggeration or a figurative twist;
+    - a cultural or regional reference;
+    - who or what the word refers to here, when it isn't obvious.
+    One or two short sentences. Never repeat or paraphrase the definition. Most sentences add
+    nothing: then both note fields are null.
+    - contextual_meaning_target: the note in the target language, with simple, frequent words.
+    - contextual_meaning_native: the same note in the learner's native language.
+    Both null, or both filled. Always both null when choice is 0.
   PROMPT
 
   # Fusión de duplicadas (SenseDedupeJob): ¿la acepción recién creada es la misma que una guardada?
@@ -52,24 +67,39 @@ class SensePicker
     ENV["SENSE_DEDUPE_MODEL"] || DEDUPE_MODEL_DEFAULT
   end
 
-  # Devuelve [sense o nil, meta]. meta va a ai_responses.meta para medir aciertos y costo.
-  def self.pick(word:, context:, candidates:)
-    return [ nil, {} ] if candidates.empty? || context.blank?
+  NOTE_PROPERTIES = {
+    contextual_meaning_target: { anyOf: [ { type: "string" }, { type: "null" } ] },
+    contextual_meaning_native: { anyOf: [ { type: "string" }, { type: "null" } ] }
+  }.freeze
+
+  # Devuelve [sense o nil, meta, nota o nil]. meta va a ai_responses.meta para medir aciertos y
+  # costo. nota = { "target" => ..., "native" => ... }: lo que agrega esta oración a la elegida.
+  def self.pick(word:, context:, candidates:, native_language: nil)
+    return [ nil, {}, nil ] if candidates.empty? || context.blank?
     # en test y en desarrollo sin API key no se llama: siempre "ninguna" (los specs lo stubean)
-    return [ nil, {} ] if Rails.env.test? || AiDictionary.api_key.blank?
+    return [ nil, {}, nil ] if Rails.env.test? || AiDictionary.api_key.blank?
 
     started_at = Time.current
-    choice, usage = call_api(word, context, candidates)
+    output, usage = call_api(word, context, candidates, native_language)
+    choice = output["choice"]
     sense = choice.to_i.positive? ? candidates[choice.to_i - 1] : nil
+    note = { "target" => output["contextual_meaning_target"].presence, "native" => output["contextual_meaning_native"].presence }
     [ sense, { "picker_model" => model, "picker_choice" => choice, "picker_candidates" => candidates.map(&:id),
-               "picker_seconds" => (Time.current - started_at).round(2), "picker_usage" => usage } ]
+               "picker_seconds" => (Time.current - started_at).round(2), "picker_usage" => usage },
+      (note if sense && note["target"]) ]
   rescue StandardError => e
     Rails.logger.warn("SensePicker falló, se sigue con la llamada completa: #{e.class}: #{e.message}")
-    [ nil, { "picker_error" => e.message.truncate(200) } ]
+    [ nil, { "picker_error" => e.message.truncate(200) }, nil ]
   end
 
-  def self.call_api(word, context, candidates)
-    choose(SYSTEM_PROMPT, "Searched: #{word}\nSentence: #{context}\n\nSenses:\n#{numbered(candidates)}", candidates.size)
+  def self.call_api(word, context, candidates, native_language)
+    list = candidates.each_with_index.map do |sense, i|
+      common = sense.data.dig("meaning", "target_language_version", "most_common_meaning")
+      "#{i + 1}. #{sense.description}#{" (word's most common meaning: #{common})" if common.present?}"
+    end
+    content = "Searched: #{word}\nSentence: #{context}\nLearner's native language: #{native_language&.name || 'English'}" \
+              "\n\nSenses:\n#{list.join("\n")}"
+    choose(SYSTEM_PROMPT, content, candidates.size, note: true)
   end
 
   # Devuelve el índice (1..n) de la guardada que es la misma acepción que `sense`, o 0. Lanza si
@@ -81,16 +111,17 @@ class SensePicker
       n = candidates.index(rejected[:sense]) + 1
       list = list.sub(/^#{n}\. .*$/) { |line| "#{line}\n   REJECTED for the sentence: «#{rejected[:sentence]}»" }
     end
-    choice, = choose(DEDUPE_PROMPT, "New: #{sense.description}\n\nStored:\n#{list}", candidates.size,
+    output, = choose(DEDUPE_PROMPT, "New: #{sense.description}\n\nStored:\n#{list}", candidates.size,
                      model_name: dedupe_model)
-    choice.to_i
+    output["choice"].to_i
   end
 
   def self.numbered(senses)
     senses.each_with_index.map { |sense, i| "#{i + 1}. #{sense.description}" }.join("\n")
   end
 
-  def self.choose(system, content, size, model_name: model)
+  # Devuelve [salida (Hash), usage]. note: true = el selector también escribe la nota de la oración.
+  def self.choose(system, content, size, model_name: model, note: false)
     response = HTTParty.post(
       AiDictionary::API_URL,
       timeout: TIMEOUT,
@@ -98,13 +129,13 @@ class SensePicker
                  "content-type" => "application/json" },
       body: {
         model: model_name,
-        max_tokens: 64,
+        max_tokens: note ? 400 : 64,
         thinking: { type: "disabled" }, # elegir de una lista corta no necesita pensar: velocidad
         system: system,
         output_config: { format: { type: "json_schema", schema: {
           type: "object", additionalProperties: false,
-          properties: { choice: { type: "integer", enum: (0..size).to_a } },
-          required: %w[choice]
+          properties: { choice: { type: "integer", enum: (0..size).to_a } }.merge(note ? NOTE_PROPERTIES : {}),
+          required: %w[choice] + (note ? NOTE_PROPERTIES.keys.map(&:to_s) : [])
         } } },
         messages: [ { role: "user", content: content } ]
       }.to_json
@@ -113,6 +144,6 @@ class SensePicker
 
     parsed = JSON.parse(response.body)
     text = (parsed["content"] || []).find { |block| block["type"] == "text" }&.dig("text")
-    [ JSON.parse(text.to_s)["choice"], parsed["usage"] ]
+    [ JSON.parse(text.to_s), parsed["usage"] ]
   end
 end
