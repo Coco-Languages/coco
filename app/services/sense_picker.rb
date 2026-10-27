@@ -28,15 +28,19 @@ class SensePicker
     with 0 a new definition is generated; with a wrong pick the learner learns a meaning that
     isn't the right one.
 
-    If you pick a sense, also write the "in this sentence" note. The learner sees the sense's
-    definition right above it, so write only what THIS sentence adds that the sense doesn't
-    already say:
-    - irony, exaggeration or a figurative twist;
+    Decide the choice FIRST, on its own: the note never justifies a pick. If explaining the
+    word in this sentence would need a meaning the sense doesn't give, that is a different
+    sense: answer 0, so that a new definition is written.
+
+    Only if you picked a sense, write the "in this sentence" note. It is not about the word's
+    meaning (the definition, shown right above it, already covers that); it is about what
+    surrounds the word in this sentence:
+    - irony, sarcasm, exaggeration or a joke;
     - a cultural or regional reference;
     - who or what the word refers to here, when it isn't obvious.
-    One or two short sentences. Never repeat or paraphrase the definition, and don't describe
-    the grammar of the form found (tense, person, number). Most sentences add nothing: then
-    both note fields are null.
+    One or two short sentences. Never repeat, paraphrase or stretch the definition, and don't
+    describe the grammar of the form found (tense, person, number). Most sentences have
+    nothing like this: then both note fields are null.
     - contextual_meaning_target: the note in the target language, with simple, frequent words.
     - contextual_meaning_native: the same note in the learner's native language.
     Both null, or both filled. Always both null when choice is 0.

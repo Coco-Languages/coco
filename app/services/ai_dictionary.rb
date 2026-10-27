@@ -85,10 +85,11 @@ class AiDictionary
          most common meaning in a few words and how this sense connects to it (e.g.
          "Most often: a bank (money); this is the other common sense, a bench").
          null if this sense IS the most common one.
-       - contextual_meaning: only what THIS sentence adds (irony, a cultural
-         reference, who or what the word refers to here). Not the grammar of the
-         form found (tense, person, number). null if it adds nothing beyond
-         primary_meaning.
+       - contextual_meaning: not the word's meaning (that is primary_meaning) but
+         what surrounds it in THIS sentence: irony, sarcasm or a joke, a cultural
+         or regional reference, who or what the word refers to here. Not the
+         grammar of the form found (tense, person, number). null if there is
+         nothing like that (most sentences).
        Say how common this sense is (commonality). Give several example sentences
        with translations, all using this sense.
        - ORDER THE EXAMPLES FROM SHORTEST TO LONGEST, and make the first one as short
