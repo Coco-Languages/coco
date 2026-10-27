@@ -143,7 +143,8 @@ fr:
       other_language: Ça semble être une autre langue
       unrecognizable: Ce terme n'a pas pu être reconnu. Vérifie l'orthographe ou donne plus de contexte.
       meaning: Sens
-      in_context: Dans ce contexte
+      most_common: Sens le plus courant
+      in_context: Dans cette phrase
     level_picker:
       label: Mon niveau en %{language}
       option: "%{level} · je maîtrise %{mastery}"

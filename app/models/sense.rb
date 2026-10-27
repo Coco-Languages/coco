@@ -20,8 +20,9 @@ class Sense < ApplicationRecord
 
   scope :live, -> { where(merged_into_id: nil) }
 
-  # Lo que sí depende de la oración: al reusar la acepción en otra oración, sobra.
-  CONTEXT_FIELDS = %w[contextual_meaning relation_to_primary].freeze
+  # Lo que sí depende de la oración: solo vive en ai_responses, nunca en la acepción ni en sus
+  # traducciones (without_context). most_common_meaning es de la acepción y se queda.
+  CONTEXT_FIELDS = %w[contextual_meaning].freeze
 
   # Sitios donde lo que se lee es privado (correo, chats, documentos, IAs): una oración capturada
   # ahí nunca se le muestra a otro usuario, aunque traiga URL.
@@ -43,7 +44,7 @@ class Sense < ApplicationRecord
   # Una respuesta del AI Dictionary → acepción nueva de ese lema, ya traducida a ese nativo.
   def self.record!(data:, lemma:, native_language:)
     transaction do
-      sense = create!(language_id: lemma.language_id, lemma: lemma, data: data)
+      sense = create!(language_id: lemma.language_id, lemma: lemma, data: without_context(data))
       sense.translate!(native_language, data)
       sense
     end
@@ -58,7 +59,17 @@ class Sense < ApplicationRecord
   def translate!(native_language, data)
     # find_by antes: el índice único no frena dos nil (NULL ≠ NULL en Postgres)
     translations.find_by(native_language_id: native_language&.id) ||
-      translations.create_or_find_by!(native_language_id: native_language&.id) { |translation| translation.data = data }
+      translations.create_or_find_by!(native_language_id: native_language&.id) { |translation| translation.data = self.class.without_context(data) }
+  end
+
+  # La respuesta sin lo que explicaba la oración donde se buscó (CONTEXT_FIELDS): lo que se guarda
+  # como acepción o traducción sirve para cualquier oración.
+  def self.without_context(data)
+    copy = data.deep_dup
+    (copy["meaning"] || {}).each_value do |version|
+      CONTEXT_FIELDS.each { |field| version[field] = nil if version.is_a?(Hash) && version.key?(field) }
+    end
+    copy
   end
 
   # La respuesta lista para mostrar en OTRA oración (quizás con otra forma: "corre" en vez de
@@ -66,14 +77,12 @@ class Sense < ApplicationRecord
   # lema, y con analyzed_unit solo si es una locución que no es lo que se buscó (la UI avisa:
   # "onda" → "qué onda"). nil si todavía no está traducida a ese nativo.
   def data_for(searched, native_language)
-    copy = translation_for(native_language)&.data&.deep_dup
-    return nil if copy.nil?
+    data = translation_for(native_language)&.data
+    return nil if data.nil?
 
+    copy = self.class.without_context(data)
     copy["lemma"] = lemma_text
     copy["analyzed_unit"] = lemma.locution? && Lemma.key_for(searched) != lemma.key ? lemma_text : nil
-    (copy["meaning"] || {}).each_value do |version|
-      CONTEXT_FIELDS.each { |field| version[field] = nil if version.is_a?(Hash) && version.key?(field) }
-    end
     copy
   end
 

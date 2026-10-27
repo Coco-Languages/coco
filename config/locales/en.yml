@@ -144,7 +144,8 @@ en:
       other_language: This looks like another language
       unrecognizable: This term couldn't be recognized. Check the spelling or give it more context.
       meaning: Meaning
-      in_context: In this context
+      most_common: Most common meaning
+      in_context: In this sentence
     level_picker:
       label: My level in %{language}
       option: "%{level} · I know %{mastery}"

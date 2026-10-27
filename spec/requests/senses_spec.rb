@@ -42,6 +42,29 @@ RSpec.describe "Diccionario por acepciones", type: :request do
     expect(json[:sense][:rejectable]).to be(false)
   end
 
+  it "la acepción guarda el sentido más común pero no lo que explicaba la oración (eso queda en la búsqueda)" do
+    answer = AiDictionary.test_response("banco").data
+    answer["meaning"].each_value do |version|
+      version["most_common_meaning"] = "Lo más común: la institución del dinero."
+      version["contextual_meaning"] = "Aquí: el del parque."
+    end
+    allow(AiDictionary).to receive(:lookup).and_return(AiDictionary::Result.new(answer, {}))
+    search("banco", "Me senté en el banco del parque.")
+
+    sense = Sense.last
+    [ sense.data, sense.translations.first.data ].each do |stored|
+      expect(stored.dig("meaning", "target_language_version"))
+        .to include("most_common_meaning" => "Lo más común: la institución del dinero.", "contextual_meaning" => nil)
+    end
+    expect(CapturedTerm.last.ai_responses.last.response_json.dig("meaning", "target_language_version", "contextual_meaning"))
+      .to eq("Aquí: el del parque.")
+
+    picker_chooses(1)
+    search("banco", "Había un banco de madera junto al lago.")
+    expect(json[:response][:meaning][:target_language_version])
+      .to include(most_common_meaning: "Lo más común: la institución del dinero.", contextual_meaning: nil)
+  end
+
   it "si el selector la encuentra, se reusa sin llamar a la IA y suma el ejemplo" do
     search("banco", "Me senté en el banco del parque.")
     picker_chooses(1)

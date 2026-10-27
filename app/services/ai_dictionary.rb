@@ -77,11 +77,21 @@ class AiDictionary
        the learner can check the nuance), and a short usage note in BOTH languages
        (when it's used, register, nuances).
 
-    4. If it is in the TARGET language, give the MEANING: start with the GENERAL
-       meaning of the word/phrase, then the specific meaning in this context ONLY if
-       it differs from the general one (if it is a secondary/non-literal sense,
-       briefly explain how it relates to the primary one). Say how common this use
-       is. Give several example sentences with translations.
+    4. If it is in the TARGET language, give the MEANING of the sense used in this
+       sentence, in three separate fields:
+       - primary_meaning: what the word means IN THIS SENSE, in general terms that
+         work for any sentence using this sense, not only this one ("banco" in "me
+         senté en el banco del parque": a long seat for several people, NOT the
+         financial institution). It is saved as this sense's definition and reused.
+       - most_common_meaning: if this sense is not the word's most common one, the
+         most common meaning in a few words and how this sense connects to it (e.g.
+         "Most often: a bank (money); this is the other common sense, a bench").
+         null if this sense IS the most common one.
+       - contextual_meaning: only what THIS sentence adds (the tense or person of
+         the form, irony, a cultural reference, who is speaking). null if it adds
+         nothing beyond primary_meaning.
+       Say how common this sense is (commonality). Give several example sentences
+       with translations, all using this sense.
        - ORDER THE EXAMPLES FROM SHORTEST TO LONGEST, and make the first one as short
          and simple as you can: the fewest words needed for the term to make sense in
          context. The examples are used as translation flashcards, and a long
@@ -216,12 +226,14 @@ class AiDictionary
     type: 'object', additionalProperties: false,
     properties: {
       primary_meaning: { type: 'string' },
+      # de la acepción, se guarda con ella: el sentido más común de la palabra, si no es este
+      most_common_meaning: { anyOf: [{ type: 'string' }, { type: 'null' }] },
+      # de ESTA oración: solo vive en ai_responses (Sense.without_context)
       contextual_meaning: { anyOf: [{ type: 'string' }, { type: 'null' }] },
-      relation_to_primary: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       commonality: { enum: ['muy común', 'común', 'poco común', 'raro'] },
       example_sentences: { type: 'array', items: EXAMPLE_SENTENCE_SCHEMA }
     },
-    required: %w[primary_meaning contextual_meaning relation_to_primary commonality example_sentences]
+    required: %w[primary_meaning most_common_meaning contextual_meaning commonality example_sentences]
   }.freeze
 
   # GRAMMAR — desactivado temporalmente (2026-09-11). La entrada se veía abrumadora y la
@@ -383,12 +395,12 @@ class AiDictionary
       'meaning' => {
         'target_language_version' => {
           'primary_meaning' => 'significado de prueba', 'contextual_meaning' => nil,
-          'relation_to_primary' => nil, 'commonality' => 'común',
+          'most_common_meaning' => nil, 'commonality' => 'común',
           'example_sentences' => [{ 'sentence' => 'Oración de ejemplo.', 'translation' => 'Example sentence.' }]
         },
         'native_language_version' => {
           'primary_meaning' => 'test meaning', 'contextual_meaning' => nil,
-          'relation_to_primary' => nil, 'commonality' => 'común',
+          'most_common_meaning' => nil, 'commonality' => 'común',
           'example_sentences' => [{ 'sentence' => 'Oración de ejemplo.', 'translation' => 'Example sentence.' }]
         }
       }
