@@ -147,6 +147,10 @@ RSpec.describe "Lemas", type: :request do
     expect(Sense.candidates_for("onda", language: lang, context: "que onda wey")).to eq([ que_onda ])
     expect(Sense.candidates_for("pelo", language: lang, context: "Me tomó el pelo.")).to eq([ pelo ])
     expect(Sense.candidates_for("bien", language: lang, context: "Me la pasé bien.")).to eq([ pasarla ])
+
+    souvenir = create(:sense, language: lang, text: "se souvenir")
+    Inflection.create!(language: lang, form: "souviens", lemma: Lemma.for!(lang, "souvenir"), source: "list")
+    expect(Sense.candidates_for("souviens", language: lang, context: "Je me souviens.")).to eq([ souvenir ])
   end
 
   it "una oración entera no es una entrada de diccionario: sin lema ni acepción, la entrada es lo buscado" do

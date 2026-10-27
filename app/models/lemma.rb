@@ -39,7 +39,8 @@ class Lemma < ApplicationRecord
     locutions = where(language: language).where("lemmas.key LIKE '% %'")
                                          .where("lemmas.key ~ ?", "(^|[^[:alnum:]_])(#{alternatives})([^[:alnum:]_]|$)")
     present = words_in("#{word} #{context}", language)
-    fitting = locutions.pluck(:id, :key).select { |_, k| words_of(k).all? { |w| present.include?(fold(w)) } }
+    # el "se" suelto de un pronominal en francés ("se souvenir" con "je me souviens") no cuenta
+    fitting = locutions.pluck(:id, :key).select { |_, k| (words_of(k) - %w[se s]).all? { |w| present.include?(fold(w)) } }
     direct.or(where(id: fitting.map(&:first)))
   end
 

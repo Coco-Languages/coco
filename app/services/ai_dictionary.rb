@@ -193,6 +193,17 @@ class AiDictionary
       - Lemma: "went" → "go", "children" → "child", "mice" → "mouse", "gave up" →
         "give up", "gonna" → "going to". Verbs in the bare infinitive, without "to".
       - Sentence, not an entry: "I like the way you talk".
+    - French:
+      - Expressions: "coup" in "ça vaut le coup" → "valoir le coup", "lapin" in "il
+        m'a posé un lapin" → "poser un lapin"; but "table" in "la table de la
+        cuisine" is just "table".
+      - Lemma: "allions" → "aller", "fait" → "faire", "belles" → "beau",
+        adjectives in masculine singular, nouns in singular ("yeux" → "œil").
+        Pronominal verbs listed separately in the dictionary keep "se" (or "s'"):
+        "je me souviens" → "se souvenir", "on s'en va" → "s'en aller"; only object
+        pronouns are dropped ("donne-le-moi" → "donner"). Elisions are expanded:
+        "j'ai" → "avoir", "l'homme" → "homme".
+      - Sentence, not an entry: "j'aime ta façon de parler".
   PROMPT
 
   EXAMPLE_SENTENCE_SCHEMA = {
