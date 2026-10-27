@@ -57,8 +57,7 @@ class CaptureSearch
     meta["sense_id"] = sense.id if sense
     add_encounter(term, sense, data, meta).tap do
       # al final, con la entrada y el ejemplo ya guardados: si el job fusiona antes, los movería a
-      # una acepción borrada
-      # ¿ya existía con otras palabras?
+      # una acepción borrada. ¿Ya existía con otras palabras?
       SenseDedupeJob.perform_later(@new_sense.id, @params[:rejected_sense_id], @params[:context_sentence]) if @new_sense
     end
   end
@@ -235,11 +234,7 @@ class CaptureSearch
 
     meta = encounter_meta(key).merge("recycled_from" => cached.id, "model" => cached.meta["model"])
     meta["sense_id"] = sense.id if sense
-    add_encounter(term, sense, data, meta).tap do
-      # al final, con la entrada y el ejemplo ya guardados: si el job fusiona antes, los movería a
-      # una acepción borrada
-      SenseDedupeJob.perform_later(@new_sense.id) if @new_sense # ¿ya existía con otras palabras?
-    end
+    add_encounter(term, sense, data, meta)
   end
 
   def lookup_key
