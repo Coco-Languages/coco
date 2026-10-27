@@ -26,6 +26,15 @@ RSpec.describe SenseDedupeJob, type: :request do
     expect(SenseDedupeJob).to have_been_enqueued.with(Sense.last.id)
   end
 
+  it "se encola cuando la entrada y el ejemplo ya están guardados (si fusiona antes, apuntarían a una acepción borrada)" do
+    seen = nil
+    allow(SenseDedupeJob).to receive(:perform_later) do |id|
+      seen = [ CapturedTerm.where(sense_id: id).exists?, SenseExample.where(sense_id: id).exists? ]
+    end
+    search("banco", "Me senté en el banco del parque.")
+    expect(seen).to eq([ true, true ])
+  end
+
   it "rechazo equivocado: la acepción nueva era la misma, se fusiona en la vieja y no queda duplicado" do
     search("banco", "Me senté en el banco del parque.")
     original = Sense.last

@@ -54,7 +54,11 @@ class CaptureSearch
     # encuentro nuevo en el mundo real (times_seen) y la respuesta explica ESTA oración.
     meta = result.meta.merge(encounter_meta(key)).merge(picker_meta || {})
     meta["sense_id"] = sense.id if sense
-    add_encounter(term, sense, data, meta)
+    add_encounter(term, sense, data, meta).tap do
+      # al final, con la entrada y el ejemplo ya guardados: si el job fusiona antes, los movería a
+      # una acepción borrada
+      SenseDedupeJob.perform_later(@new_sense.id) if @new_sense # ¿ya existía con otras palabras?
+    end
   end
 
   # "¿Qué onda?" y "qué onda" son el mismo término: fuera signos y espacios de los extremos.
@@ -181,9 +185,7 @@ class CaptureSearch
   end
 
   def record_sense(data, lemma)
-    sense = Sense.record!(data: data, lemma: lemma, native_language: @native_language)
-    SenseDedupeJob.perform_later(sense.id) # ¿ya existía con otras palabras? se fusiona en segundo plano
-    sense
+    @new_sense = Sense.record!(data: data, lemma: lemma, native_language: @native_language)
   end
 
   # La acepción todavía no está en tu idioma nativo: se traduce (SenseTranslator, barato) en vez de
@@ -231,7 +233,11 @@ class CaptureSearch
 
     meta = encounter_meta(key).merge("recycled_from" => cached.id, "model" => cached.meta["model"])
     meta["sense_id"] = sense.id if sense
-    add_encounter(term, sense, data, meta)
+    add_encounter(term, sense, data, meta).tap do
+      # al final, con la entrada y el ejemplo ya guardados: si el job fusiona antes, los movería a
+      # una acepción borrada
+      SenseDedupeJob.perform_later(@new_sense.id) if @new_sense # ¿ya existía con otras palabras?
+    end
   end
 
   def lookup_key
