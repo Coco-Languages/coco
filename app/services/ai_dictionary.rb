@@ -83,8 +83,9 @@ class AiDictionary
          financial institution). It is saved as this sense's definition and reused.
        - most_common_meaning: if this sense is not the word's most common one, the
          most common meaning in a few words and how this sense connects to it (e.g.
-         "Most often: a bank (money); this is the other common sense, a bench").
-         null if this sense IS the most common one.
+         "a bank (money); this is the other common sense, a seat"). No label at the
+         start ("Most common:"): the screen already shows one. null if this sense
+         IS the most common one.
        - contextual_meaning: not the word's meaning (that is primary_meaning) but
          what surrounds it in THIS sentence: irony, sarcasm or a joke, a cultural
          reference (a custom, a holiday, a famous person or place), who or what the

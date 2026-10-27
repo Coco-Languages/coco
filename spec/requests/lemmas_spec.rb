@@ -125,6 +125,9 @@ RSpec.describe "Lemas", type: :request do
     expect(Sense.candidates_for("de", language: lang, context: "Te echo de menos.")).to eq([ de, echar ])
     expect(Sense.candidates_for("cuenta", language: lang, context: "Me di cuenta tarde.")).to eq([ darse ])
     expect(Sense.candidates_for("cuenta", language: lang, context: "Abrí una cuenta.")).to eq([])
+    # desde el verbo, aunque "darse" no sea lema propio (diste → dar → darse cuenta)
+    Inflection.create!(language: lang, form: "diste", lemma: Lemma.for!(lang, "dar"), source: "list")
+    expect(Sense.candidates_for("diste", language: lang, context: "No te diste cuenta.")).to eq([ darse ])
   end
 
   it "un verbo pronominal que dijo la IA se encuentra desde las formas de la lista (acuerdo → acordar → acordarse)" do

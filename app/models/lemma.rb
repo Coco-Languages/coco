@@ -33,7 +33,8 @@ class Lemma < ApplicationRecord
     # IA sí los da como lema: se busca también el verbo con "se"
     pronominal = ([ key ] + direct.pluck(:key)).grep(/[aeií]r\z/).map { |verb| "#{verb}se" }
     direct = direct.or(where(language: language, key: pronominal)) if pronominal.any?
-    words = ([ key ] + direct.pluck(:key)).uniq
+    # con el pronominal, aunque no sea lema propio: "diste" → dar → "darse cuenta"
+    words = ([ key ] + direct.pluck(:key) + pronominal).uniq
     # cada signo se escapa (en las regex de Postgres, \ + no alfanumérico = literal)
     alternatives = words.map { |w| w.gsub(/[^\p{L}\p{N}\s]/) { |char| "\\#{char}" } }.join("|")
     locutions = where(language: language).where("lemmas.key LIKE '% %'")
