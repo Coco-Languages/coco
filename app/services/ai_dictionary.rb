@@ -12,7 +12,7 @@ class AiDictionary
   def self.model
     ENV['AI_DICTIONARY_MODEL'] ||
       Rails.application.credentials.dig(Rails.env.to_sym, :anthropic, :model) ||
-      'claude-sonnet-5'
+      'claude-sonnet-5-5'
   end
 
   # Haiku 4.5 no soporta adaptive thinking (devuelve 400: "adaptive thinking is not supported
