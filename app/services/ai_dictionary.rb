@@ -67,7 +67,10 @@ class AiDictionary
        diccionario lista aparte conservan el "se": "acuérdate" → "acordarse" (no
        "acordar"), "me voy" → "irse", "me di cuenta" → "darse cuenta"; solo se quitan
        los pronombres de objeto ("dámelo" → "dar"). Si ya está en forma de diccionario,
-       repítela. null si detected_case no es target_language.
+       repítela. null si detected_case no es target_language, y null también si lo
+       buscado es una oración o un trozo de oración libre ("me gusta la manera en la que
+       hablas") y no una palabra o una locución fija: eso no es una entrada de
+       diccionario.
        Define el LEMA en este sentido, no la forma: short_gloss, el significado general y
        los ejemplos tienen que servir igual para "corro" que para "corriste". Lo propio de
        la forma buscada (tiempo, persona, número), si ayuda, va en el significado en
@@ -361,7 +364,7 @@ class AiDictionary
     {
       'detected_case' => 'target_language',
       'analyzed_unit' => nil,
-      'lemma' => nil,
+      'lemma' => word_or_phrase,
       'other_language_name' => nil,
       'frequency_level' => 4,
       'register' => 'neutral',

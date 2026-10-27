@@ -77,12 +77,12 @@ RSpec.describe "Diccionario por acepciones", type: :request do
 
   it "le pasa al selector solo las acepciones de esa palabra, como palabra completa" do
     search("banco", "Me senté en el banco del parque.")
-    data = AiDictionary.test_data("onda").merge("analyzed_unit" => "qué onda")
+    data = AiDictionary.test_data("onda").merge("analyzed_unit" => "qué onda", "lemma" => "qué onda")
     allow(AiDictionary).to receive(:lookup).and_return(AiDictionary::Result.new(data, { "model" => "test-model" }))
     search("onda", "¿Qué onda, wey?")
     create(:sense, language: user_language.language, text: "ondas")
 
-    candidates = Sense.candidates_for("Onda", language: user_language.language)
+    candidates = Sense.candidates_for("Onda", language: user_language.language, context: "¿Qué onda, wey?")
     expect(candidates.map(&:lemma_text)).to eq([ "qué onda" ])
   end
 
@@ -118,7 +118,8 @@ RSpec.describe "Diccionario por acepciones", type: :request do
     la = create(:sense, language: lang, text: "la")
     create(:sense, language: lang, text: "a.m.")
 
-    candidates = Sense.candidates_for("la", language: lang)
+    context = "a la #{(0...60).map { |i| "palabra#{i}" }.join(' ')}"
+    candidates = Sense.candidates_for("la", language: lang, context: context)
     expect(candidates.first).to eq(la)
     expect(candidates.size).to eq(12)
     expect(Sense.candidates_for("a.m.", language: lang).map(&:lemma_text)).to eq([ "a.m" ]) # sin el punto final, como todo término

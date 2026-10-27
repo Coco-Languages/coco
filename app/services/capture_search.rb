@@ -120,23 +120,23 @@ class CaptureSearch
   def pick_sense
     return [ nil, nil ] unless sense_lookup?
 
-    candidates = Sense.candidates_for(@params[:word_or_phrase], language: @user_language.language)
+    candidates = Sense.candidates_for(@params[:word_or_phrase], language: @user_language.language,
+                                                                context: @params[:context_sentence])
     return [ nil, { "picker_candidates" => [] } ] if candidates.empty?
 
     SensePicker.pick(word: @params[:word_or_phrase], context: @params[:context_sentence], candidates: candidates)
   end
 
-  # El lema que dijo la IA ("correr" para "corriste"; sin lema, la unidad). El par forma → lema se
-  # aprende: la próxima vez esa forma ya encuentra las acepciones del lema antes de la llamada
-  # completa. Así se tapan solos los huecos de la lista sembrada ("dámelo", jerga).
+  # El lema que dijo la IA ("correr" para "corriste"). El par forma → lema se aprende: la próxima
+  # vez esa forma ya encuentra las acepciones del lema antes de la llamada completa. Así se tapan
+  # solos los huecos de la lista sembrada ("dámelo", jerga). Sin lema (una oración entera, no una
+  # entrada de diccionario) no hay lema ni acepción: la entrada es lo buscado.
   def learn_lemma(data)
     return nil unless sense_lookup? && data["detected_case"] == "target_language"
+    return nil if Lemma.key_for(data["lemma"]).blank?
 
-    text = data["lemma"].presence || data["analyzed_unit"].presence || @params[:word_or_phrase]
-    return nil if Lemma.key_for(text).blank?
-
-    lemma = Lemma.for!(@user_language.language, text)
-    Inflection.learn!(data["analyzed_unit"].presence || @params[:word_or_phrase], lemma) if data["lemma"].present?
+    lemma = Lemma.for!(@user_language.language, data["lemma"])
+    Inflection.learn!(data["analyzed_unit"].presence || @params[:word_or_phrase], lemma)
     lemma
   end
 

@@ -31,8 +31,8 @@ class Sense < ApplicationRecord
   # "corriste" → las de "correr"; "onda" → "onda", "qué onda", "buena onda". Son pocas (casi
   # siempre <10), así que caben enteras en el prompt del selector. Primero las del lema mismo,
   # después las locuciones: con una palabra corta ("la", "de") las locuciones son muchas.
-  def self.candidates_for(word, language:, limit: 12)
-    joins(:lemma).preload(:lemma).where(lemma_id: Lemma.possible_for(word, language: language).select(:id))
+  def self.candidates_for(word, language:, context: nil, limit: 12)
+    joins(:lemma).preload(:lemma).where(lemma_id: Lemma.possible_for(word, language: language, context: context).select(:id))
                  .order(Arel.sql("lemmas.key LIKE '% %'"), sense_examples_count: :desc, id: :asc).limit(limit)
   end
 

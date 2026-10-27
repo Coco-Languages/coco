@@ -110,7 +110,28 @@ RSpec.describe "Lemas", type: :request do
     locution = create(:sense, language: lang, text: "echar de menos")
     Inflection.create!(language: lang, form: "echo", lemma: echar.lemma, source: "list")
 
-    expect(Sense.candidates_for("echo", language: lang)).to eq([ echar, locution ]) # primero el lema, después la locución
+    expect(Sense.candidates_for("echo", language: lang, context: "Te echo de menos.")).to eq([ echar, locution ]) # primero el lema, después la locución
+  end
+
+  it "una locución es candidata solo si sus otras palabras (o sus formas) están en la oración" do
+    de = create(:sense, language: lang, text: "de")
+    echar = create(:sense, language: lang, text: "echar de menos")
+    darse = create(:sense, language: lang, text: "darse cuenta")
+    Inflection.create!(language: lang, form: "echo", lemma: Lemma.for!(lang, "echar"), source: "list")
+    Inflection.create!(language: lang, form: "di", lemma: Lemma.for!(lang, "dar"), source: "list")
+
+    expect(Sense.candidates_for("de", language: lang, context: "La casa de mi madre.")).to eq([ de ])
+    expect(Sense.candidates_for("de", language: lang, context: "Te echo de menos.")).to eq([ de, echar ])
+    expect(Sense.candidates_for("cuenta", language: lang, context: "Me di cuenta tarde.")).to eq([ darse ])
+    expect(Sense.candidates_for("cuenta", language: lang, context: "Abrí una cuenta.")).to eq([])
+  end
+
+  it "una oración entera no es una entrada de diccionario: sin lema ni acepción, la entrada es lo buscado" do
+    ai_says(nil)
+    search("me gusta la manera en la que hablas, ", "Me gusta la manera en la que hablas, de verdad.")
+
+    expect([ Lemma.count, Sense.count, Inflection.count ]).to eq([ 0, 0, 0 ])
+    expect(CapturedTerm.last.term).to eq("me gusta la manera en la que hablas")
   end
 
   describe "una acepción para todos los idiomas nativos" do

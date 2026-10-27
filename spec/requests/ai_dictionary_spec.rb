@@ -52,7 +52,7 @@ RSpec.describe 'AiDictionaryController', type: :request do
     end
 
     it 'cuando la unidad de significado difiere de lo buscado, guarda la locución en la lista' do
-      data = AiDictionary.test_data('onda').merge('analyzed_unit' => 'qué onda')
+      data = AiDictionary.test_data('onda').merge('analyzed_unit' => 'qué onda', 'lemma' => 'qué onda')
       allow(AiDictionary).to receive(:lookup)
         .and_return(AiDictionary::Result.new(data, { 'model' => 'test-model' }))
 
