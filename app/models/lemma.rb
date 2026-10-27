@@ -17,7 +17,8 @@ class Lemma < ApplicationRecord
   end
 
   # Los lemas posibles de lo que se buscó: los de la lista de formas ("fui" → ir, ser), más la
-  # forma misma como lema ("como" → comer y como; "vino" → venir y vino), más las locuciones que
+  # forma misma como lema ("como" → comer y como; "vino" → venir y vino), más el verbo pronominal
+  # ("acuerdo" → acordar → acordarse; "voy" → ir → irse), más las locuciones que
   # contienen alguno como palabra completa ("echo" → echar → "echar de menos"), pero solo si sus
   # otras palabras también están en la oración: "de" en "la casa de mi madre" no trae "echar de
   # menos", y en "te echo de menos" sí. Si se escapa una, la llamada completa dice el lema y el
@@ -28,6 +29,10 @@ class Lemma < ApplicationRecord
 
     direct = where(language: language).where(id: Inflection.where(language: language, form: key).select(:lemma_id))
                                       .or(where(language: language, key: key))
+    # la lista de formas no tiene verbos pronominales ("me acuerdo" → acordar, no acordarse), y la
+    # IA sí los da como lema: se busca también el verbo con "se"
+    pronominal = ([ key ] + direct.pluck(:key)).grep(/[aeií]r\z/).map { |verb| "#{verb}se" }
+    direct = direct.or(where(language: language, key: pronominal)) if pronominal.any?
     words = ([ key ] + direct.pluck(:key)).uniq
     # cada signo se escapa (en las regex de Postgres, \ + no alfanumérico = literal)
     alternatives = words.map { |w| w.gsub(/[^\p{L}\p{N}\s]/) { |char| "\\#{char}" } }.join("|")

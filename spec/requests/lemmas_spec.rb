@@ -98,11 +98,12 @@ RSpec.describe "Lemas", type: :request do
     ir = create(:sense, language: lang, text: "ir")
     ser = create(:sense, language: lang, text: "ser")
     fui = create(:sense, language: lang, text: "fui")
-    create(:sense, language: lang, text: "irse")
+    irse = create(:sense, language: lang, text: "irse") # el pronominal: "me fui"
+    create(:sense, language: lang, text: "iris")
     Inflection.create!(language: lang, form: "fui", lemma: ir.lemma, source: "list")
     Inflection.create!(language: lang, form: "fui", lemma: ser.lemma, source: "list")
 
-    expect(Sense.candidates_for("Fui", language: lang)).to contain_exactly(ir, ser, fui)
+    expect(Sense.candidates_for("Fui", language: lang)).to contain_exactly(ir, ser, fui, irse)
   end
 
   it "las locuciones que contienen el lema también son candidatas (echo → echar → echar de menos)" do
@@ -124,6 +125,16 @@ RSpec.describe "Lemas", type: :request do
     expect(Sense.candidates_for("de", language: lang, context: "Te echo de menos.")).to eq([ de, echar ])
     expect(Sense.candidates_for("cuenta", language: lang, context: "Me di cuenta tarde.")).to eq([ darse ])
     expect(Sense.candidates_for("cuenta", language: lang, context: "Abrí una cuenta.")).to eq([])
+  end
+
+  it "un verbo pronominal que dijo la IA se encuentra desde las formas de la lista (acuerdo → acordar → acordarse)" do
+    acordarse = create(:sense, language: lang, text: "acordarse")
+    irse = create(:sense, language: lang, text: "irse")
+    Inflection.create!(language: lang, form: "acuerdo", lemma: Lemma.for!(lang, "acordar"), source: "list")
+    Inflection.create!(language: lang, form: "voy", lemma: Lemma.for!(lang, "ir"), source: "list")
+
+    expect(Sense.candidates_for("acuerdo", language: lang, context: "No me acuerdo.")).to eq([ acordarse ])
+    expect(Sense.candidates_for("voy", language: lang, context: "Ya me voy.")).to eq([ irse ])
   end
 
   it "el filtro de locuciones no mira acentos ni pronombres pegados al verbo" do
