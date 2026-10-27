@@ -5,7 +5,7 @@
 # que todavía no está en tu idioma. Diseño: coco-hq/docs/diccionario-por-acepciones.md.
 class SenseTranslator
   MODEL_DEFAULT = "claude-haiku-5-5".freeze
-  TIMEOUT = 20
+  TIMEOUT = 8 # en el camino de la búsqueda: si se cuelga, mejor la llamada completa ya
   MAX_TOKENS = 2_000
 
   SYSTEM_PROMPT = <<~PROMPT.freeze
