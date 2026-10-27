@@ -264,6 +264,46 @@ RSpec.describe "Lemas", type: :request do
     expect(CapturedTerm.last.ai_responses.last.meta).to include("recycled_from")
   end
 
+  describe "reciclaje por oración: la acepción, no la respuesta" do
+    let(:french) { create(:language, :francés) }
+
+    # la llamada completa explica esta oración en particular (sentido secundario)
+    def ai_says_in_context
+      allow(AiDictionary).to receive(:lookup) do |word_or_phrase:, **|
+        data = AiDictionary.test_data(word_or_phrase)
+        data["meaning"]["target_language_version"]["contextual_meaning"] = "aquí: en sentido figurado"
+        data["meaning"]["native_language_version"]["contextual_meaning"] = "here: figuratively"
+        AiDictionary::Result.new(data, { "model" => "test-model" })
+      end
+    end
+
+    it "otro nativo con la misma palabra y oración: misma acepción, traducida, sin selector ni llamada completa" do
+      ai_says_in_context
+      search("banco", "Me senté en el banco del parque.")
+      sense = Sense.last
+
+      expect(SensePicker).not_to receive(:pick)
+      expect(AiDictionary).to receive(:lookup).never
+      search("banco", "Me senté en el banco del parque.", as: other_user("fr1@example.com", native: french))
+      expect(CapturedTerm.last.sense).to eq(sense)
+      expect(json[:response][:short_gloss][:translation]).to start_with("[fr]")
+      meaning = json[:response][:meaning]
+      expect(meaning[:target_language_version][:contextual_meaning]).to eq("aquí: en sentido figurado")
+      expect(meaning[:native_language_version][:contextual_meaning]).to be_nil # era de otro idioma
+      expect(json[:sense][:rejectable]).to be(true)
+    end
+
+    it "con tu mismo nativo, aunque cambie el modelo, conserva también la explicación en contexto en tu idioma" do
+      ai_says_in_context
+      search("banco", "Me senté en el banco del parque.")
+
+      allow(AiDictionary).to receive(:model).and_return("otro-modelo")
+      expect(AiDictionary).to receive(:lookup).never
+      search("banco", "Me senté en el banco del parque.", as: other_user("en1@example.com", native: english))
+      expect(json[:response][:meaning][:native_language_version][:contextual_meaning]).to eq("here: figuratively")
+    end
+  end
+
   describe "web" do
     before { post "/entrar", params: { email: user.email, password: "12345678" } }
 

@@ -27,7 +27,7 @@ class CaptureSearch
   def call
     key = lookup_key
     unless @params[:force_new_sense]
-      recycled = recycle(key)
+      recycled = recycle_sense || recycle(key)
       return recycled if recycled
 
       picked, picker_meta = pick_sense
@@ -237,6 +237,49 @@ class CaptureSearch
     add_encounter(term, sense, data, meta)
   end
 
+  # La misma palabra en la misma oración ya se resolvió a una acepción, con cualquier nativo, modelo
+  # o versión del prompt: se reusa esa acepción (traducida a tu nativo si hace falta), sin selector
+  # ni llamada completa. Una acepción no caduca con el prompt, así que la oración tampoco. Lo que
+  # explicaba ESTA oración (contextual_meaning) se conserva: la parte en idioma meta siempre, la de
+  # tu idioma si quien la buscó primero tenía tu nativo. Se puede rechazar como cualquier reuso.
+  def recycle_sense
+    return nil unless sense_lookup? && @params[:context_sentence].present?
+
+    key = sentence_key
+    cached = AiResponse.where(question: nil).where("meta->>'sentence_key' = ?", key).where("meta ? 'sense_id'")
+                       .order(created_at: :desc).first
+    sense = Sense.live.find_by(id: cached&.meta&.dig("sense_id"))
+    return nil if sense.nil?
+
+    meta = { "recycled_from" => cached.id }
+    data = sense.data_for(@params[:word_or_phrase], @native_language) || translate(sense, meta)
+    return nil if data.nil?
+
+    restore_context(data, cached)
+    term = find_or_capture(data, sense, split: true)
+    # tu re-clic en la misma oración: ni otro encuentro ni otro ejemplo
+    return Result.new(term, data) if term.ai_responses.any? { |r| r.meta.is_a?(Hash) && r.meta["sentence_key"] == key }
+
+    add_encounter(term, sense, data, encounter_meta(lookup_key).merge(meta).merge("sense_id" => sense.id, "reused_sense" => true))
+  end
+
+  def restore_context(data, cached)
+    versions = %w[target_language_version]
+    versions << "native_language_version" if cached.meta["native_language_id"] == @native_language&.id
+    versions.each do |version|
+      source = cached.response_json.dig("meaning", version)
+      target = data.dig("meaning", version)
+      Sense::CONTEXT_FIELDS.each { |field| target[field] = source[field] } if source.is_a?(Hash) && target.is_a?(Hash)
+    end
+  end
+
+  # Palabra + oración + idioma meta: lo que decide la acepción (no el nativo, el modelo ni el prompt).
+  def sentence_key
+    parts = [ self.class.normalized_term(@params[:word_or_phrase]).downcase,
+              @params[:context_sentence].to_s.squish.downcase, @user_language.language_id ]
+    Digest::SHA256.hexdigest(parts.join("\u0001"))
+  end
+
   def lookup_key
     parts = [
       self.class.normalized_term(@params[:word_or_phrase]).downcase,
@@ -249,7 +292,8 @@ class CaptureSearch
   end
 
   def encounter_meta(key)
-    { "lookup_key" => key, "searched_term" => @params[:word_or_phrase],
+    { "lookup_key" => key, "sentence_key" => sentence_key, "native_language_id" => @native_language&.id,
+      "searched_term" => @params[:word_or_phrase],
       "context_sentence" => @params[:context_sentence], "context_url" => @params[:context_url],
       "mode_hint" => @params[:mode_hint], "known_language_hint" => @params[:known_language_hint] }.compact
   end

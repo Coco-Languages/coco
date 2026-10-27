@@ -134,15 +134,16 @@ RSpec.describe "Diccionario por acepciones", type: :request do
     expect(CapturedTerm.count).to eq(1) # sin respuesta del selector, se deduplica por texto como antes
   end
 
-  it "una respuesta que salió de reusar acepción no se recicla a otra persona" do
+  it "una oración ya resuelta por el selector se recicla a otra persona, y se puede rechazar" do
     search("banco", "Me senté en el banco del parque.")
     picker_chooses(1)
     search("banco", "Fui al banco a sacar dinero.") # el selector se equivoca
 
     other = other_user("otra@example.com")
+    expect(SensePicker).to receive(:pick).never
     search("banco", "Fui al banco a sacar dinero.", as: other)
-    expect(CapturedTerm.last.ai_responses.last.meta).not_to have_key("recycled_from")
-    expect(json[:sense][:rejectable]).to be(true) # pasó por el selector: puede rechazarlo
+    expect(CapturedTerm.last.ai_responses.last.meta).to include("recycled_from", "reused_sense" => true)
+    expect(json[:sense][:rejectable]).to be(true) # el error se puede corregir igual que con el selector
   end
 
   describe "URL de los ejemplos" do
