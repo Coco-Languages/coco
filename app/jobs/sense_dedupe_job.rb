@@ -1,5 +1,5 @@
 # Después de crear una acepción con la llamada completa, en segundo plano (no agrega espera a la
-# búsqueda): Haiku la compara con las guardadas del MISMO lema y, si es la misma, la fusiona
+# búsqueda): el modelo de fusión (SensePicker.same_sense, Sonnet) la compara con las guardadas del MISMO lema y, si es la misma, la fusiona
 # en la más vieja. Así un "¿No es este sentido?" equivocado, o un error del selector, no deja
 # duplicados. Diseño: coco-hq/docs/diccionario-por-acepciones.md › "rechazos equivocados".
 class SenseDedupeJob < ApplicationJob

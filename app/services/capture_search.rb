@@ -1,9 +1,15 @@
-# Buscar un término en el AI Dictionary y dejarlo capturado (state: captured).
-# Lo usan las dos puertas: la API de la extensión y la página de búsqueda.
+# Una búsqueda del diccionario de punta a punta, y su captura: deja la entrada en tu lista
+# (CapturedTerm, state: captured) con la respuesta y esta oración como ejemplo. Lo usan las dos
+# puertas: la página de búsqueda y la API de la extensión.
 #
-# Si ya se preguntó exactamente lo mismo (misma palabra y mismo contexto), recicla sin llamar a
-# la IA: ver #recycle. Si no, busca la acepción en el diccionario de Coco (Sense + SensePicker) y
-# solo si no está llama a la IA, que crea la acepción. Cada búsqueda suma su oración como ejemplo.
+# Orden (#call), de lo más barato a lo más caro:
+#   1. Reciclar: misma palabra + misma oración ya preguntada ⇒ la respuesta guardada (#recycle).
+#   2. Acepciones guardadas de los lemas de la palabra (Sense.candidates_for) ⇒ SensePicker elige.
+#      Si elige una, se reusa (traducida a tu nativo si hace falta, SenseTranslator).
+#   3. Si no: la llamada completa (AiDictionary), que dice el lema. Si ese lema tiene acepciones
+#      que el selector no vio, elige de nuevo (#settle_sense); si no, nace una acepción nueva y
+#      SenseDedupeJob revisa en segundo plano que no sea un duplicado.
+# Diseño: coco-hq/docs/diccionario-por-acepciones.md.
 class CaptureSearch
   Result = Struct.new(:term, :data)
 

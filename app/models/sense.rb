@@ -5,6 +5,10 @@
 # Una sola acepción por idioma meta, para todos los nativos: lo que depende del idioma nativo vive
 # en sus traducciones (SenseTranslation, la respuesta completa para ese nativo). `data` es la
 # respuesta con que nació; de ella el selector lee solo la parte en idioma meta (#description).
+#
+# "gloss" (short_gloss en data) = el resumen de una línea junto al término: disambiguator (seña
+# corta en idioma meta, "transportar a otro lugar") + translation (equivalente en tu nativo,
+# "carry, take"). El disambiguator es de la acepción; la translation, de cada traducción.
 class Sense < ApplicationRecord
   belongs_to :language
   belongs_to :lemma

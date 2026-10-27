@@ -6,6 +6,9 @@
 # con la llamada completa.
 class SensePicker
   MODEL_DEFAULT = "claude-haiku-5-5".freeze
+  # la fusión corre en segundo plano (nadie espera): vale un modelo más fino, porque fusionar dos
+  # sentidos distintos es el error caro
+  DEDUPE_MODEL_DEFAULT = "claude-sonnet-5".freeze
   TIMEOUT = 8
 
   SYSTEM_PROMPT = <<~PROMPT.freeze
@@ -40,6 +43,10 @@ class SensePicker
     ENV["SENSE_PICKER_MODEL"] || MODEL_DEFAULT
   end
 
+  def self.dedupe_model
+    ENV["SENSE_DEDUPE_MODEL"] || DEDUPE_MODEL_DEFAULT
+  end
+
   # Devuelve [sense o nil, meta]. meta va a ai_responses.meta para medir aciertos y costo.
   def self.pick(word:, context:, candidates:)
     return [ nil, {} ] if candidates.empty? || context.blank?
@@ -63,7 +70,8 @@ class SensePicker
   # Devuelve el índice (1..n) de la guardada que es la misma acepción que `sense`, o 0. Lanza si
   # la API falla: el job decide (sin respuesta, no se fusiona nada).
   def self.same_sense(sense, candidates)
-    choice, = choose(DEDUPE_PROMPT, "Nueva: #{sense.description}\n\nGuardadas:\n#{numbered(candidates)}", candidates.size)
+    choice, = choose(DEDUPE_PROMPT, "Nueva: #{sense.description}\n\nGuardadas:\n#{numbered(candidates)}", candidates.size,
+                     model_name: dedupe_model)
     choice.to_i
   end
 
@@ -71,14 +79,14 @@ class SensePicker
     senses.each_with_index.map { |sense, i| "#{i + 1}. #{sense.description}" }.join("\n")
   end
 
-  def self.choose(system, content, size)
+  def self.choose(system, content, size, model_name: model)
     response = HTTParty.post(
       AiDictionary::API_URL,
       timeout: TIMEOUT,
       headers: { "x-api-key" => AiDictionary.api_key, "anthropic-version" => AiDictionary::ANTHROPIC_VERSION,
                  "content-type" => "application/json" },
       body: {
-        model: model,
+        model: model_name,
         max_tokens: 64,
         thinking: { type: "disabled" }, # elegir de una lista corta no necesita pensar: velocidad
         system: system,
