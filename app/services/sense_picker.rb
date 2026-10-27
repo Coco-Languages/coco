@@ -21,7 +21,9 @@ class SensePicker
     Pick the sense that matches EXACTLY the sense in which the word is used in that sentence.
     If the word is part of a fixed expression present in the sentence (e.g. "onda" in
     "¿qué onda?", "up" in "give up") and there is a sense for that expression, pick the
-    expression's sense.
+    expression's sense. Judge by meaning, not by construction: the same meaning with different
+    grammar around it (a gerund, an infinitive, another preposition) is the same sense, even if
+    the stored explanation mentions only one construction.
 
     Answer 0 if none matches exactly: a different sense, a different part of speech, a similar
     but different sense, a regional use with its own meaning ("padre" = cool in Mexico is not
@@ -58,7 +60,9 @@ class SensePicker
     If the new one is EXACTLY the same sense as a stored one (said in other words), answer its
     number. Answer 0 if it is a different, broader or narrower sense, a different part of
     speech, or if you are unsure: merging two different senses is much worse than leaving a
-    duplicate.
+    duplicate. Compare meanings, not constructions: a sense whose explanation only adds the
+    grammar of its first sentence ("used with a gerund") is not narrower than one with the same
+    meaning and other grammar.
 
     If a stored sense is marked REJECTED, a learner said the word does NOT have that sense in
     that sentence, which is why the new one was created. Pick the rejected one only if you are

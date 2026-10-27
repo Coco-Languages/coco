@@ -81,11 +81,17 @@ class AiDictionary
          work for any sentence using this sense, not only this one ("banco" in "me
          senté en el banco del parque": a long seat for several people, NOT the
          financial institution). It is saved as this sense's definition and reused.
+         Define it by what it means, not by the grammar around it in this sentence:
+         the same meaning can come with different constructions (a gerund, an
+         infinitive, a preposition + infinitive, a noun). If a construction usually
+         goes with it, mention it as an example ("often with a gerund"), never as a
+         condition.
        - most_common_meaning: if this sense is not the word's most common one, the
          most common meaning in a few words and how this sense connects to it (e.g.
-         "a bank (money); this is the other common sense, a seat"). No label at the
-         start ("Most common:"): the screen already shows one. null if this sense
-         IS the most common one.
+         "a bank (money); this is the other common sense, a seat"). Start directly
+         with the meaning, with no label or lead-in ("Most common:", "The most
+         frequent sense of X is..."): the screen already shows a heading. null if
+         this sense IS the most common one.
        - contextual_meaning: not the word's meaning (that is primary_meaning) but
          what surrounds it in THIS sentence: irony, sarcasm or a joke, a cultural
          reference (a custom, a holiday, a famous person or place), who or what the
