@@ -19,8 +19,4 @@ RSpec.describe LemmaList do
     expect { described_class.import!(language, text) }.not_to change(Inflection, :count)
     expect(Inflection.where(form: "voy").pluck(:source)).to eq([ "ai" ])
   end
-
-  it "crear un idioma encola su importación" do
-    expect { create(:language, :italiano) }.to have_enqueued_job(LemmaImportJob)
-  end
 end

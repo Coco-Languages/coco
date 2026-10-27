@@ -3,8 +3,10 @@
 # solo si se publica la base derivada). Español ~500k formas, inglés ~42k. Lo que la lista no
 # trae (clíticos como "dámelo", jerga) lo completa la IA (Inflection.learn!).
 #
-# Se corre sola: al crear un idioma (LemmaImportJob) y al arrancar en producción (bin/docker-entrypoint
-# › lemmas:import) para los que falten. A mano: bin/rails lemmas:import. Re-correrla no duplica nada.
+# Se corre sola al arrancar en producción (bin/docker-entrypoint › lemmas:import, en otro proceso)
+# para los idiomas que falten: uno creado en un registro espera al siguiente deploy, y mientras la IA
+# dice el lema. No dentro de Puma: el español pesa ~100 MB y ~100 s. A mano: bin/rails lemmas:import.
+# Re-correrla no duplica nada.
 class LemmaList
   URL = "https://raw.githubusercontent.com/michmech/lemmatization-lists/master/lemmatization-%s.txt".freeze
   CODES = %w[ast bg ca cs cy de en es et fa fr ga gd gl gv hu it pt ro sk sl sv uk].freeze
