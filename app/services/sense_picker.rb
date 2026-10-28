@@ -18,16 +18,19 @@ class SensePicker
     already stored (lemma — sense — explanation). Senses are grouped by lemma: the searched
     word may come inflected ("corriste" → "correr", "went" → "go").
 
-    Pick the sense that matches EXACTLY the sense in which the word is used in that sentence.
+    Pick the sense that matches the sense in which the word is used in that sentence. A sense
+    matches when a learner would understand it as the same idea, even if the stored
+    explanation is worded differently or its examples are about other things ("pasar el
+    verano en la playa" and "pasar tres horas estudiando" are the same sense: spending time).
     If the word is part of a fixed expression present in the sentence (e.g. "onda" in
     "¿qué onda?", "up" in "give up") and there is a sense for that expression, pick the
     expression's sense. Judge by meaning, not by construction: the same meaning with different
     grammar around it (a gerund, an infinitive, another preposition) is the same sense, even if
     the stored explanation mentions only one construction.
 
-    Answer 0 if none matches exactly: a different sense, a different part of speech, a similar
-    but different sense, a regional use with its own meaning ("padre" = cool in Mexico is not
-    "padre" = father), or if you are unsure. Picking wrong is much worse than answering 0:
+    Answer 0 if none matches: a different idea, a different part of speech, a regional use
+    with its own meaning ("padre" = cool in Mexico is not "padre" = father), or if you are
+    unsure. Picking wrong is much worse than answering 0:
     with 0 a new definition is generated; with a wrong pick the learner learns a meaning that
     isn't the right one.
 
@@ -58,10 +61,13 @@ class SensePicker
     newly created sense and a numbered list of stored senses of the SAME lemma
     (lemma — sense — explanation).
 
-    If the new one is EXACTLY the same sense as a stored one (said in other words), answer its
-    number. Answer 0 if it is a different, broader or narrower sense, a different part of
-    speech, or if you are unsure: merging two different senses is much worse than leaving a
-    duplicate. Compare meanings, not constructions: a sense whose explanation only adds the
+    If the new one is the same sense as a stored one, answer its number. Same sense = a learner
+    would understand both as the same idea, even if they are worded differently, one is
+    phrased a bit more broadly, or their examples are about other things ("estar en un lugar o
+    hacer algo durante un tiempo" and "usar un tiempo haciendo algo" are the same sense of
+    "pasar"). Answer 0 if a learner would see a different idea, if it is a different part of
+    speech, or if you are unsure: merging two really different senses is worse than leaving
+    a duplicate. Compare meanings, not constructions: a sense whose explanation only adds the
     grammar of its first sentence ("used with a gerund") is not narrower than one with the same
     meaning and other grammar.
 
