@@ -29,7 +29,7 @@ RSpec.describe SensePicker do
       body = JSON.parse(opts[:body])
       expect(body["model"]).to eq("claude-haiku-5-5")
       expect(body["messages"][0]["content"]).to include("native language: Inglés",
-                                                        "1. banco — asiento\n2. banco — dinero (grew from: asiento largo)")
+                                                        "1. banco — asiento\n2. banco — dinero (literally: asiento largo)")
       schema = body.dig("output_config", "format", "schema")
       expect(schema.dig("properties", "choice", "enum")).to eq([ 0, 1, 2 ])
       expect(schema["required"]).to eq(%w[choice contextual_meaning_target contextual_meaning_native])

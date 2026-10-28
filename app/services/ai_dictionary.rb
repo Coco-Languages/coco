@@ -89,14 +89,15 @@ class AiDictionary
          infinitive, a preposition + infinitive, a noun). If a construction usually
          goes with it, mention it as an example ("often with a gerund"), never as a
          condition.
-       - base_meaning: if this sense grew out of a more basic meaning of the same
-         word, that meaning in a few words, so the learner sees WHY the word means
-         this and remembers it. The basic meaning is the literal or original one (the
-         one dictionaries list first), not necessarily the most frequent today. Only
-         links a good dictionary or an educated native would recognize: never invent
-         an etymology. null if this sense IS the basic one, if the senses are
-         unrelated (homonyms: "llama" the flame and "llama" the animal), or if you
-         are not sure.
+       - base_meaning: if this sense is a figurative or extended use of a more
+         literal, concrete meaning of the same word, that literal meaning in a few
+         words: the image behind this sense, so the learner sees WHY the word means
+         this and remembers it. It is not necessarily the most frequent meaning
+         today. It must be a real meaning of this word that is clearly related to
+         this sense (one a good dictionary lists and an educated native would see
+         the relation to); never make up a relation or a historical origin. null if
+         this sense IS the literal one, if the meanings are unrelated (homonyms:
+         "llama" the flame and "llama" the animal), or if you are not sure.
        - base_connection: how this sense grows out of base_meaning, in a few words.
          Only when the jump isn't obvious once both meanings are side by side; when
          in doubt, write it. null when base_meaning is null or the link is obvious.
@@ -107,8 +108,8 @@ class AiDictionary
              fed and grows stronger" (even though "to pay" is more common today);
            "harbor" in "harbor a grudge" → "a port that shelters ships" / "you keep
              the feeling sheltered inside you".
-         Start both directly with the content, with no label or lead-in ("Comes
-         from:", "The connection is..."): the screen already shows headings.
+         Start both directly with the content, with no label or lead-in ("Literally:",
+         "The connection is..."): the screen already shows headings.
        - contextual_meaning: not the word's meaning (that is primary_meaning) but
          what surrounds it in THIS sentence: irony, sarcasm or a joke, a cultural
          reference (a custom, a holiday, a famous person or place), and, only when

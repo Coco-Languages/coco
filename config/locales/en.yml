@@ -144,7 +144,7 @@ en:
       other_language: This looks like another language
       unrecognizable: This term couldn't be recognized. Check the spelling or give it more context.
       meaning: Meaning
-      base_meaning: Comes from
+      base_meaning: Literal meaning
       base_connection: The connection
       in_context: In this sentence
     level_picker:

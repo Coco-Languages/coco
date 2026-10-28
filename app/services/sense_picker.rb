@@ -106,7 +106,7 @@ class SensePicker
   def self.call_api(word, context, candidates, native_language)
     list = candidates.each_with_index.map do |sense, i|
       base = sense.data.dig("meaning", "target_language_version", "base_meaning")
-      "#{i + 1}. #{sense.description}#{" (grew from: #{base})" if base.present?}"
+      "#{i + 1}. #{sense.description}#{" (literally: #{base})" if base.present?}"
     end
     content = "Searched: #{word}\nSentence: #{context}\nLearner's native language: #{native_language&.name || 'English'}" \
               "\n\nSenses:\n#{list.join("\n")}"
