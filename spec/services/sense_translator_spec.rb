@@ -8,12 +8,12 @@ RSpec.describe SenseTranslator do
              "frequency_level" => 2,
              "meaning" => {
                "target_language_version" => {
-                 "primary_meaning" => "Mover algo de un lugar a otro.", "base_meaning" => "mover; de ahí, tener puesto.",
+                 "primary_meaning" => "Mover algo de un lugar a otro.", "base_meaning" => "mover", "base_connection" => "lo que llevas encima",
                  "commonality" => "muy común", "example_sentences" => [ { "sentence" => "Lleva la caja." } ]
                }
              }
            }, translation: { "gloss_translation" => "carry, take", "primary_meaning" => "To move something.",
-                             "base_meaning" => nil, "example_translations" => [ "Carry the box." ] })
+                             "base_meaning" => nil, "base_connection" => nil, "example_translations" => [ "Carry the box." ] })
   end
 
   def api_returns(output)
@@ -25,11 +25,11 @@ RSpec.describe SenseTranslator do
 
   it "traduce solo lo que depende del nativo: el resto queda en la acepción, y la respuesta se arma de las dos" do
     api_returns("gloss_translation" => "porter, emmener", "primary_meaning" => "Déplacer quelque chose.",
-                "base_meaning" => "déplacer ; de là, porter (un vêtement).", "example_translations" => [ "Porte la boîte." ])
+                "base_meaning" => "déplacer", "base_connection" => "ce que tu portes sur toi", "example_translations" => [ "Porte la boîte." ])
 
     data, meta = described_class.translate(sense, french)
     expect(data).to eq("gloss_translation" => "porter, emmener", "primary_meaning" => "Déplacer quelque chose.",
-                       "base_meaning" => "déplacer ; de là, porter (un vêtement).", "example_translations" => [ "Porte la boîte." ])
+                       "base_meaning" => "déplacer", "base_connection" => "ce que tu portes sur toi", "example_translations" => [ "Porte la boîte." ])
 
     sense.translate!(french, data)
     answer = sense.data_for("llevo", french)
@@ -39,19 +39,19 @@ RSpec.describe SenseTranslator do
     expect(answer.dig("meaning", "target_language_version", "example_sentences"))
       .to eq([ { "sentence" => "Lleva la caja.", "translation" => "Porte la boîte." } ])
     expect(answer.dig("meaning", "native_language_version")).to include("primary_meaning" => "Déplacer quelque chose.",
-                                                                         "base_meaning" => "déplacer ; de là, porter (un vêtement).",
+                                                                         "base_meaning" => "déplacer", "base_connection" => "ce que tu portes sur toi",
                                                                          "contextual_meaning" => nil, "commonality" => "muy común")
     expect(meta).to include("translator_model" => "claude-haiku-5-5", "translator_usage" => { "output_tokens" => 40 })
     expect(HTTParty).to have_received(:post) do |_url, opts|
       content = JSON.parse(JSON.parse(opts[:body])["messages"][0]["content"])
       expect(content).to include("word" => "llevar", "native_language" => "Frances", "example_sentences" => [ "Lleva la caja." ],
-                                 "base_meaning" => "mover; de ahí, tener puesto.")
+                                 "base_meaning" => "mover", "base_connection" => "lo que llevas encima")
       expect(content["reference_translation"]).to eq("gloss" => "carry, take", "meaning" => "To move something.")
     end
   end
 
   it "si faltan traducciones de ejemplos, falla (y la búsqueda sigue con la llamada completa)" do
-    api_returns("gloss_translation" => "porter", "primary_meaning" => "Déplacer.", "base_meaning" => nil, "example_translations" => [])
+    api_returns("gloss_translation" => "porter", "primary_meaning" => "Déplacer.", "base_meaning" => nil, "base_connection" => nil, "example_translations" => [])
     expect { described_class.translate(sense, french) }.to raise_error(/1 ejemplos, 0 traducciones/)
   end
 end

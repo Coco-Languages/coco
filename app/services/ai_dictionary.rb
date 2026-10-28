@@ -76,7 +76,10 @@ class AiDictionary
        (when it's used, register, nuances).
 
     4. If it is in the TARGET language, give the MEANING of the sense used in this
-       sentence, in three separate fields:
+       sentence, in the fields below. Each one is written twice: in
+       target_language_version, in the target language with simple, frequent words,
+       and in native_language_version, the same content in the learner's native
+       language.
        - primary_meaning: what the word means IN THIS SENSE, in general terms that
          work for any sentence using this sense, not only this one ("banco" in "me
          senté en el banco del parque": a long seat for several people, NOT the
@@ -89,21 +92,23 @@ class AiDictionary
        - base_meaning: if this sense grew out of a more basic meaning of the same
          word, that meaning in a few words, so the learner sees WHY the word means
          this and remembers it. The basic meaning is the literal or original one (the
-         one dictionaries list first), not necessarily the most frequent today. Add
-         the bridge to this sense (a few words after a semicolon) only when the jump
-         isn't obvious once both meanings are side by side. Examples:
-           "retoño" = child → "a plant's new shoot" (no bridge needed);
-           "sembrar" in "sembrar dudas" → "to sow seeds" (no bridge needed);
-           "abonar" = to back up an argument → "to fertilize soil; an idea gets fed
-             and grows stronger" (even though "to pay" is more common today);
-           "harbor" in "harbor a grudge" → "a port that shelters ships; you keep the
-             feeling sheltered inside you".
-         Only links a good dictionary or an educated native would recognize: never
-         invent an etymology. Start directly with the meaning, with no label or
-         lead-in ("Comes from:", "The basic sense of X is..."): the screen already
-         shows a heading. null if this sense IS the basic one, if the senses are
+         one dictionaries list first), not necessarily the most frequent today. Only
+         links a good dictionary or an educated native would recognize: never invent
+         an etymology. null if this sense IS the basic one, if the senses are
          unrelated (homonyms: "llama" the flame and "llama" the animal), or if you
          are not sure.
+       - base_connection: how this sense grows out of base_meaning, in a few words.
+         Only when the jump isn't obvious once both meanings are side by side; when
+         in doubt, write it. null when base_meaning is null or the link is obvious.
+         Examples (base_meaning / base_connection):
+           "retoño" = child → "a plant's new shoot" / null (obvious);
+           "sembrar" in "sembrar dudas" → "to sow seeds" / null (obvious);
+           "abonar" = to back up an argument → "to fertilize soil" / "an idea gets
+             fed and grows stronger" (even though "to pay" is more common today);
+           "harbor" in "harbor a grudge" → "a port that shelters ships" / "you keep
+             the feeling sheltered inside you".
+         Start both directly with the content, with no label or lead-in ("Comes
+         from:", "The connection is..."): the screen already shows headings.
        - contextual_meaning: not the word's meaning (that is primary_meaning) but
          what surrounds it in THIS sentence: irony, sarcasm or a joke, a cultural
          reference (a custom, a holiday, a famous person or place), and, only when
@@ -249,14 +254,15 @@ class AiDictionary
     properties: {
       primary_meaning: { type: 'string' },
       # de la acepción, se guarda con ella: el sentido base del que salió esta (no el más
-      # frecuente) y, si no es obvio, el puente
+      # frecuente) y, si no es obvio, cómo se pasa de ese a este
       base_meaning: { anyOf: [{ type: 'string' }, { type: 'null' }] },
+      base_connection: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       # de ESTA oración: solo vive en ai_responses (Sense.without_context)
       contextual_meaning: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       commonality: { enum: ['muy común', 'común', 'poco común', 'raro'] },
       example_sentences: { type: 'array', items: EXAMPLE_SENTENCE_SCHEMA }
     },
-    required: %w[primary_meaning base_meaning contextual_meaning commonality example_sentences]
+    required: %w[primary_meaning base_meaning base_connection contextual_meaning commonality example_sentences]
   }.freeze
 
   # GRAMMAR — desactivado temporalmente (2026-09-11). La entrada se veía abrumadora y la
@@ -418,12 +424,12 @@ class AiDictionary
       'meaning' => {
         'target_language_version' => {
           'primary_meaning' => 'significado de prueba', 'contextual_meaning' => nil,
-          'base_meaning' => nil, 'commonality' => 'común',
+          'base_meaning' => nil, 'base_connection' => nil, 'commonality' => 'común',
           'example_sentences' => [{ 'sentence' => 'Oración de ejemplo.', 'translation' => 'Example sentence.' }]
         },
         'native_language_version' => {
           'primary_meaning' => 'test meaning', 'contextual_meaning' => nil,
-          'base_meaning' => nil, 'commonality' => 'común',
+          'base_meaning' => nil, 'base_connection' => nil, 'commonality' => 'común',
           'example_sentences' => [{ 'sentence' => 'Oración de ejemplo.', 'translation' => 'Example sentence.' }]
         }
       }

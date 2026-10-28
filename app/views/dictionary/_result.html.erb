@@ -36,6 +36,10 @@
         <div class="aidict-contextual">
           <span class="aidict-label"><%= t(".base_meaning") %></span>
           <%= render "dictionary/bilingual", target: target["base_meaning"], native: native["base_meaning"], css_class: "aidict-relation" %>
+          <% if target["base_connection"].present? || native["base_connection"].present? %>
+            <span class="aidict-label"><%= t(".base_connection") %></span>
+            <%= render "dictionary/bilingual", target: target["base_connection"], native: native["base_connection"], css_class: "aidict-relation" %>
+          <% end %>
         </div>
       <% end %>
       <%# lo que agrega ESTA oración: solo en la búsqueda que la trajo %>

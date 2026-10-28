@@ -63,6 +63,7 @@ class Sense < ApplicationRecord
       "short_gloss" => { "disambiguator" => answer.dig("short_gloss", "disambiguator") },
       "meaning" => { "target_language_version" => {
         "primary_meaning" => target["primary_meaning"], "base_meaning" => target["base_meaning"],
+        "base_connection" => target["base_connection"],
         "commonality" => target["commonality"],
         "example_sentences" => Array(target["example_sentences"]).map { |example| { "sentence" => example["sentence"] } }
       } } }
@@ -73,6 +74,7 @@ class Sense < ApplicationRecord
     native = answer.dig("meaning", "native_language_version") || {}
     { "gloss_translation" => answer.dig("short_gloss", "translation"),
       "primary_meaning" => native["primary_meaning"], "base_meaning" => native["base_meaning"],
+      "base_connection" => native["base_connection"],
       "example_translations" => Array(answer.dig("meaning", "target_language_version", "example_sentences")).map { |example| example["translation"] } }
   end
 
@@ -103,6 +105,7 @@ class Sense < ApplicationRecord
     end
     version = ->(source) {
       { "primary_meaning" => source["primary_meaning"], "base_meaning" => source["base_meaning"],
+        "base_connection" => source["base_connection"],
         "contextual_meaning" => nil, "commonality" => target["commonality"], "example_sentences" => examples.map(&:dup) }
     }
     { "detected_case" => "target_language", "lemma" => lemma_text,

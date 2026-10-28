@@ -144,6 +144,7 @@ fr:
       unrecognizable: Ce terme n'a pas pu être reconnu. Vérifie l'orthographe ou donne plus de contexte.
       meaning: Sens
       base_meaning: Vient de
+      base_connection: Le lien
       in_context: Dans cette phrase
     level_picker:
       label: Mon niveau en %{language}

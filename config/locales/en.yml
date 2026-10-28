@@ -145,6 +145,7 @@ en:
       unrecognizable: This term couldn't be recognized. Check the spelling or give it more context.
       meaning: Meaning
       base_meaning: Comes from
+      base_connection: The connection
       in_context: In this sentence
     level_picker:
       label: My level in %{language}
