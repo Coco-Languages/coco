@@ -86,6 +86,9 @@ class AiDictionary
          work for any sentence using this sense, not only this one ("banco" in "me
          senté en el banco del parque": a long seat for several people, NOT the
          financial institution). It is saved as this sense's definition and reused.
+         One or two short sentences, like a learner's dictionary: precise enough to
+         tell this sense from the word's others, without the usage notes that other
+         fields already carry (register, region, examples).
          Define it by what it means, not by the grammar around it in this sentence:
          the same meaning can come with different constructions (a gerund, an
          infinitive, a preposition + infinitive, a noun). If a construction usually
