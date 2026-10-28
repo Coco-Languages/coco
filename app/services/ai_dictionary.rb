@@ -96,7 +96,7 @@ class AiDictionary
          today. It must be a real meaning of this word that is clearly related to
          this sense (one a good dictionary lists and an educated native would see
          the relation to); never make up a relation or a historical origin. null if
-         this sense IS the literal one, if the meanings are unrelated (homonyms:
+         this sense IS the literal one, if the meanings are unrelated (ex. homonyms:
          "llama" the flame and "llama" the animal), or if you are not sure.
        - base_connection: how this sense grows out of base_meaning, in a few words.
          Only when the jump isn't obvious once both meanings are side by side; when
