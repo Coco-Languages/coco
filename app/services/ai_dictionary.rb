@@ -7,6 +7,8 @@ class AiDictionary
   API_URL = 'https://api.anthropic.com/v1/messages'.freeze
   ANTHROPIC_VERSION = '2023-06-01'.freeze
   MAX_TOKENS = 4096
+  # la más lenta del shakedown tardó ~11 s; una que pasa de esto está colgada: se reintenta una vez
+  TIMEOUT = 40
 
   # cambiar de modelo = cambiar esta config (o el credential), nada más
   def self.model
@@ -103,6 +105,8 @@ class AiDictionary
              uses and where any link would be abstract ("pasar" = to happen,
              "quedar" = to meet someone, "cuenta" = the bill, "planta" = a plant);
            - homonyms ("llama" the flame and "llama" the animal);
+           - set phrases whose words no longer carry their literal meaning
+             ("¿qué onda?", "buena onda", "echar de menos");
            - any link you would have to stretch to explain, or if you are not sure.
        - base_connection: how this sense grows out of base_meaning, in a few words.
          Only when the jump isn't obvious once both meanings are side by side; when
@@ -377,23 +381,16 @@ class AiDictionary
     }.compact.map { |k, v| "#{k}: #{v}" }.join("\n")
 
     started_at = Time.current
-    response = HTTParty.post(
-      API_URL,
-      timeout: 120,
-      headers: {
-        'x-api-key' => api_key,
-        'anthropic-version' => ANTHROPIC_VERSION,
-        'content-type' => 'application/json'
-      },
-      body: {
-        model: model,
-        max_tokens: MAX_TOKENS,
-        thinking: thinking_config, # nil => .compact lo saca del body
-        system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
-        output_config: { format: { type: 'json_schema', schema: OUTPUT_SCHEMA } },
-        messages: [{ role: 'user', content: user_message }]
-      }.compact.to_json
-    )
+    attempts = 0
+    begin
+      attempts += 1
+      response = post_to_api(model, user_message)
+    rescue Net::OpenTimeout, Net::ReadTimeout => e
+      retry if attempts < 2
+      raise Error, "El AI Dictionary no respondió (#{e.class}, #{attempts} intentos)"
+    rescue SocketError, SystemCallError, OpenSSL::SSL::SSLError => e
+      raise Error, "No se pudo conectar con el AI Dictionary: #{e.class}: #{e.message}"
+    end
 
     raise Error, "Anthropic API error #{response.code}: #{response.body}" unless response.code == 200
 
@@ -415,6 +412,26 @@ class AiDictionary
     )
   rescue JSON::ParserError => e
     raise Error, "No se pudo parsear la respuesta del AI Dictionary: #{e.message}"
+  end
+
+  def self.post_to_api(model, user_message)
+    HTTParty.post(
+      API_URL,
+      timeout: TIMEOUT,
+      headers: {
+        'x-api-key' => api_key,
+        'anthropic-version' => ANTHROPIC_VERSION,
+        'content-type' => 'application/json'
+      },
+      body: {
+        model: model,
+        max_tokens: MAX_TOKENS,
+        thinking: thinking_config(model), # nil => .compact lo saca del body
+        system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
+        output_config: { format: { type: 'json_schema', schema: OUTPUT_SCHEMA } },
+        messages: [{ role: 'user', content: user_message }]
+      }.compact.to_json
+    )
   end
 
   # respuesta enlatada para el ambiente de test (mismo patrón que WebServices.get_parseo)
