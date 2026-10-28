@@ -119,11 +119,10 @@ class AiDictionary
          its region). null if there is nothing like that (most sentences).
        Say how common this sense is (commonality). Give several example sentences
        with translations, all using this sense.
-       - ORDER THE EXAMPLES FROM SHORTEST TO LONGEST, and make the first one as short
-         and simple as you can: the fewest words needed for the term to make sense in
-         context. The examples are used as translation flashcards, and a long
-         sentence tests several things at once instead of the term. The later ones
-         can be richer.
+       - Make EVERY example as short and simple as you can: the fewest words needed
+         for the term to make sense in context. Order them from shortest to longest.
+         The examples are used as translation flashcards, and a long sentence tests
+         several things at once instead of the term.
        - If it is a proper noun, say so briefly.
 
     5. If it is in a third language (neither target nor native): say so clearly and
