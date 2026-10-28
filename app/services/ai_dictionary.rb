@@ -106,7 +106,7 @@ class AiDictionary
              "quedar" = to meet someone, "cuenta" = the bill, "planta" = a plant);
            - homonyms ("llama" the flame and "llama" the animal);
            - set phrases whose words no longer carry their literal meaning
-             ("¿qué onda?", "buena onda", "echar de menos");
+             ("echar de menos": nothing is thrown);
            - any link you would have to stretch to explain, or if you are not sure.
        - base_connection: how this sense grows out of base_meaning, in a few words.
          Only when the jump isn't obvious once both meanings are side by side; when
