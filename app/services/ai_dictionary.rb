@@ -86,12 +86,20 @@ class AiDictionary
          infinitive, a preposition + infinitive, a noun). If a construction usually
          goes with it, mention it as an example ("often with a gerund"), never as a
          condition.
-       - most_common_meaning: if this sense is not the word's most common one, the
-         most common meaning in a few words and how this sense connects to it (e.g.
-         "a bank (money); this is the other common sense, a seat"). Start directly
-         with the meaning, with no label or lead-in ("Most common:", "The most
-         frequent sense of X is..."): the screen already shows a heading. null if
-         this sense IS the most common one.
+       - base_meaning: if this sense grew out of a more basic meaning of the same
+         word, that meaning in a few words plus the bridge to this sense, so the
+         learner sees WHY the word means this and remembers it. The basic meaning is
+         the literal or original one (the one dictionaries list first), not
+         necessarily the most frequent today: "abonar" = to back up an argument →
+         "to fertilize soil; an argument gets fed and strengthened", even though
+         "to pay" is more common. Other examples: "retoño" = child → "a plant's new
+         shoot; a child is the family's new shoot"; "picnic" = an easy task → "an
+         outing with food in the open; something as pleasant and carefree as one".
+         Only links a good dictionary or an educated native would recognize: never
+         invent an etymology. Start directly with the meaning, with no label or
+         lead-in ("Comes from:", "The basic sense of X is..."): the screen already
+         shows a heading. null if this sense IS the basic one, if the senses are
+         unrelated (homonyms), or if you are not sure.
        - contextual_meaning: not the word's meaning (that is primary_meaning) but
          what surrounds it in THIS sentence: irony, sarcasm or a joke, a cultural
          reference (a custom, a holiday, a famous person or place), and, only when
@@ -236,14 +244,15 @@ class AiDictionary
     type: 'object', additionalProperties: false,
     properties: {
       primary_meaning: { type: 'string' },
-      # de la acepción, se guarda con ella: el sentido más común de la palabra, si no es este
-      most_common_meaning: { anyOf: [{ type: 'string' }, { type: 'null' }] },
+      # de la acepción, se guarda con ella: el sentido base del que salió esta (no el más
+      # frecuente) y el puente. Las acepciones viejas guardan most_common_meaning (se sigue mostrando).
+      base_meaning: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       # de ESTA oración: solo vive en ai_responses (Sense.without_context)
       contextual_meaning: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       commonality: { enum: ['muy común', 'común', 'poco común', 'raro'] },
       example_sentences: { type: 'array', items: EXAMPLE_SENTENCE_SCHEMA }
     },
-    required: %w[primary_meaning most_common_meaning contextual_meaning commonality example_sentences]
+    required: %w[primary_meaning base_meaning contextual_meaning commonality example_sentences]
   }.freeze
 
   # GRAMMAR — desactivado temporalmente (2026-09-11). La entrada se veía abrumadora y la
@@ -405,12 +414,12 @@ class AiDictionary
       'meaning' => {
         'target_language_version' => {
           'primary_meaning' => 'significado de prueba', 'contextual_meaning' => nil,
-          'most_common_meaning' => nil, 'commonality' => 'común',
+          'base_meaning' => nil, 'commonality' => 'común',
           'example_sentences' => [{ 'sentence' => 'Oración de ejemplo.', 'translation' => 'Example sentence.' }]
         },
         'native_language_version' => {
           'primary_meaning' => 'test meaning', 'contextual_meaning' => nil,
-          'most_common_meaning' => nil, 'commonality' => 'común',
+          'base_meaning' => nil, 'commonality' => 'común',
           'example_sentences' => [{ 'sentence' => 'Oración de ejemplo.', 'translation' => 'Example sentence.' }]
         }
       }

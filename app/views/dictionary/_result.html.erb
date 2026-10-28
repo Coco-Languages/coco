@@ -31,8 +31,14 @@
     <div class="aidict-section">
       <h3 class="aidict-section-title"><%= t(".meaning") %></h3>
       <%= render "dictionary/bilingual", target: target["primary_meaning"], native: native["primary_meaning"], css_class: "aidict-primary-meaning" %>
-      <%# el sentido más común de la palabra, si no es este (es de la acepción, se ve siempre) %>
-      <% if target["most_common_meaning"].present? || native["most_common_meaning"].present? %>
+      <%# de dónde sale esta acepción (es de la acepción, se ve siempre) %>
+      <% if target["base_meaning"].present? || native["base_meaning"].present? %>
+        <div class="aidict-contextual">
+          <span class="aidict-label"><%= t(".base_meaning") %></span>
+          <%= render "dictionary/bilingual", target: target["base_meaning"], native: native["base_meaning"], css_class: "aidict-relation" %>
+        </div>
+      <%# acepciones de antes de base_meaning: el sentido más común %>
+      <% elsif target["most_common_meaning"].present? || native["most_common_meaning"].present? %>
         <div class="aidict-contextual">
           <span class="aidict-label"><%= t(".most_common") %></span>
           <%= render "dictionary/bilingual", target: target["most_common_meaning"], native: native["most_common_meaning"], css_class: "aidict-relation" %>

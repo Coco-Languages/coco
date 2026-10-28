@@ -26,7 +26,7 @@ class Sense < ApplicationRecord
   scope :live, -> { where(merged_into_id: nil) }
 
   # Lo que sí depende de la oración: vive en el ejemplo (SenseExample) y en ai_responses, nunca en
-  # la acepción ni en sus traducciones. most_common_meaning es de la acepción.
+  # la acepción ni en sus traducciones. base_meaning es de la acepción.
   CONTEXT_FIELDS = %w[contextual_meaning].freeze
 
   # Sitios donde lo que se lee es privado (correo, chats, documentos, IAs): una oración capturada
@@ -62,7 +62,7 @@ class Sense < ApplicationRecord
     { "frequency_level" => answer["frequency_level"], "register" => answer["register"], "region" => answer["region"],
       "short_gloss" => { "disambiguator" => answer.dig("short_gloss", "disambiguator") },
       "meaning" => { "target_language_version" => {
-        "primary_meaning" => target["primary_meaning"], "most_common_meaning" => target["most_common_meaning"],
+        "primary_meaning" => target["primary_meaning"], "base_meaning" => target["base_meaning"],
         "commonality" => target["commonality"],
         "example_sentences" => Array(target["example_sentences"]).map { |example| { "sentence" => example["sentence"] } }
       } } }
@@ -72,7 +72,7 @@ class Sense < ApplicationRecord
   def self.native_part(answer)
     native = answer.dig("meaning", "native_language_version") || {}
     { "gloss_translation" => answer.dig("short_gloss", "translation"),
-      "primary_meaning" => native["primary_meaning"], "most_common_meaning" => native["most_common_meaning"],
+      "primary_meaning" => native["primary_meaning"], "base_meaning" => native["base_meaning"],
       "example_translations" => Array(answer.dig("meaning", "target_language_version", "example_sentences")).map { |example| example["translation"] } }
   end
 
@@ -102,7 +102,9 @@ class Sense < ApplicationRecord
       { "sentence" => example["sentence"], "translation" => Array(native["example_translations"])[i] }
     end
     version = ->(source) {
-      { "primary_meaning" => source["primary_meaning"], "most_common_meaning" => source["most_common_meaning"],
+      # most_common_meaning: solo en acepciones de antes de base_meaning (2026-10-28), nil en las nuevas
+      { "primary_meaning" => source["primary_meaning"], "base_meaning" => source["base_meaning"],
+        "most_common_meaning" => source["most_common_meaning"],
         "contextual_meaning" => nil, "commonality" => target["commonality"], "example_sentences" => examples.map(&:dup) }
     }
     { "detected_case" => "target_language", "lemma" => lemma_text,
