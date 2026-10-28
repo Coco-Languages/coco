@@ -39,13 +39,15 @@ module DictionaryHelper
     end
   end
 
-  # Cuántos nativos entienden la acepción (punto 10 c del prompt). Solo se muestra cuando la
+  # Cuántos nativos entienden la acepción (punto 10 c del prompt). "Muchos" o "pocos" se muestra
+  # siempre (una palabra común en Chile puede no entenderse fuera); "casi todos", solo si la
   # acepción no es común: en una común es obvio y solo hace ruido.
   UNDERSTOOD_BY = %w[almost_all many few].freeze
   COMMON = [ "muy común", "común" ].freeze
 
   def understood_by_label(value, commonality)
-    return nil unless UNDERSTOOD_BY.include?(value) && !COMMON.include?(commonality)
+    return nil unless UNDERSTOOD_BY.include?(value)
+    return nil if value == "almost_all" && COMMON.include?(commonality)
 
     I18n.t(value, scope: "dictionary.understood_by")
   end

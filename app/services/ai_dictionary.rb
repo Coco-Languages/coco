@@ -89,27 +89,35 @@ class AiDictionary
          infinitive, a preposition + infinitive, a noun). If a construction usually
          goes with it, mention it as an example ("often with a gerund"), never as a
          condition.
-       - base_meaning: if this sense is a figurative or extended use of a more
-         literal, concrete meaning of the same word, that literal meaning in a few
-         words: the image behind this sense, so the learner sees WHY the word means
-         this and remembers it. It is not necessarily the most frequent meaning
-         today. It must be a real meaning of this word that is clearly related to
-         this sense (one a good dictionary lists and an educated native would see
-         the relation to); never make up a relation or a historical origin. null if
-         this sense IS the literal one, if the meanings are unrelated (ex. homonyms:
-         "llama" the flame and "llama" the animal), or if you are not sure.
+       - base_meaning: ONLY if this sense is a figurative use of a concrete, literal
+         meaning of the same word, and seeing that literal meaning makes this sense
+         click ("oh, that's why!"): the image behind it, so the learner remembers it.
+         It is not necessarily the most frequent meaning today. Also allowed: a
+         well-known historical link that makes the sense memorable ("banco" = bank →
+         "A long bench.", where money-changers did business). It must be a real
+         meaning of this word that a good dictionary lists and an educated native
+         would see the relation to; never make up a relation or an origin.
+         MOST SENSES HAVE NONE. null for:
+           - the literal sense itself ("abonar la tierra", "banco" in a park);
+           - ordinary uses of very common words, whose senses are simply different
+             uses and where any link would be abstract ("pasar" = to happen,
+             "quedar" = to meet someone, "cuenta" = the bill, "planta" = a plant);
+           - homonyms ("llama" the flame and "llama" the animal);
+           - any link you would have to stretch to explain, or if you are not sure.
        - base_connection: how this sense grows out of base_meaning, in a few words.
          Only when the jump isn't obvious once both meanings are side by side; when
          in doubt, write it. null when base_meaning is null or the link is obvious.
          Examples (base_meaning / base_connection):
-           "retoño" = child → "a plant's new shoot" / null (obvious);
-           "sembrar" in "sembrar dudas" → "to sow seeds" / null (obvious);
-           "abonar" = to back up an argument → "to fertilize soil" / "an idea gets
-             fed and grows stronger" (even though "to pay" is more common today);
-           "harbor" in "harbor a grudge" → "a port that shelters ships" / "you keep
-             the feeling sheltered inside you".
+           "retoño" = child → "A plant's new shoot." / null (obvious);
+           "sembrar" in "sembrar dudas" → "To sow seeds." / null (obvious);
+           "abonar" = to back up an argument → "To fertilize soil." / "An idea gets
+             fed and grows stronger." (even though "to pay" is more common today);
+           "harbor" in "harbor a grudge" → "A port that shelters ships." / "You keep
+             the feeling sheltered inside you."
          Start both directly with the content, with no label or lead-in ("Literally:",
-         "The connection is..."): the screen already shows headings.
+         "The connection is..."): the screen already shows headings. Write both like
+         the other meaning fields: a short phrase with a capital letter and a final
+         period.
        - contextual_meaning: not the word's meaning (that is primary_meaning) but
          what surrounds it in THIS sentence: irony, sarcasm or a joke, a cultural
          reference (a custom, a holiday, a famous person or place), and, only when
