@@ -100,7 +100,7 @@ class AiDictionary
          It is not necessarily the most frequent meaning today. Also allowed: a
          well-known historical link that makes the sense memorable ("banco" = bank →
          "A long bench.", where money-changers did business). It must be a real
-         meaning of this word that a good dictionary lists and an educated native
+         meaning of this word that a good dictionary would list and an educated native
          would see the relation to; never make up a relation or an origin.
          MOST SENSES HAVE NONE. null for:
            - the literal sense itself ("abonar la tierra", "banco" in a park);
