@@ -4,8 +4,8 @@
 # trae (clíticos como "dámelo", jerga) lo completa la IA (Inflection.learn!).
 #
 # Se corre sola al arrancar en producción (bin/docker-entrypoint › lemmas:import, en otro proceso)
-# para los idiomas que falten: uno creado en un registro espera al siguiente deploy, y mientras la IA
-# dice el lema. No dentro de Puma: el español pesa ~100 MB y ~100 s. A mano: bin/rails lemmas:import.
+# para todos los idiomas que se ofrecen al registrarse (Language::OFFERED), aunque nadie los use
+# todavía: así quien se registra ya los encuentra cargados. No dentro de Puma: el español pesa ~100 MB y ~100 s. A mano: bin/rails lemmas:import.
 # Re-correrla no duplica nada.
 class LemmaList
   URL = "https://raw.githubusercontent.com/michmech/lemmatization-lists/master/lemmatization-%s.txt".freeze
@@ -13,6 +13,7 @@ class LemmaList
   BATCH = 5_000
 
   def self.import_pending
+    Language::OFFERED.each_key { |code| Language.for_code!(code) }
     Language.where(lemmas_imported_at: nil, code: CODES).find_each { |language| import!(language) }
   end
 
