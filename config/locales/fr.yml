@@ -143,7 +143,7 @@ fr:
       other_language: Ça semble être une autre langue
       unrecognizable: Ce terme n'a pas pu être reconnu. Vérifie l'orthographe ou donne plus de contexte.
       meaning: Sens
-      base_meaning: Sens littéral
+      base_meaning: Vient de
       base_connection: Le lien
       in_context: Dans cette phrase
     level_picker:
