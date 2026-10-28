@@ -93,7 +93,7 @@ class AiDictionary
          condition.
        - base_meaning: ONLY if this sense is a figurative use of a concrete, literal
          meaning of the same word, and seeing that literal meaning makes this sense
-         click ("oh, that's why!"): the image behind it, so the learner remembers it.
+         click ("oh, that's why!"), so the learner remembers it.
          It is not necessarily the most frequent meaning today. Also allowed: a
          well-known historical link that makes the sense memorable ("banco" = bank →
          "A long bench.", where money-changers did business). It must be a real
