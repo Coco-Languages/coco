@@ -161,6 +161,10 @@ es:
       unrecognizable: No reconocida · revisa la ortografía
       other_language: Otro idioma
       proper_noun: Nombre propio
+    understood_by:
+      almost_all: lo entienden casi todos los nativos
+      many: lo entienden muchos nativos, no todos
+      few: pocos nativos lo entienden
     commonality:
       very_common: muy común
       common: común

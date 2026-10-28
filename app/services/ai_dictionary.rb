@@ -189,7 +189,7 @@ class AiDictionary
        simpler and more frequent than the term being defined, unless there are none
        ("yo", "de", "ser": lean on the examples). Accuracy comes first.
 
-    10. USAGE LABELS: register and region. They are shown as labels next to the
+    10. USAGE LABELS: register, region and understood_by. They are shown as labels next to the
         gloss, visible without expanding anything: they are the warning the learner
         needs BEFORE using the term. They apply to the analyzed sense (if the term is
         in the native language, to the recommended option in the target language).
@@ -210,7 +210,16 @@ class AiDictionary
         b) region: where it is used, ONLY if the use is clearly regional (e.g.
            "México", "España", "Río de la Plata", "UK"). Write it in the target
            language. null if it is used across the whole language.
-        Both null if detected_case is other_language or unrecognizable.
+        c) understood_by: how many adult native speakers of the whole language would
+           understand this sense if they heard it, whether or not they use it
+           themselves. This is not frequency: "retoño" (child) is rare but almost
+           everyone understands it; many words of the same band would get blank
+           stares. A regional sense is rated across the whole language (the region
+           label already says where it is used).
+           - almost_all: almost every native understands it
+           - many: many do, many don't
+           - few: few natives would understand it
+        All three null if detected_case is other_language or unrecognizable.
 
     LANGUAGE NOTES (apply the ones for the target language):
     - Spanish:
@@ -306,6 +315,8 @@ class AiDictionary
       # etiquetas de uso (punto 10): la advertencia a la vista junto al gloss
       register: { anyOf: [{ enum: %w[neutral colloquial slang vulgar offensive formal literary technical] }, { type: 'null' }] },
       region: { anyOf: [{ type: 'string' }, { type: 'null' }] },
+      # cuántos nativos entienden esta acepción (no es frecuencia): se muestra si no es común
+      understood_by: { anyOf: [{ enum: %w[almost_all many few] }, { type: 'null' }] },
       short_gloss: {
         type: 'object', additionalProperties: false,
         properties: { disambiguator: { type: 'string' }, translation: { type: 'string' } },
@@ -328,7 +339,7 @@ class AiDictionary
       }
       # grammar: desactivado — ver nota en GRAMMAR_VERSION_SCHEMA arriba
     },
-    required: %w[detected_case analyzed_unit lemma other_language_name frequency_level register region short_gloss
+    required: %w[detected_case analyzed_unit lemma other_language_name frequency_level register region understood_by short_gloss
                  translation_options brief_meaning meaning]
   }.freeze
 
@@ -418,6 +429,7 @@ class AiDictionary
       'frequency_level' => 4,
       'register' => 'neutral',
       'region' => nil,
+      'understood_by' => 'almost_all',
       'short_gloss' => { 'disambiguator' => '(sentido de prueba)', 'translation' => "test gloss for #{word_or_phrase}" },
       'translation_options' => nil,
       'brief_meaning' => nil,

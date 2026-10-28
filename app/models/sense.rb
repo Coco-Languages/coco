@@ -60,6 +60,7 @@ class Sense < ApplicationRecord
   def self.target_part(answer)
     target = answer.dig("meaning", "target_language_version") || {}
     { "frequency_level" => answer["frequency_level"], "register" => answer["register"], "region" => answer["region"],
+      "understood_by" => answer["understood_by"],
       "short_gloss" => { "disambiguator" => answer.dig("short_gloss", "disambiguator") },
       "meaning" => { "target_language_version" => {
         "primary_meaning" => target["primary_meaning"], "base_meaning" => target["base_meaning"],
@@ -111,7 +112,7 @@ class Sense < ApplicationRecord
     { "detected_case" => "target_language", "lemma" => lemma_text,
       "analyzed_unit" => (lemma_text if lemma.locution? && Lemma.key_for(searched) != lemma.key),
       "other_language_name" => nil, "frequency_level" => data["frequency_level"],
-      "register" => data["register"], "region" => data["region"],
+      "register" => data["register"], "region" => data["region"], "understood_by" => data["understood_by"],
       "short_gloss" => { "disambiguator" => data.dig("short_gloss", "disambiguator"), "translation" => native["gloss_translation"] },
       "translation_options" => nil, "brief_meaning" => nil,
       "meaning" => { "target_language_version" => version.(target), "native_language_version" => version.(native) } }

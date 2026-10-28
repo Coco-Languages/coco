@@ -58,6 +58,7 @@ RSpec.describe "Diccionario por acepciones", type: :request do
       "commonality" => "común", "example_sentences" => [ { "sentence" => "Oración de ejemplo." } ]
     )
     expect(sense.data["short_gloss"]).to eq("disambiguator" => "(sentido de prueba)")
+    expect(sense.data["understood_by"]).to eq("almost_all")
     expect(sense.translations.first.data).to eq(
       "gloss_translation" => "test gloss for banco", "primary_meaning" => "test meaning",
       "base_meaning" => "una banca larga", "base_connection" => "los cambistas trabajaban en una", "example_translations" => [ "Example sentence." ]
@@ -74,7 +75,7 @@ RSpec.describe "Diccionario por acepciones", type: :request do
     search("banco", "Había un banco de madera junto al lago.")
     expect(SensePicker).to have_received(:pick).with(hash_including(native_language: Language.find_by(code: "en")))
     expect(json[:response]).to include(short_gloss: { disambiguator: "(sentido de prueba)", translation: "test gloss for banco" },
-                                       frequency_level: 4, lemma: "banco")
+                                       frequency_level: 4, understood_by: "almost_all", lemma: "banco")
     expect(json[:response][:meaning][:target_language_version])
       .to include(base_meaning: "una banca larga", base_connection: "los cambistas trabajaban en una", contextual_meaning: "Aquí: de madera, junto al lago.",
                   example_sentences: [ { sentence: "Oración de ejemplo.", translation: "Example sentence." } ])

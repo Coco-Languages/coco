@@ -161,6 +161,10 @@ en:
       unrecognizable: Not recognized · check the spelling
       other_language: Another language
       proper_noun: Proper noun
+    understood_by:
+      almost_all: almost all natives understand it
+      many: many natives understand it, not all
+      few: few natives understand it
     commonality:
       very_common: very common
       common: common

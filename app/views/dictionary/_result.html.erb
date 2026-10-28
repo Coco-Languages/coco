@@ -52,6 +52,9 @@
       <% if (commonality = target["commonality"] || native["commonality"]) %>
         <span class="aidict-chip aidict-chip--commonality"><%= commonality_label(commonality) %></span>
       <% end %>
+      <% if (understood = understood_by_label(response["understood_by"], target["commonality"] || native["commonality"])) %>
+        <span class="aidict-chip aidict-chip--understood aidict-chip--understood-<%= response["understood_by"] %>"><%= understood %></span>
+      <% end %>
       <ul class="aidict-examples">
         <% Array(target["example_sentences"] || native["example_sentences"]).each do |ex| %>
           <li>
