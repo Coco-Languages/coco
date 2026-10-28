@@ -22,7 +22,7 @@ class SenseTranslator
       target-language word.
     - primary_meaning: the meaning, faithfully translated into the native language. Same
       content, nothing added or removed.
-    - most_common_meaning: the same for the word's most common meaning, if you receive one;
+    - base_meaning: the same for the basic meaning this sense grew from, if you receive one;
       null if you don't.
     - example_translations: the natural translation of each example sentence, in the same
       order and the same number as you receive them.
@@ -33,10 +33,10 @@ class SenseTranslator
     properties: {
       gloss_translation: { type: "string" },
       primary_meaning: { type: "string" },
-      most_common_meaning: { anyOf: [ { type: "string" }, { type: "null" } ] },
+      base_meaning: { anyOf: [ { type: "string" }, { type: "null" } ] },
       example_translations: { type: "array", items: { type: "string" } }
     },
-    required: %w[gloss_translation primary_meaning most_common_meaning example_translations]
+    required: %w[gloss_translation primary_meaning base_meaning example_translations]
   }.freeze
 
   def self.model
@@ -65,7 +65,7 @@ class SenseTranslator
     content = {
       word: sense.lemma_text, target_language: sense.language.name, native_language: native_language&.name || "inglés",
       disambiguator: sense.data.dig("short_gloss", "disambiguator"), primary_meaning: target["primary_meaning"],
-      most_common_meaning: target["most_common_meaning"], register: sense.data["register"], region: sense.data["region"],
+      base_meaning: target["base_meaning"], register: sense.data["register"], region: sense.data["region"],
       example_sentences: examples.map { |example| example["sentence"] },
       reference_translation: reference(sense)
     }.compact.to_json
@@ -103,7 +103,7 @@ class SenseTranslator
     code = native_language&.code || "?"
     { "gloss_translation" => "[#{code}] #{source.dig('short_gloss', 'disambiguator')}",
       "primary_meaning" => "[#{code}] #{source.dig('meaning', 'target_language_version', 'primary_meaning')}",
-      "most_common_meaning" => source.dig("meaning", "target_language_version", "most_common_meaning")&.then { |m| "[#{code}] #{m}" },
+      "base_meaning" => source.dig("meaning", "target_language_version", "base_meaning")&.then { |m| "[#{code}] #{m}" },
       "example_translations" => examples.map { |example| "[#{code}] #{example['sentence']}" } }
   end
 

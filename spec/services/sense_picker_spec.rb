@@ -16,7 +16,7 @@ RSpec.describe SensePicker do
   it "manda la lista numerada y el nativo, y lee la elección y la nota de la oración" do
     allow(Rails.env).to receive(:test?).and_return(false)
     allow(AiDictionary).to receive(:api_key).and_return("key")
-    senses.last.update!(data: senses.last.data.merge("meaning" => { "target_language_version" => { "most_common_meaning" => "asiento" } }))
+    senses.last.update!(data: senses.last.data.merge("meaning" => { "target_language_version" => { "base_meaning" => "asiento largo" } }))
     output = { "choice" => 2, "contextual_meaning_target" => "Aquí: el de la esquina.", "contextual_meaning_native" => "Here: the one on the corner." }
     api_returns({ "content" => [ { "type" => "text", "text" => output.to_json } ], "usage" => { "input_tokens" => 80 } })
 
@@ -29,7 +29,7 @@ RSpec.describe SensePicker do
       body = JSON.parse(opts[:body])
       expect(body["model"]).to eq("claude-haiku-5-5")
       expect(body["messages"][0]["content"]).to include("native language: Inglés",
-                                                        "1. banco — asiento\n2. banco — dinero (word's most common meaning: asiento)")
+                                                        "1. banco — asiento\n2. banco — dinero (grew from: asiento largo)")
       schema = body.dig("output_config", "format", "schema")
       expect(schema.dig("properties", "choice", "enum")).to eq([ 0, 1, 2 ])
       expect(schema["required"]).to eq(%w[choice contextual_meaning_target contextual_meaning_native])

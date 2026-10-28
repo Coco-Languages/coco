@@ -144,6 +144,7 @@ es:
       other_language: Esto parece estar en otro idioma
       unrecognizable: No se pudo reconocer este término. Revisa que esté bien escrito o dale más contexto.
       meaning: Significado
+      base_meaning: Viene de
       most_common: Lo más común
       in_context: En esta oración
     level_picker:

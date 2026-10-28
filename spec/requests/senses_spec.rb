@@ -45,7 +45,7 @@ RSpec.describe "Diccionario por acepciones", type: :request do
   it "cada dato en un solo lugar: la acepción (meta), su traducción (nativo) y el ejemplo (lo de su oración)" do
     answer = AiDictionary.test_response("banco").data
     answer["meaning"].each_value do |version|
-      version["most_common_meaning"] = "Lo más común: la institución del dinero."
+      version["base_meaning"] = "una banca larga; de ahí, la mesa de los cambistas."
       version["contextual_meaning"] = "Aquí: el del parque."
     end
     allow(AiDictionary).to receive(:lookup).and_return(AiDictionary::Result.new(answer, {}))
@@ -53,13 +53,13 @@ RSpec.describe "Diccionario por acepciones", type: :request do
 
     sense = Sense.last
     expect(sense.data.dig("meaning", "target_language_version")).to eq(
-      "primary_meaning" => "significado de prueba", "most_common_meaning" => "Lo más común: la institución del dinero.",
+      "primary_meaning" => "significado de prueba", "base_meaning" => "una banca larga; de ahí, la mesa de los cambistas.",
       "commonality" => "común", "example_sentences" => [ { "sentence" => "Oración de ejemplo." } ]
     )
     expect(sense.data["short_gloss"]).to eq("disambiguator" => "(sentido de prueba)")
     expect(sense.translations.first.data).to eq(
       "gloss_translation" => "test gloss for banco", "primary_meaning" => "test meaning",
-      "most_common_meaning" => "Lo más común: la institución del dinero.", "example_translations" => [ "Example sentence." ]
+      "base_meaning" => "una banca larga; de ahí, la mesa de los cambistas.", "example_translations" => [ "Example sentence." ]
     )
     example = sense.sense_examples.last
     expect([ example.contextual_meaning, example.contextual_meaning_native ]).to eq([ "Aquí: el del parque.", "Aquí: el del parque." ])
@@ -75,7 +75,7 @@ RSpec.describe "Diccionario por acepciones", type: :request do
     expect(json[:response]).to include(short_gloss: { disambiguator: "(sentido de prueba)", translation: "test gloss for banco" },
                                        frequency_level: 4, lemma: "banco")
     expect(json[:response][:meaning][:target_language_version])
-      .to include(most_common_meaning: "Lo más común: la institución del dinero.", contextual_meaning: "Aquí: de madera, junto al lago.",
+      .to include(base_meaning: "una banca larga; de ahí, la mesa de los cambistas.", contextual_meaning: "Aquí: de madera, junto al lago.",
                   example_sentences: [ { sentence: "Oración de ejemplo.", translation: "Example sentence." } ])
     expect(json[:response][:meaning][:native_language_version]).to include(contextual_meaning: "Here: a wooden one.")
     expect(sense.sense_examples.order(:id).last.contextual_meaning).to eq("Aquí: de madera, junto al lago.")
