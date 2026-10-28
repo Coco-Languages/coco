@@ -87,19 +87,23 @@ class AiDictionary
          goes with it, mention it as an example ("often with a gerund"), never as a
          condition.
        - base_meaning: if this sense grew out of a more basic meaning of the same
-         word, that meaning in a few words plus the bridge to this sense, so the
-         learner sees WHY the word means this and remembers it. The basic meaning is
-         the literal or original one (the one dictionaries list first), not
-         necessarily the most frequent today: "abonar" = to back up an argument →
-         "to fertilize soil; an argument gets fed and strengthened", even though
-         "to pay" is more common. Other examples: "retoño" = child → "a plant's new
-         shoot; a child is the family's new shoot"; "picnic" = an easy task → "an
-         outing with food in the open; something as pleasant and carefree as one".
+         word, that meaning in a few words, so the learner sees WHY the word means
+         this and remembers it. The basic meaning is the literal or original one (the
+         one dictionaries list first), not necessarily the most frequent today. Add
+         the bridge to this sense (a few words after a semicolon) only when the jump
+         isn't obvious once both meanings are side by side. Examples:
+           "retoño" = child → "a plant's new shoot" (no bridge needed);
+           "sembrar" in "sembrar dudas" → "to sow seeds" (no bridge needed);
+           "abonar" = to back up an argument → "to fertilize soil; an idea gets fed
+             and grows stronger" (even though "to pay" is more common today);
+           "harbor" in "harbor a grudge" → "a port that shelters ships; you keep the
+             feeling sheltered inside you".
          Only links a good dictionary or an educated native would recognize: never
          invent an etymology. Start directly with the meaning, with no label or
          lead-in ("Comes from:", "The basic sense of X is..."): the screen already
          shows a heading. null if this sense IS the basic one, if the senses are
-         unrelated (homonyms), or if you are not sure.
+         unrelated (homonyms: "llama" the flame and "llama" the animal), or if you
+         are not sure.
        - contextual_meaning: not the word's meaning (that is primary_meaning) but
          what surrounds it in THIS sentence: irony, sarcasm or a joke, a cultural
          reference (a custom, a holiday, a famous person or place), and, only when
@@ -245,7 +249,7 @@ class AiDictionary
     properties: {
       primary_meaning: { type: 'string' },
       # de la acepción, se guarda con ella: el sentido base del que salió esta (no el más
-      # frecuente) y el puente. Las acepciones viejas guardan most_common_meaning (se sigue mostrando).
+      # frecuente) y, si no es obvio, el puente
       base_meaning: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       # de ESTA oración: solo vive en ai_responses (Sense.without_context)
       contextual_meaning: { anyOf: [{ type: 'string' }, { type: 'null' }] },

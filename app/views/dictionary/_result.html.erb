@@ -37,12 +37,6 @@
           <span class="aidict-label"><%= t(".base_meaning") %></span>
           <%= render "dictionary/bilingual", target: target["base_meaning"], native: native["base_meaning"], css_class: "aidict-relation" %>
         </div>
-      <%# acepciones de antes de base_meaning: el sentido más común %>
-      <% elsif target["most_common_meaning"].present? || native["most_common_meaning"].present? %>
-        <div class="aidict-contextual">
-          <span class="aidict-label"><%= t(".most_common") %></span>
-          <%= render "dictionary/bilingual", target: target["most_common_meaning"], native: native["most_common_meaning"], css_class: "aidict-relation" %>
-        </div>
       <% end %>
       <%# lo que agrega ESTA oración: solo en la búsqueda que la trajo %>
       <% if target["contextual_meaning"].present? || native["contextual_meaning"].present? %>

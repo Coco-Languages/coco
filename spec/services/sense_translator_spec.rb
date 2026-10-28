@@ -50,14 +50,6 @@ RSpec.describe SenseTranslator do
     end
   end
 
-  it "una acepción de antes de base_meaning sigue mostrando su most_common_meaning" do
-    sense.update!(data: sense.data.deep_merge("meaning" => { "target_language_version" => { "base_meaning" => nil, "most_common_meaning" => "Lo más común: tener puesto." } }))
-    sense.translations.first.update!(data: sense.translations.first.data.merge("most_common_meaning" => "Most common: to wear."))
-    answer = sense.data_for("llevo", sense.translations.first.native_language)
-    expect(answer.dig("meaning", "target_language_version")).to include("base_meaning" => nil, "most_common_meaning" => "Lo más común: tener puesto.")
-    expect(answer.dig("meaning", "native_language_version")).to include("most_common_meaning" => "Most common: to wear.")
-  end
-
   it "si faltan traducciones de ejemplos, falla (y la búsqueda sigue con la llamada completa)" do
     api_returns("gloss_translation" => "porter", "primary_meaning" => "Déplacer.", "base_meaning" => nil, "example_translations" => [])
     expect { described_class.translate(sense, french) }.to raise_error(/1 ejemplos, 0 traducciones/)

@@ -102,9 +102,7 @@ class Sense < ApplicationRecord
       { "sentence" => example["sentence"], "translation" => Array(native["example_translations"])[i] }
     end
     version = ->(source) {
-      # most_common_meaning: solo en acepciones de antes de base_meaning (2026-10-28), nil en las nuevas
       { "primary_meaning" => source["primary_meaning"], "base_meaning" => source["base_meaning"],
-        "most_common_meaning" => source["most_common_meaning"],
         "contextual_meaning" => nil, "commonality" => target["commonality"], "example_sentences" => examples.map(&:dup) }
     }
     { "detected_case" => "target_language", "lemma" => lemma_text,
