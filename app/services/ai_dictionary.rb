@@ -208,7 +208,9 @@ class AiDictionary
           no widely understood word has the same register, use the closest widely
           understood one.
        E.g. for "llevar": disambiguator "transportar a otro lugar", translation
-       "carry, take".
+       "carry, take". For "bank" (native Spanish): disambiguator "land at the side
+       of a river", translation "orilla". Never swap them: the disambiguator is in
+       the term's language even when the term is English.
 
     9. DEFINING VOCABULARY: in everything written in the TARGET language, attempt to use words
        simpler and more frequent than the term being defined, unless there are none
