@@ -167,6 +167,9 @@ RSpec.describe 'FlashcardsController', type: :request do
   end
 
   describe 'GET /api/v1/flashcards/due' do
+    # "hoy" depende de la hora: a mediodía, "+10 min" y "hace 1 h" siguen siendo hoy
+    around { |example| travel_to(Time.current.noon) { example.run } }
+
     it 'devuelve la cola del día, más vencidas primero' do
       vieja = language_role.flashcards.create!(card_type: 'definition', front: 'a', back: 'b',
                                                next_action_date: 3.days.ago)

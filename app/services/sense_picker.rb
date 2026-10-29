@@ -1,72 +1,169 @@
 # El selector barato del diccionario por acepciones: ¿alguna de las acepciones guardadas es el
-# sentido de esta palabra en esta oración? Si sí, se reusa (rápido y gratis); si no, la llamada
+# sentido de esta palabra en esta oración? Si sí, se reusa (rápido y gratis), y en la misma llamada
+# escribe la nota "En esta oración" (lo que esta oración agrega, o nada); si no, la llamada
 # completa del AI Dictionary crea una acepción nueva. Diseño: coco-hq/docs/diccionario-por-acepciones.md.
 #
 # Nunca rompe la búsqueda: cualquier error (API, timeout, JSON) cuenta como "ninguna" y se sigue
 # con la llamada completa.
 class SensePicker
   MODEL_DEFAULT = "claude-haiku-5-5".freeze
+  # la fusión corre en segundo plano (nadie espera): vale un modelo más fino, porque fusionar dos
+  # sentidos distintos es el error caro
+  DEDUPE_MODEL_DEFAULT = "claude-sonnet-5-5".freeze
   TIMEOUT = 8
 
-  SYSTEM_PROMPT = <<~PROMPT.freeze
-    Eres el índice de un diccionario de acepciones para estudiantes de idiomas. Recibes una
-    palabra o frase buscada, la oración donde apareció y una lista numerada de acepciones ya
-    guardadas (unidad — sentido — explicación).
+  PICK_SENSE_PROMPT = <<~PROMPT.freeze
+    You are the index of a dictionary of word senses for language learners. You receive a
+    searched word or phrase, the sentence it appeared in, and a numbered list of senses
+    already stored (lemma — sense — explanation). Senses are grouped by lemma: the searched
+    word may come inflected ("corriste" → "correr", "went" → "go").
 
-    Elige la acepción que corresponde EXACTAMENTE al sentido con que se usa la palabra en esa
-    oración. Si la palabra forma parte de una locución presente en la oración (ej. "onda" en
-    "¿qué onda?") y hay una acepción de esa locución, elige la de la locución.
+    You return two things: the choice (the number of the matching sense, or 0) and, only when
+    you picked a sense, a short "in this sentence" note (explained at the end).
 
-    Responde 0 si ninguna corresponde exactamente: otro sentido, otra categoría gramatical, un
-    sentido parecido pero distinto, o si dudas. Elegir mal es mucho peor que responder 0: con 0
-    se genera una definición nueva; con una elección equivocada el estudiante aprende un
-    significado que no es.
+    Pick the sense that matches the sense in which the word is used in that sentence. A sense
+    matches when a learner would understand it as the same idea, even if the stored
+    explanation uses different words than you would or its examples are about other things
+    ("pasar el verano en la playa" and "pasar tres horas estudiando" are the same sense:
+    spending time).
+    If the word is part of a fixed expression present in the sentence (e.g. "onda" in
+    "¿qué onda?", "up" in "give up") and there is a sense for that expression, pick the
+    expression's sense. Judge by meaning, not by construction: the same meaning with different
+    grammar around it (a gerund, an infinitive, another preposition) is the same sense, even if
+    the stored explanation mentions only one construction.
+
+    Answer 0 if none matches: a different idea, a different part of speech, a regional use
+    with its own meaning ("padre" = cool in Mexico is not "padre" = father), or if you are
+    unsure. Picking wrong is much worse than answering 0:
+    with 0 a new definition is generated; with a wrong pick the learner learns a meaning that
+    isn't the right one.
+
+    Decide the choice FIRST, on its own: the note never justifies a pick. If explaining the
+    word in this sentence would need a meaning the sense doesn't give, that is a different
+    sense: answer 0, so that a new definition is written.
+
+    Only if you picked a sense, write the "in this sentence" note. It is not about the word's
+    meaning (the definition, shown right above it, already covers that); it is about what
+    surrounds the word in this sentence:
+    - irony, sarcasm, exaggeration or a joke;
+    - a cultural reference (a custom, a holiday, a famous person or place);
+    - only when the searched word is itself a pronoun or reference, who or what it points to
+      ("lo" = the car mentioned before).
+    A regional MEANING is never a note: it is a different sense.
+    One or two short sentences. Never repeat, paraphrase or stretch the definition, and don't
+    describe the grammar of the form found (tense, person, number) or explain the other words
+    of the sentence. Most sentences have nothing like this: then both note fields are null.
+    - contextual_meaning_target: the note in the target language, with simple, frequent words.
+    - contextual_meaning_native: the same note in the learner's native language.
+    Both null, or both filled. Always both null when choice is 0.
+  PROMPT
+
+  # Fusión de duplicadas (SenseDedupeJob): ¿la acepción recién creada es la misma que una guardada?
+  DEDUPE_PROMPT = <<~PROMPT.freeze
+    You are the editor of a dictionary of word senses for language learners. You receive a
+    newly created sense and a numbered list of stored senses of the SAME lemma
+    (lemma — sense — explanation).
+
+    If the new one is the same sense as a stored one, answer its number. Same sense = a learner
+    would understand both as the same idea, even if they are worded differently, one is
+    phrased a bit more broadly, or their examples are about other things ("estar en un lugar o
+    hacer algo durante un tiempo" and "dedicar un tiempo a algo" are the same sense of
+    "pasar"). Answer 0 if a learner would see a different idea, if it is a different part of
+    speech, or if you are unsure: merging two really different senses is worse than leaving
+    a duplicate. Compare meanings, not constructions: a sense whose explanation only adds the
+    grammar of its first sentence ("used with a gerund") is not narrower than one with the same
+    meaning and other grammar.
+
+    If a stored sense is marked REJECTED, a learner said the word does NOT have that sense in
+    that sentence, which is why the new one was created. Pick the rejected one only if you are
+    sure the learner was wrong (the sentence clearly uses that same sense); otherwise, 0.
   PROMPT
 
   def self.model
     ENV["SENSE_PICKER_MODEL"] || MODEL_DEFAULT
   end
 
-  # Devuelve [sense o nil, meta]. meta va a ai_responses.meta para medir aciertos y costo.
-  def self.pick(word:, context:, candidates:)
-    return [ nil, {} ] if candidates.empty? || context.blank?
-    # en test y en desarrollo sin API key no se llama: siempre "ninguna" (los specs lo stubean)
-    return [ nil, {} ] if Rails.env.test? || AiDictionary.api_key.blank?
-
-    started_at = Time.current
-    choice, usage = call_api(word, context, candidates)
-    sense = choice.to_i.positive? ? candidates[choice.to_i - 1] : nil
-    [ sense, { "picker_model" => model, "picker_choice" => choice, "picker_candidates" => candidates.map(&:id),
-               "picker_seconds" => (Time.current - started_at).round(2), "picker_usage" => usage } ]
-  rescue StandardError => e
-    Rails.logger.warn("SensePicker falló, se sigue con la llamada completa: #{e.class}: #{e.message}")
-    [ nil, { "picker_error" => e.message.truncate(200) } ]
+  def self.dedupe_model
+    ENV["SENSE_DEDUPE_MODEL"] || DEDUPE_MODEL_DEFAULT
   end
 
-  def self.call_api(word, context, candidates)
-    list = candidates.each_with_index.map { |sense, i| "#{i + 1}. #{sense.description}" }.join("\n")
+  NOTE_PROPERTIES = {
+    contextual_meaning_target: { anyOf: [ { type: "string" }, { type: "null" } ] },
+    contextual_meaning_native: { anyOf: [ { type: "string" }, { type: "null" } ] }
+  }.freeze
+
+  # Devuelve [sense o nil, meta, nota o nil]. meta va a ai_responses.meta para medir aciertos y
+  # costo. nota = { "target" => ..., "native" => ... }: lo que agrega esta oración a la elegida.
+  def self.pick_sense(word:, context:, candidates:, native_language: nil)
+    return [ nil, {}, nil ] if candidates.empty? || context.blank?
+    # en test y en desarrollo sin API key no se llama: siempre "ninguna" (los specs lo stubean)
+    return [ nil, {}, nil ] if Rails.env.test? || AiDictionary.api_key.blank?
+
+    started_at = Time.current
+    output, usage = call_api(word, context, candidates, native_language)
+    choice = output["choice"]
+    sense = choice.to_i.positive? ? candidates[choice.to_i - 1] : nil
+    note = { "target" => output["contextual_meaning_target"].presence, "native" => output["contextual_meaning_native"].presence }
+    [ sense, { "picker_model" => model, "picker_choice" => choice, "picker_candidates" => candidates.map(&:id),
+               "picker_seconds" => (Time.current - started_at).round(2), "picker_usage" => usage },
+      (note if sense && note["target"]) ]
+  rescue StandardError => e
+    Rails.logger.warn("SensePicker falló, se sigue con la llamada completa: #{e.class}: #{e.message}")
+    [ nil, { "picker_error" => e.message.truncate(200) }, nil ]
+  end
+
+  def self.call_api(word, context, candidates, native_language)
+    list = candidates.each_with_index.map do |sense, i|
+      base = sense.data.dig("meaning", "target_language_version", "base_meaning")
+      "#{i + 1}. #{sense.description}#{" (literally: #{base})" if base.present?}"
+    end
+    content = "Searched: #{word}\nSentence: #{context}\nLearner's native language: #{native_language&.name || 'English'}" \
+              "\n\nSenses:\n#{list.join("\n")}"
+    choose(PICK_SENSE_PROMPT, content, candidates.size, note: true)
+  end
+
+  # Devuelve el índice (1..n) de la guardada que es la misma acepción que `sense`, o 0. Lanza si
+  # la API falla: el job decide (sin respuesta, no se fusiona nada).
+  # rejected: { sense:, sentence: } si la nueva salió de un "¿No es este sentido?" sobre esa guardada.
+  def self.find_duplicate(sense, candidates, rejected: nil)
+    list = numbered(candidates)
+    if rejected
+      n = candidates.index(rejected[:sense]) + 1
+      list = list.sub(/^#{n}\. .*$/) { |line| "#{line}\n   REJECTED for the sentence: «#{rejected[:sentence]}»" }
+    end
+    output, = choose(DEDUPE_PROMPT, "New: #{sense.description}\n\nStored:\n#{list}", candidates.size,
+                     model_name: dedupe_model)
+    output["choice"].to_i
+  end
+
+  def self.numbered(senses)
+    senses.each_with_index.map { |sense, i| "#{i + 1}. #{sense.description}" }.join("\n")
+  end
+
+  # Devuelve [salida (Hash), usage]. note: true = el selector también escribe la nota de la oración.
+  def self.choose(system, content, size, model_name: model, note: false)
     response = HTTParty.post(
       AiDictionary::API_URL,
       timeout: TIMEOUT,
       headers: { "x-api-key" => AiDictionary.api_key, "anthropic-version" => AiDictionary::ANTHROPIC_VERSION,
                  "content-type" => "application/json" },
       body: {
-        model: model,
-        max_tokens: 64,
+        model: model_name,
+        max_tokens: note ? 400 : 64,
         thinking: { type: "disabled" }, # elegir de una lista corta no necesita pensar: velocidad
-        system: SYSTEM_PROMPT,
+        system: system,
         output_config: { format: { type: "json_schema", schema: {
           type: "object", additionalProperties: false,
-          properties: { choice: { type: "integer", enum: (0..candidates.size).to_a } },
-          required: %w[choice]
+          properties: { choice: { type: "integer", enum: (0..size).to_a } }.merge(note ? NOTE_PROPERTIES : {}),
+          required: %w[choice] + (note ? NOTE_PROPERTIES.keys.map(&:to_s) : [])
         } } },
-        messages: [ { role: "user", content: "Buscado: #{word}\nOración: #{context}\n\nAcepciones:\n#{list}" } ]
+        messages: [ { role: "user", content: content } ]
       }.to_json
     )
     raise "Anthropic API error #{response.code}: #{response.body.to_s.truncate(300)}" unless response.code == 200
 
     parsed = JSON.parse(response.body)
     text = (parsed["content"] || []).find { |block| block["type"] == "text" }&.dig("text")
-    [ JSON.parse(text.to_s)["choice"], parsed["usage"] ]
+    [ JSON.parse(text.to_s), parsed["usage"] ]
   end
 end

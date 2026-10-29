@@ -1,0 +1,73 @@
+# La palabra base o la locución canónica de un idioma: "correr", "ir", "echar de menos". Las
+# acepciones cuelgan del lema y las formas ("corriste", "fui") llegan a él por `inflections`.
+# Formas y acepciones solo se relacionan a través del lema. Diseño:
+# coco-hq/docs/diccionario-por-acepciones.md › "ligar las formas a su palabra base".
+class Lemma < ApplicationRecord
+  belongs_to :language
+  has_many :inflections, dependent: :delete_all
+  has_many :senses, dependent: :restrict_with_exception
+
+  def self.key_for(text)
+    CaptureSearch.normalized_term(text).downcase
+  end
+
+  def self.for!(language, text)
+    text = CaptureSearch.normalized_term(text)
+    create_or_find_by!(language: language, key: text.downcase) { |lemma| lemma.text = text }
+  end
+
+  # Los lemas posibles de lo que se buscó: los de la lista de formas ("fui" → ir, ser), más la
+  # forma misma como lema ("como" → comer y como; "vino" → venir y vino), más el verbo pronominal
+  # ("acuerdo" → acordar → acordarse; "voy" → ir → irse), más las locuciones que
+  # contienen alguno como palabra completa ("echo" → echar → "echar de menos"), pero solo si sus
+  # otras palabras también están en la oración: "de" en "la casa de mi madre" no trae "echar de
+  # menos", y en "te echo de menos" sí. Si se escapa una, la llamada completa dice el lema y el
+  # selector tardío la encuentra igual (CaptureSearch#settle_sense).
+  def self.possible_for(word, language:, context: nil)
+    key = key_for(word)
+    return none if key.blank?
+
+    direct = where(language: language).where(id: Inflection.where(language: language, form: key).select(:lemma_id))
+                                      .or(where(language: language, key: key))
+    # la lista de formas no tiene verbos pronominales ("me acuerdo" → acordar, no acordarse), y la
+    # IA sí los da como lema: se busca también el verbo con "se"
+    pronominal = ([ key ] + direct.pluck(:key)).grep(/[aeií]r\z/).map { |verb| "#{verb}se" }
+    direct = direct.or(where(language: language, key: pronominal)) if pronominal.any?
+    # con el pronominal, aunque no sea lema propio: "diste" → dar → "darse cuenta"
+    words = ([ key ] + direct.pluck(:key) + pronominal).uniq
+    # cada signo se escapa (en las regex de Postgres, \ + no alfanumérico = literal)
+    alternatives = words.map { |w| w.gsub(/[^\p{L}\p{N}\s]/) { |char| "\\#{char}" } }.join("|")
+    locutions = where(language: language).where("lemmas.key LIKE '% %'")
+                                         .where("lemmas.key ~ ?", "(^|[^[:alnum:]_])(#{alternatives})([^[:alnum:]_]|$)")
+    present = words_in("#{word} #{context}", language)
+    # el "se" suelto de un pronominal en francés ("se souvenir" con "je me souviens") no cuenta
+    fitting = locutions.pluck(:id, :key).select { |_, k| (words_of(k) - %w[se s]).all? { |w| present.include?(fold(w)) } }
+    direct.or(where(id: fitting.map(&:first)))
+  end
+
+  def self.words_of(text)
+    text.to_s.downcase.scan(/[\p{L}\p{N}]+/)
+  end
+
+  # Las palabras del texto y sus lemas, sin acentos: "te echo de menos" → te, echo, echar, de,
+  # menos... Sin acentos porque en chats y letras se escribe "que onda" por "qué onda".
+  def self.words_in(text, language)
+    tokens = words_of(text).uniq
+    keys = where(id: Inflection.where(language: language, form: tokens).select(:lemma_id)).pluck(:key)
+    (tokens + keys).map { |w| fold(w) }.to_set
+  end
+
+  # Para comparar palabras de una locución con las de la oración: sin acentos, y un verbo sin sus
+  # pronombres pegados ("tomarle el pelo" vale con "me tomó el pelo", "darse cuenta" con "me di
+  # cuenta", "pasársela" con "la pasé"). Los pronombres son del español; en otro idioma casi nunca
+  # cambian nada y, si cambian, solo hacen el filtro más permisivo.
+  def self.fold(word)
+    plain = word.unicode_normalize(:nfd).gsub(/\p{Mn}/, "")
+    verb = plain.sub(/(?:se|me|te|nos|os|le|les|lo|los|la|las)+\z/, "")
+    verb.match?(/[aei]r\z/) ? verb : plain
+  end
+
+  def locution?
+    key.include?(" ")
+  end
+end

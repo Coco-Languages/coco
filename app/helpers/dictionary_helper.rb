@@ -3,7 +3,7 @@
 module DictionaryHelper
   # Los 10 niveles de frecuencia. Misma escala para las palabras (frequency_level, lo pone la IA)
   # y para el usuario (fluency_level, lo fija él): un usuario de nivel N domina las bandas 1..N.
-  # Espejo de las bandas del punto 9 del prompt (AiDictionary::SYSTEM_PROMPT).
+  # Espejo de las bandas del punto 7 del prompt (AiDictionary::SYSTEM_PROMPT).
   #
   # Los textos viven en config/locales (dictionary.levels.level_N):
   # label = la palabra que se entiende al instante; es de FRECUENCIA, no de importancia.
@@ -14,7 +14,7 @@ module DictionaryHelper
   # "Al mazo ya" tiene dos casos y la etiqueta dice cuál (dictionary.deck_now_kinds).
   DECK_NOW_KINDS = %w[gap next_level].freeze
 
-  # Etiquetas de uso (punto 12 del prompt): la advertencia que hace falta ANTES de usar el término.
+  # Etiquetas de uso (punto 10 del prompt): la advertencia que hace falta ANTES de usar el término.
   REGISTERS = %w[colloquial slang vulgar offensive formal literary technical].freeze
   WARNING_REGISTERS = %w[vulgar offensive].freeze
 
@@ -37,6 +37,19 @@ module DictionaryHelper
     LEVELS.map do |level|
       [ I18n.t("dictionary.level_picker.option", level: level, mastery: level_info(level)[:mastery]), level ]
     end
+  end
+
+  # Cuántos nativos entienden la acepción (punto 10 c del prompt). "Muchos" o "pocos" se muestra
+  # siempre (una palabra común en Chile puede no entenderse fuera); "casi todos", solo si la
+  # acepción no es común: en una común es obvio y solo hace ruido.
+  UNDERSTOOD_BY = %w[almost_all many few].freeze
+  COMMON = [ "muy común", "común" ].freeze
+
+  def understood_by_label(value, commonality)
+    return nil unless UNDERSTOOD_BY.include?(value)
+    return nil if value == "almost_all" && COMMON.include?(commonality)
+
+    I18n.t(value, scope: "dictionary.understood_by")
   end
 
   def commonality_label(value)

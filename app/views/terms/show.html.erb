@@ -7,7 +7,12 @@
   <% end %>
 
   <div class="aidict-result" data-controller="langview" data-lang-view="target">
-    <%= render "dictionary/term_head", summary: @summary, response: @response %>
+    <%# Clickeaste una palabra suelta y la unidad de significado es otra ("onda" en "¿qué onda?"),
+        o era un error de escritura. Decírselo es la parte pedagógica del momento. %>
+    <% searched = CaptureSearch.normalized_term(params[:buscado]); unit = @response&.dig("analyzed_unit").to_s.strip %>
+    <%# recién buscado: la forma de esta búsqueda ("correr (corre)"); en la lista, la de la entrada %>
+    <% form = params[:buscado] ? (searched unless unit.present? || searched.casecmp?(@summary["term"].to_s)) : @summary["form"] %>
+    <%= render "dictionary/term_head", summary: @summary, response: @response, form: form %>
 
     <% if @term.context.present? && !params[:buscado] %>
       <p class="aidict-context-line">“<%= @term.context %>”</p>
@@ -15,9 +20,6 @@
 
     <%= render "dictionary/lang_toggle" %>
 
-    <%# Clickeaste una palabra suelta y la unidad de significado es otra ("onda" en "¿qué onda?"),
-        o era un error de escritura. Decírselo es la parte pedagógica del momento. %>
-    <% searched = params[:buscado].to_s.strip; unit = @response&.dig("analyzed_unit").to_s.strip %>
     <% if searched.present? && unit.present? && !searched.casecmp?(unit) %>
       <% phrase = unit.downcase.include?(searched.downcase) %>
       <p class="aidict-notice aidict-unit-notice">

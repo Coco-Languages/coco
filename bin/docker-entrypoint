@@ -3,6 +3,8 @@
 # If running the rails server then create or migrate existing database
 if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
   ./bin/rails db:prepare
+  # formas → lema de los idiomas que falten (LemmaList), en paralelo: el servidor no la espera
+  ./bin/rails lemmas:import &
 fi
 
 exec "${@}"

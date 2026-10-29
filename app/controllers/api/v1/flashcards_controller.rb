@@ -63,7 +63,7 @@ class Api::V1::FlashcardsController < Api::BaseController
     return render json: { captured_term: nil, response: nil } if term.nil?
 
     render json: {
-      captured_term: term.attributes.slice('id', 'term', 'context', 'translation', 'frequency_level', 'transparency'),
+      captured_term: term.attributes.slice('id', 'term', 'context', 'translation', 'frequency_level'),
       response: term.ai_responses.order(:created_at).first&.response_json
     }
   end

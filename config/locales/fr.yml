@@ -143,7 +143,9 @@ fr:
       other_language: Ça semble être une autre langue
       unrecognizable: Ce terme n'a pas pu être reconnu. Vérifie l'orthographe ou donne plus de contexte.
       meaning: Sens
-      in_context: Dans ce contexte
+      base_meaning: Vient de
+      base_connection: Le lien
+      in_context: Dans cette phrase
     level_picker:
       label: Mon niveau en %{language}
       option: "%{level} · je maîtrise %{mastery}"
@@ -158,6 +160,10 @@ fr:
       unrecognizable: Non reconnu · vérifie l'orthographe
       other_language: Autre langue
       proper_noun: Nom propre
+    understood_by:
+      almost_all: presque tous les natifs le comprennent
+      many: beaucoup de natifs le comprennent, pas tous
+      few: peu de natifs le comprennent
     commonality:
       very_common: très courant
       common: courant
@@ -166,7 +172,6 @@ fr:
     verdicts:
       deck_now: Ça vaut le coup maintenant
       later: Plutôt pour plus tard
-      no_card: Pas besoin de carte
     deck_now_kinds:
       gap: Trou dans ta carte
       next_level: Niveau suivant (+1)
@@ -230,7 +235,6 @@ fr:
         mastery: plus de 20 000
         explain: "Au-delà du 20 000e mot : niche, technique ou très régional. Apprends-le seulement s'il te sert."
   capture_verdict:
-    obvious: Tu le comprends depuis ta propre langue
     set_level: Indique ton niveau pour savoir si ça vaut le coup maintenant
     gap: "Basique pour ton niveau : un trou dans ta carte"
     next_level: "Une bande au-dessus de ton niveau : ton niveau suivant"
@@ -254,3 +258,27 @@ fr:
       delete: "Écris-nous et nous supprimons ton compte et tout ce que tu as gardé."
       contact_title: "Contact"
       contact: "michaelsking1993@gmail.com"
+  admin:
+    searches:
+      index:
+        title: Recherches
+        empty: Pas encore de recherches.
+        sense: sens
+        picker: "sélecteur : %{choice} sur %{candidates}"
+        note: Dans cette phrase
+        tokens: "%{input} entrée · %{output} sortie · %{cached} en cache"
+        newer: "← Plus récentes"
+        older: "Plus anciennes →"
+        paths:
+          recycled: recyclée
+          reused: sens réutilisé
+          reused_translated: réutilisé + traduit
+          late_pick: appel complet → choisi après
+          new_sense: appel complet → nouveau sens
+          existing_sense: appel complet → sens existant
+          no_sense: appel complet, sans sens
+        steps:
+          picker: sélecteur
+          translator: traducteur
+          full: appel complet
+          late_picker: sélecteur tardif

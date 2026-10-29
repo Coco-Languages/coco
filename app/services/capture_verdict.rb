@@ -1,7 +1,7 @@
 # "¿Vale la pena agregar esto a mi mazo AHORA?"
 #
-# Regla fija, sin IA. El modelo solo MIDE (frequency_level, transparency); aquí se decide cruzando
-# esas medidas con el nivel del usuario. Hacerlo en código y no en el prompt:
+# Regla fija, sin IA. El modelo solo MIDE (frequency_level); aquí se decide cruzando
+# esa medida con el nivel del usuario. Hacerlo en código y no en el prompt:
 #   - la misma palabra da siempre el mismo veredicto;
 #   - si el usuario sube de nivel, toda su lista se recalcula gratis, sin volver a llamar a la IA;
 #   - el nivel del usuario no entra al prompt, así que el prompt caching sigue pegando;
@@ -13,7 +13,6 @@ class CaptureVerdict
   # verdict:
   #   deck_now — agrégala al mazo ya (hueco en tu mapa, o tu siguiente nivel)
   #   later    — guárdala en la lista, todavía no
-  #   no_card  — se entiende sola desde tu idioma, no gastes una carta
   #   nil      — no hay con qué decidir (sin banda, o sin nivel del usuario)
   # kind (solo con deck_now), para que la etiqueta diga cuál de los dos casos es:
   #   gap        — banda igual o más básica que tu nivel: un hueco en tu mapa
@@ -27,9 +26,8 @@ class CaptureVerdict
   FRONTIER = 1 # cuántas bandas por encima de tu nivel siguen valiendo "ahora"
   REPEAT_BOOST = 1 # capturarla varias veces la acerca una banda
 
-  def self.for(frequency_level:, transparency:, fluency_level:, times_seen: 1)
+  def self.for(frequency_level:, fluency_level:, times_seen: 1)
     return Result.new(verdict: nil, reason: nil) if frequency_level.nil?
-    return Result.new(verdict: 'no_card', reason: I18n.t('capture_verdict.obvious')) if transparency == 'obvious'
     return Result.new(verdict: nil, reason: I18n.t('capture_verdict.set_level')) if fluency_level.nil?
 
     # Tu propio corpus pesa: si ya te la topaste antes, importa en TU mundo aunque el corpus diga otra cosa.

@@ -144,7 +144,9 @@ es:
       other_language: Esto parece estar en otro idioma
       unrecognizable: No se pudo reconocer este término. Revisa que esté bien escrito o dale más contexto.
       meaning: Significado
-      in_context: En este contexto
+      base_meaning: Viene de
+      base_connection: La conexión
+      in_context: En esta oración
     level_picker:
       label: Mi nivel en %{language}
       option: "%{level} · domino %{mastery}"
@@ -159,6 +161,10 @@ es:
       unrecognizable: No reconocida · revisa la ortografía
       other_language: Otro idioma
       proper_noun: Nombre propio
+    understood_by:
+      almost_all: lo entienden casi todos los nativos
+      many: lo entienden muchos nativos, no todos
+      few: pocos nativos lo entienden
     commonality:
       very_common: muy común
       common: común
@@ -167,7 +173,6 @@ es:
     verdicts:
       deck_now: Vale la pena ahora
       later: Mejor para después
-      no_card: No necesita carta
     deck_now_kinds:
       gap: Hueco en tu mapa
       next_level: Siguiente nivel (+1)
@@ -232,7 +237,6 @@ es:
         mastery: más de 20.000
         explain: "Más allá de la palabra 20.000: nicho, técnica o muy regional. Apréndela solo si te sirve a ti."
   capture_verdict:
-    obvious: Se entiende sola desde tu idioma
     set_level: Fija tu nivel para saber si vale ahora
     gap: "Básica para tu nivel: es un hueco en tu mapa"
     next_level: "Una banda arriba de tu nivel: tu siguiente nivel"
@@ -256,3 +260,27 @@ es:
       delete: "Escríbenos y borramos tu cuenta y todo lo que guardaste."
       contact_title: "Contacto"
       contact: "michaelsking1993@gmail.com"
+  admin:
+    searches:
+      index:
+        title: Búsquedas
+        empty: Todavía no hay búsquedas.
+        sense: acepción
+        picker: "selector: %{choice} de %{candidates}"
+        note: En esta oración
+        tokens: "%{input} entrada · %{output} salida · %{cached} en caché"
+        newer: "← Más nuevas"
+        older: "Más viejas →"
+        paths:
+          recycled: reciclada
+          reused: acepción reusada
+          reused_translated: reusada + traducida
+          late_pick: completa → elegida tarde
+          new_sense: completa → acepción nueva
+          existing_sense: completa → acepción existente
+          no_sense: completa, sin acepción
+        steps:
+          picker: selector
+          translator: traductor
+          full: completa
+          late_picker: selector tardío

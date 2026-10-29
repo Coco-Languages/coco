@@ -1,7 +1,9 @@
-<%# Término, gloss, etiquetas de uso y nivel: lo primero que se ve de una entrada. %>
+<%# Término, gloss, etiquetas de uso y nivel: lo primero que se ve de una entrada. El término es
+    el lema y la forma vista va entre paréntesis: "correr (corriste)". %>
+<% form = local_assigns.fetch(:form, summary["form"]) %>
 <div class="aidict-result-top">
   <div>
-    <span class="aidict-term"><%= summary["term"] %></span>
+    <span class="aidict-term"><%= summary["term"] %></span><% if form.present? %><span class="aidict-term-form">(<%= form %>)</span><% end %>
     <%= render "dictionary/gloss", gloss: (response || {})["short_gloss"] || summary["short_gloss"], term: summary["term"], fallback: summary["translation"] %>
     <%= render "dictionary/usage_tags", summary: summary %>
   </div>
