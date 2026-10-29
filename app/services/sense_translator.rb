@@ -15,7 +15,10 @@ class SenseTranslator
     how it came out in another language (reference_translation): use the reference_translation 
     only as a reference for the nuance, don't translate it.
     Translate the sense into the native language, keeping the register (a vulgar or slang word
-    is translated with an equally vulgar or colloquial equivalent, not a neutral one):
+    is translated with an equally vulgar or colloquial equivalent, not a neutral one), but with
+    words understood across the whole native language: no slang from just one country or
+    region (not Australian or Scottish slang for an English speaker). If no widely understood
+    word has the same register, use the closest widely understood one:
 
     - gloss_translation: ONLY the equivalent of the word in this sense, very short (e.g. for
       "llevar" in the sense "transportar a otro lugar": "carry, take"). Never repeat the
