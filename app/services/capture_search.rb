@@ -221,11 +221,13 @@ class CaptureSearch
   end
 
   # La acepción ya estaba: se muestra sin llamar a la IA completa y esta oración se suma como ejemplo,
-  # con su nota "En esta oración" (la escribió el selector; sin nota si no agrega nada).
+  # con su nota "En esta oración" (la escribió el selector; sin nota si no agrega nada) y la
+  # traducción de la forma buscada, que no está en la acepción ("fui" → "I went").
   def reuse(sense, data, key, picker_meta)
     if @picker_note
       data["meaning"]["target_language_version"]["contextual_meaning"] = @picker_note["target"]
       data["meaning"]["native_language_version"]["contextual_meaning"] = @picker_note["native"]
+      data["form_translation"] = @picker_note["form"]
     end
     term = find_or_capture(data, sense, split: true)
     add_encounter(term, sense, data, encounter_meta(key).merge(picker_meta).merge("sense_id" => sense.id, "reused_sense" => true))
@@ -290,7 +292,11 @@ class CaptureSearch
 
   def restore_context(data, cached)
     versions = %w[target_language_version]
-    versions << "native_language_version" if cached.meta["native_language_id"] == @native_language&.id
+    if cached.meta["native_language_id"] == @native_language&.id
+      versions << "native_language_version"
+      # la misma forma en la misma oración: su traducción vale igual (está en tu idioma)
+      data["form_translation"] = cached.response_json["form_translation"]
+    end
     versions.each do |version|
       source = cached.response_json.dig("meaning", version)
       target = data.dig("meaning", version)

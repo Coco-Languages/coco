@@ -67,6 +67,24 @@ RSpec.describe "Lemas", type: :request do
     expect(json[:sense][:rejectable]).to be(true)
   end
 
+  it "la acepción reusada trae la traducción de la forma del selector, y se recicla con la oración" do
+    ai_says("correr")
+    search("corriste", "¿Corriste ayer en el parque?")
+    allow(SensePicker).to receive(:pick_sense) do |candidates:, **|
+      [ candidates.first, { "picker_choice" => 1, "picker_candidates" => candidates.map(&:id) },
+        { "target" => nil, "native" => nil, "form" => "you ran" } ]
+    end
+
+    search("corriste", "Corriste muy rápido.")
+    expect(json[:response][:form_translation]).to eq("you ran")
+    expect(json[:response][:meaning][:target_language_version][:contextual_meaning]).to be_nil
+
+    # otra persona, misma oración y mismo nativo: se recicla con la traducción
+    search("corriste", "Corriste muy rápido.", as: other_user("otra@example.com", native: english))
+    expect(CapturedTerm.last.ai_responses.last.meta).to include("recycled_from")
+    expect(json[:response][:form_translation]).to eq("you ran")
+  end
+
   it "una forma nueva de un lema con acepciones: el selector las ve después de la llamada completa y no duplica" do
     ai_says("correr")
     search("corriste", "¿Corriste ayer en el parque?")

@@ -18,8 +18,9 @@ class SensePicker
     already stored (lemma — sense — explanation). Senses are grouped by lemma: the searched
     word may come inflected ("corriste" → "correr", "went" → "go").
 
-    You return two things: the choice (the number of the matching sense, or 0) and, only when
-    you picked a sense, a short "in this sentence" note (explained at the end).
+    You return the choice (the number of the matching sense, or 0) and, only when you picked a
+    sense, a short "in this sentence" note and the translation of the searched form (both
+    explained at the end).
 
     Pick the sense that matches the sense in which the word is used in that sentence. A sense
     matches when a learner would understand it as the same idea, even if the stored
@@ -56,6 +57,12 @@ class SensePicker
     - contextual_meaning_target: the note in the target language, with simple, frequent words.
     - contextual_meaning_native: the same note in the learner's native language.
     Both null, or both filled. Always both null when choice is 0.
+
+    Only if you picked a sense, form_translation: if the searched word is a form that differs
+    from the lemma (a conjugation, a plural, attached pronouns), that form as used in this
+    sentence, translated very briefly into the learner's native language ("fui" → "I went",
+    "dámelo" → "give it to me"). It is shown next to the form, beside the lemma's gloss. null
+    if the searched word is the lemma itself, and always null when choice is 0.
   PROMPT
 
   # Fusión de duplicadas (SenseDedupeJob): ¿la acepción recién creada es la misma que una guardada?
@@ -89,11 +96,14 @@ class SensePicker
 
   NOTE_PROPERTIES = {
     contextual_meaning_target: { anyOf: [ { type: "string" }, { type: "null" } ] },
-    contextual_meaning_native: { anyOf: [ { type: "string" }, { type: "null" } ] }
+    contextual_meaning_native: { anyOf: [ { type: "string" }, { type: "null" } ] },
+    # la forma buscada traducida tal como se usa ("fui" → "I went"): no está en la acepción
+    form_translation: { anyOf: [ { type: "string" }, { type: "null" } ] }
   }.freeze
 
   # Devuelve [sense o nil, meta, nota o nil]. meta va a ai_responses.meta para medir aciertos y
-  # costo. nota = { "target" => ..., "native" => ... }: lo que agrega esta oración a la elegida.
+  # costo. nota = { "target" => ..., "native" => ..., "form" => ... }: lo que agrega esta oración a
+  # la elegida, y la traducción de la forma buscada. nil sin elección o si no hay nada que agregar.
   def self.pick_sense(word:, context:, candidates:, native_language: nil)
     return [ nil, {}, nil ] if candidates.empty? || context.blank?
     # en test y en desarrollo sin API key no se llama: siempre "ninguna" (los specs lo stubean)
@@ -103,10 +113,11 @@ class SensePicker
     output, usage = call_api(word, context, candidates, native_language)
     choice = output["choice"]
     sense = choice.to_i.positive? ? candidates[choice.to_i - 1] : nil
-    note = { "target" => output["contextual_meaning_target"].presence, "native" => output["contextual_meaning_native"].presence }
+    note = { "target" => output["contextual_meaning_target"].presence, "native" => output["contextual_meaning_native"].presence,
+             "form" => output["form_translation"].presence }
     [ sense, { "picker_model" => model, "picker_choice" => choice, "picker_candidates" => candidates.map(&:id),
                "picker_seconds" => (Time.current - started_at).round(2), "picker_usage" => usage },
-      (note if sense && note["target"]) ]
+      (note if sense && (note["target"] || note["form"])) ]
   rescue StandardError => e
     Rails.logger.warn("SensePicker falló, se sigue con la llamada completa: #{e.class}: #{e.message}")
     [ nil, { "picker_error" => e.message.truncate(200) }, nil ]

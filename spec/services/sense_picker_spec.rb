@@ -17,14 +17,15 @@ RSpec.describe SensePicker do
     allow(Rails.env).to receive(:test?).and_return(false)
     allow(AiDictionary).to receive(:api_key).and_return("key")
     senses.last.update!(data: senses.last.data.merge("meaning" => { "target_language_version" => { "base_meaning" => "asiento largo" } }))
-    output = { "choice" => 2, "contextual_meaning_target" => "Aquí: el de la esquina.", "contextual_meaning_native" => "Here: the one on the corner." }
+    output = { "choice" => 2, "contextual_meaning_target" => "Aquí: el de la esquina.", "contextual_meaning_native" => "Here: the one on the corner.",
+               "form_translation" => nil }
     api_returns({ "content" => [ { "type" => "text", "text" => output.to_json } ], "usage" => { "input_tokens" => 80 } })
 
     sense, meta, note = described_class.pick_sense(word: "banco", context: "Fui al banco.", candidates: senses,
                                              native_language: create(:language, :inglés))
     expect(sense).to eq(senses.last)
     expect(meta).to include("picker_choice" => 2, "picker_usage" => { "input_tokens" => 80 })
-    expect(note).to eq("target" => "Aquí: el de la esquina.", "native" => "Here: the one on the corner.")
+    expect(note).to eq("target" => "Aquí: el de la esquina.", "native" => "Here: the one on the corner.", "form" => nil)
     expect(HTTParty).to have_received(:post) do |_url, opts|
       body = JSON.parse(opts[:body])
       expect(body["model"]).to eq("claude-haiku-5-5")
@@ -32,8 +33,17 @@ RSpec.describe SensePicker do
                                                         "1. banco — asiento\n2. banco — dinero (literally: asiento largo)")
       schema = body.dig("output_config", "format", "schema")
       expect(schema.dig("properties", "choice", "enum")).to eq([ 0, 1, 2 ])
-      expect(schema["required"]).to eq(%w[choice contextual_meaning_target contextual_meaning_native])
+      expect(schema["required"]).to eq(%w[choice contextual_meaning_target contextual_meaning_native form_translation])
     end
+  end
+
+  it "sin nota de la oración, devuelve igual la traducción de la forma" do
+    allow(Rails.env).to receive(:test?).and_return(false)
+    allow(AiDictionary).to receive(:api_key).and_return("key")
+    output = { "choice" => 1, "contextual_meaning_target" => nil, "contextual_meaning_native" => nil, "form_translation" => "banks" }
+    api_returns({ "content" => [ { "type" => "text", "text" => output.to_json } ] })
+    _, _, note = described_class.pick_sense(word: "bancos", context: "Fui a dos bancos.", candidates: senses)
+    expect(note).to eq("target" => nil, "native" => nil, "form" => "banks")
   end
 
   it "sin elección no hay nota, aunque el modelo escriba una" do
