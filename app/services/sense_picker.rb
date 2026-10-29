@@ -161,7 +161,9 @@ class SensePicker
       body: {
         model: model_name,
         max_tokens: note ? 400 : 64,
-        thinking: { type: "disabled" }, # elegir de una lista corta no necesita pensar: velocidad
+        # elegir de una lista corta no necesita pensar: velocidad. Cada modelo lo apaga distinto
+        # (Sonnet 5.5 rechaza "disabled"; la fusión corre con Sonnet 5.5)
+        thinking: AiDictionary.thinking_config(model_name),
         system: system,
         output_config: { format: { type: "json_schema", schema: {
           type: "object", additionalProperties: false,
@@ -169,7 +171,7 @@ class SensePicker
           required: %w[choice] + (note ? NOTE_PROPERTIES.keys.map(&:to_s) : [])
         } } },
         messages: [ { role: "user", content: content } ]
-      }.to_json
+      }.compact.to_json
     )
     raise "Anthropic API error #{response.code}: #{response.body.to_s.truncate(300)}" unless response.code == 200
 

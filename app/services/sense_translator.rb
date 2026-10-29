@@ -81,11 +81,11 @@ class SenseTranslator
                  "content-type" => "application/json" },
       body: {
         model: model, max_tokens: MAX_TOKENS,
-        thinking: { type: "disabled" }, # traducir no necesita pensar: velocidad
+        thinking: AiDictionary.thinking_config(model), # traducir no necesita pensar: velocidad
         system: SYSTEM_PROMPT,
         output_config: { format: { type: "json_schema", schema: OUTPUT_SCHEMA } },
         messages: [ { role: "user", content: content } ]
-      }.to_json
+      }.compact.to_json
     )
     raise "Anthropic API error #{response.code}: #{response.body.to_s.truncate(300)}" unless response.code == 200
 

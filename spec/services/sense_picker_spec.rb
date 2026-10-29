@@ -29,6 +29,7 @@ RSpec.describe SensePicker do
     expect(HTTParty).to have_received(:post) do |_url, opts|
       body = JSON.parse(opts[:body])
       expect(body["model"]).to eq("claude-haiku-5-5")
+      expect(body["thinking"]).to eq("type" => "disabled")
       expect(body["messages"][0]["content"]).to include("native language: Inglés",
                                                         "1. banco — asiento\n2. banco — dinero (literally: asiento largo)")
       schema = body.dig("output_config", "format", "schema")
@@ -61,6 +62,7 @@ RSpec.describe SensePicker do
       body = JSON.parse(opts[:body])
       expect(body["system"]).to include("editor of a dictionary")
       expect(body["model"]).to eq("claude-sonnet-5-5")
+      expect(body["thinking"]).to eq("type" => "between_tools") # Sonnet 5.5 rechaza "disabled" (400)
       expect(body["messages"][0]["content"]).to include("New: banco — dinero", "1. banco — asiento")
       expect(body.dig("output_config", "format", "schema", "required")).to eq(%w[choice])
     end
