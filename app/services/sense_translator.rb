@@ -25,8 +25,9 @@ class SenseTranslator
       target-language word.
     - primary_meaning: the meaning, faithfully translated into the native language. Same
       content, nothing added or removed.
-    - base_meaning and base_connection: the same for the literal meaning behind this sense
-      and how it connects, if you receive them; null for each one you don't receive.
+    - base_meaning and base_connection: the literal meaning behind this sense and how it
+      connects, translated the same way as primary_meaning (faithfully, nothing added or
+      removed). Translate each one you receive; null for each one you don't receive.
     - example_translations: the natural translation of each example sentence, in the same
       order and the same number as you receive them.
   PROMPT
