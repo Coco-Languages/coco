@@ -21,6 +21,22 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     expect(visit).to include('action="visit"', "url=\"#{term_path(term, buscado: 'llevar')}\"")
   end
 
+  it "sin oración avisa que el sentido puede no ser el buscado, en la cabeza y en la página" do
+    post "/buscar/vivo", params: { word: "llevar", mode: "meaning" }
+    term = CapturedTerm.last
+    head, visit = response.body.split("</turbo-stream>").first(2)
+    expect(head).to include("no telling which sense")
+    expect(visit).to include("sin_oracion=1")
+
+    get term_path(term, buscado: "llevar", sin_oracion: 1)
+    expect(response.body).to include("no telling which sense")
+  end
+
+  it "con oración no hay aviso" do
+    post "/buscar/vivo", params: { word: "llevar", context: "Llevo dos horas esperando.", mode: "meaning" }
+    expect(response.body).not_to include("no telling which sense", "sin_oracion")
+  end
+
   it "con la búsqueda vacía avisa sin buscar" do
     post "/buscar/vivo", params: { word: " " }
     expect(response.body).to include("search-answer")
