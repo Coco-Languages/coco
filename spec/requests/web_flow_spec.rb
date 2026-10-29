@@ -57,6 +57,17 @@ RSpec.describe "App web", type: :request do
     expect(response.body).to include("significado de prueba")
   end
 
+  it "la fuente de la carta muestra las etiquetas de uso" do
+    data = AiDictionary.test_data("pedo").merge("register" => %w[vulgar slang], "region" => "México", "understood_by" => "many")
+    allow(AiDictionary).to receive(:test_data).and_return(data)
+    post "/buscar", params: { word: "pedo", context: "Estaba bien pedo.", mode: "meaning" }
+    term = CapturedTerm.last
+    post "/terminos/#{term.id}/carta", params: { card_type: "definition", front: "pedo", back: "drunk" }
+
+    get "/cartas/#{Flashcard.last.id}/fuente"
+    expect(response.body).to include("⚠ Vulgar", "Slang", "México", "outside México, not everyone understands it", "significado de prueba")
+  end
+
   it "una búsqueda fallida vuelve al formulario con lo escrito" do
     allow(AiDictionary).to receive(:lookup).and_raise(AiDictionary::Error, "boom")
     post "/buscar", params: { word: "llevar", context: "", mode: "meaning" }
