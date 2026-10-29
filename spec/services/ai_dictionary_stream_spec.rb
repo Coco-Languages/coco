@@ -7,12 +7,12 @@ RSpec.describe AiDictionary do
     end
 
     it "la devuelve en cuanto empieza la primera clave que no es de la cabeza" do
-      text = '{"detected_case":"target_language", "analyzed_unit":null,"lemma":"llevar","short_gloss":{"disambiguator":"a, \\"b\\"","translation":"carry"},' \
-             '"frequency_level":3,"register":"neutral","region":null,"understood_by":"almost_all", "other_language_name": nu'
+      text = '{"detected_case":"target_language", "analyzed_unit":null,"lemma":"llevar","form_translation":"","short_gloss":{"disambiguator":"a, \\"b\\"","translation":"carry"},' \
+             '"frequency_level":3,"register":["vulgar","slang"],"region":null,"understood_by":"almost_all", "other_language_name": nu'
       expect(AiDictionary.parse_head(text)).to eq(
-        "detected_case" => "target_language", "analyzed_unit" => nil, "lemma" => "llevar",
+        "detected_case" => "target_language", "analyzed_unit" => nil, "lemma" => "llevar", "form_translation" => "",
         "short_gloss" => { "disambiguator" => 'a, "b"', "translation" => "carry" },
-        "frequency_level" => 3, "register" => "neutral", "region" => nil, "understood_by" => "almost_all"
+        "frequency_level" => 3, "register" => %w[vulgar slang], "region" => nil, "understood_by" => "almost_all"
       )
     end
   end
@@ -46,6 +46,20 @@ RSpec.describe AiDictionary do
       expect(JSON.parse(message["content"][0]["text"])).to eq(data)
       expect(message).to include("model" => "claude-x", "stop_reason" => "end_turn")
       expect(message["usage"]).to eq("input_tokens" => 10, "output_tokens" => 99)
+    end
+  end
+
+  describe "OUTPUT_SCHEMA" do
+    def unions(node)
+      case node
+      when Hash then (node.key?(:anyOf) || node[:type].is_a?(Array) ? 1 : 0) + node.values.sum { |v| unions(v) }
+      when Array then node.sum { |v| unions(v) }
+      else 0
+      end
+    end
+
+    it "no pasa el límite de parámetros con anyOf de la API (un 400 en cada búsqueda)" do
+      expect(unions(AiDictionary::OUTPUT_SCHEMA)).to be <= AiDictionary::UNION_LIMIT
     end
   end
 
