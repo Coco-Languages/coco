@@ -170,8 +170,8 @@ es:
       almost_all: lo entienden casi todos los nativos
       many: lo entienden muchos nativos, no todos
       few: pocos nativos lo entienden
-      many_outside: "fuera de %{region}, no todos lo entienden"
-      few_outside: "fuera de %{region}, casi nadie lo entiende"
+      many_in_region: "en %{region}, no todos lo entienden"
+      few_in_region: "en %{region}, pocos lo entienden"
     commonality:
       very_common: muy común
       common: común

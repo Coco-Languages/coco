@@ -195,7 +195,7 @@ class AiDictionary
           word heard about as often.
           A regional term (region not null) is measured where it is used, not across
           the whole language: "qué onda" is heard in Mexico about as often as a band
-          3-4 word, so it is band 3-4 (region and understood_by say the rest).
+          3-4 word, so it is band 3-4 (the region label says the rest).
           Register does NOT change the band: slang heard all the time gets a frequent
           band, like standard words heard as often; rare slang gets a rare band
           because it is rare, not because it is slang.
@@ -255,15 +255,19 @@ class AiDictionary
         b) region: where it is used, ONLY if the use is clearly regional (e.g.
            "México", "España", "Río de la Plata", "UK"). Write it in the target
            language. null if it is used across the whole language.
-        c) understood_by: how many adult native speakers of the whole language would
-           understand this sense if they heard it, whether or not they use it
-           themselves. This is not frequency: "retoño" (child) is rare but almost
-           everyone understands it; many words of the same band would get blank
-           stares. A regional sense is rated across the whole language (the region
-           label already says where it is used).
-           - almost_all: almost every native understands it
+        c) understood_by: how many adult native speakers would understand this sense
+           if they heard it, whether or not they use it themselves. This is not
+           frequency: "retoño" (child) is rare but almost everyone understands it;
+           many words of the same band would get blank stares.
+           If region is not null, rate it ONLY among natives of that region, like the
+           band (the region label already tells the learner it is less known
+           elsewhere): "pedo" (drunk) with region "México" is almost_all, because
+           virtually every Mexican understands it; slang only some Mexicans know
+           (a city's, a generation's) is many or few. If region is null, rate it
+           across the whole language.
+           - almost_all: almost every native (of the region) understands it
            - many: many do, many don't
-           - few: few natives would understand it
+           - few: few natives (of the region) would understand it
         If detected_case is other_language or unrecognizable: register an empty list,
         region and understood_by null.
 

@@ -65,7 +65,7 @@ RSpec.describe "App web", type: :request do
     post "/terminos/#{term.id}/carta", params: { card_type: "definition", front: "pedo", back: "drunk" }
 
     get "/cartas/#{Flashcard.last.id}/fuente"
-    expect(response.body).to include("⚠ Vulgar", "Slang", "México", "outside México, not everyone understands it", "significado de prueba")
+    expect(response.body).to include("⚠ Vulgar", "Slang", "México", "in México, not everyone understands it", "significado de prueba")
   end
 
   it "una búsqueda fallida vuelve al formulario con lo escrito" do

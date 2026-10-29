@@ -81,7 +81,7 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     data = AiDictionary.test_data("pedo").merge("region" => "México", "understood_by" => "many")
     allow(AiDictionary).to receive(:test_data).and_return(data)
     post "/buscar/vivo", params: { word: "pedo", context: "Estaba bien pedo.", mode: "meaning" }
-    expect(response.body.split("</turbo-stream>").first).to include("outside México, not everyone understands it")
+    expect(response.body.split("</turbo-stream>").first).to include("in México, not everyone understands it")
 
     allow(AiDictionary).to receive(:test_data).and_return(data.merge("detected_case" => "native_language", "word" => nil))
     post "/buscar/vivo", params: { word: "drunk", mode: "expression" }

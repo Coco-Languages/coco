@@ -169,8 +169,8 @@ fr:
       almost_all: presque tous les natifs le comprennent
       many: beaucoup de natifs le comprennent, pas tous
       few: peu de natifs le comprennent
-      many_outside: "%{region} : ailleurs, tout le monde ne le comprend pas"
-      few_outside: "%{region} : ailleurs, peu le comprennent"
+      many_in_region: "%{region} : tout le monde ne le comprend pas"
+      few_in_region: "%{region} : peu le comprennent"
     commonality:
       very_common: très courant
       common: courant
