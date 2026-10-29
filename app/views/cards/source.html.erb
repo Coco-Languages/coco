@@ -1,3 +1,14 @@
+<%# De dónde salió la carta: la definición, con las etiquetas de uso arriba (registros, región,
+    cuántos lo entienden), que en la página del término van en la cabeza. %>
 <turbo-frame id="source_<%= params[:id] %>">
-  <div class="aidict-card-source"><%= render "dictionary/result", response: @response %></div>
+  <div class="aidict-card-source">
+    <% if @response.is_a?(Hash) && @response["detected_case"] == "target_language" %>
+      <% meaning = @response["meaning"].is_a?(Hash) ? @response["meaning"] : {} %>
+      <% commonality = meaning.dig("target_language_version", "commonality") || meaning.dig("native_language_version", "commonality") %>
+      <%= render "dictionary/usage_tags", summary: TermSummary.registers_json(@response["register"]).merge("region" => @response["region"]),
+                 understood: understood_by_label(@response["understood_by"], commonality, region: @response["region"]),
+                 understood_value: @response["understood_by"] %>
+    <% end %>
+    <%= render "dictionary/result", response: @response %>
+  </div>
 </turbo-frame>

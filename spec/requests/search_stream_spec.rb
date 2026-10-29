@@ -77,6 +77,17 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     expect(Nokogiri::HTML(response.body).at_css("details.aidict-more")["open"]).not_to be_nil
   end
 
+  it "cuántos nativos lo entienden va junto a las etiquetas, con la región; no en \"¿cómo digo?\"" do
+    data = AiDictionary.test_data("pedo").merge("region" => "México", "understood_by" => "many")
+    allow(AiDictionary).to receive(:test_data).and_return(data)
+    post "/buscar/vivo", params: { word: "pedo", context: "Estaba bien pedo.", mode: "meaning" }
+    expect(response.body.split("</turbo-stream>").first).to include("in México, most understand it, not all")
+
+    allow(AiDictionary).to receive(:test_data).and_return(data.merge("detected_case" => "native_language", "word" => nil))
+    post "/buscar/vivo", params: { word: "drunk", mode: "expression" }
+    expect(response.body.split("</turbo-stream>").first).not_to include("understands it")
+  end
+
   it "con la búsqueda vacía avisa sin buscar" do
     post "/buscar/vivo", params: { word: " " }
     expect(response.body).to include("search-answer")
