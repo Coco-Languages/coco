@@ -204,7 +204,9 @@ class AiDictionary
           its very short translation into native; term in native => the best way to
           say it in target; third language / unrecognizable => a very short note.
           Into native, keep the register (slang for slang) but with words understood
-          across the whole native language, not slang from one country or region.
+          across the whole native language, not slang from one country or region. If
+          no widely understood word has the same register, use the closest widely
+          understood one.
        E.g. for "llevar": disambiguator "transportar a otro lugar", translation
        "carry, take".
 
