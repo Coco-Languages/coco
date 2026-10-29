@@ -50,7 +50,7 @@ RSpec.describe "App web", type: :request do
     expect(response.body).to include("(sentido de prueba)", "Llevo dos horas esperando.", "Wrong", "Good")
 
     patch "/estudiar/#{card.id}", params: { quality: "good" }
-    expect(card.reload.step).to eq(0)
+    expect(card.reload.step).to eq(1)
     expect(response).to redirect_to("/estudiar")
 
     get "/cartas/#{card.id}/fuente"

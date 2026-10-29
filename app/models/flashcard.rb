@@ -8,8 +8,6 @@
 # así son editables a mano y no se rompen si el prompt cambia. El JSON completo sigue
 # disponible vía captured_term para el "Ver más" del dorso.
 class Flashcard < ApplicationRecord
-  include SpacedRepetition
-
   belongs_to :user
   belongs_to :language
   belongs_to :captured_term, optional: true
@@ -19,6 +17,9 @@ class Flashcard < ApplicationRecord
   # term_translation   => frente: la traducción al nativo ("muffled, dull"); dorso: el término
   # phrase_translation => frente: frase en nativo; dorso: la misma frase en meta
   enum :card_type, { definition: 0, term_translation: 1, phrase_translation: 2 }, prefix: :type
+
+  # El estado FSRS (lib/fsrs.rb). Una carta nueva es learning, step 0, sin stability.
+  enum :state, { learning: 1, review: 2, relearning: 3 }, prefix: :srs
 
   validates :front, :back, presence: true
 
@@ -38,41 +39,60 @@ class Flashcard < ApplicationRecord
           Time.zone.now.beginning_of_day, Time.zone.now.end_of_day)
   }
 
-  # El módulo compartido agenda 0.5 días para el step -1, que es el ladder de Item. Aquí las
-  # learning steps son de sesión: una carta sin graduar vuelve en minutos, no en medio día.
-  # Seguro: en step -1 y 0 el siguiente intervalo está hardcodeado (0.5 y 1), no se calcula a
-  # partir de `interval` — eso solo pasa desde step 1. Tocar next_action_date no descuadra nada.
-  LEARNING_STEP = 10.minutes
-
+  # quality: wrong | hard | good | easy
   def study(quality)
-    super
-    update!(next_action_date: LEARNING_STEP.from_now) if step < 1
+    rating = Fsrs::RATINGS.fetch(quality.to_s)
+    now = Time.zone.now
+    result = Fsrs.review(fsrs_card, rating, now)
+
+    repetitions.create!(interval: interval, quality: rating, days_late: days_late(now))
+    update_streak(rating)
+    self.state = result.card.state
+    self.step = result.card.step
+    self.stability = result.card.stability
+    self.difficulty = result.card.difficulty
+    self.interval = result.interval
+    self.last_action_quality = rating
+    self.last_action_date = now
+    self.next_action_date = result.due
+    save!
   end
 
-  # Qué botones mostrar y a cuánto empuja cada uno — lo mismo que el mazo viejo mandaba como
-  # `study_buttons`. El juego de botones cambia con el step (en step -1 solo hay Mal y Bien;
-  # `easy` solo aparece en step 0 si la anterior se acertó), así que la UI pinta lo que venga.
-  #
-  # OJO: no basta con devolver possible_next_intervals. Ese intervalo es el del módulo
-  # compartido, pero si la carta queda sin graduar nuestro #study lo pisa con LEARNING_STEP.
-  # Se simula el cambio de step sobre una COPIA para anunciar el tiempo real, no el teórico.
+  # Qué botones mostrar y a cuánto empuja cada uno (sin fuzz: el real puede variar ±unos días).
+  # Siempre los cuatro, como Anki.
   def study_buttons
-    possible_next_intervals.each_with_object({}) do |(quality, days), acc|
-      preview = dup
-      preview.update_step(SpacedRepetition.int_quality(quality.to_s))
-      acc[quality] = preview.step < 1 ? human_learning_step : human_days(days)
+    now = Time.zone.now
+    Fsrs::RATINGS.to_h do |quality, rating|
+      [quality.to_sym, human_interval(Fsrs.review(fsrs_card, rating, now, fuzz: false).interval)]
     end
+  end
+
+  def times_studied
+    repetitions.size
   end
 
   private
 
-  def human_learning_step
-    I18n.t('intervals.minutes', count: (LEARNING_STEP / 60).to_i)
+  def fsrs_card
+    Fsrs::Card.new(state: state.to_sym, step: step, stability: stability, difficulty: difficulty,
+                   last_review: last_action_date)
   end
 
-  def human_days(days)
-    days = days.to_f
-    return human_learning_step if days.zero?
+  # Solo en graduadas: cuántos días tarde llega al repaso (lo de aprendizaje vive dentro del día).
+  def days_late(now)
+    return unless srs_review? && next_action_date
+
+    [(now.to_date - next_action_date.to_date).to_i, 0].max
+  end
+
+  # Positiva = aciertos seguidos; negativa = fallos seguidos.
+  def update_streak(rating)
+    streak = repetition_streak.to_i
+    self.repetition_streak = rating == 1 ? [streak, 0].min - 1 : [streak, 0].max + 1
+  end
+
+  def human_interval(days)
+    return I18n.t('intervals.minutes', count: [(days * 24 * 60).round, 1].max) if days < 1.0 / 24
     return I18n.t('intervals.hours', count: (days * 24).round) if days < 1
     return I18n.t('intervals.days', count: days.round) if days < 30
     return I18n.t('intervals.months', count: (days / 30).round) if days < 365
@@ -80,13 +100,12 @@ class Flashcard < ApplicationRecord
     I18n.t('intervals.years', count: (days / 365).round(1))
   end
 
-  # Mismos valores de arranque que Item#set_defaults, con una diferencia: solo rellena lo que
-  # venga vacío. Item los pisa siempre, así que no se puede crear un Item con estado SRS ya
-  # avanzado (importar un mazo, sembrar datos de prueba). Aquí sí.
+  # Solo rellena lo que venga vacío, para poder crear una carta con estado SRS ya avanzado
+  # (importar un mazo, sembrar datos de prueba).
   def set_srs_defaults
     self.next_action_date ||= Time.zone.now
-    self.ease_factor ||= 2.5
-    self.step ||= -1
+    self.state ||= :learning
+    self.step ||= 0 if srs_learning? || srs_relearning?
     self.interval ||= 0
     self.repetition_streak ||= 0
   end
