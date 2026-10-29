@@ -1,11 +1,12 @@
-<%# Registro y región junto al gloss. only_warnings: en la lista, solo vulgar/ofensivo. %>
+<%# Registros y región junto al gloss. only_warnings: en la lista, solo vulgar/ofensivo. %>
 <% only_warnings = local_assigns.fetch(:only_warnings, false) %>
-<% register = summary["register"]; region = summary["region"] %>
-<% show_register = DictionaryHelper::REGISTERS.include?(register) && (!only_warnings || DictionaryHelper::WARNING_REGISTERS.include?(register)) %>
+<% registers = Array(summary["registers"] || summary["register"]).select { |r| DictionaryHelper::REGISTERS.include?(r) } %>
+<% registers = registers.select { |r| DictionaryHelper::WARNING_REGISTERS.include?(r) } if only_warnings %>
+<% region = summary["region"] %>
 <% show_region = region.present? && !only_warnings %>
-<% if show_register || show_region %>
+<% if registers.any? || show_region %>
   <span class="aidict-usage">
-    <% if show_register %>
+    <% registers.each do |register| %>
       <span class="aidict-chip aidict-chip--usage <%= "aidict-chip--warning" if DictionaryHelper::WARNING_REGISTERS.include?(register) %>"><%= t(register, scope: "dictionary.registers") %></span>
     <% end %>
     <% if show_region %><span class="aidict-chip aidict-chip--usage"><%= region %></span><% end %>

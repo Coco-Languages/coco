@@ -37,6 +37,7 @@ RSpec.describe 'AiDictionaryController', type: :request do
       expect(json[:captured_term][:id]).to eq(term.id)
       expect(json[:response][:frequency_level]).to eq(4)
       expect(json[:captured_term][:register]).to eq('neutral') # etiquetas de uso, a la vista junto al gloss
+      expect(json[:captured_term][:registers]).to eq(['neutral']) # todas; `register` es la primera
       expect(json[:captured_term]).to have_key(:region)
     end
 
@@ -96,6 +97,7 @@ RSpec.describe 'AiDictionaryController', type: :request do
 
         expect(json[:captured_term][:id]).to eq(vieja.id)
         expect(json[:captured_term][:register]).to eq('vulgar')
+        expect(json[:captured_term][:registers]).to eq(['vulgar']) # las respuestas viejas lo traen como string
         expect(json[:captured_term][:region]).to eq('México')
       end
 

@@ -74,6 +74,12 @@ class AiDictionary
        dictionary entry.
        Define the LEMMA in this sense, not the form: short_gloss, the general meaning
        and the examples must work just as well for any other form of the lemma.
+       FORM_TRANSLATION. If what was searched is a form that differs from the lemma (a
+       conjugation, a plural, attached pronouns), put in form_translation that form as
+       used here, translated very briefly into the native language ("fui" → "I went",
+       "dámelo" → "give it to me"). It is shown next to the form, beside the lemma's
+       gloss. null if the search is already the lemma, and null unless detected_case
+       is target_language.
 
     3. If it is in the NATIVE language: give the ways to say this in the TARGET
        language, ORDERED from most to least recommended for this context. For each
@@ -231,7 +237,11 @@ class AiDictionary
         gloss, visible without expanding anything: they are the warning the learner
         needs BEFORE using the term. They apply to the analyzed sense (if the term is
         in the native language, to the recommended option in the target language).
-        a) register: the register of this sense.
+        a) register: EVERY register that applies to this sense, as a list, the one the
+           learner most needs to know to avoid a blunder first: offensive > vulgar >
+           slang > colloquial, and any of those before formal / literary / technical
+           (e.g. "no mames": ["vulgar", "slang"]). ["neutral"] alone if none of the
+           others applies.
            - neutral: fine in almost any situation
            - colloquial: informal, relaxed conversation
            - slang: slang
@@ -241,9 +251,6 @@ class AiDictionary
            - formal: formal, written or administrative contexts
            - literary: from books or poetry, rare in conversation
            - technical: from a specialized field
-           If more than one applies, pick the one the learner most needs to know to
-           avoid a blunder: offensive > vulgar > slang > colloquial, and any of
-           those before formal / literary / technical.
            NEVER soften: if it is vulgar, say so even if it is very frequent.
         b) region: where it is used, ONLY if the use is clearly regional (e.g.
            "México", "España", "Río de la Plata", "UK"). Write it in the target
@@ -349,6 +356,9 @@ class AiDictionary
       analyzed_unit: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       # la forma de diccionario ("correr" para "corriste"): la acepción cuelga de ella (Lemma)
       lemma: { anyOf: [{ type: 'string' }, { type: 'null' }] },
+      # la forma buscada traducida tal como se usa aquí ("fui" → "I went"); null si es el lema.
+      # De esta búsqueda, no de la acepción: Sense.target_part no la guarda
+      form_translation: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       short_gloss: {
         type: 'object', additionalProperties: false,
         properties: { disambiguator: { type: 'string' }, translation: { type: 'string' } },
@@ -357,7 +367,10 @@ class AiDictionary
       # 1-10; el backend lo cruza con el nivel del usuario (CaptureVerdict) — el modelo solo mide
       frequency_level: { anyOf: [{ enum: (1..10).to_a }, { type: 'null' }] },
       # etiquetas de uso (punto 10): la advertencia a la vista junto al gloss
-      register: { anyOf: [{ enum: %w[neutral colloquial slang vulgar offensive formal literary technical] }, { type: 'null' }] },
+      # lista, la advertencia más importante primero ("no mames": vulgar, slang). Las respuestas
+      # guardadas antes del 2026-10-29 lo traen como un string: leer con Array(...)
+      register: { anyOf: [{ type: 'array', items: { enum: %w[neutral colloquial slang vulgar offensive formal literary technical] } },
+                          { type: 'null' }] },
       region: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       # cuántos nativos entienden esta acepción (no es frecuencia): se muestra si no es común
       understood_by: { anyOf: [{ enum: %w[almost_all many few] }, { type: 'null' }] },
@@ -380,7 +393,7 @@ class AiDictionary
       }
       # grammar: desactivado — ver nota en GRAMMAR_VERSION_SCHEMA arriba
     },
-    required: %w[detected_case analyzed_unit lemma short_gloss frequency_level register region understood_by other_language_name
+    required: %w[detected_case analyzed_unit lemma form_translation short_gloss frequency_level register region understood_by other_language_name
                  translation_options brief_meaning meaning]
   }.freeze
 
@@ -547,9 +560,10 @@ class AiDictionary
       'detected_case' => 'target_language',
       'analyzed_unit' => nil,
       'lemma' => word_or_phrase,
+      'form_translation' => nil,
       'short_gloss' => { 'disambiguator' => '(sentido de prueba)', 'translation' => "test gloss for #{word_or_phrase}" },
       'frequency_level' => 4,
-      'register' => 'neutral',
+      'register' => ['neutral'],
       'region' => nil,
       'understood_by' => 'almost_all',
       'other_language_name' => nil,

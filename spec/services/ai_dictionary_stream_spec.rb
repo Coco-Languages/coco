@@ -7,12 +7,12 @@ RSpec.describe AiDictionary do
     end
 
     it "la devuelve en cuanto empieza la primera clave que no es de la cabeza" do
-      text = '{"detected_case":"target_language", "analyzed_unit":null,"lemma":"llevar","short_gloss":{"disambiguator":"a, \\"b\\"","translation":"carry"},' \
-             '"frequency_level":3,"register":"neutral","region":null,"understood_by":"almost_all", "other_language_name": nu'
+      text = '{"detected_case":"target_language", "analyzed_unit":null,"lemma":"llevar","form_translation":null,"short_gloss":{"disambiguator":"a, \\"b\\"","translation":"carry"},' \
+             '"frequency_level":3,"register":["vulgar","slang"],"region":null,"understood_by":"almost_all", "other_language_name": nu'
       expect(AiDictionary.parse_head(text)).to eq(
-        "detected_case" => "target_language", "analyzed_unit" => nil, "lemma" => "llevar",
+        "detected_case" => "target_language", "analyzed_unit" => nil, "lemma" => "llevar", "form_translation" => nil,
         "short_gloss" => { "disambiguator" => 'a, "b"', "translation" => "carry" },
-        "frequency_level" => 3, "register" => "neutral", "region" => nil, "understood_by" => "almost_all"
+        "frequency_level" => 3, "register" => %w[vulgar slang], "region" => nil, "understood_by" => "almost_all"
       )
     end
   end

@@ -37,6 +37,27 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     expect(response.body).not_to include("no telling which sense", "sin_oracion")
   end
 
+  it "muestra todos los registros y lo que quiere decir la forma, en la cabeza y en la página" do
+    data = AiDictionary.test_data("pedo").merge("lemma" => "pedo", "register" => %w[vulgar slang], "form_translation" => "drunk (adj.)")
+    allow(AiDictionary).to receive(:test_data).and_return(data)
+
+    post "/buscar/vivo", params: { word: "pedos", context: "Ya andan bien pedos.", mode: "meaning" }
+    head = response.body.split("</turbo-stream>").first
+    expect(head).to include("⚠ Vulgar", "Slang", "pedos · drunk (adj.)")
+
+    get term_path(CapturedTerm.last, buscado: "pedos")
+    expect(response.body).to include("⚠ Vulgar", "Slang", "pedos · drunk (adj.)")
+    get term_path(CapturedTerm.last) # en la lista, la forma de la entrada
+    expect(response.body).to include("pedos · drunk (adj.)")
+  end
+
+  it "una respuesta guardada con un solo registro (string) sigue mostrándose" do
+    term = role.captured_terms.create!(term: "no mames")
+    term.ai_responses.create!(question: nil, response_json: AiDictionary.test_data("no mames").merge("register" => "vulgar"))
+    get term_path(term)
+    expect(response.body).to include("⚠ Vulgar")
+  end
+
   it "con la búsqueda vacía avisa sin buscar" do
     post "/buscar/vivo", params: { word: " " }
     expect(response.body).to include("search-answer")
@@ -65,6 +86,7 @@ RSpec.describe "POST /api/v1/ai_dictionary/search_stream", type: :request do
     expect(response.media_type).to eq("application/x-ndjson")
     head, result = lines
     expect(head["head"]["captured_term"]).to include("term" => "llevar", "frequency_level" => 4,
+                                                     "registers" => ["neutral"], "register" => "neutral",
                                                      "recommendation" => include("verdict" => "deck_now"))
     expect(head["head"]["response"]["short_gloss"]["translation"]).to eq("test gloss for llevar")
     expect(head["head"]["response"]).not_to have_key("meaning")

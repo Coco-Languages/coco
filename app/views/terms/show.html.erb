@@ -13,7 +13,7 @@
     <% searched = CaptureSearch.normalized_term(params[:buscado]); unit = @response&.dig("analyzed_unit").to_s.strip %>
     <%# recién buscado: la forma de esta búsqueda ("correr (corre)"); en la lista, la de la entrada %>
     <% form = params[:buscado] ? (searched unless unit.present? || searched.casecmp?(@summary["term"].to_s)) : @summary["form"] %>
-    <%= render "dictionary/term_head", summary: @summary, response: @response, form: form %>
+    <%= render "dictionary/term_head", summary: @summary, response: @response, form: form, form_translation: @form_translation %>
 
     <% if @term.context.present? && !params[:buscado] %>
       <p class="aidict-context-line">“<%= @term.context %>”</p>
