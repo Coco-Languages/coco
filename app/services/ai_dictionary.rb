@@ -211,6 +211,9 @@ class AiDictionary
        b) translation: ONLY the equivalent in the other language: term in target =>
           its very short translation into native; term in native => the best way to
           say it in target; third language / unrecognizable => a very short note.
+          For a target term, translate the LEMMA, not the searched form: "fui" =>
+          "go" (not "went"), "dámelo" => "give" (not "give me it"). What the form
+          adds (tense, person, attached pronouns) belongs in contextual_meaning.
           Into native, keep the register (slang for slang) but with words understood
           across the whole native language, not slang from one country or region. If
           no widely understood word has the same register, use the closest widely
