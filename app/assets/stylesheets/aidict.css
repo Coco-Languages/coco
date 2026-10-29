@@ -1164,3 +1164,77 @@
 /* English · Español · Français, al pie de la lista y del login */
 .aidict-locale-switch { display: flex; justify-content: center; gap: 14px; margin: 28px 0 8px; font-size: 13px; color: #9aa4b2; }
 .aidict-locale-switch a { color: #5f9dff; text-decoration: none; }
+
+/* /admin/busquedas: una tarjeta por búsqueda, densa (es para depurar, no para aprender) */
+.admin-searches {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-search {
+  padding: 12px 14px;
+  border: 1px solid #1f3247;
+  border-radius: 12px;
+  font-size: 13px;
+  color: #c9cdd2;
+  overflow-wrap: anywhere;
+}
+
+.admin-search-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-search-word {
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.admin-search-path {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #1f3247;
+  font-size: 12px;
+}
+
+.admin-search-path--new_sense { background: rgba(38, 125, 255, 0.3); }
+.admin-search-path--reused, .admin-search-path--reused_translated, .admin-search-path--recycled { background: rgba(46, 160, 67, 0.3); }
+.admin-search-path--late_pick { background: rgba(252, 199, 40, 0.3); }
+
+.admin-search-seconds {
+  margin-left: auto;
+  color: #898d92;
+}
+
+.admin-search-sentence {
+  margin-top: 4px;
+  font-style: italic;
+}
+
+.admin-search-line, .admin-search-call {
+  margin-top: 4px;
+}
+
+.admin-search-call, .admin-search-foot {
+  color: #898d92;
+  font-size: 12px;
+}
+
+.admin-search-foot {
+  margin-top: 6px;
+}
+
+.admin-search-error {
+  margin-top: 4px;
+  color: #ff6b6b;
+}
+
+.admin-pages {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 16px;
+}
