@@ -78,8 +78,8 @@ class AiDictionary
        conjugation, a plural, attached pronouns), put in form_translation that form as
        used here, translated very briefly into the native language ("fui" → "I went",
        "dámelo" → "give it to me"). It is shown next to the form, beside the lemma's
-       gloss. null if the search is already the lemma, and null unless detected_case
-       is target_language.
+       gloss. An empty string if the search is already the lemma, and an empty string
+       unless detected_case is target_language.
 
     3. If it is in the NATIVE language: give the ways to say this in the TARGET
        language, ORDERED from most to least recommended for this context. For each
@@ -264,7 +264,8 @@ class AiDictionary
            - almost_all: almost every native understands it
            - many: many do, many don't
            - few: few natives would understand it
-        All three null if detected_case is other_language or unrecognizable.
+        If detected_case is other_language or unrecognizable: register an empty list,
+        region and understood_by null.
 
     LANGUAGE NOTES (apply the ones for the target language):
     - Spanish:
@@ -356,9 +357,10 @@ class AiDictionary
       analyzed_unit: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       # la forma de diccionario ("correr" para "corriste"): la acepción cuelga de ella (Lemma)
       lemma: { anyOf: [{ type: 'string' }, { type: 'null' }] },
-      # la forma buscada traducida tal como se usa aquí ("fui" → "I went"); null si es el lema.
-      # De esta búsqueda, no de la acepción: Sense.target_part no la guarda
-      form_translation: { anyOf: [{ type: 'string' }, { type: 'null' }] },
+      # la forma buscada traducida tal como se usa aquí ("fui" → "I went"); "" si es el lema.
+      # De esta búsqueda, no de la acepción: Sense.target_part no la guarda. String y no
+      # anyOf null: ver UNION_LIMIT
+      form_translation: { type: 'string' },
       short_gloss: {
         type: 'object', additionalProperties: false,
         properties: { disambiguator: { type: 'string' }, translation: { type: 'string' } },
@@ -368,9 +370,9 @@ class AiDictionary
       frequency_level: { anyOf: [{ enum: (1..10).to_a }, { type: 'null' }] },
       # etiquetas de uso (punto 10): la advertencia a la vista junto al gloss
       # lista, la advertencia más importante primero ("no mames": vulgar, slang). Las respuestas
-      # guardadas antes del 2026-10-29 lo traen como un string: leer con Array(...)
-      register: { anyOf: [{ type: 'array', items: { enum: %w[neutral colloquial slang vulgar offensive formal literary technical] } },
-                          { type: 'null' }] },
+      # guardadas antes del 2026-10-29 lo traen como un string: leer con Array(...). Vacía (no
+      # null, ver UNION_LIMIT) si no es del idioma meta
+      register: { type: 'array', items: { enum: %w[neutral colloquial slang vulgar offensive formal literary technical] } },
       region: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       # cuántos nativos entienden esta acepción (no es frecuencia): se muestra si no es común
       understood_by: { anyOf: [{ enum: %w[almost_all many few] }, { type: 'null' }] },
@@ -398,6 +400,11 @@ class AiDictionary
   }.freeze
 
   # Lo primero que escribe el modelo: lo que se muestra antes del matiz.
+  # La API rechaza (400) un schema con más de 16 parámetros con anyOf o lista de tipos (cada
+  # campo que puede ser null cuenta). Un campo nuevo que no necesita null va como string ("")
+  # o lista ([]). El spec lo cuenta.
+  UNION_LIMIT = 16
+
   HEAD_KEYS = OUTPUT_SCHEMA[:properties].keys.take_while { |k| k != :other_language_name }.map(&:to_s).freeze
 
   # Huella del prompt + schema. Entra en la llave de reciclaje de búsquedas
@@ -560,7 +567,7 @@ class AiDictionary
       'detected_case' => 'target_language',
       'analyzed_unit' => nil,
       'lemma' => word_or_phrase,
-      'form_translation' => nil,
+      'form_translation' => '',
       'short_gloss' => { 'disambiguator' => '(sentido de prueba)', 'translation' => "test gloss for #{word_or_phrase}" },
       'frequency_level' => 4,
       'register' => ['neutral'],
