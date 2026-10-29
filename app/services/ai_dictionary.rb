@@ -206,7 +206,7 @@ class AiDictionary
        E.g. for "llevar": disambiguator "transportar a otro lugar", translation
        "carry, take".
 
-    9. DEFINING VOCABULARY: in everything written in the TARGET language, use words
+    9. DEFINING VOCABULARY: in everything written in the TARGET language, attempt to use words
        simpler and more frequent than the term being defined, unless there are none
        ("yo", "de", "ser": lean on the examples). Accuracy comes first.
 
