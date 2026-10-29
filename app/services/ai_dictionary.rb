@@ -86,6 +86,10 @@ class AiDictionary
        target_language_version, in the target language with simple, frequent words,
        and in native_language_version, the same content in the learner's native
        language.
+       If context_sentence is empty, there is no sentence to pick the sense from:
+       give the word's MOST COMMON sense (the one a learner most likely met), not
+       an umbrella definition that mixes several senses. The app tells the
+       learner the sense may not be the one they meant.
        - primary_meaning: what the word means IN THIS SENSE, in general terms that
          work for any sentence using this sense, not only this one ("banco" in "me
          senté en el banco del parque": a long seat for several people, NOT the

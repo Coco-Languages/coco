@@ -17,8 +17,8 @@ class SearchStreamsController < ApplicationController
       user_language: current_language, native_language: native_language,
       params: { word_or_phrase: word, context_sentence: params[:context].to_s.strip,
                 mode_hint: params[:mode].presence || "meaning" }
-    ).call { |head| write(answer(render_to_string(partial: "searches/head", formats: :html, locals: { head: head, searched: word }))) }
-    write(helpers.turbo_stream_action_tag(:visit, url: term_path(result.term, buscado: word)))
+    ).call { |head| write(answer(render_to_string(partial: "searches/head", formats: :html, locals: { head: head, searched: word, no_context: params[:context].blank? }))) }
+    write(helpers.turbo_stream_action_tag(:visit, url: term_path(result.term, buscado: word, sin_oracion: (1 if params[:context].blank?))))
   rescue AiDictionary::Error => e
     Rails.logger.error("AiDictionary error: #{e.message}")
     write(answer(helpers.tag.p(t("searches.create.failed"), class: "aidict-notice")))

@@ -131,6 +131,7 @@ fr:
       one: "%{count} an"
       other: "%{count} ans"
   dictionary:
+    no_context: "Sans phrase, impossible de savoir quel sens tu cherches : ce n'est peut-être pas celui-ci. Pour un autre, cherche avec la phrase où tu l'as vu."
     sense:
       examples: Autres exemples réels
       other_sense: Ce n'est pas ce sens ?

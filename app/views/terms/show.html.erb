@@ -28,6 +28,10 @@
       </p>
     <% end %>
 
+    <% if params[:sin_oracion].present? && @response&.dig("detected_case") == "target_language" %>
+      <%= render "dictionary/no_context_note" %>
+    <% end %>
+
     <%= render "dictionary/result", response: @response %>
 
     <%= render "dictionary/sense", sense: @sense, term: @term %>
