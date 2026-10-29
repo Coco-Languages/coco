@@ -12,10 +12,10 @@ class SenseTranslator
     You are the translator of a dictionary for language learners. You receive a sense already
     written in the target language (the word, its short hint, its meaning, its register and
     region, and example sentences) and the learner's native language. Sometimes you also get
-    how it came out in another language (reference_translation): use it only as a reference
-    for the nuance, don't translate it.
-    Translate it into the native language, keeping the register (a vulgar or slang word is
-    translated with an equally vulgar or colloquial equivalent, not a neutral one):
+    how it came out in another language (reference_translation): use the reference_translation 
+    only as a reference for the nuance, don't translate it.
+    Translate the sense into the native language, keeping the register (a vulgar or slang word
+    is translated with an equally vulgar or colloquial equivalent, not a neutral one):
 
     - gloss_translation: ONLY the equivalent of the word in this sense, very short (e.g. for
       "llevar" in the sense "transportar a otro lugar": "carry, take"). Never repeat the
