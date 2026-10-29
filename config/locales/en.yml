@@ -168,10 +168,11 @@ en:
       proper_noun: Proper noun
     understood_by:
       almost_all: almost all natives understand it
-      many: many natives understand it, not all
+      many: most natives understand it, not all
       few: few natives understand it
-      many_outside: "outside %{region}, not everyone understands it"
-      few_outside: "barely understood outside %{region}"
+      almost_all_in_region: "almost everyone in %{region} understands it"
+      many_in_region: "in %{region}, most understand it, not all"
+      few_in_region: "few in %{region} understand it"
     commonality:
       very_common: very common
       common: common

@@ -167,10 +167,11 @@ fr:
       proper_noun: Nom propre
     understood_by:
       almost_all: presque tous les natifs le comprennent
-      many: beaucoup de natifs le comprennent, pas tous
+      many: la plupart des natifs le comprennent, pas tous
       few: peu de natifs le comprennent
-      many_outside: "%{region} : ailleurs, tout le monde ne le comprend pas"
-      few_outside: "%{region} : ailleurs, peu le comprennent"
+      almost_all_in_region: "%{region} : presque tout le monde le comprend"
+      many_in_region: "%{region} : la plupart le comprennent, pas tous"
+      few_in_region: "%{region} : peu le comprennent"
     commonality:
       very_common: très courant
       common: courant

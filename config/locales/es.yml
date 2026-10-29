@@ -168,10 +168,11 @@ es:
       proper_noun: Nombre propio
     understood_by:
       almost_all: lo entienden casi todos los nativos
-      many: lo entienden muchos nativos, no todos
+      many: lo entiende la mayoría de los nativos, no todos
       few: pocos nativos lo entienden
-      many_outside: "fuera de %{region}, no todos lo entienden"
-      few_outside: "fuera de %{region}, casi nadie lo entiende"
+      almost_all_in_region: "en %{region}, casi todos lo entienden"
+      many_in_region: "en %{region}, lo entiende la mayoría, no todos"
+      few_in_region: "en %{region}, pocos lo entienden"
     commonality:
       very_common: muy común
       common: común
