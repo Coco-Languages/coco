@@ -167,6 +167,9 @@ RSpec.describe 'FlashcardsController', type: :request do
   end
 
   describe 'GET /api/v1/flashcards/due' do
+    # "hoy" depende de la hora: a mediodía, "+10 min" y "hace 1 h" siguen siendo hoy
+    around { |example| travel_to(Time.current.noon) { example.run } }
+
     it 'devuelve la cola del día, más vencidas primero' do
       vieja = language_role.flashcards.create!(card_type: 'definition', front: 'a', back: 'b',
                                                next_action_date: 3.days.ago)
@@ -184,15 +187,12 @@ RSpec.describe 'FlashcardsController', type: :request do
     it 'una carta en aprendizaje agendada dentro de hoy sigue en la cola' do
       # el caso de "le doy Bien, salgo y vuelvo a los 2 minutos": no debe desaparecer,
       # porque el horizonte es el fin del día, no "ahora"
-      # a mediodía: después de las 23:50, "+10 min" ya es mañana y la carta no tocaría hoy
-      travel_to(Time.current.noon) do
-        aprendiendo = language_role.flashcards.create!(card_type: 'definition', front: 'a', back: 'b',
-                                                       step: 0, next_action_date: 10.minutes.from_now)
+      aprendiendo = language_role.flashcards.create!(card_type: 'definition', front: 'a', back: 'b',
+                                                     step: 0, next_action_date: 10.minutes.from_now)
 
-        get '/api/v1/flashcards/due', headers: headers
+      get '/api/v1/flashcards/due', headers: headers
 
-        expect(json[:flashcards].map { |f| f[:id] }).to eq([aprendiendo.id])
-      end
+      expect(json[:flashcards].map { |f| f[:id] }).to eq([aprendiendo.id])
     end
 
     it 'cuenta como terminadas hoy las estudiadas hoy que ya salieron del día' do
