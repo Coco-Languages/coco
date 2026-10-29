@@ -176,12 +176,15 @@ class AiDictionary
           - 8: rank 5001-10000
           - 9: rank 10001-20000
           - 10: beyond 20000 (niche, technical, archaic, hyper-regional)
-          Fixed expressions have no rank of their own: put them in the band of a word
-          heard just as often ("qué onda" in Mexico is heard like a band 3-4 word).
-          Register does NOT change the band: slang heard all the time goes in a
-          low-numbered band just like equally frequent standard vocabulary; slang
-          almost nobody uses goes in a high-numbered band because of its frequency,
-          not because it is slang.
+          Lower number = more frequent.
+          A fixed expression has no rank in word lists: give it the band of a single
+          word heard about as often.
+          A regional term (region not null) is measured where it is used, not across
+          the whole language: "qué onda" is heard in Mexico about as often as a band
+          3-4 word, so it is band 3-4 (region and understood_by say the rest).
+          Register does NOT change the band: slang heard all the time gets a frequent
+          band, like standard words heard as often; rare slang gets a rare band
+          because it is rare, not because it is slang.
           If the term is in the native language (the learner asks how to say
           something), measure the recommended option in the target language.
           null only if detected_case is other_language or unrecognizable, or if it
