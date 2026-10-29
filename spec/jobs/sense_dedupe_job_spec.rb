@@ -16,7 +16,7 @@ RSpec.describe SenseDedupeJob, type: :request do
 
   # el selector reusa la primera guardada (como si se hubiera equivocado) y el usuario la rechaza
   def reject_reused(context)
-    allow(SensePicker).to receive(:pick) { |candidates:, **| [ candidates.first, { "picker_choice" => 1 } ] }
+    allow(SensePicker).to receive(:pick_sense) { |candidates:, **| [ candidates.first, { "picker_choice" => 1 } ] }
     search("banco", context)
     post "/api/v1/captured_terms/#{CapturedTerm.last.id}/other_sense", headers: headers
   end
@@ -46,9 +46,9 @@ RSpec.describe SenseDedupeJob, type: :request do
     new_term = CapturedTerm.find(json[:captured_term][:id])
 
     expect(SenseDedupeJob).to have_been_enqueued.with(duplicate.id, original.id, "Había un banco de madera junto al lago.")
-    allow(SensePicker).to receive(:same_sense).and_return(1)
+    allow(SensePicker).to receive(:find_duplicate).and_return(1)
     SenseDedupeJob.perform_now(duplicate.id, original.id, "Había un banco de madera junto al lago.")
-    expect(SensePicker).to have_received(:same_sense)
+    expect(SensePicker).to have_received(:find_duplicate)
       .with(duplicate, [ original ], rejected: { sense: original, sentence: "Había un banco de madera junto al lago." })
 
     # no se borra: queda como historia, apuntando a la que la absorbió, y ya no es candidata
@@ -77,7 +77,7 @@ RSpec.describe SenseDedupeJob, type: :request do
   it "si Haiku dice que es otra acepción, no toca nada" do
     search("banco", "Me senté en el banco del parque.")
     reject_reused("Fui al banco a sacar dinero.")
-    allow(SensePicker).to receive(:same_sense).and_return(0)
+    allow(SensePicker).to receive(:find_duplicate).and_return(0)
 
     expect { SenseDedupeJob.perform_now(Sense.last.id) }.not_to change(Sense, :count)
   end
@@ -85,7 +85,7 @@ RSpec.describe SenseDedupeJob, type: :request do
   it "si la API falla, no fusiona" do
     search("banco", "Me senté en el banco del parque.")
     reject_reused("Fui al banco a sacar dinero.")
-    allow(SensePicker).to receive(:same_sense).and_raise("overloaded")
+    allow(SensePicker).to receive(:find_duplicate).and_raise("overloaded")
 
     expect { SenseDedupeJob.perform_now(Sense.last.id) }.not_to change(Sense, :count)
   end
@@ -93,7 +93,7 @@ RSpec.describe SenseDedupeJob, type: :request do
   it "solo compara con el mismo lema: 'onda' no se fusiona con 'qué onda'" do
     create(:sense, language: user_language.language, text: "qué onda")
     onda = create(:sense, language: user_language.language, text: "onda")
-    expect(SensePicker).not_to receive(:same_sense)
+    expect(SensePicker).not_to receive(:find_duplicate)
 
     SenseDedupeJob.perform_now(onda.id)
   end
@@ -104,7 +104,7 @@ RSpec.describe SenseDedupeJob, type: :request do
     dup = create(:sense, language: user_language.language, native: nat)
     other = create(:user)
     term = CapturedTerm.create!(user: other, language: user_language.language, term: "banco", sense: dup)
-    allow(SensePicker).to receive(:same_sense).and_return(1)
+    allow(SensePicker).to receive(:find_duplicate).and_return(1)
 
     SenseDedupeJob.perform_now(dup.id)
     expect(term.reload.sense).to eq(old)
@@ -116,7 +116,7 @@ RSpec.describe SenseDedupeJob, type: :request do
     dup = create(:sense, language: lang)
     older = CapturedTerm.create!(user: user, language: lang, term: "banco", form: "bancos", sense: dup, created_at: 2.days.ago)
     newer = CapturedTerm.create!(user: user, language: lang, term: "banco", sense: old, state: :discarded)
-    allow(SensePicker).to receive(:same_sense).and_return(1)
+    allow(SensePicker).to receive(:find_duplicate).and_return(1)
 
     SenseDedupeJob.perform_now(dup.id)
     expect(CapturedTerm.exists?(newer.id)).to be(false)
@@ -129,7 +129,7 @@ RSpec.describe SenseDedupeJob, type: :request do
     old = create(:sense, language: user_language.language, native: en)
     dup = create(:sense, language: user_language.language, native: en, data: { "dup" => true })
     dup.translate!(fr, { "fr" => true })
-    allow(SensePicker).to receive(:same_sense).and_return(1)
+    allow(SensePicker).to receive(:find_duplicate).and_return(1)
 
     SenseDedupeJob.perform_now(dup.id)
     expect(old.translations.map { |t| [ t.native_language_id, t.data ] }).to contain_exactly([ en.id, {} ], [ fr.id, { "fr" => true } ])

@@ -20,7 +20,7 @@ RSpec.describe SensePicker do
     output = { "choice" => 2, "contextual_meaning_target" => "Aquí: el de la esquina.", "contextual_meaning_native" => "Here: the one on the corner." }
     api_returns({ "content" => [ { "type" => "text", "text" => output.to_json } ], "usage" => { "input_tokens" => 80 } })
 
-    sense, meta, note = described_class.pick(word: "banco", context: "Fui al banco.", candidates: senses,
+    sense, meta, note = described_class.pick_sense(word: "banco", context: "Fui al banco.", candidates: senses,
                                              native_language: create(:language, :inglés))
     expect(sense).to eq(senses.last)
     expect(meta).to include("picker_choice" => 2, "picker_usage" => { "input_tokens" => 80 })
@@ -41,12 +41,12 @@ RSpec.describe SensePicker do
     allow(AiDictionary).to receive(:api_key).and_return("key")
     output = { "choice" => 0, "contextual_meaning_target" => "algo", "contextual_meaning_native" => "something" }
     api_returns({ "content" => [ { "type" => "text", "text" => output.to_json } ] })
-    expect(described_class.pick(word: "banco", context: "Fui al banco.", candidates: senses)).to match([ nil, Hash, nil ])
+    expect(described_class.pick_sense(word: "banco", context: "Fui al banco.", candidates: senses)).to match([ nil, Hash, nil ])
   end
 
-  it "same_sense usa el prompt de fusión y devuelve el número elegido" do
+  it "find_duplicate usa el prompt de fusión y devuelve el número elegido" do
     api_returns({ "content" => [ { "type" => "text", "text" => '{"choice":1}' } ] })
-    expect(described_class.same_sense(senses.last, [ senses.first ])).to eq(1)
+    expect(described_class.find_duplicate(senses.last, [ senses.first ])).to eq(1)
     expect(HTTParty).to have_received(:post) do |_url, opts|
       body = JSON.parse(opts[:body])
       expect(body["system"]).to include("editor of a dictionary")
@@ -56,10 +56,10 @@ RSpec.describe SensePicker do
     end
   end
 
-  it "same_sense marca la acepción que el usuario rechazó, con su oración" do
+  it "find_duplicate marca la acepción que el usuario rechazó, con su oración" do
     api_returns({ "content" => [ { "type" => "text", "text" => '{"choice":0}' } ] })
     nueva = create(:sense, language: language, text: "banco", data: { "short_gloss" => { "disambiguator" => "mueble" } })
-    described_class.same_sense(nueva, senses, rejected: { sense: senses.last, sentence: "Un banco de madera." })
+    described_class.find_duplicate(nueva, senses, rejected: { sense: senses.last, sentence: "Un banco de madera." })
     expect(HTTParty).to have_received(:post) do |_url, opts|
       content = JSON.parse(opts[:body])["messages"][0]["content"]
       expect(content).to include("1. banco — asiento\n2. banco — dinero\n   REJECTED for the sentence: «Un banco de madera.»")
@@ -71,7 +71,7 @@ RSpec.describe SensePicker do
     allow(AiDictionary).to receive(:api_key).and_return("key")
     api_returns({ "error" => "overloaded" }, code: 529)
 
-    sense, meta = described_class.pick(word: "banco", context: "Fui al banco.", candidates: senses)
+    sense, meta = described_class.pick_sense(word: "banco", context: "Fui al banco.", candidates: senses)
     expect(sense).to be_nil
     expect(meta["picker_error"]).to include("529")
   end

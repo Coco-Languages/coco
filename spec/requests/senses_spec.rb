@@ -14,7 +14,7 @@ RSpec.describe "Diccionario por acepciones", type: :request do
 
   # el selector elige la primera candidata (o ninguna con choice 0)
   def picker_chooses(choice)
-    allow(SensePicker).to receive(:pick) do |candidates:, **|
+    allow(SensePicker).to receive(:pick_sense) do |candidates:, **|
       [ choice.positive? ? candidates[choice - 1] : nil,
         { "picker_choice" => choice, "picker_model" => "test-picker", "picker_candidates" => candidates.map(&:id) } ]
     end
@@ -68,12 +68,12 @@ RSpec.describe "Diccionario por acepciones", type: :request do
     expect(example.native_language).to eq(Language.find_by(code: "en"))
 
     # reusada en otra oración: la respuesta se arma igual que una completa, con la nota que escribió el selector
-    allow(SensePicker).to receive(:pick) do |candidates:, **|
+    allow(SensePicker).to receive(:pick_sense) do |candidates:, **|
       [ candidates.first, { "picker_choice" => 1, "picker_candidates" => candidates.map(&:id) },
         { "target" => "Aquí: de madera, junto al lago.", "native" => "Here: a wooden one." } ]
     end
     search("banco", "Había un banco de madera junto al lago.")
-    expect(SensePicker).to have_received(:pick).with(hash_including(native_language: Language.find_by(code: "en")))
+    expect(SensePicker).to have_received(:pick_sense).with(hash_including(native_language: Language.find_by(code: "en")))
     expect(json[:response]).to include(short_gloss: { disambiguator: "(sentido de prueba)", translation: "test gloss for banco" },
                                        frequency_level: 4, understood_by: "almost_all", lemma: "banco")
     expect(json[:response][:meaning][:target_language_version])
@@ -177,7 +177,7 @@ RSpec.describe "Diccionario por acepciones", type: :request do
 
   it "si el selector falla, la llamada completa no duplica la acepción" do
     search("banco", "Me senté en el banco del parque.")
-    allow(SensePicker).to receive(:pick).and_return([ nil, { "picker_error" => "timeout" } ])
+    allow(SensePicker).to receive(:pick_sense).and_return([ nil, { "picker_error" => "timeout" } ])
 
     search("banco", "Fui al banco a sacar dinero.")
     expect(Sense.count).to eq(1)
@@ -190,7 +190,7 @@ RSpec.describe "Diccionario por acepciones", type: :request do
     search("banco", "Fui al banco a sacar dinero.") # el selector se equivoca
 
     other = other_user("otra@example.com")
-    expect(SensePicker).to receive(:pick).never
+    expect(SensePicker).to receive(:pick_sense).never
     search("banco", "Fui al banco a sacar dinero.", as: other)
     expect(CapturedTerm.last.ai_responses.last.meta).to include("recycled_from", "reused_sense" => true)
     expect(json[:sense][:rejectable]).to be(true) # el error se puede corregir igual que con el selector

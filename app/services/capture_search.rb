@@ -130,7 +130,7 @@ class CaptureSearch
                                                                 context: @params[:context_sentence])
     return [ nil, { "picker_candidates" => [] } ] if candidates.empty?
 
-    picked, meta, @picker_note = SensePicker.pick(word: @params[:word_or_phrase], context: @params[:context_sentence],
+    picked, meta, @picker_note = SensePicker.pick_sense(word: @params[:word_or_phrase], context: @params[:context_sentence],
                                                   candidates: candidates, native_language: @native_language)
     [ picked, meta ]
   end
@@ -176,7 +176,7 @@ class CaptureSearch
                   .where.not(id: picker_meta["picker_candidates"].to_a)
                   .order(sense_examples_count: :desc, id: :asc).limit(12).to_a
     if unseen.any?
-      sense, late_meta = SensePicker.pick(word: @params[:word_or_phrase], context: @params[:context_sentence], candidates: unseen)
+      sense, late_meta = SensePicker.pick_sense(word: @params[:word_or_phrase], context: @params[:context_sentence], candidates: unseen)
       picker_meta = picker_meta.merge(late_meta.transform_keys { |k| "late_#{k}" })
       return [ sense.tap { |s| s.translate!(@native_language, Sense.native_part(data)) }, picker_meta, true ] if sense
 

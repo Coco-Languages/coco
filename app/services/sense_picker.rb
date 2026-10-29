@@ -12,7 +12,7 @@ class SensePicker
   DEDUPE_MODEL_DEFAULT = "claude-sonnet-5-5".freeze
   TIMEOUT = 8
 
-  SYSTEM_PROMPT = <<~PROMPT.freeze
+  PICK_SENSE_PROMPT = <<~PROMPT.freeze
     You are the index of a dictionary of word senses for language learners. You receive a
     searched word or phrase, the sentence it appeared in, and a numbered list of senses
     already stored (lemma — sense — explanation). Senses are grouped by lemma: the searched
@@ -91,7 +91,7 @@ class SensePicker
 
   # Devuelve [sense o nil, meta, nota o nil]. meta va a ai_responses.meta para medir aciertos y
   # costo. nota = { "target" => ..., "native" => ... }: lo que agrega esta oración a la elegida.
-  def self.pick(word:, context:, candidates:, native_language: nil)
+  def self.pick_sense(word:, context:, candidates:, native_language: nil)
     return [ nil, {}, nil ] if candidates.empty? || context.blank?
     # en test y en desarrollo sin API key no se llama: siempre "ninguna" (los specs lo stubean)
     return [ nil, {}, nil ] if Rails.env.test? || AiDictionary.api_key.blank?
@@ -116,13 +116,13 @@ class SensePicker
     end
     content = "Searched: #{word}\nSentence: #{context}\nLearner's native language: #{native_language&.name || 'English'}" \
               "\n\nSenses:\n#{list.join("\n")}"
-    choose(SYSTEM_PROMPT, content, candidates.size, note: true)
+    choose(PICK_SENSE_PROMPT, content, candidates.size, note: true)
   end
 
   # Devuelve el índice (1..n) de la guardada que es la misma acepción que `sense`, o 0. Lanza si
   # la API falla: el job decide (sin respuesta, no se fusiona nada).
   # rejected: { sense:, sentence: } si la nueva salió de un "¿No es este sentido?" sobre esa guardada.
-  def self.same_sense(sense, candidates, rejected: nil)
+  def self.find_duplicate(sense, candidates, rejected: nil)
     list = numbered(candidates)
     if rejected
       n = candidates.index(rejected[:sense]) + 1

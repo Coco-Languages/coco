@@ -1,5 +1,5 @@
 # Después de crear una acepción con la llamada completa, en segundo plano (no agrega espera a la
-# búsqueda): el modelo de fusión (SensePicker.same_sense, Sonnet) la compara con las guardadas del MISMO lema y, si es la misma, la fusiona
+# búsqueda): el modelo de fusión (SensePicker.find_duplicate, Sonnet) la compara con las guardadas del MISMO lema y, si es la misma, la fusiona
 # en la más vieja. Así un "¿No es este sentido?" equivocado, o un error del selector, no deja
 # duplicados. Diseño: coco-hq/docs/diccionario-por-acepciones.md › "rechazos equivocados".
 class SenseDedupeJob < ApplicationJob
@@ -20,7 +20,7 @@ class SenseDedupeJob < ApplicationJob
     return if Rails.env.development? && AiDictionary.api_key.blank?
 
     rejected = older.find { |s| s.id == rejected_id.to_i } if rejected_id
-    choice = SensePicker.same_sense(sense, older, rejected: rejected && { sense: rejected, sentence: sentence })
+    choice = SensePicker.find_duplicate(sense, older, rejected: rejected && { sense: rejected, sentence: sentence })
     return unless choice.positive?
 
     sense.merge_into!(older[choice - 1], { "model" => SensePicker.dedupe_model, "choice" => choice,

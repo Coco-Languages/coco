@@ -24,7 +24,7 @@ RSpec.describe "Lemas", type: :request do
   end
 
   def picker_chooses(choice)
-    allow(SensePicker).to receive(:pick) do |candidates:, **|
+    allow(SensePicker).to receive(:pick_sense) do |candidates:, **|
       [ choice.positive? ? candidates[choice - 1] : nil,
         { "picker_choice" => choice, "picker_candidates" => candidates.map(&:id) } ]
     end
@@ -255,7 +255,7 @@ RSpec.describe "Lemas", type: :request do
     expect(SenseDedupeJob).to have_been_enqueued.with(nueva.id, correr.id, "Corro cada mañana.")
 
     # el modelo de fusión decide que B se equivocó: vuelve a la acepción de siempre, sin duplicado
-    allow(SensePicker).to receive(:same_sense).and_return(1)
+    allow(SensePicker).to receive(:find_duplicate).and_return(1)
     SenseDedupeJob.perform_now(nueva.id, correr.id, "Corro cada mañana.")
     expect(nueva.reload.merged_into).to eq(correr)
     expect(CapturedTerm.where(user: b_term.user).pluck(:sense_id)).to eq([ correr.id ])
@@ -285,7 +285,7 @@ RSpec.describe "Lemas", type: :request do
       search("banco", "Me senté en el banco del parque.")
       sense = Sense.last
 
-      expect(SensePicker).not_to receive(:pick)
+      expect(SensePicker).not_to receive(:pick_sense)
       expect(AiDictionary).to receive(:lookup).never
       search("banco", "Me senté en el banco del parque.", as: other_user("fr1@example.com", native: french))
       expect(CapturedTerm.last.sense).to eq(sense)
