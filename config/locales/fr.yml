@@ -67,6 +67,9 @@ fr:
       rest: Tout le reste
     show:
       back: "← Retour à la liste"
+      new_search: "Chercher un autre mot…"
+      show_definition: "Voir la définition complète ▾"
+      hide_definition: "Masquer la définition ▴"
       searched_phrase_html: Tu as cherché <strong>%{searched}</strong>, mais ici ça fait partie de <strong>%{unit}</strong>. C'est ce qui est expliqué ci-dessous.
       searched_unit_html: "Tu as cherché <strong>%{searched}</strong> : on analyse <strong>%{unit}</strong>."
       in_deck: "✓ Déjà dans ton paquet"

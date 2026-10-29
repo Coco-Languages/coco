@@ -58,6 +58,25 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     expect(response.body).to include("⚠ Vulgar")
   end
 
+  it "la página va en capas: los botones antes de la definición, que se pliega al llegar de una búsqueda" do
+    post "/buscar/vivo", params: { word: "llevar", context: "Llevo dos horas esperando.", mode: "meaning" }
+    term = CapturedTerm.last
+
+    get term_path(term, buscado: "llevar")
+    html = Nokogiri::HTML(response.body)
+    more = html.at_css("details.aidict-more")
+    expect(more["open"]).to be_nil
+    expect(response.body.index("aidict-actions")).to be < response.body.index("aidict-more")
+    expect(html.at_css("details.aidict-newsearch")).to be_present # el buscador, plegado en una barra
+    expect(response.body).not_to include("aidict-chip--commonality") # la banda ya dice qué tan común es
+    # la razón del veredicto va en el tooltip del chip, no repetida debajo
+    expect(html.at_css(".aidict-chip--verdict")["data-tip"]).to eq("Basic for your level: a gap in your map")
+    expect(html.css(".aidict-level-note").map(&:text)).not_to include("Basic for your level: a gap in your map")
+
+    get term_path(term) # desde la lista vienes a ver la definición: abierta
+    expect(Nokogiri::HTML(response.body).at_css("details.aidict-more")["open"]).not_to be_nil
+  end
+
   it "con la búsqueda vacía avisa sin buscar" do
     post "/buscar/vivo", params: { word: " " }
     expect(response.body).to include("search-answer")
