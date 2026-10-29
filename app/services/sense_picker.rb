@@ -18,6 +18,9 @@ class SensePicker
     already stored (lemma — sense — explanation). Senses are grouped by lemma: the searched
     word may come inflected ("corriste" → "correr", "went" → "go").
 
+    You return two things: the choice (the number of the matching sense, or 0) and, only when
+    you picked a sense, a short "in this sentence" note (explained at the end).
+
     Pick the sense that matches the sense in which the word is used in that sentence. A sense
     matches when a learner would understand it as the same idea, even if the stored
     explanation uses different words than you would or its examples are about other things
@@ -49,8 +52,7 @@ class SensePicker
     A regional MEANING is never a note: it is a different sense.
     One or two short sentences. Never repeat, paraphrase or stretch the definition, and don't
     describe the grammar of the form found (tense, person, number) or explain the other words
-    of the sentence. Most sentences have
-    nothing like this: then both note fields are null.
+    of the sentence. Most sentences have nothing like this: then both note fields are null.
     - contextual_meaning_target: the note in the target language, with simple, frequent words.
     - contextual_meaning_native: the same note in the learner's native language.
     Both null, or both filled. Always both null when choice is 0.
