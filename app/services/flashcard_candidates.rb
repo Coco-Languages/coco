@@ -26,7 +26,7 @@ class FlashcardCandidates
 
     # 1. definition — frente: la seña monolingüe en meta, con la traducción de hint debajo.
     # Se usa el disambiguator y NO primary_meaning: el disambiguator ya está escrito corto
-    # (≤ 8 palabras por el punto 10 del prompt), o sea ya es material de frente de carta;
+    # (≤ 8 palabras por el punto 8 del prompt), o sea ya es material de frente de carta;
     # primary_meaning es un párrafo de diccionario.
     if gloss['disambiguator'].present?
       cards << {

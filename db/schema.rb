@@ -10,15 +10,15 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_26_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_29_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
   create_table "ai_responses", force: :cascade do |t|
     t.bigint "captured_term_id", null: false
-    t.text "question"
-    t.jsonb "response_json", default: {}, null: false
-    t.jsonb "meta", default: {}, null: false
+    t.text "question", comment: "nil = la respuesta inicial al capturar; texto = una pregunta de seguimiento"
+    t.jsonb "response_json", default: {}, null: false, comment: "La respuesta tal como se mostró (log); el contenido vivo está en senses / sense_translations"
+    t.jsonb "meta", default: {}, null: false, comment: "Traza de la búsqueda: modelo, segundos y tokens de cada llamada, camino (recycled_from, reused_sense, picker_*, translator_*, late_picker_*), sense_id, lookup_key, lo buscado y su oración. Ver SearchTrace"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index "((meta ->> 'lookup_key'::text))", name: "index_ai_responses_on_lookup_key"
@@ -27,18 +27,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_26_000002) do
 
   create_table "captured_terms", force: :cascade do |t|
     t.bigint "user_id", null: false
-    t.bigint "language_id", null: false
-    t.string "term", null: false
-    t.string "translation"
-    t.text "context"
-    t.string "context_url"
-    t.integer "state", default: 0, null: false
-    t.integer "priority_score"
-    t.integer "frequency_level"
-    t.string "transparency"
+    t.bigint "language_id", null: false, comment: "El idioma META de la búsqueda (lo que aprendes), no el del término"
+    t.string "term", null: false, comment: "La entrada de la lista: el lema ('correr'), o lo seleccionado si no hay lema"
+    t.string "translation", comment: "El gloss ya pegado en una línea, para la lista"
+    t.text "context", comment: "La oración donde apareció"
+    t.string "context_url", comment: "Solo el origen http(s) de la página; nil en sitios privados"
+    t.integer "state", default: 0, null: false, comment: "0 captured, 1 on_list, 2 learned, 3 discarded"
+    t.integer "priority_score", comment: "Legado: solo desempate para entradas viejas sin banda"
+    t.integer "frequency_level", comment: "Banda de frecuencia de la acepción: número bajo = más frecuente; ordena la lista"
+    t.string "transparency", comment: "Sin uso desde 2026-10-26 (cognados fuera del prompt)"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.bigint "sense_id"
+    t.bigint "sense_id", comment: "La acepción del diccionario a la que apunta la entrada"
+    t.string "form", comment: "La forma vista si difiere del lema ('corriste'); se muestra 'correr (corriste)'"
     t.index ["language_id"], name: "index_captured_terms_on_language_id"
     t.index ["sense_id"], name: "index_captured_terms_on_sense_id"
     t.index ["user_id", "language_id", "state"], name: "index_captured_terms_on_user_id_and_language_id_and_state"
@@ -47,10 +48,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_26_000002) do
 
   create_table "flashcard_repetitions", force: :cascade do |t|
     t.bigint "flashcard_id", null: false
-    t.integer "quality"
+    t.integer "quality", comment: "La nota dada al estudiar"
     t.float "interval"
     t.float "ease"
-    t.integer "days_late"
+    t.integer "days_late", comment: "Días de atraso respecto a la fecha prevista"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["flashcard_id"], name: "index_flashcard_repetitions_on_flashcard_id"
@@ -60,17 +61,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_26_000002) do
     t.bigint "user_id", null: false
     t.bigint "language_id", null: false
     t.bigint "captured_term_id"
-    t.integer "card_type", null: false
-    t.text "front", null: false
-    t.text "back", null: false
-    t.jsonb "extra", default: {}, null: false
+    t.integer "card_type", null: false, comment: "0 definition, 1 term_translation, 2 phrase_translation"
+    t.text "front", null: false, comment: "Texto propio de la carta: no cambia si la acepción se fusiona o reescribe"
+    t.text "back", null: false, comment: "Texto propio de la carta: no cambia si la acepción se fusiona o reescribe"
+    t.jsonb "extra", default: {}, null: false, comment: "Pista opcional ('hint') en el idioma nativo"
     t.datetime "next_action_date"
     t.datetime "last_action_date"
     t.integer "repetition_streak"
     t.integer "last_action_quality"
-    t.integer "step"
-    t.float "interval"
-    t.float "ease_factor"
+    t.integer "step", comment: "-1 y 0 = aprendiendo (intervalos fijos); 1+ = graduada"
+    t.float "interval", comment: "Días (float) hasta el próximo repaso"
+    t.float "ease_factor", comment: "Factor de facilidad SM-2"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["captured_term_id"], name: "index_flashcards_on_captured_term_id"
@@ -79,15 +80,37 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_26_000002) do
     t.index ["user_id"], name: "index_flashcards_on_user_id"
   end
 
+  create_table "inflections", force: :cascade do |t|
+    t.bigint "language_id", null: false
+    t.string "form", null: false, comment: "Forma conjugada o flexionada, en minúsculas ('fui'); puede tener varios lemas (ir, ser)"
+    t.bigint "lemma_id", null: false
+    t.string "source", null: false, comment: "'list' = sembrada de lemmatization-lists (LemmaList); 'ai' = la dijo el AI Dictionary"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["language_id", "form", "lemma_id"], name: "index_inflections_on_language_id_and_form_and_lemma_id", unique: true
+    t.index ["lemma_id"], name: "index_inflections_on_lemma_id"
+  end
+
   create_table "languages", force: :cascade do |t|
     t.string "name", null: false
     t.string "code"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "lemmas_imported_at"
+  end
+
+  create_table "lemmas", force: :cascade do |t|
+    t.bigint "language_id", null: false
+    t.string "text", null: false, comment: "Cómo se muestra ('echar de menos')"
+    t.string "key", null: false, comment: "Versión normalizada en minúsculas para buscar y deduplicar"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["language_id", "key"], name: "index_lemmas_on_language_id_and_key", unique: true
+    t.index ["language_id"], name: "index_lemmas_on_language_id"
   end
 
   create_table "revoked_tokens", force: :cascade do |t|
-    t.string "jti", null: false
+    t.string "jti", null: false, comment: "Id de un JWT de la extensión cerrado con logout: ese token ya no entra"
     t.datetime "exp"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -98,35 +121,50 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_26_000002) do
     t.bigint "sense_id", null: false
     t.bigint "user_id", null: false
     t.bigint "ai_response_id"
-    t.text "sentence"
-    t.string "context_url"
+    t.text "sentence", comment: "La oración real donde alguien encontró esta acepción"
+    t.string "context_url", comment: "Solo el origen http(s); nil en sitios privados. Sin él, no se muestra a otros usuarios"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "contextual_meaning", comment: "Lo que esta oración añade, en el idioma meta (nota 'En esta oración')"
+    t.text "contextual_meaning_native", comment: "La misma nota en el idioma nativo de quien la vio"
+    t.bigint "native_language_id", comment: "El idioma de contextual_meaning_native"
     t.index ["ai_response_id"], name: "index_sense_examples_on_ai_response_id"
+    t.index ["native_language_id"], name: "index_sense_examples_on_native_language_id"
     t.index ["sense_id"], name: "index_sense_examples_on_sense_id"
     t.index ["user_id"], name: "index_sense_examples_on_user_id"
   end
 
-  create_table "senses", force: :cascade do |t|
-    t.bigint "language_id", null: false
+  create_table "sense_translations", force: :cascade do |t|
+    t.bigint "sense_id", null: false
     t.bigint "native_language_id"
-    t.string "unit", null: false
-    t.string "unit_key", null: false
-    t.jsonb "data", default: {}, null: false
+    t.jsonb "data", default: {}, null: false, comment: "La parte de UN idioma nativo: gloss_translation, primary_meaning, base_meaning, base_connection, example_translations (Sense.native_part)"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["native_language_id"], name: "index_sense_translations_on_native_language_id"
+    t.index ["sense_id", "native_language_id"], name: "index_sense_translations_on_sense_id_and_native_language_id", unique: true
+  end
+
+  create_table "senses", force: :cascade do |t|
+    t.bigint "language_id", null: false, comment: "El idioma meta: una acepción por idioma meta, compartida por todos los usuarios y nativos"
+    t.jsonb "data", default: {}, null: false, comment: "Solo la parte en el idioma meta: disambiguator, significado, base_meaning/base_connection, ejemplos, banda, registro, región, understood_by (Sense.target_part)"
     t.integer "sense_examples_count", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["language_id", "native_language_id", "unit_key"], name: "idx_on_language_id_native_language_id_unit_key_e91ea7b0f3"
+    t.bigint "lemma_id", null: false
+    t.bigint "merged_into_id", comment: "Si se fusionó: la acepción que la absorbió. Queda como historial; Sense.live la excluye"
+    t.datetime "merged_at", comment: "Cuándo se fusionó"
+    t.jsonb "merge_meta", comment: "Por qué se fusionó: model, choice (1 = primer candidato), candidates (ids comparados) y, tras un '¿No es este sentido?', rejected_id y sentence"
     t.index ["language_id"], name: "index_senses_on_language_id"
-    t.index ["native_language_id"], name: "index_senses_on_native_language_id"
+    t.index ["lemma_id"], name: "index_senses_on_lemma_id"
+    t.index ["merged_into_id"], name: "index_senses_on_merged_into_id"
   end
 
   create_table "user_languages", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "language_id", null: false
-    t.boolean "native", default: false, null: false
-    t.boolean "active", default: false, null: false
-    t.integer "fluency_level"
+    t.boolean "native", default: false, null: false, comment: "Idioma nativo del usuario"
+    t.boolean "active", default: false, null: false, comment: "El idioma que está aprendiendo ahora (la web opera sobre este)"
+    t.integer "fluency_level", comment: "Nivel del usuario en ese idioma, en las mismas bandas que frequency_level"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["language_id"], name: "index_user_languages_on_language_id"
@@ -151,11 +189,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_26_000002) do
   add_foreign_key "flashcards", "captured_terms", on_delete: :nullify
   add_foreign_key "flashcards", "languages"
   add_foreign_key "flashcards", "users"
+  add_foreign_key "inflections", "languages"
+  add_foreign_key "inflections", "lemmas", on_delete: :cascade
+  add_foreign_key "lemmas", "languages"
   add_foreign_key "sense_examples", "ai_responses", on_delete: :nullify
+  add_foreign_key "sense_examples", "languages", column: "native_language_id"
   add_foreign_key "sense_examples", "senses", on_delete: :cascade
   add_foreign_key "sense_examples", "users", on_delete: :cascade
+  add_foreign_key "sense_translations", "languages", column: "native_language_id"
+  add_foreign_key "sense_translations", "senses", on_delete: :cascade
   add_foreign_key "senses", "languages"
-  add_foreign_key "senses", "languages", column: "native_language_id"
+  add_foreign_key "senses", "lemmas"
+  add_foreign_key "senses", "senses", column: "merged_into_id"
   add_foreign_key "user_languages", "languages"
   add_foreign_key "user_languages", "users"
 end

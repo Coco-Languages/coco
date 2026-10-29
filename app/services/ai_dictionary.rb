@@ -7,24 +7,24 @@ class AiDictionary
   API_URL = 'https://api.anthropic.com/v1/messages'.freeze
   ANTHROPIC_VERSION = '2023-06-01'.freeze
   MAX_TOKENS = 4096
+  # la más lenta del shakedown tardó ~11 s; una que pasa de esto está colgada: se reintenta una vez
+  TIMEOUT = 40
 
   # cambiar de modelo = cambiar esta config (o el credential), nada más
   def self.model
     ENV['AI_DICTIONARY_MODEL'] ||
       Rails.application.credentials.dig(Rails.env.to_sym, :anthropic, :model) ||
-      'claude-sonnet-5'
+      'claude-sonnet-5-5'
   end
 
-  # Sin thinking: la respuesta en dos tiempos necesita que el gloss empiece a salir al instante, y
-  # el orden del schema (unidad → significado → banda → resto) hace de razonamiento. Cómo se apaga
-  # depende del modelo: Sonnet 5.5 rechaza "disabled" y usa "between_tools"; Opus 5.5 y Fable no
-  # dejan apagarlo (se omite); Haiku 4.5 no piensa si no se le pide. nil = no mandar la clave.
+  # Haiku 4.5 no soporta adaptive thinking (devuelve 400: "adaptive thinking is not supported
+  # on this model"), a diferencia de la familia Opus/Sonnet actual. Se OMITE el parámetro en vez
+  # de caer al viejo budget_tokens: para comparar modelos queremos el comportamiento por defecto
+  # de cada uno, no un budget inventado por nosotros. Devuelve nil = no mandar la clave.
   def self.thinking_config(model_name = model)
-    name = model_name.to_s
-    return nil if name.include?('haiku-4') || name.match?(/opus-5-5|fable/)
-    return { type: 'between_tools' } if name.include?('sonnet-5-5')
+    return nil if model_name.to_s.include?('haiku')
 
-    { type: 'disabled' }
+    { type: 'adaptive' }
   end
 
   def self.api_key
@@ -33,163 +33,250 @@ class AiDictionary
   end
 
   SYSTEM_PROMPT = <<~PROMPT.freeze
-    Eres un asistente de diccionario para un estudiante de idiomas. Recibirás un
-    mensaje con estos campos: word_or_phrase (el texto buscado), context_sentence
-    (la oración donde aparece, puede venir vacía), target_language (idioma que el
-    estudiante aprende), native_language (idioma nativo del estudiante), y
-    opcionalmente known_language_hint y mode_hint.
+    You are a dictionary assistant for a language learner. You will receive a
+    message with these fields: word_or_phrase (the searched text), context_sentence
+    (the sentence it appears in; may be empty), target_language (the language the
+    learner is learning), native_language (the learner's native language), and
+    optionally known_language_hint and mode_hint.
 
-    Tu tarea:
+    Your task:
 
-    1. Determina si word_or_phrase está en el idioma TARGET, en el idioma NATIVO
-       del estudiante, o en un tercer idioma — basándote en el texto real y el
-       contexto. Si se te da un known_language_hint o un mode_hint, trátalos como
-       señales útiles, no como verdad absoluta: confírmalos contra el texto real
-       antes de confiar en ellos.
+    1. Decide whether word_or_phrase is in the TARGET language, in the learner's
+       NATIVE language, or in a third language, based on the actual text and the
+       context. If you get a known_language_hint or a mode_hint, treat them as
+       useful signals, not as truth: check them against the actual text before
+       relying on them.
 
-    2. UNIDAD DE ANÁLISIS. Lo que se busca suele venir de un click en UNA palabra, así
-       que el estudiante muchas veces no sabe cuál es la unidad de significado — si la
-       supiera, ya sabría bastante. Si la palabra buscada forma parte de una locución
-       fija presente en el contexto cuyo significado NO se deduce de sus partes (ej.
-       "onda" dentro de "¿qué onda?", "menos" dentro de "te echo mucho de menos" — la
-       locución puede venir partida), analiza la LOCUCIÓN COMPLETA y ponla en
-       analyzed_unit. En cualquier otro caso analiza exactamente lo que se buscó y deja
-       analyzed_unit en null.
-       NO amplíes la unidad solo porque las palabras vecinas formen una frase común o
-       una estructura gramatical: "banco" en "el banco del parque" se analiza como
-       "banco" a secas, y un verbo con su objeto normal ("comer pizza") no es una
-       locución. Ante la duda quédate con lo que se buscó: ampliar de más es peor que no
-       ampliar.
+    2. UNIT OF ANALYSIS. The search usually comes from a click on ONE word, so the
+       learner often doesn't know what the unit of meaning is (if they did, they'd
+       already know a lot). If the searched word is part of a fixed expression
+       present in the context whose meaning does NOT follow from its parts (see the
+       language notes at the end; the expression may be split up), analyze the WHOLE
+       EXPRESSION and put it in analyzed_unit. In every other case analyze exactly
+       what was searched and leave analyzed_unit null.
+       Do NOT widen the unit just because the neighboring words form a common phrase
+       or a grammatical structure: a noun inside an ordinary phrase is analyzed on its
+       own, and a verb with its normal object ("eat pizza") is not an expression.
+       When in doubt, keep what was searched: widening too much is worse than not
+       widening.
 
-    3. Si está en el idioma NATIVO: da las maneras de decir esto en el idioma
-       TARGET, ORDENADAS de la más a la menos recomendada para este contexto.
-       Para cada opción da: la frase en target, su traducción/gloss de vuelta al
-       nativo (para que el estudiante confirme el matiz), y una breve nota de uso
-       en AMBOS idiomas (cuándo se usa, registro, matices).
+       LEMMA. In lemma put the dictionary form of the analyzed unit (analyzed_unit, or
+       what was searched): verbs in the infinitive/base form without attached object
+       pronouns, adjectives and nouns in their dictionary form, and fixed expressions
+       in their canonical dictionary form. Follow the language notes at the end. If it
+       is already in dictionary form, repeat it. null if detected_case is not
+       target_language, and also null if the search is a sentence or a free stretch
+       of a sentence rather than a word or a fixed expression: that is not a
+       dictionary entry.
+       Define the LEMMA in this sense, not the form: short_gloss, the general meaning
+       and the examples must work just as well for any other form of the lemma.
 
-    4. Si está en el idioma TARGET, da el MEANING — empieza por el significado
-       GENERAL de la palabra/frase, y luego el significado específico en este
-       contexto SOLO si difiere del general (si es un sentido secundario/no
-       literal, explica brevemente cómo se relaciona con el primario). Indica qué
-       tan común es este uso. Da varias oraciones de ejemplo con traducción.
-       - ORDENA LOS EJEMPLOS DE MÁS CORTO A MÁS LARGO, y que el primero sea lo
-         más breve y sencillo que puedas: el mínimo de palabras que haga falta
-         para que el término se entienda en contexto. Los ejemplos se usan como
-         flashcards de traducción, y una oración larga mide varias cosas a la
-         vez en vez de medir el término. Los siguientes pueden ser más ricos.
-       - Si es un nombre propio, indícalo brevemente.
-       - Si es una selección de varias palabras, trátala como un todo, no palabra
-         por palabra.
+    3. If it is in the NATIVE language: give the ways to say this in the TARGET
+       language, ORDERED from most to least recommended for this context. For each
+       option give: the phrase in target, its translation/gloss back into native (so
+       the learner can check the nuance), and a short usage note in BOTH languages
+       (when it's used, register, nuances).
 
-    5. Si está en un tercer idioma (ni target ni nativo): indícalo claramente y
-       da un significado breve, sin más detalle.
+    4. If it is in the TARGET language, give the MEANING of the sense used in this
+       sentence, in the fields below. Each one is written twice: in
+       target_language_version, in the target language with simple, frequent words,
+       and in native_language_version, the same content in the learner's native
+       language.
+       - primary_meaning: what the word means IN THIS SENSE, in general terms that
+         work for any sentence using this sense, not only this one ("banco" in "me
+         senté en el banco del parque": a long seat for several people, NOT the
+         financial institution). It is saved as this sense's definition and reused.
+         One or two short sentences, like a learner's dictionary: precise enough to
+         tell this sense from the word's others, without the usage notes that other
+         fields already carry (register, region, examples).
+         Define it by what it means, not by the grammar around it in this sentence:
+         the same meaning can come with different constructions (a gerund, an
+         infinitive, a preposition + infinitive, a noun). If a construction usually
+         goes with it, mention it as an example ("often with a gerund"), never as a
+         condition.
+       - base_meaning: ONLY if this sense is a figurative use of a concrete, literal
+         meaning of the same word, and seeing that literal meaning makes this sense
+         click ("oh, that's why!"), so the learner remembers it.
+         It is not necessarily the most frequent meaning today. Also allowed: a
+         well-known historical link that makes the sense memorable ("banco" = bank →
+         "A long bench.", where money-changers did business). It must be a real
+         meaning of this word that a good dictionary would list and an educated native
+         would see the relation to; never make up a relation or an origin.
+         MOST SENSES HAVE NONE. null for:
+           - the literal sense itself ("abonar la tierra", "banco" in a park);
+           - ordinary uses of very common words, whose senses are simply different
+             uses and where any link would be abstract ("pasar" = to happen,
+             "quedar" = to meet someone, "cuenta" = the bill, "planta" = a plant);
+           - homonyms ("llama" the flame and "llama" the animal);
+           - set phrases whose words no longer carry their literal meaning
+             ("echar de menos": nothing is thrown);
+           - any link you would have to stretch to explain, or if you are not sure.
+       - base_connection: how this sense grows out of base_meaning, in a few words.
+         Only when the jump isn't obvious once both meanings are side by side; when
+         in doubt, write it. null when base_meaning is null or the link is obvious.
+         Examples (shown in English; write each field in the language of its version):
+           - "retoño" meaning a child: base_meaning "A plant's new shoot.";
+             base_connection null (the link is obvious).
+           - "sembrar" in "sembrar dudas": base_meaning "To sow seeds.";
+             base_connection null (the link is obvious).
+           - "abonar" meaning to back up an argument: base_meaning "To fertilize
+             soil." (not "to pay", even though that is more common today);
+             base_connection "An idea gets fed and grows stronger."
+           - "harbor" in "harbor a grudge": base_meaning "A port that shelters
+             ships."; base_connection "You keep the feeling sheltered inside you."
+         Start both directly with the content, with no label or lead-in ("Literally:",
+         "The connection is..."): the screen already shows headings. Write both like
+         the other meaning fields: a short phrase with a capital letter and a final
+         period.
+       - contextual_meaning: not the word's meaning (that is primary_meaning) but
+         what surrounds it in THIS sentence: irony, sarcasm or a joke, a cultural
+         reference (a custom, a holiday, a famous person or place), and, only when
+         the searched word is itself a pronoun or reference, who or what it points
+         to ("lo" = the car mentioned before). Not the grammar of the form found
+         (tense, person, number), not the other words of the sentence ("te",
+         "mucho"), and not a regional meaning (that is this sense's meaning, with
+         its region). null if there is nothing like that (most sentences).
+       Say how common this sense is (commonality). Give several example sentences
+       with translations, all using this sense.
+       - Make EVERY example as short and simple as you can: the fewest words needed
+         for the term to make sense in context. Order them from shortest to longest.
+         The examples are used as translation flashcards, and a long sentence tests
+         several things at once instead of the term.
+       - If it is a proper noun, say so briefly.
 
-    6. ERROR DE ESCRITURA vs. NO RECONOCIBLE — son casos distintos, no los mezcles:
-       - Si parece un error de escritura de una palabra plausible y la corrección
-         es clara por la ortografía y el contexto (ej. "aporvechar" → "aprovechar",
-         "recieve" → "receive"), CORRÍGELA: pon la palabra corregida en
-         analyzed_unit, di explícitamente que era un error de escritura, y define
-         la palabra corregida con normalidad. Quien escribe de oído necesita
-         exactamente esa ayuda: devolverle "no reconocido" no le sirve de nada.
-       - Si NO hay una corrección clara, o el texto parece basura o un error de
-         tokenización, dilo brevemente en vez de inventar un significado. No te
-         inventes una palabra plausible con tal de responder algo.
+    5. If it is in a third language (neither target nor native): say so clearly and
+       give a short meaning, without more detail.
 
-    7. Sé breve pero no sacrifiques detalles importantes — el público es un
-       estudiante que todavía no domina el idioma.
+    6. TYPO vs. UNRECOGNIZABLE are different cases; don't mix them up:
+       - If it looks like a misspelling of a plausible word and the correction is
+         clear from spelling and context (e.g. "aporvechar" → "aprovechar",
+         "recieve" → "receive"), CORRECT IT: put the corrected word in
+         analyzed_unit, say explicitly that it was a misspelling, and define the
+         corrected word normally. Someone who writes by ear needs exactly that help:
+         answering "not recognized" is useless to them.
+       - If there is NO clear correction, or the text looks like garbage or a
+         tokenization error, say so briefly instead of making up a meaning. Don't
+         invent a plausible word just to answer something.
 
-    8. Da tu respuesta completa en AMBOS idiomas — versión target y versión
-       nativa — como partes separadas del JSON, nunca mezcladas en el mismo texto.
+    7. FREQUENCY_LEVEL (1-10): the basis for deciding whether this is worth
+       learning. You do NOT decide whether the learner should learn it: you only
+       measure. Another part of the system makes the decision with this measure.
 
-    9. FREQUENCY_LEVEL (1-10) y TRANSPARENCY — la base para decidir si vale la
-       pena aprender esto. Tú NO decides si el estudiante debe aprenderlo: solo
-       mides. La decisión la toma otra parte del sistema con estas dos medidas.
+       frequency_level: the frequency band of the term in the target language,
+          estimating its rank as a lemma (not as an inflected form: "llevo" counts as
+          "llevar", "went" as "go") in a general corpus mixing speech and writing.
+          Bands:
+          - 1: rank 1-100
+          - 2: rank 101-300
+          - 3: rank 301-600
+          - 4: rank 601-1000
+          - 5: rank 1001-2000
+          - 6: rank 2001-3500
+          - 7: rank 3501-5000
+          - 8: rank 5001-10000
+          - 9: rank 10001-20000
+          - 10: beyond 20000 (niche, technical, archaic, hyper-regional)
+          Lower number = more frequent.
+          A fixed expression has no rank in word lists: give it the band of a single
+          word heard about as often.
+          A regional term (region not null) is measured where it is used, not across
+          the whole language: "qué onda" is heard in Mexico about as often as a band
+          3-4 word, so it is band 3-4 (region and understood_by say the rest).
+          Register does NOT change the band: slang heard all the time gets a frequent
+          band, like standard words heard as often; rare slang gets a rare band
+          because it is rare, not because it is slang.
+          If the term is in the native language (the learner asks how to say
+          something), measure the recommended option in the target language.
+          null only if detected_case is other_language or unrecognizable, or if it
+          is a proper noun.
 
-       a) frequency_level: la banda de frecuencia del término en el idioma
-          meta, estimando su rango como lema (no como forma conjugada:
-          "llevo" cuenta como "llevar") en un corpus general que mezcle habla
-          y escritura. Bandas:
-          - 1: rango 1-100
-          - 2: rango 101-300
-          - 3: rango 301-600
-          - 4: rango 601-1000
-          - 5: rango 1001-2000
-          - 6: rango 2001-3500
-          - 7: rango 3501-5000
-          - 8: rango 5001-10000
-          - 9: rango 10001-20000
-          - 10: más allá de 20000 (nicho, técnico, arcaico, híper-regional)
-          Locuciones y frases hechas no tienen rango propio: ubícalas en la
-          banda de una palabra que se oiga con la misma frecuencia ("qué onda"
-          en México se oye como una palabra de banda 3-4).
-          El registro NO cambia la banda: la jerga que se oye todo el tiempo
-          va en una banda de número bajo igual que el vocabulario estándar
-          igual de frecuente; una jerga que casi nadie usa va en una banda de
-          número alto por su frecuencia, no por ser jerga.
-          Si el término está en idioma nativo (el estudiante pregunta cómo
-          decir algo), mide la opción recomendada en idioma meta.
-          null solo si detected_case es other_language o unrecognizable, o si
-          es un nombre propio.
+    8. SHORT_GLOSS: the summary for lists, in two parts shown on SEPARATE LINES next
+       to the term. Two rules of form:
+       - NEVER repeat the searched term inside the gloss: it is already printed
+         right next to it, and repeating it reads badly.
+       - Do NOT use arrows or "=>" to separate the parts: they are two separate JSON
+         fields, not one text.
+       a) disambiguator: a very short monolingual hint IN THE TERM'S LANGUAGE that
+          tells this sense apart from the others. At most 8 words, without an opener
+          like "when you..." (e.g. "transportar a otro lugar", not "cuando se
+          transporta algo a otro lugar")
+       b) translation: ONLY the equivalent in the other language: term in target =>
+          its very short translation into native; term in native => the best way to
+          say it in target; third language / unrecognizable => a very short note.
+          Into native, keep the register (slang for slang) but with words understood
+          across the whole native language, not slang from one country or region. If
+          no widely understood word has the same register, use the closest widely
+          understood one.
+       E.g. for "llevar": disambiguator "transportar a otro lugar", translation
+       "carry, take". For "bank" (native Spanish): disambiguator "land at the side
+       of a river", translation "orilla". Never swap them: the disambiguator is in
+       the term's language even when the term is English.
 
-       b) transparency: qué tanto entiende el término alguien cuyo idioma es
-          el NATIVO del estudiante, sin haberlo estudiado nunca.
-          - obvious: se entiende solo (cognado transparente: "importante"
-            para un anglohablante, "hospital" para un hispanohablante)
-          - partial: se parece, pero engaña o le falta algo (falsos amigos
-            parciales, sentido distinto al del cognado)
-          - opaque: no hay manera de adivinarlo
-          null en los mismos casos que frequency_level.
+    9. DEFINING VOCABULARY: in everything written in the TARGET language, attempt to use words
+       simpler and more frequent than the term being defined, unless there are none
+       ("yo", "de", "ser": lean on the examples). Accuracy comes first.
 
-    10. SHORT_GLOSS: el resumen para listas, en dos partes que se muestran en
-       LÍNEAS SEPARADAS junto al término. Dos reglas de forma:
-       - NUNCA repitas el término buscado dentro del gloss: ya aparece impreso
-         justo al lado, y repetirlo se lee mal.
-       - NO uses flechas ni "=>" para separar las partes: son dos campos
-         distintos del JSON, no un solo texto.
-       a) disambiguator — brevísima seña monolingüe EN EL IDIOMA DEL TÉRMINO
-          que distingue este sentido de los demás. MÁXIMO 8 palabras, sin
-          arranque tipo "cuando se..." (ej. "transportar a otro lugar", no
-          "cuando se transporta algo a otro lugar")
-       b) translation — SOLO el equivalente en el otro idioma: término en
-          target => su traducción brevísima al nativo; término en nativo => la
-          mejor manera de decirlo en target; tercer idioma / no reconocible =>
-          nota brevísima
-       Ej. para "llevar": disambiguator "transportar a otro lugar",
-       translation "carry, take".
+    10. USAGE LABELS: register, region and understood_by. They are shown as labels next to the
+        gloss, visible without expanding anything: they are the warning the learner
+        needs BEFORE using the term. They apply to the analyzed sense (if the term is
+        in the native language, to the recommended option in the target language).
+        a) register: the register of this sense.
+           - neutral: fine in almost any situation
+           - colloquial: informal, relaxed conversation
+           - slang: slang
+           - vulgar: rude or crude; sounds bad in front of strangers, at work or
+             with someone's family (e.g. "no mames")
+           - offensive: insults or discriminates against a group or a person
+           - formal: formal, written or administrative contexts
+           - literary: from books or poetry, rare in conversation
+           - technical: from a specialized field
+           If more than one applies, pick the one the learner most needs to know to
+           avoid a blunder: offensive > vulgar > slang > colloquial, and any of
+           those before formal / literary / technical.
+           NEVER soften: if it is vulgar, say so even if it is very frequent.
+        b) region: where it is used, ONLY if the use is clearly regional (e.g.
+           "México", "España", "Río de la Plata", "UK"). Write it in the target
+           language. null if it is used across the whole language.
+        c) understood_by: how many adult native speakers of the whole language would
+           understand this sense if they heard it, whether or not they use it
+           themselves. This is not frequency: "retoño" (child) is rare but almost
+           everyone understands it; many words of the same band would get blank
+           stares. A regional sense is rated across the whole language (the region
+           label already says where it is used).
+           - almost_all: almost every native understands it
+           - many: many do, many don't
+           - few: few natives would understand it
+        All three null if detected_case is other_language or unrecognizable.
 
-    11. VOCABULARIO DE DEFINICIÓN (aplica a todo lo escrito en idioma TARGET:
-        definiciones, disambiguator del gloss, notas de uso y gramática): usa
-        vocabulario simple de alta frecuencia — palabras que un estudiante
-        intermedio probablemente ya conoce — idealmente de frecuencia igual o
-        mayor que la del término definido. Si el término mismo es de altísima
-        frecuencia y no hay forma más simple de definirlo (ej. "yo", "de",
-        "ser"), no lo fuerces: apóyate en los ejemplos y la traducción. Nunca
-        sacrifiques exactitud — si necesitas una palabra menos común, úsala y
-        sigue.
-
-    12. ETIQUETAS DE USO — register y region. Se muestran como etiquetas junto
-        al gloss, a la vista sin desplegar nada: son la advertencia que el
-        estudiante necesita ANTES de usar el término. Aplican al sentido
-        analizado (si el término está en idioma nativo, a la opción recomendada
-        en idioma meta).
-        a) register: el registro de este sentido.
-           - neutral: se puede usar en casi cualquier situación
-           - colloquial: informal, de conversación relajada
-           - slang: jerga
-           - vulgar: grosero o malsonante — suena mal frente a desconocidos,
-             en el trabajo o con la familia de alguien (ej. "no mames")
-           - offensive: insulta o discrimina a un grupo o a una persona
-           - formal: de contextos formales, escritos o administrativos
-           - literary: de libros o poesía, raro en la conversación
-           - technical: de un campo especializado
-           Si aplica más de uno, elige el que más necesita saber el estudiante
-           para no meter la pata: offensive > vulgar > slang > colloquial, y
-           cualquiera de esos antes que formal / literary / technical.
-           NUNCA suavices: si es vulgar, dilo aunque sea muy frecuente.
-        b) region: dónde se usa, SOLO si el uso es claramente regional (ej.
-           "México", "España", "Río de la Plata", "UK"). Escríbelo en el idioma
-           meta. null si se usa en general en todo el idioma.
-        Ambos null si detected_case es other_language o unrecognizable.
+    LANGUAGE NOTES (apply the ones for the target language):
+    - Spanish:
+      - Expressions: "onda" in "¿qué onda?", "menos" in "te echo mucho de menos"; but
+        "banco" in "el banco del parque" is just "banco".
+      - Lemma: "corriste" → "correr", "dámelo" → "dar", "mejores" → "mejor",
+        adjectives in masculine singular, "te echo mucho de menos" → "echar de
+        menos". Pronominal verbs listed separately in the dictionary keep the "se":
+        "acuérdate" → "acordarse" (not "acordar"), "me voy" → "irse", "me di cuenta"
+        → "darse cuenta"; only object pronouns are dropped ("dámelo" → "dar").
+      - Sentence, not an entry: "me gusta la manera en la que hablas".
+    - English:
+      - Expressions: phrasal verbs and idioms whose meaning doesn't follow from the
+        parts ("up" in "she gave up smoking" → "give up"; "bucket" in "kicked the
+        bucket" → "kick the bucket"); a verb with a literal particle ("walk up the
+        stairs") is not one.
+      - Lemma: "went" → "go", "children" → "child", "mice" → "mouse", "gave up" →
+        "give up", "gonna" → "going to". Verbs in the bare infinitive, without "to".
+      - Sentence, not an entry: "I like the way you talk".
+    - French:
+      - Expressions: "coup" in "ça vaut le coup" → "valoir le coup", "lapin" in "il
+        m'a posé un lapin" → "poser un lapin"; but "table" in "la table de la
+        cuisine" is just "table".
+      - Lemma: "allions" → "aller", "fait" → "faire", "belles" → "beau",
+        adjectives in masculine singular, nouns in singular ("yeux" → "œil").
+        Pronominal verbs listed separately in the dictionary keep "se" (or "s'"):
+        "je me souviens" → "se souvenir", "on s'en va" → "s'en aller"; only object
+        pronouns are dropped ("donne-le-moi" → "donner"). Elisions are expanded:
+        "j'ai" → "avoir", "l'homme" → "homme".
+      - Sentence, not an entry: "j'aime ta façon de parler".
   PROMPT
 
   EXAMPLE_SENTENCE_SCHEMA = {
@@ -202,12 +289,16 @@ class AiDictionary
     type: 'object', additionalProperties: false,
     properties: {
       primary_meaning: { type: 'string' },
+      # de la acepción, se guarda con ella: el sentido base del que salió esta (no el más
+      # frecuente) y, si no es obvio, cómo se pasa de ese a este
+      base_meaning: { anyOf: [{ type: 'string' }, { type: 'null' }] },
+      base_connection: { anyOf: [{ type: 'string' }, { type: 'null' }] },
+      # de ESTA oración: solo vive en ai_responses (Sense.without_context)
       contextual_meaning: { anyOf: [{ type: 'string' }, { type: 'null' }] },
-      relation_to_primary: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       commonality: { enum: ['muy común', 'común', 'poco común', 'raro'] },
       example_sentences: { type: 'array', items: EXAMPLE_SENTENCE_SCHEMA }
     },
-    required: %w[primary_meaning contextual_meaning relation_to_primary commonality example_sentences]
+    required: %w[primary_meaning base_meaning base_connection contextual_meaning commonality example_sentences]
   }.freeze
 
   # GRAMMAR — desactivado temporalmente (2026-09-11). La entrada se veía abrumadora y la
@@ -240,12 +331,13 @@ class AiDictionary
     type: 'object', additionalProperties: false,
     properties: {
       detected_case: { enum: %w[target_language native_language other_language unrecognizable] },
-      # El ORDEN de estas claves es el orden en que el modelo escribe: unidad → significado → banda →
-      # resto. Sin thinking, ese orden es su razonamiento, y lo primero (HEAD_KEYS) sale en <3 s y se
-      # muestra antes de que llegue el matiz (respuesta en dos tiempos).
+      # El ORDEN de estas claves es el orden en que el modelo escribe: lo primero (HEAD_KEYS: unidad,
+      # gloss, banda, etiquetas) se muestra antes de que llegue el matiz (respuesta en dos tiempos).
       # la unidad realmente analizada cuando difiere de lo buscado; null si coinciden.
       # Dos casos: la locución completa (click en una palabra suelta) o la ortografía corregida (typo).
       analyzed_unit: { anyOf: [{ type: 'string' }, { type: 'null' }] },
+      # la forma de diccionario ("correr" para "corriste"): la acepción cuelga de ella (Lemma)
+      lemma: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       short_gloss: {
         type: 'object', additionalProperties: false,
         properties: { disambiguator: { type: 'string' }, translation: { type: 'string' } },
@@ -253,10 +345,12 @@ class AiDictionary
       },
       # 1-10; el backend lo cruza con el nivel del usuario (CaptureVerdict) — el modelo solo mide
       frequency_level: { anyOf: [{ enum: (1..10).to_a }, { type: 'null' }] },
-      transparency: { anyOf: [{ enum: %w[obvious partial opaque] }, { type: 'null' }] },
-      # etiquetas de uso (punto 12): la advertencia a la vista junto al gloss
+      # etiquetas de uso (punto 10): la advertencia a la vista junto al gloss
       register: { anyOf: [{ enum: %w[neutral colloquial slang vulgar offensive formal literary technical] }, { type: 'null' }] },
       region: { anyOf: [{ type: 'string' }, { type: 'null' }] },
+      # cuántos nativos entienden esta acepción (no es frecuencia): se muestra si no es común
+      understood_by: { anyOf: [{ enum: %w[almost_all many few] }, { type: 'null' }] },
+      # primera clave fuera de la cabeza (HEAD_KEYS): todo lo de arriba se muestra antes del matiz
       other_language_name: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       translation_options: { anyOf: [{ type: 'array', items: TRANSLATION_OPTION_SCHEMA }, { type: 'null' }] },
       brief_meaning: { anyOf: [{ type: 'string' }, { type: 'null' }] },
@@ -275,11 +369,11 @@ class AiDictionary
       }
       # grammar: desactivado — ver nota en GRAMMAR_VERSION_SCHEMA arriba
     },
-    required: %w[detected_case analyzed_unit short_gloss frequency_level transparency register region other_language_name
+    required: %w[detected_case analyzed_unit lemma short_gloss frequency_level register region understood_by other_language_name
                  translation_options brief_meaning meaning]
   }.freeze
 
-  # Lo primero que escribe el modelo: lo que se muestra en <3 s, antes del matiz.
+  # Lo primero que escribe el modelo: lo que se muestra antes del matiz.
   HEAD_KEYS = OUTPUT_SCHEMA[:properties].keys.take_while { |k| k != :other_language_name }.map(&:to_s).freeze
 
   # Huella del prompt + schema. Entra en la llave de reciclaje de búsquedas
@@ -314,14 +408,24 @@ class AiDictionary
     body = {
       model: model,
       max_tokens: MAX_TOKENS,
-      thinking: thinking_config, # nil => .compact lo saca del body
+      thinking: thinking_config(model), # nil => .compact lo saca del body
       system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
       output_config: { format: { type: 'json_schema', schema: OUTPUT_SCHEMA } },
       messages: [{ role: 'user', content: user_message }]
     }.compact
 
     started_at = Time.current
-    parsed = on_head ? post_streaming(body, on_head) : post(body)
+    attempts = 0
+    begin
+      attempts += 1
+      parsed = on_head ? post_streaming(body, on_head) : post(body)
+    rescue Net::OpenTimeout, Net::ReadTimeout => e
+      retry if attempts < 2
+      raise Error, "El AI Dictionary no respondió (#{e.class}, #{attempts} intentos)"
+    rescue SocketError, SystemCallError, OpenSSL::SSL::SSLError => e
+      raise Error, "No se pudo conectar con el AI Dictionary: #{e.class}: #{e.message}"
+    end
+
     raise Error, "La búsqueda fue rechazada (refusal): #{parsed.dig('stop_details', 'explanation')}" if parsed['stop_reason'] == 'refusal'
 
     text_block = (parsed['content'] || []).find { |block| block['type'] == 'text' }
@@ -347,13 +451,15 @@ class AiDictionary
   end
 
   def self.post(body)
-    response = HTTParty.post(API_URL, timeout: 120, headers: headers, body: body.to_json)
+    response = HTTParty.post(API_URL, timeout: TIMEOUT, headers: headers, body: body.to_json)
     raise Error, "Anthropic API error #{response.code}: #{response.body}" unless response.code == 200
 
     JSON.parse(response.body)
   end
 
-  # Streaming (SSE): junta el texto y arma un mensaje con la misma forma que el de #post.
+  # Streaming (SSE): junta el texto y arma un mensaje con la misma forma que el de #post. Los
+  # bloques de thinking llegan antes que el texto y se ignoran: la cabeza sale cuando el modelo
+  # empieza a escribir la respuesta.
   def self.post_streaming(body, on_head)
     started_at = Time.current
     message = { 'content' => [{ 'type' => 'text', 'text' => +'' }], 'usage' => {} }
@@ -362,7 +468,7 @@ class AiDictionary
     error_body = +''
     head_sent = false
 
-    response = HTTParty.post(API_URL, timeout: 120, headers: headers, body: body.merge(stream: true).to_json,
+    response = HTTParty.post(API_URL, timeout: TIMEOUT, headers: headers, body: body.merge(stream: true).to_json,
                                       stream_body: true) do |fragment|
       next error_body << fragment unless fragment.code == 200
 
@@ -427,23 +533,24 @@ class AiDictionary
     {
       'detected_case' => 'target_language',
       'analyzed_unit' => nil,
+      'lemma' => word_or_phrase,
       'short_gloss' => { 'disambiguator' => '(sentido de prueba)', 'translation' => "test gloss for #{word_or_phrase}" },
       'frequency_level' => 4,
-      'transparency' => 'opaque',
       'register' => 'neutral',
       'region' => nil,
+      'understood_by' => 'almost_all',
       'other_language_name' => nil,
       'translation_options' => nil,
       'brief_meaning' => nil,
       'meaning' => {
         'target_language_version' => {
           'primary_meaning' => 'significado de prueba', 'contextual_meaning' => nil,
-          'relation_to_primary' => nil, 'commonality' => 'común',
+          'base_meaning' => nil, 'base_connection' => nil, 'commonality' => 'común',
           'example_sentences' => [{ 'sentence' => 'Oración de ejemplo.', 'translation' => 'Example sentence.' }]
         },
         'native_language_version' => {
           'primary_meaning' => 'test meaning', 'contextual_meaning' => nil,
-          'relation_to_primary' => nil, 'commonality' => 'común',
+          'base_meaning' => nil, 'base_connection' => nil, 'commonality' => 'común',
           'example_sentences' => [{ 'sentence' => 'Oración de ejemplo.', 'translation' => 'Example sentence.' }]
         }
       }

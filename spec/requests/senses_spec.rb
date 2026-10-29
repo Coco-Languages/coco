@@ -14,8 +14,9 @@ RSpec.describe "Diccionario por acepciones", type: :request do
 
   # el selector elige la primera candidata (o ninguna con choice 0)
   def picker_chooses(choice)
-    allow(SensePicker).to receive(:pick) do |candidates:, **|
-      [ choice.positive? ? candidates[choice - 1] : nil, { "picker_choice" => choice, "picker_model" => "test-picker" } ]
+    allow(SensePicker).to receive(:pick_sense) do |candidates:, **|
+      [ choice.positive? ? candidates[choice - 1] : nil,
+        { "picker_choice" => choice, "picker_model" => "test-picker", "picker_candidates" => candidates.map(&:id) } ]
     end
   end
 
@@ -30,7 +31,8 @@ RSpec.describe "Diccionario por acepciones", type: :request do
     search("banco", "Me senté en el banco del parque.")
 
     sense = Sense.last
-    expect(sense.unit).to eq("banco")
+    expect(sense.lemma_text).to eq("banco")
+    expect(sense.translation_for(Language.find_by(code: "en")).data["gloss_translation"]).to be_present
     expect(sense.language).to eq(user_language.language)
     expect(sense.sense_examples.pluck(:sentence)).to eq([ "Me senté en el banco del parque." ])
     expect(CapturedTerm.last.sense).to eq(sense)
@@ -38,6 +40,56 @@ RSpec.describe "Diccionario por acepciones", type: :request do
     expect(json[:sense][:id]).to eq(sense.id)
     expect(json[:sense][:examples]).to eq([]) # la oración que estás viendo no se repite
     expect(json[:sense][:rejectable]).to be(false)
+  end
+
+  it "cada dato en un solo lugar: la acepción (meta), su traducción (nativo) y el ejemplo (lo de su oración)" do
+    answer = AiDictionary.test_response("banco").data
+    answer["meaning"].each_value do |version|
+      version["base_meaning"] = "una banca larga"
+      version["base_connection"] = "los cambistas trabajaban en una"
+      version["contextual_meaning"] = "Aquí: el del parque."
+    end
+    allow(AiDictionary).to receive(:lookup).and_return(AiDictionary::Result.new(answer, {}))
+    search("banco", "Me senté en el banco del parque.")
+
+    sense = Sense.last
+    expect(sense.data.dig("meaning", "target_language_version")).to eq(
+      "primary_meaning" => "significado de prueba", "base_meaning" => "una banca larga", "base_connection" => "los cambistas trabajaban en una",
+      "commonality" => "común", "example_sentences" => [ { "sentence" => "Oración de ejemplo." } ]
+    )
+    expect(sense.data["short_gloss"]).to eq("disambiguator" => "(sentido de prueba)")
+    expect(sense.data["understood_by"]).to eq("almost_all")
+    expect(sense.translations.first.data).to eq(
+      "gloss_translation" => "test gloss for banco", "primary_meaning" => "test meaning",
+      "base_meaning" => "una banca larga", "base_connection" => "los cambistas trabajaban en una", "example_translations" => [ "Example sentence." ]
+    )
+    example = sense.sense_examples.last
+    expect([ example.contextual_meaning, example.contextual_meaning_native ]).to eq([ "Aquí: el del parque.", "Aquí: el del parque." ])
+    expect(example.native_language).to eq(Language.find_by(code: "en"))
+
+    # reusada en otra oración: la respuesta se arma igual que una completa, con la nota que escribió el selector
+    allow(SensePicker).to receive(:pick_sense) do |candidates:, **|
+      [ candidates.first, { "picker_choice" => 1, "picker_candidates" => candidates.map(&:id) },
+        { "target" => "Aquí: de madera, junto al lago.", "native" => "Here: a wooden one." } ]
+    end
+    search("banco", "Había un banco de madera junto al lago.")
+    expect(SensePicker).to have_received(:pick_sense).with(hash_including(native_language: Language.find_by(code: "en")))
+    expect(json[:response]).to include(short_gloss: { disambiguator: "(sentido de prueba)", translation: "test gloss for banco" },
+                                       frequency_level: 4, understood_by: "almost_all", lemma: "banco")
+    expect(json[:response][:meaning][:target_language_version])
+      .to include(base_meaning: "una banca larga", base_connection: "los cambistas trabajaban en una", contextual_meaning: "Aquí: de madera, junto al lago.",
+                  example_sentences: [ { sentence: "Oración de ejemplo.", translation: "Example sentence." } ])
+    expect(json[:response][:meaning][:native_language_version]).to include(contextual_meaning: "Here: a wooden one.")
+    expect(sense.sense_examples.order(:id).last.contextual_meaning).to eq("Aquí: de madera, junto al lago.")
+  end
+
+  it "si la oración no agrega nada, la respuesta reusada va sin nota" do
+    search("banco", "Me senté en el banco del parque.")
+    picker_chooses(1)
+    search("banco", "Había un banco de madera junto al lago.")
+    expect(response).to have_http_status(:ok)
+    expect(json[:response][:meaning][:target_language_version][:contextual_meaning]).to be_nil
+    expect(Sense.last.sense_examples.order(:id).last.contextual_meaning).to be_nil
   end
 
   it "si el selector la encuentra, se reusa sin llamar a la IA y suma el ejemplo" do
@@ -75,13 +127,13 @@ RSpec.describe "Diccionario por acepciones", type: :request do
 
   it "le pasa al selector solo las acepciones de esa palabra, como palabra completa" do
     search("banco", "Me senté en el banco del parque.")
-    data = AiDictionary.test_data("onda").merge("analyzed_unit" => "qué onda")
+    data = AiDictionary.test_data("onda").merge("analyzed_unit" => "qué onda", "lemma" => "qué onda")
     allow(AiDictionary).to receive(:lookup).and_return(AiDictionary::Result.new(data, { "model" => "test-model" }))
     search("onda", "¿Qué onda, wey?")
-    Sense.create!(language: user_language.language, native_language: Language.find_by(code: "en"), unit: "ondas", unit_key: "ondas")
+    create(:sense, language: user_language.language, text: "ondas")
 
-    candidates = Sense.candidates_for("Onda", language: user_language.language, native_language: Language.find_by(code: "en"))
-    expect(candidates.map(&:unit)).to eq([ "qué onda" ])
+    candidates = Sense.candidates_for("Onda", language: user_language.language, context: "¿Qué onda, wey?")
+    expect(candidates.map(&:lemma_text)).to eq([ "qué onda" ])
   end
 
   it "sin oración no hay acepción ni selector: se reusa la entrada por texto, como antes" do
@@ -110,34 +162,38 @@ RSpec.describe "Diccionario por acepciones", type: :request do
     expect(sentences).not_to include("Mi diario: hoy me senté en un banco.")
   end
 
-  it "las palabras cortas encuentran su acepción aunque haya muchas unidades más populares que las contienen" do
-    nat = Language.find_by(code: "en")
-    60.times { |i| Sense.create!(language: user_language.language, native_language: nat, unit: "palabra#{i}", unit_key: "palabra#{i}", sense_examples_count: 5) }
-    la = Sense.create!(language: user_language.language, native_language: nat, unit: "la", unit_key: "la")
-    Sense.create!(language: user_language.language, native_language: nat, unit: "a.m.", unit_key: "a.m.")
+  it "las palabras cortas encuentran su acepción aunque haya muchas locuciones más populares que las contienen" do
+    lang = user_language.language
+    60.times { |i| create(:sense, language: lang, text: "a la palabra#{i}", sense_examples_count: 5) }
+    la = create(:sense, language: lang, text: "la")
+    create(:sense, language: lang, text: "a.m.")
 
-    expect(Sense.candidates_for("la", language: user_language.language, native_language: nat)).to eq([ la ])
-    expect(Sense.candidates_for("a.m.", language: user_language.language, native_language: nat).map(&:unit)).to eq([ "a.m." ])
+    context = "a la #{(0...60).map { |i| "palabra#{i}" }.join(' ')}"
+    candidates = Sense.candidates_for("la", language: lang, context: context)
+    expect(candidates.first).to eq(la)
+    expect(candidates.size).to eq(12)
+    expect(Sense.candidates_for("a.m.", language: lang).map(&:lemma_text)).to eq([ "a.m" ]) # sin el punto final, como todo término
   end
 
   it "si el selector falla, la llamada completa no duplica la acepción" do
     search("banco", "Me senté en el banco del parque.")
-    allow(SensePicker).to receive(:pick).and_return([ nil, { "picker_error" => "timeout" } ])
+    allow(SensePicker).to receive(:pick_sense).and_return([ nil, { "picker_error" => "timeout" } ])
 
     search("banco", "Fui al banco a sacar dinero.")
     expect(Sense.count).to eq(1)
     expect(CapturedTerm.count).to eq(1) # sin respuesta del selector, se deduplica por texto como antes
   end
 
-  it "una respuesta que salió de reusar acepción no se recicla a otra persona" do
+  it "una oración ya resuelta por el selector se recicla a otra persona, y se puede rechazar" do
     search("banco", "Me senté en el banco del parque.")
     picker_chooses(1)
     search("banco", "Fui al banco a sacar dinero.") # el selector se equivoca
 
     other = other_user("otra@example.com")
+    expect(SensePicker).to receive(:pick_sense).never
     search("banco", "Fui al banco a sacar dinero.", as: other)
-    expect(CapturedTerm.last.ai_responses.last.meta).not_to have_key("recycled_from")
-    expect(json[:sense][:rejectable]).to be(true) # pasó por el selector: puede rechazarlo
+    expect(CapturedTerm.last.ai_responses.last.meta).to include("recycled_from", "reused_sense" => true)
+    expect(json[:sense][:rejectable]).to be(true) # el error se puede corregir igual que con el selector
   end
 
   describe "URL de los ejemplos" do

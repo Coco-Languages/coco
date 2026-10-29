@@ -1,3 +1,7 @@
+# Una entrada de TU lista: lo que buscaste, por usuario e idioma meta. term = el lema ("correr"),
+# form = la forma que viste ("corriste"); apunta a la acepción del diccionario (sense) cuando la
+# hay. Cada búsqueda que cae en ella deja una AiResponse (times_seen). Estados: captured →
+# on_list → learned (con carta), o discarded.
 class CapturedTerm < ApplicationRecord
   # translation = gloss corto listo para mostrar (ej. en la lista priorizada) sin tener que
   # parsear ai_responses: el AI Dictionary escribe aquí su definición de una línea. La respuesta rica completa

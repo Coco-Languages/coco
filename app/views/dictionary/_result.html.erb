@@ -31,15 +31,29 @@
     <div class="aidict-section">
       <h3 class="aidict-section-title"><%= t(".meaning") %></h3>
       <%= render "dictionary/bilingual", target: target["primary_meaning"], native: native["primary_meaning"], css_class: "aidict-primary-meaning" %>
+      <%# de dónde sale esta acepción (es de la acepción, se ve siempre) %>
+      <% if target["base_meaning"].present? || native["base_meaning"].present? %>
+        <div class="aidict-contextual">
+          <span class="aidict-label"><%= t(".base_meaning") %></span>
+          <%= render "dictionary/bilingual", target: target["base_meaning"], native: native["base_meaning"], css_class: "aidict-relation" %>
+          <% if target["base_connection"].present? || native["base_connection"].present? %>
+            <span class="aidict-label"><%= t(".base_connection") %></span>
+            <%= render "dictionary/bilingual", target: target["base_connection"], native: native["base_connection"], css_class: "aidict-relation" %>
+          <% end %>
+        </div>
+      <% end %>
+      <%# lo que agrega ESTA oración: solo en la búsqueda que la trajo %>
       <% if target["contextual_meaning"].present? || native["contextual_meaning"].present? %>
         <div class="aidict-contextual">
           <span class="aidict-label"><%= t(".in_context") %></span>
           <%= render "dictionary/bilingual", target: target["contextual_meaning"], native: native["contextual_meaning"] %>
-          <%= render "dictionary/bilingual", target: target["relation_to_primary"], native: native["relation_to_primary"], css_class: "aidict-relation" %>
         </div>
       <% end %>
       <% if (commonality = target["commonality"] || native["commonality"]) %>
         <span class="aidict-chip aidict-chip--commonality"><%= commonality_label(commonality) %></span>
+      <% end %>
+      <% if (understood = understood_by_label(response["understood_by"], target["commonality"] || native["commonality"])) %>
+        <span class="aidict-chip aidict-chip--understood aidict-chip--understood-<%= response["understood_by"] %>"><%= understood %></span>
       <% end %>
       <ul class="aidict-examples">
         <% Array(target["example_sentences"] || native["example_sentences"]).each do |ex| %>

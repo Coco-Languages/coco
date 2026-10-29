@@ -7,12 +7,12 @@ RSpec.describe AiDictionary do
     end
 
     it "la devuelve en cuanto empieza la primera clave que no es de la cabeza" do
-      text = '{"detected_case":"target_language", "analyzed_unit":null,"short_gloss":{"disambiguator":"a, \"b\"","translation":"carry"},' \
-             '"frequency_level":3,"transparency":"opaque","register":"neutral","region":null, "other_language_name": nu'
+      text = '{"detected_case":"target_language", "analyzed_unit":null,"lemma":"llevar","short_gloss":{"disambiguator":"a, \\"b\\"","translation":"carry"},' \
+             '"frequency_level":3,"register":"neutral","region":null,"understood_by":"almost_all", "other_language_name": nu'
       expect(AiDictionary.parse_head(text)).to eq(
-        "detected_case" => "target_language", "analyzed_unit" => nil,
+        "detected_case" => "target_language", "analyzed_unit" => nil, "lemma" => "llevar",
         "short_gloss" => { "disambiguator" => 'a, "b"', "translation" => "carry" },
-        "frequency_level" => 3, "transparency" => "opaque", "register" => "neutral", "region" => nil
+        "frequency_level" => 3, "register" => "neutral", "region" => nil, "understood_by" => "almost_all"
       )
     end
   end
@@ -24,7 +24,9 @@ RSpec.describe AiDictionary do
       data = AiDictionary.test_data("llevar")
       json = data.to_json
       cut = json.index('"other_language_name"') + 5
+      # con thinking, sus deltas llegan antes que el texto y se ignoran
       events = sse("message_start", message: { model: "claude-x", usage: { input_tokens: 10 } }) +
+               sse("content_block_delta", delta: { type: "thinking_delta", thinking: "Hmm, llevar..." }) +
                sse("content_block_delta", delta: { type: "text_delta", text: json[0...cut] }) +
                sse("content_block_delta", delta: { type: "text_delta", text: json[cut..] }) +
                sse("message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 99 })
@@ -46,12 +48,9 @@ RSpec.describe AiDictionary do
   end
 
   describe ".thinking_config" do
-    it "apaga el thinking como lo acepta cada modelo" do
-      expect(AiDictionary.thinking_config("claude-sonnet-5")).to eq(type: "disabled")
-      expect(AiDictionary.thinking_config("claude-haiku-5-5")).to eq(type: "disabled")
-      expect(AiDictionary.thinking_config("claude-sonnet-5-5")).to eq(type: "between_tools")
-      expect(AiDictionary.thinking_config("claude-opus-5-5")).to be_nil
-      expect(AiDictionary.thinking_config("claude-haiku-4-5")).to be_nil
+    it "deja el thinking adaptativo (con él corrieron los shakedowns); Haiku no lo soporta" do
+      expect(AiDictionary.thinking_config("claude-sonnet-5-5")).to eq(type: "adaptive")
+      expect(AiDictionary.thinking_config("claude-haiku-5-5")).to be_nil
     end
   end
 end

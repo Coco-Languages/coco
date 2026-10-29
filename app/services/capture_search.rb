@@ -1,15 +1,23 @@
-# Buscar un término en el AI Dictionary y dejarlo capturado (state: captured).
-# Lo usan las dos puertas: la API de la extensión y la página de búsqueda.
+# Una búsqueda del diccionario de punta a punta, y su captura: deja la entrada en tu lista
+# (CapturedTerm, state: captured) con la respuesta y esta oración como ejemplo. Lo usan las dos
+# puertas: la página de búsqueda y la API de la extensión.
 #
-# Si ya se preguntó exactamente lo mismo (misma palabra y mismo contexto), recicla sin llamar a
-# la IA: ver #recycle. Si no, busca la acepción en el diccionario de Coco (Sense + SensePicker) y
-# solo si no está llama a la IA, que crea la acepción. Cada búsqueda suma su oración como ejemplo.
+# Orden (#call), de lo más barato a lo más caro:
+#   1. Reciclar: misma palabra + misma oración ya preguntada ⇒ la respuesta guardada (#recycle).
+#   2. Acepciones guardadas de los lemas de la palabra (Sense.candidates_for) ⇒ SensePicker elige.
+#      Si elige una, se reusa (traducida a tu nativo si hace falta, SenseTranslator), con la nota
+#      de lo que agrega esta oración que el selector escribe en la misma llamada.
+#   3. Si no: la llamada completa (AiDictionary), que dice el lema. Si ese lema tiene acepciones
+#      que el selector no vio, elige de nuevo (#settle_sense); si no, nace una acepción nueva y
+#      SenseDedupeJob revisa en segundo plano que no sea un duplicado.
+# Diseño: coco-hq/docs/diccionario-por-acepciones.md.
 class CaptureSearch
   Result = Struct.new(:term, :data)
 
   # params: word_or_phrase (requerido), context_sentence, context_url, mode_hint
   #         ('meaning' | 'expression'), known_language_hint
   #         force_new_sense: true = "¿No es este sentido?": ni reciclar ni reusar acepción
+  #         rejected_sense_id: la acepción que el usuario rechazó (la fusión lo tiene en cuenta)
   def initialize(user_language:, native_language:, params:)
     @user_language = user_language
     @native_language = native_language
@@ -22,11 +30,15 @@ class CaptureSearch
   def call(&on_head)
     key = lookup_key
     unless @params[:force_new_sense]
-      recycled = recycle(key)
+      recycled = recycle_sense || recycle(key)
       return recycled if recycled
 
-      sense, picker_meta = pick_sense
-      return reuse(sense, key, picker_meta) if sense
+      picked, picker_meta = pick_sense
+      if picked
+        reused = picked.data_for(@params[:word_or_phrase], @native_language) || translate(picked, picker_meta)
+        return reuse(picked, reused, key, picker_meta) if reused
+        # si la traducción falló, la llamada completa contesta y su respuesta queda como la traducción
+      end
     end
 
     result = AiDictionary.lookup(
@@ -40,15 +52,18 @@ class CaptureSearch
     )
 
     data = result.data
-    sense = record_sense(data, picker_meta)
-    # entrada aparte solo si el selector de verdad dijo "ninguna de las guardadas": sin selector
-    # (sin oración, sin candidatas o falló) no sabemos si es otro sentido, y se reusa por texto
-    term = find_or_capture(data, sense, split: @params[:force_new_sense].present? || picker_meta.to_h["picker_choice"] == 0)
+    lemma = learn_lemma(data)
+    sense, picker_meta, split = settle_sense(data, lemma, picker_meta, picked)
+    term = find_or_capture(data, sense, split: split)
     # Cada búsqueda deja su AiResponse con SU contexto, aunque el término ya existiera: es un
     # encuentro nuevo en el mundo real (times_seen) y la respuesta explica ESTA oración.
     meta = result.meta.merge(encounter_meta(key)).merge(picker_meta || {})
     meta["sense_id"] = sense.id if sense
-    add_encounter(term, sense, data, meta)
+    add_encounter(term, sense, data, meta).tap do
+      # al final, con la entrada y el ejemplo ya guardados: si el job fusiona antes, los movería a
+      # una acepción borrada. ¿Ya existía con otras palabras?
+      SenseDedupeJob.perform_later(@new_sense.id, @params[:rejected_sense_id], @params[:context_sentence]) if @new_sense
+    end
   end
 
   # "¿Qué onda?" y "qué onda" son el mismo término: fuera signos y espacios de los extremos.
@@ -70,8 +85,13 @@ class CaptureSearch
   #
   # split: true = la entrada es la de esa acepción ("banco" asiento y "banco" dinero son dos); una
   # entrada del mismo texto sin acepción la adopta. Sin split, una entrada por texto, como antes.
+  #
+  # La entrada es el lema ("correr") y guarda la forma vista ("corriste") en `form`: la lista dice
+  # "correr (corriste)". Sin lema (¿cómo digo?, otro idioma, respuestas viejas), lo buscado.
   def find_or_capture(data, sense = nil, split: false)
-    term_text = self.class.normalized_term(data["analyzed_unit"].presence || @params[:word_or_phrase])
+    seen = self.class.normalized_term(data["analyzed_unit"].presence || @params[:word_or_phrase])
+    lemma = data["lemma"].presence if data["detected_case"] == "target_language"
+    term_text = sense&.lemma_text || lemma&.then { |lemma| self.class.normalized_term(lemma) }.presence || seen
     same_text = @user_language.captured_terms.where("LOWER(term) = ?", term_text.downcase).order(:created_at)
     existing = @user_language.captured_terms.find_by(sense_id: sense.id) if sense
     existing ||= split ? same_text.find_by(sense_id: nil) : same_text.first
@@ -81,7 +101,6 @@ class CaptureSearch
       changes[:state] = :captured if existing.state_discarded? # volver a topártela la rescata
       # entradas viejas sin banda: se completa con la primera medición que llegue
       changes[:frequency_level] = data["frequency_level"] if existing.frequency_level.nil?
-      changes[:transparency] = data["transparency"] if existing.transparency.nil?
       changes[:sense_id] = sense.id if sense && existing.sense_id.nil?
       existing.update!(changes) if changes.any?
       return existing
@@ -92,10 +111,10 @@ class CaptureSearch
     # Lo que el usuario buscó se preserva en ai_responses.meta para no perder la traza.
     @user_language.captured_terms.create!(
       term: term_text,
+      form: (seen unless seen.casecmp?(term_text)),
       context: @params[:context_sentence],
       translation: rendered_gloss(data),
       frequency_level: data["frequency_level"],
-      transparency: data["transparency"],
       context_url: @params[:context_url],
       sense: sense
     )
@@ -110,37 +129,99 @@ class CaptureSearch
   def pick_sense
     return [ nil, nil ] unless sense_lookup?
 
-    candidates = Sense.candidates_for(@params[:word_or_phrase], language: @user_language.language, native_language: @native_language)
+    candidates = Sense.candidates_for(@params[:word_or_phrase], language: @user_language.language,
+                                                                context: @params[:context_sentence])
     return [ nil, { "picker_candidates" => [] } ] if candidates.empty?
 
-    SensePicker.pick(word: @params[:word_or_phrase], context: @params[:context_sentence], candidates: candidates)
+    picked, meta, @picker_note = SensePicker.pick_sense(word: @params[:word_or_phrase], context: @params[:context_sentence],
+                                                  candidates: candidates, native_language: @native_language)
+    [ picked, meta ]
   end
 
-  # Acepción nueva solo cuando se sabe que es nueva: no había ninguna guardada, el selector dijo
+  # El lema que dijo la IA ("correr" para "corriste"). El par forma → lema se aprende: la próxima
+  # vez esa forma ya encuentra las acepciones del lema antes de la llamada completa. Así se tapan
+  # solos los huecos de la lista sembrada ("dámelo", jerga). Sin lema (una oración entera, no una
+  # entrada de diccionario) no hay lema ni acepción: la entrada es lo buscado.
+  def learn_lemma(data)
+    return nil unless sense_lookup? && data["detected_case"] == "target_language"
+    return nil if Lemma.key_for(data["lemma"]).blank?
+
+    lemma = Lemma.for!(@user_language.language, data["lemma"])
+    Inflection.learn!(data["analyzed_unit"].presence || @params[:word_or_phrase], lemma)
+    lemma
+  end
+
+  # ¿De qué acepción es la respuesta completa? Devuelve [acepción, picker_meta, split].
+  #
+  # Acepción nueva solo cuando se sabe que es nueva: el lema no tenía ninguna, el selector dijo
   # "ninguna", o el usuario rechazó la reusada. Si el selector no contestó (falló, sin API key),
   # guardarla duplicaría una acepción que quizás ya existe.
-  def record_sense(data, picker_meta)
+  def settle_sense(data, lemma, picker_meta, picked)
     # sin oración no hay sentido que distinguir: la respuesta es la acepción principal, y guardarla
     # duplicaría acepciones cada vez que alguien busca la palabra suelta
-    return nil unless sense_lookup? && data["detected_case"] == "target_language" && @params[:context_sentence].present?
+    return [ nil, picker_meta, false ] if lemma.nil? || @params[:context_sentence].blank?
+    # el traductor falló y contestó la llamada completa: su respuesta es la traducción de la elegida,
+    # solo si habla del mismo lema (si analizó otra cosa, "qué onda" en vez de "onda", sigue abajo)
+    if picked&.lemma_id == lemma.id
+      picked.translate!(@native_language, Sense.native_part(data))
+      return [ picked, picker_meta, true ]
+    end
+    return [ record_sense(data, lemma), picker_meta, true ] if @params[:force_new_sense]
 
-    known_new = @params[:force_new_sense].present? || picker_meta.to_h["picker_choice"] == 0 ||
-                picker_meta.to_h["picker_candidates"] == []
-    return nil unless known_new
+    picker_meta = picker_meta.to_h
+    known_new = picker_meta["picker_choice"] == 0 || picker_meta["picker_candidates"] == []
+    split = picker_meta["picker_choice"] == 0
 
-    Sense.record!(data: data, searched: @params[:word_or_phrase], language: @user_language.language, native_language: @native_language)
+    # El lema puede tener acepciones que el selector no vio: una forma que el diccionario todavía
+    # no ligaba a su lema ("corriste" antes de aprenderla). Se le pregunta ahora, con la respuesta
+    # completa ya en mano: si es una de ellas, la entrada es esa y no nace un duplicado.
+    unseen = Sense.live.where(lemma: lemma).preload(:lemma)
+                  .where.not(id: picker_meta["picker_candidates"].to_a)
+                  .order(sense_examples_count: :desc, id: :asc).limit(12).to_a
+    if unseen.any?
+      sense, late_meta = SensePicker.pick_sense(word: @params[:word_or_phrase], context: @params[:context_sentence], candidates: unseen)
+      picker_meta = picker_meta.merge(late_meta.transform_keys { |k| "late_#{k}" })
+      return [ sense.tap { |s| s.translate!(@native_language, Sense.native_part(data)) }, picker_meta, true ] if sense
+
+      known_new &&= late_meta["picker_choice"] == 0
+      split = known_new
+    end
+    return [ nil, picker_meta.presence, false ] unless known_new
+
+    [ record_sense(data, lemma), picker_meta.presence, split ]
   end
 
-  # La acepción ya estaba: se muestra sin llamar a la IA completa y esta oración se suma como ejemplo.
-  def reuse(sense, key, picker_meta)
-    data = sense.data_for(@params[:word_or_phrase])
+  def record_sense(data, lemma)
+    @new_sense = Sense.record!(data: data, lemma: lemma, native_language: @native_language)
+  end
+
+  # La acepción todavía no está en tu idioma nativo: se traduce (SenseTranslator, barato) en vez de
+  # regenerarla. Devuelve la respuesta lista para mostrar, o nil si falló.
+  def translate(sense, picker_meta)
+    data, meta = SenseTranslator.translate(sense, @native_language)
+    sense.translate!(@native_language, data)
+    picker_meta.merge!(meta)
+    sense.data_for(@params[:word_or_phrase], @native_language)
+  rescue StandardError => e
+    Rails.logger.warn("SenseTranslator falló, se sigue con la llamada completa: #{e.class}: #{e.message}")
+    nil
+  end
+
+  # La acepción ya estaba: se muestra sin llamar a la IA completa y esta oración se suma como ejemplo,
+  # con su nota "En esta oración" (la escribió el selector; sin nota si no agrega nada).
+  def reuse(sense, data, key, picker_meta)
+    if @picker_note
+      data["meaning"]["target_language_version"]["contextual_meaning"] = @picker_note["target"]
+      data["meaning"]["native_language_version"]["contextual_meaning"] = @picker_note["native"]
+    end
     term = find_or_capture(data, sense, split: true)
     add_encounter(term, sense, data, encounter_meta(key).merge(picker_meta).merge("sense_id" => sense.id, "reused_sense" => true))
   end
 
   def add_encounter(term, sense, data, meta)
     response = term.ai_responses.create!(question: nil, response_json: data, meta: meta)
-    sense&.add_example!(user: term.user, sentence: @params[:context_sentence], context_url: @params[:context_url], ai_response: response)
+    sense&.add_example!(user: term.user, sentence: @params[:context_sentence], context_url: @params[:context_url],
+                        ai_response: response, native_language: @native_language)
     Result.new(term, data)
   end
 
@@ -168,6 +249,49 @@ class CaptureSearch
     add_encounter(term, sense, data, meta)
   end
 
+  # La misma palabra en la misma oración ya se resolvió a una acepción, con cualquier nativo, modelo
+  # o versión del prompt: se reusa esa acepción (traducida a tu nativo si hace falta), sin selector
+  # ni llamada completa. Una acepción no caduca con el prompt, así que la oración tampoco. Lo que
+  # explicaba ESTA oración (contextual_meaning) se conserva: la parte en idioma meta siempre, la de
+  # tu idioma si quien la buscó primero tenía tu nativo. Se puede rechazar como cualquier reuso.
+  def recycle_sense
+    return nil unless sense_lookup? && @params[:context_sentence].present?
+
+    key = sentence_key
+    cached = AiResponse.where(question: nil).where("meta->>'sentence_key' = ?", key).where("meta ? 'sense_id'")
+                       .order(created_at: :desc).first
+    sense = Sense.live.find_by(id: cached&.meta&.dig("sense_id"))
+    return nil if sense.nil?
+
+    meta = { "recycled_from" => cached.id }
+    data = sense.data_for(@params[:word_or_phrase], @native_language) || translate(sense, meta)
+    return nil if data.nil?
+
+    restore_context(data, cached)
+    term = find_or_capture(data, sense, split: true)
+    # tu re-clic en la misma oración: ni otro encuentro ni otro ejemplo
+    return Result.new(term, data) if term.ai_responses.any? { |r| r.meta.is_a?(Hash) && r.meta["sentence_key"] == key }
+
+    add_encounter(term, sense, data, encounter_meta(lookup_key).merge(meta).merge("sense_id" => sense.id, "reused_sense" => true))
+  end
+
+  def restore_context(data, cached)
+    versions = %w[target_language_version]
+    versions << "native_language_version" if cached.meta["native_language_id"] == @native_language&.id
+    versions.each do |version|
+      source = cached.response_json.dig("meaning", version)
+      target = data.dig("meaning", version)
+      Sense::CONTEXT_FIELDS.each { |field| target[field] = source[field] } if source.is_a?(Hash) && target.is_a?(Hash)
+    end
+  end
+
+  # Palabra + oración + idioma meta: lo que decide la acepción (no el nativo, el modelo ni el prompt).
+  def sentence_key
+    parts = [ self.class.normalized_term(@params[:word_or_phrase]).downcase,
+              @params[:context_sentence].to_s.squish.downcase, @user_language.language_id ]
+    Digest::SHA256.hexdigest(parts.join("\u0001"))
+  end
+
   def lookup_key
     parts = [
       self.class.normalized_term(@params[:word_or_phrase]).downcase,
@@ -180,7 +304,8 @@ class CaptureSearch
   end
 
   def encounter_meta(key)
-    { "lookup_key" => key, "searched_term" => @params[:word_or_phrase],
+    { "lookup_key" => key, "sentence_key" => sentence_key, "native_language_id" => @native_language&.id,
+      "searched_term" => @params[:word_or_phrase],
       "context_sentence" => @params[:context_sentence], "context_url" => @params[:context_url],
       "mode_hint" => @params[:mode_hint], "known_language_hint" => @params[:known_language_hint] }.compact
   end

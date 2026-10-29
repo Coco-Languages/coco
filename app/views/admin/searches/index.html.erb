@@ -1,0 +1,53 @@
+<div class="aidict-page">
+  <div class="aidict-header">
+    <h1 class="aidict-title"><%= t(".title") %></h1>
+  </div>
+
+  <% if @traces.empty? %>
+    <p class="aidict-notice"><%= t(".empty") %></p>
+  <% end %>
+
+  <div class="admin-searches">
+    <% @traces.each do |trace| %>
+      <% meta, term = trace.meta, trace.response.captured_term %>
+      <% gloss = trace.answer["short_gloss"].to_h %>
+      <div class="admin-search">
+        <div class="admin-search-head">
+          <span class="admin-search-word"><%= meta["searched_term"].presence || term.term %></span>
+          <span class="admin-search-path admin-search-path--<%= trace.path %>"><%= t(".paths.#{trace.path}") %></span>
+          <span class="admin-search-seconds"><%= trace.seconds %> s</span>
+        </div>
+        <% if meta["context_sentence"].present? %>
+          <div class="admin-search-sentence">“<%= meta["context_sentence"] %>”</div>
+        <% end %>
+        <div class="admin-search-line">
+          <%= term.term %><% if term.form.present? %> (<%= term.form %>)<% end %>
+          <% if trace.sense %> · <%= t(".sense") %> #<%= trace.sense.id %> <%= trace.sense.lemma_text %><% end %>
+          <% if meta["picker_choice"] %> · <%= t(".picker", choice: meta["picker_choice"], candidates: Array(meta["picker_candidates"]).size) %><% end %>
+        </div>
+        <div class="admin-search-line"><%= [ gloss["disambiguator"], gloss["translation"] ].compact_blank.join(" · ") %></div>
+        <% if (note = trace.answer.dig("meaning", "target_language_version", "contextual_meaning")).present? %>
+          <div class="admin-search-line"><%= t(".note") %>: <%= note %></div>
+        <% end %>
+        <% trace.calls.each do |call| %>
+          <div class="admin-search-call">
+            <%= t(".steps.#{call[:step]}") %> · <%= call[:model] %> · <%= call[:seconds] %> s ·
+            <%= t(".tokens", input: call[:usage]["input_tokens"].to_i, output: call[:usage]["output_tokens"].to_i,
+                             cached: call[:usage]["cache_read_input_tokens"].to_i) %>
+          </div>
+        <% end %>
+        <% if meta["picker_error"] %><div class="admin-search-error"><%= meta["picker_error"] %></div><% end %>
+        <div class="admin-search-foot">
+          <%= trace.response.created_at.utc.strftime("%Y-%m-%d %H:%M UTC") %> · <%= term.user.email %> ·
+          <%= @languages[meta["native_language_id"]]&.code || "?" %> → <%= term.language.code %>
+          <% if meta["context_url"].present? %> · <%= meta["context_url"] %><% end %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="admin-pages">
+    <%= link_to t(".newer"), admin_searches_path(pagina: @page - 1) if @page > 1 %>
+    <%= link_to t(".older"), admin_searches_path(pagina: @page + 1) if @next_page %>
+  </div>
+</div>

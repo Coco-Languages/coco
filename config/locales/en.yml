@@ -145,7 +145,9 @@ en:
       other_language: This looks like another language
       unrecognizable: This term couldn't be recognized. Check the spelling or give it more context.
       meaning: Meaning
-      in_context: In this context
+      base_meaning: Comes from
+      base_connection: The connection
+      in_context: In this sentence
     level_picker:
       label: My level in %{language}
       option: "%{level} · I know %{mastery}"
@@ -160,6 +162,10 @@ en:
       unrecognizable: Not recognized · check the spelling
       other_language: Another language
       proper_noun: Proper noun
+    understood_by:
+      almost_all: almost all natives understand it
+      many: many natives understand it, not all
+      few: few natives understand it
     commonality:
       very_common: very common
       common: common
@@ -168,7 +174,6 @@ en:
     verdicts:
       deck_now: Worth it now
       later: Better for later
-      no_card: No card needed
     deck_now_kinds:
       gap: Gap in your map
       next_level: Next level (+1)
@@ -233,7 +238,6 @@ en:
         mastery: over 20,000
         explain: "Beyond word 20,000: niche, technical or very regional. Learn it only if it's useful to you."
   capture_verdict:
-    obvious: You can understand it from your own language
     set_level: Set your level to know if it's worth it now
     gap: "Basic for your level: a gap in your map"
     next_level: "One band above your level: your next level"
@@ -241,3 +245,43 @@ en:
   api:
     search_failed: The search failed, try again.
     no_such_language: You don't have that language
+  pages:
+    privacy:
+      title: "Privacy policy"
+      updated: "Last updated: October 26, 2026."
+      collect_title: "What we store"
+      collect: "Your name, email, password (encrypted), your languages, and the words you look up, with the sentence you found them in and the page's domain (only the domain, never the full address)."
+      use_title: "What for"
+      use: "Only to make Coco work: explain the words, save them to your list and deck, and help you review them."
+      share_title: "Who we share it with"
+      share: "Nobody, except Anthropic, which writes the explanations from the word and its sentence. We don't sell data or show ads."
+      sites_title: "The Chrome extension"
+      sites: "The extension loads on every page so you can select a word, but it only sends something when you ask: the selected text, its sentence and the page's domain. We don't store the domain of private sites such as email, chats or documents."
+      delete_title: "Deleting your data"
+      delete: "Write to us and we'll delete your account and everything you saved."
+      contact_title: "Contact"
+      contact: "michaelsking1993@gmail.com"
+  admin:
+    searches:
+      index:
+        title: Searches
+        empty: No searches yet.
+        sense: sense
+        picker: "picker: %{choice} of %{candidates}"
+        note: In this sentence
+        tokens: "%{input} in · %{output} out · %{cached} cached"
+        newer: "← Newer"
+        older: "Older →"
+        paths:
+          recycled: recycled
+          reused: reused sense
+          reused_translated: reused + translated
+          late_pick: full call → late pick
+          new_sense: full call → new sense
+          existing_sense: full call → existing sense
+          no_sense: full call, no sense
+        steps:
+          picker: picker
+          translator: translator
+          full: full call
+          late_picker: late picker

@@ -1,14 +1,33 @@
-# Una acepción del diccionario de Coco: una unidad ("banco", "qué onda") con UN sentido, más las
-# oraciones reales donde alguien la buscó (sense_examples). Es global: la respuesta no depende de
-# quién pregunta. La crea la primera búsqueda que no encuentra acepción (ver SensePicker).
+# Una acepción del diccionario de Coco: un lema ("banco", "correr", "qué onda") con UN sentido, más
+# las oraciones reales donde alguien lo buscó (sense_examples). Es global: la respuesta no depende
+# de quién pregunta. La crea la primera búsqueda que no encuentra acepción (ver SensePicker).
+#
+# Una sola acepción por idioma meta, para todos los nativos. Cada dato vive en un solo lugar:
+#   - `data` (aquí): solo lo que está en idioma meta: seña corta, significado, el sentido más común,
+#     frecuencia, ejemplos, banda, registro, región (Sense.target_part).
+#   - SenseTranslation#data: solo lo de un nativo: gloss, significado y sentido más común traducidos,
+#     traducción de los ejemplos (Sense.native_part, la misma forma que devuelve SenseTranslator).
+#   - SenseExample: la oración real y lo que ESA oración agrega (contextual_meaning).
+#   - ai_responses: la respuesta tal como se mostró, como registro.
+# La respuesta para mostrar se arma de las dos primeras (#data_for), con la forma de siempre.
+#
+# "gloss" (short_gloss en data) = el resumen de una línea junto al término: disambiguator (seña
+# corta en idioma meta, "transportar a otro lugar") + translation (equivalente en tu nativo,
+# "carry, take"). El disambiguator es de la acepción; la translation, de cada traducción.
 class Sense < ApplicationRecord
   belongs_to :language
-  belongs_to :native_language, class_name: "Language", optional: true
+  belongs_to :lemma
+  has_many :translations, class_name: "SenseTranslation", dependent: :delete_all
   has_many :sense_examples, dependent: :delete_all
   has_many :captured_terms, dependent: :nullify
+  # fusionada en otra (merge_into!): queda como historia, nunca se vuelve a elegir
+  belongs_to :merged_into, class_name: "Sense", optional: true
 
-  # Lo que sí depende de la oración: al reusar la acepción en otra oración, sobra.
-  CONTEXT_FIELDS = %w[contextual_meaning relation_to_primary].freeze
+  scope :live, -> { where(merged_into_id: nil) }
+
+  # Lo que sí depende de la oración: vive en el ejemplo (SenseExample) y en ai_responses, nunca en
+  # la acepción ni en sus traducciones. base_meaning es de la acepción.
+  CONTEXT_FIELDS = %w[contextual_meaning].freeze
 
   # Sitios donde lo que se lee es privado (correo, chats, documentos, IAs): una oración capturada
   # ahí nunca se le muestra a otro usuario, aunque traiga URL.
@@ -16,51 +35,104 @@ class Sense < ApplicationRecord
                     office|teams\.microsoft|messenger|facebook|instagram|discord|slack|notion|chatgpt|claude|
                     gemini\.google|telegram|signal|linkedin|localhost|vercel\.app|railway\.app)\b/x
 
-  # Las acepciones guardadas donde la unidad contiene la palabra buscada como palabra completa:
-  # "onda" → "onda", "qué onda", "buena onda"; no "ondas" ni "hondazo". Son pocas (casi siempre
-  # <10), así que caben enteras en el prompt del selector.
-  def self.candidates_for(word, language:, native_language:, limit: 12)
-    key = CaptureSearch.normalized_term(word).downcase
-    return none if key.blank?
+  delegate :text, to: :lemma, prefix: true
 
-    # palabra completa en SQL, antes del límite: con LIKE + límite, una palabra corta ("la", "de")
-    # se perdía entre las 50 unidades más populares que la contienen. Cada signo se escapa (en las
-    # regex de Postgres, \ + no alfanumérico = literal).
-    escaped = key.gsub(/[^\p{L}\p{N}\s]/) { |char| "\\#{char}" }
-    where(language: language, native_language: native_language)
-      .where("unit_key ~ ?", "(^|[^[:alnum:]_])#{escaped}([^[:alnum:]_]|$)")
-      .order(sense_examples_count: :desc).limit(limit)
+  # Las acepciones guardadas de los lemas posibles de la palabra buscada (ver Lemma.possible_for):
+  # "corriste" → las de "correr"; "onda" → "onda", "qué onda", "buena onda". Son pocas (casi
+  # siempre <10), así que caben enteras en el prompt del selector. Primero las del lema mismo,
+  # después las locuciones: con una palabra corta ("la", "de") las locuciones son muchas.
+  def self.candidates_for(word, language:, context: nil, limit: 12)
+    live.joins(:lemma).preload(:lemma).where(lemma_id: Lemma.possible_for(word, language: language, context: context).select(:id))
+                 .order(Arel.sql("lemmas.key LIKE '% %'"), sense_examples_count: :desc, id: :asc).limit(limit)
   end
 
-  # Una respuesta del AI Dictionary → acepción nueva, con esa búsqueda como primer ejemplo.
-  def self.record!(data:, searched:, language:, native_language:)
-    unit = CaptureSearch.normalized_term(data["analyzed_unit"].presence || searched)
-    create!(language: language, native_language: native_language, unit: unit, unit_key: unit.downcase, data: data)
-  end
-
-  # La respuesta lista para mostrar en OTRA oración: sin lo que explicaba la oración original, y
-  # con analyzed_unit relativo a lo que se buscó ahora (la UI avisa si la unidad es otra).
-  def data_for(searched)
-    copy = data.deep_dup
-    copy["analyzed_unit"] = CaptureSearch.normalized_term(searched).casecmp?(unit) ? nil : unit
-    (copy["meaning"] || {}).each_value do |version|
-      CONTEXT_FIELDS.each { |field| version[field] = nil if version.is_a?(Hash) && version.key?(field) }
+  # Una respuesta del AI Dictionary → acepción nueva de ese lema, ya traducida a ese nativo.
+  def self.record!(data:, lemma:, native_language:)
+    transaction do
+      sense = create!(language_id: lemma.language_id, lemma: lemma, data: target_part(data))
+      sense.translate!(native_language, native_part(data))
+      sense
     end
-    copy
   end
 
-  # Lo que lee el selector para distinguir esta acepción de las otras.
+  # De una respuesta completa del AI Dictionary, lo que está en idioma meta (es de la acepción, igual
+  # para todos los nativos). Sin contextual_meaning (es de la oración) ni traducciones.
+  def self.target_part(answer)
+    target = answer.dig("meaning", "target_language_version") || {}
+    { "frequency_level" => answer["frequency_level"], "register" => answer["register"], "region" => answer["region"],
+      "understood_by" => answer["understood_by"],
+      "short_gloss" => { "disambiguator" => answer.dig("short_gloss", "disambiguator") },
+      "meaning" => { "target_language_version" => {
+        "primary_meaning" => target["primary_meaning"], "base_meaning" => target["base_meaning"],
+        "base_connection" => target["base_connection"],
+        "commonality" => target["commonality"],
+        "example_sentences" => Array(target["example_sentences"]).map { |example| { "sentence" => example["sentence"] } }
+      } } }
+  end
+
+  # De una respuesta completa, lo que depende del nativo. Misma forma que la salida de SenseTranslator.
+  def self.native_part(answer)
+    native = answer.dig("meaning", "native_language_version") || {}
+    { "gloss_translation" => answer.dig("short_gloss", "translation"),
+      "primary_meaning" => native["primary_meaning"], "base_meaning" => native["base_meaning"],
+      "base_connection" => native["base_connection"],
+      "example_translations" => Array(answer.dig("meaning", "target_language_version", "example_sentences")).map { |example| example["translation"] } }
+  end
+
+  def translation_for(native_language)
+    translations.find_by(native_language_id: native_language&.id)
+  end
+
+  # La parte de un nativo (native_part o SenseTranslator) pasa a ser la traducción de esta acepción.
+  # Si ya la tenía, se queda la primera (como la banda: la primera medición gana).
+  def translate!(native_language, native_data)
+    # find_by antes: el índice único no frena dos nil (NULL ≠ NULL en Postgres)
+    translations.find_by(native_language_id: native_language&.id) ||
+      translations.create_or_find_by!(native_language_id: native_language&.id) { |translation| translation.data = native_data }
+  end
+
+  # La respuesta lista para mostrar en cualquier oración (quizás con otra forma: "corre" en vez de
+  # "corrió"), armada con la forma de una respuesta del AI Dictionary: la parte en idioma meta más la
+  # traducción de ese nativo, con el lema, sin contextual_meaning (lo pone quien sepa de la oración),
+  # y con analyzed_unit solo si es una locución que no es lo que se buscó (la UI avisa: "onda" →
+  # "qué onda"). nil si todavía no está traducida a ese nativo.
+  def data_for(searched, native_language)
+    native = translation_for(native_language)&.data
+    return nil if native.nil?
+
+    target = data.dig("meaning", "target_language_version") || {}
+    examples = Array(target["example_sentences"]).each_with_index.map do |example, i|
+      { "sentence" => example["sentence"], "translation" => Array(native["example_translations"])[i] }
+    end
+    version = ->(source) {
+      { "primary_meaning" => source["primary_meaning"], "base_meaning" => source["base_meaning"],
+        "base_connection" => source["base_connection"],
+        "contextual_meaning" => nil, "commonality" => target["commonality"], "example_sentences" => examples.map(&:dup) }
+    }
+    { "detected_case" => "target_language", "lemma" => lemma_text,
+      "analyzed_unit" => (lemma_text if lemma.locution? && Lemma.key_for(searched) != lemma.key),
+      "other_language_name" => nil, "frequency_level" => data["frequency_level"],
+      "register" => data["register"], "region" => data["region"], "understood_by" => data["understood_by"],
+      "short_gloss" => { "disambiguator" => data.dig("short_gloss", "disambiguator"), "translation" => native["gloss_translation"] },
+      "translation_options" => nil, "brief_meaning" => nil,
+      "meaning" => { "target_language_version" => version.(target), "native_language_version" => version.(native) } }
+  end
+
+  # Lo que lee el selector para distinguir esta acepción de las otras: solo la parte en idioma meta,
+  # que es la misma para todos los nativos.
   def description
-    gloss = data["short_gloss"] || {}
-    meaning = data.dig("meaning", "native_language_version", "primary_meaning") ||
-              data.dig("meaning", "target_language_version", "primary_meaning") || data["brief_meaning"]
-    [ unit, [ gloss["disambiguator"], gloss["translation"] ].compact_blank.join(" "), meaning.to_s.truncate(200) ]
-      .compact_blank.join(" — ")
+    meaning = data.dig("meaning", "target_language_version", "primary_meaning") || data["brief_meaning"]
+    [ lemma_text, data.dig("short_gloss", "disambiguator"), meaning.to_s.truncate(200) ].compact_blank.join(" — ")
   end
 
-  def add_example!(user:, sentence:, context_url:, ai_response:)
+  # contextual_meaning: lo que ESTA oración agrega (de la respuesta mostrada), en idioma meta y en
+  # el nativo de quien la buscó.
+  def add_example!(user:, sentence:, context_url:, ai_response:, native_language: nil)
+    meaning = ai_response&.response_json.to_h["meaning"] || {}
     sense_examples.create!(user: user, sentence: sentence.presence, context_url: self.class.public_origin(context_url),
-                           ai_response: ai_response)
+                           ai_response: ai_response, native_language: native_language,
+                           contextual_meaning: meaning.dig("target_language_version", "contextual_meaning").presence,
+                           contextual_meaning_native: meaning.dig("native_language_version", "contextual_meaning").presence)
   end
 
   # De la URL donde se capturó solo se guarda el origen ("https://elpais.com"): la ruta y la query
@@ -96,5 +168,48 @@ class Sense < ApplicationRecord
     { "id" => term.sense_id,
       "rejectable" => latest&.meta.to_h["reused_sense"] == true,
       "examples" => term.sense.examples_for(user, except: latest&.meta.to_h["context_sentence"]).map(&:as_json) }
+  end
+
+  # Fusiona esta acepción (duplicada) en `target`: ejemplos, entradas y respuestas pasan a target,
+  # y esta queda como historia (merged_into, merged_at y meta: por qué se fusionó), sin borrarse.
+  # Si un usuario queda con dos entradas de la misma acepción, se juntan en la más vieja (su
+  # estado más avanzado gana, y sus búsquedas y cartas pasan a ella).
+  def merge_into!(target, meta = {})
+    raise ArgumentError, "solo se fusionan acepciones vivas" if merged_into_id || target.merged_into_id || target.id == id
+
+    transaction do
+      sense_examples.update_all(sense_id: target.id)
+      # las traducciones a nativos que target no tenía pasan a target; las demás sobran
+      # (el nativo nil va aparte: NOT IN nunca incluye los NULL)
+      taken = target.translations.pluck(:native_language_id)
+      movable = translations.where.not(native_language_id: nil).where.not(native_language_id: taken.compact)
+      movable = movable.or(translations.where(native_language_id: nil)) unless taken.include?(nil)
+      movable.update_all(sense_id: target.id)
+      AiResponse.where("meta->>'sense_id' = ?", id.to_s)
+                .update_all([ "meta = jsonb_set(meta, '{sense_id}', to_jsonb(?::bigint))", target.id ])
+      captured_terms.each do |term|
+        keeper = CapturedTerm.where(user_id: term.user_id, language_id: term.language_id, sense_id: target.id)
+                             .where.not(id: term.id).order(:created_at).first
+        if keeper.nil? || keeper.created_at > term.created_at
+          term.update!(sense_id: target.id)
+          self.class.fold_term!(keeper, into: term) if keeper
+        else
+          self.class.fold_term!(term, into: keeper)
+        end
+      end
+      Sense.reset_counters(target.id, :sense_examples)
+      Sense.reset_counters(id, :sense_examples)
+      update!(merged_into: target, merged_at: Time.current, merge_meta: meta)
+    end
+  end
+
+  # descartada es la más baja: volver a capturarla la rescata, como en CaptureSearch#find_or_capture
+  STATE_RANK = { "discarded" => -1, "captured" => 0, "on_list" => 1, "learned" => 2 }.freeze
+
+  def self.fold_term!(term, into:)
+    term.ai_responses.update_all(captured_term_id: into.id)
+    term.flashcards.update_all(captured_term_id: into.id)
+    into.update!(state: term.state) if STATE_RANK[term.state] > STATE_RANK[into.state]
+    term.reload.destroy!
   end
 end

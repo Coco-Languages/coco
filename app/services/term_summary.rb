@@ -9,11 +9,13 @@ class TermSummary
   # forma de as_json, para pintarla igual. Banda y veredicto son provisionales: si el término ya
   # estaba en tu lista, la respuesta completa trae su banda guardada y cuántas veces te lo topaste.
   def self.for_head(head, searched, user_language)
-    verdict = CaptureVerdict.for(frequency_level: head["frequency_level"], transparency: head["transparency"],
-                                 fluency_level: user_language.fluency_level)
-    head.slice("frequency_level", "transparency", "register", "region", "detected_case", "short_gloss")
-        .merge("term" => CaptureSearch.normalized_term(head["analyzed_unit"].presence || searched),
-               "times_seen" => 1, "fluency_level" => user_language.fluency_level,
+    verdict = CaptureVerdict.for(frequency_level: head["frequency_level"], fluency_level: user_language.fluency_level)
+    searched = CaptureSearch.normalized_term(searched)
+    term = CaptureSearch.normalized_term(head["lemma"].presence || head["analyzed_unit"].presence || searched)
+    # la forma vista entre paréntesis, como en la página del término: "correr (corriste)"
+    form = searched unless head["analyzed_unit"].present? || searched.casecmp?(term)
+    head.slice("frequency_level", "register", "region", "understood_by", "detected_case", "short_gloss")
+        .merge("term" => term, "form" => form, "times_seen" => 1, "fluency_level" => user_language.fluency_level,
                "recommendation" => verdict.as_json.stringify_keys)
   end
 
@@ -34,7 +36,7 @@ class TermSummary
   end
 
   def verdict
-    CaptureVerdict.for(frequency_level: @term.frequency_level, transparency: @term.transparency,
+    CaptureVerdict.for(frequency_level: @term.frequency_level,
                        fluency_level: @user_language.fluency_level, times_seen: times_seen)
   end
 
@@ -48,7 +50,7 @@ class TermSummary
                   .find { |json| json.is_a?(Hash) && json.key?("register") } || {}
 
     @term.attributes
-         .slice("id", "term", "context", "translation", "frequency_level", "transparency", "state", "created_at")
+         .slice("id", "term", "form", "context", "translation", "frequency_level", "state", "created_at")
          .merge("short_gloss" => initial["short_gloss"], "times_seen" => times_seen,
                 # sin banda (null) la UI explica por qué: no reconocida, otro idioma o nombre propio
                 "detected_case" => initial["detected_case"],

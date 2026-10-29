@@ -8,6 +8,7 @@ Rails.application.routes.draw do
   get "/entrar" => "sessions#new", as: :login
   post "/entrar" => "sessions#create"
   delete "/salir" => "sessions#destroy", as: :logout
+  get "/privacidad" => "pages#privacy", as: :privacy
   get "/registro" => "registrations#new", as: :signup
   post "/registro" => "registrations#create"
   post "/buscar" => "searches#create", as: :search
@@ -27,6 +28,7 @@ Rails.application.routes.draw do
   get "/estudiar" => "study#show", as: :study
   patch "/estudiar/:id" => "study#grade", as: :grade
   patch "/nivel" => "levels#update", as: :level
+  get "/admin/busquedas" => "admin/searches#index", as: :admin_searches
 
   # API de la extensión: mismas rutas que la app vieja (cocomio-languages/config/routes.rb).
   post "/login" => "api/sessions#create"
