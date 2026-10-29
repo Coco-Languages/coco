@@ -12,13 +12,15 @@
   <% end %>
   <% if no_band %><span class="aidict-chip aidict-chip--noband"><%= no_band %></span><% end %>
   <% if rec["verdict"] %>
-    <span class="aidict-chip aidict-chip--verdict aidict-chip--<%= rec["verdict"] %>" title="<%= rec["reason"] %>"><%= verdict_label(rec) %></span>
+    <%# la razón va en el tooltip: el chip ya dice lo mismo en corto %>
+    <span class="aidict-chip aidict-chip--verdict aidict-chip--<%= rec["verdict"] %>" data-tip="<%= rec["reason"] %>" <%= "tabindex=0" unless compact %>><%= verdict_label(rec) %></span>
   <% end %>
   <% unless compact %>
     <% if summary["times_seen"].to_i > 1 %>
       <span class="aidict-level-note"><%= t("dictionary.times_seen", count: summary["times_seen"]) %></span>
     <% end %>
-    <% if rec["reason"] %><span class="aidict-level-note"><%= rec["reason"] %></span><% end %>
+    <%# sin veredicto la razón es lo que hay que hacer ("Fija tu nivel…"): esa sí se ve %>
+    <% if rec["reason"] && !rec["verdict"] %><span class="aidict-level-note"><%= rec["reason"] %></span><% end %>
     <% if !rec["verdict"] && summary["fluency_level"].nil? && summary["frequency_level"] %>
       <%= render "dictionary/level_picker" %>
     <% end %>

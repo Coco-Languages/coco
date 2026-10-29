@@ -1,7 +1,13 @@
-<%# El resultado de una búsqueda y el detalle de una entrada de la lista: es la misma página. %>
+<%# El resultado de una búsqueda y el detalle de una entrada de la lista: es la misma página.
+    En capas (como el popover de la extensión, render.js): de un vistazo la palabra, el gloss, las
+    advertencias, la banda y los botones; a un toque la definición completa. %>
 <div class="aidict-page">
   <% if params[:buscado] %>
-    <%= render "searches/form", autofocus: false %>
+    <%# con la respuesta en pantalla, el buscador es una barra: se abre al tocarla %>
+    <details class="aidict-newsearch" data-controller="newsearch" data-action="toggle->newsearch#focus">
+      <summary class="aidict-newsearch-bar"><%= t(".new_search") %></summary>
+      <%= render "searches/form", autofocus: false %>
+    </details>
   <% else %>
     <%= link_to t(".back"), terms_path, class: "aidict-btn-back" %>
   <% end %>
@@ -19,8 +25,6 @@
       <p class="aidict-context-line">“<%= @term.context %>”</p>
     <% end %>
 
-    <%= render "dictionary/lang_toggle" %>
-
     <% if searched.present? && unit.present? && !searched.casecmp?(unit) %>
       <% phrase = unit.downcase.include?(searched.downcase) %>
       <p class="aidict-notice aidict-unit-notice">
@@ -32,9 +36,10 @@
       <%= render "dictionary/no_context_note" %>
     <% end %>
 
-    <%= render "dictionary/result", response: @response %>
-
-    <%= render "dictionary/sense", sense: @sense, term: @term %>
+    <% if @sense&.dig("rejectable") %>
+      <%= button_to t("dictionary.sense.other_sense"), other_sense_term_path(@term), method: :patch, class: "aidict-btn-other-sense",
+                    form: { data: { turbo_submits_with: t("dictionary.sense.searching_other_sense") } } %>
+    <% end %>
 
     <div class="aidict-actions">
       <% if capturable?(@summary) %>
@@ -53,5 +58,19 @@
         <%= button_to(@term.state_on_list? ? t(".discard_from_list") : t(".discard"), discard_term_path(@term), method: :patch, class: "aidict-btn-discard") %>
       <% end %>
     </div>
+
+    <%# La definición completa, a un toque. Cerrada al llegar de una búsqueda de una palabra (lo primero
+        es el vistazo); abierta al entrar desde la lista, donde vienes justo a eso, y en "¿cómo digo?",
+        donde las opciones SON la respuesta. %>
+    <% open = !params[:buscado] || @response&.dig("detected_case") != "target_language" %>
+    <details class="aidict-more" <%= "open" if open %>>
+      <summary class="aidict-more-toggle">
+        <span class="aidict-more-show"><%= t(".show_definition") %></span>
+        <span class="aidict-more-hide"><%= t(".hide_definition") %></span>
+      </summary>
+      <%= render "dictionary/lang_toggle" %>
+      <%= render "dictionary/result", response: @response %>
+      <%= render "dictionary/sense", sense: @sense, term: @term %>
+    </details>
   </div>
 </div>

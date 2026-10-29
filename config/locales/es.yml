@@ -68,6 +68,9 @@ es:
       rest: Todo lo demás
     show:
       back: "← Volver a la lista"
+      new_search: "Buscar otra palabra…"
+      show_definition: "Ver definición completa ▾"
+      hide_definition: "Ocultar definición ▴"
       searched_phrase_html: Buscaste <strong>%{searched}</strong>, pero aquí forma parte de <strong>%{unit}</strong>. Eso es lo que se explica abajo.
       searched_unit_html: "Buscaste <strong>%{searched}</strong>: se analiza <strong>%{unit}</strong>."
       in_deck: "✓ Ya está en tu mazo"
