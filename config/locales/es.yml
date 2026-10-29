@@ -170,6 +170,7 @@ es:
       almost_all: lo entienden casi todos los nativos
       many: lo entienden muchos nativos, no todos
       few: pocos nativos lo entienden
+      almost_all_in_region: "en %{region}, casi todos lo entienden"
       many_in_region: "en %{region}, no todos lo entienden"
       few_in_region: "en %{region}, pocos lo entienden"
     commonality:
