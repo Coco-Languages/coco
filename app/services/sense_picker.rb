@@ -11,6 +11,10 @@ class SensePicker
   # sentidos distintos es el error caro
   DEDUPE_MODEL_DEFAULT = "claude-sonnet-5-5".freeze
   TIMEOUT = 8
+  # la fusión piensa (adaptive): nadie la espera y fusionar mal es el error caro. El thinking
+  # cuenta dentro de max_tokens, así que necesita más margen y más tiempo
+  DEDUPE_TIMEOUT = 90
+  DEDUPE_MAX_TOKENS = 16_000
 
   PICK_SENSE_PROMPT = <<~PROMPT.freeze
     You are the index of a dictionary of word senses for language learners. You receive a
@@ -143,7 +147,7 @@ class SensePicker
       list = list.sub(/^#{n}\. .*$/) { |line| "#{line}\n   REJECTED for the sentence: «#{rejected[:sentence]}»" }
     end
     output, = choose(DEDUPE_PROMPT, "New: #{sense.description}\n\nStored:\n#{list}", candidates.size,
-                     model_name: dedupe_model)
+                     model_name: dedupe_model, think: true)
     output["choice"].to_i
   end
 
@@ -152,18 +156,19 @@ class SensePicker
   end
 
   # Devuelve [salida (Hash), usage]. note: true = el selector también escribe la nota de la oración.
-  def self.choose(system, content, size, model_name: model, note: false)
+  # think: true = thinking adaptive (la fusión); si no, apagado (el selector: velocidad).
+  def self.choose(system, content, size, model_name: model, note: false, think: false)
     response = HTTParty.post(
       AiDictionary::API_URL,
-      timeout: TIMEOUT,
+      timeout: think ? DEDUPE_TIMEOUT : TIMEOUT,
       headers: { "x-api-key" => AiDictionary.api_key, "anthropic-version" => AiDictionary::ANTHROPIC_VERSION,
                  "content-type" => "application/json" },
       body: {
         model: model_name,
-        max_tokens: note ? 400 : 64,
+        max_tokens: think ? DEDUPE_MAX_TOKENS : (note ? 400 : 64),
         # elegir de una lista corta no necesita pensar: velocidad. Cada modelo lo apaga distinto
-        # (Sonnet 5.5 rechaza "disabled"; la fusión corre con Sonnet 5.5)
-        thinking: AiDictionary.thinking_config(model_name),
+        # (Sonnet 5.5 rechaza "disabled")
+        thinking: think ? { type: "adaptive" } : AiDictionary.thinking_config(model_name),
         system: system,
         output_config: { format: { type: "json_schema", schema: {
           type: "object", additionalProperties: false,

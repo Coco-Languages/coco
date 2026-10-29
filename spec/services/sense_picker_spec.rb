@@ -62,7 +62,8 @@ RSpec.describe SensePicker do
       body = JSON.parse(opts[:body])
       expect(body["system"]).to include("editor of a dictionary")
       expect(body["model"]).to eq("claude-sonnet-5-5")
-      expect(body["thinking"]).to eq("type" => "between_tools") # Sonnet 5.5 rechaza "disabled" (400)
+      expect(body["thinking"]).to eq("type" => "adaptive") # nadie la espera: piensa
+      expect(body["max_tokens"]).to eq(16_000) # el thinking cuenta dentro de max_tokens
       expect(body["messages"][0]["content"]).to include("New: banco — dinero", "1. banco — asiento")
       expect(body.dig("output_config", "format", "schema", "required")).to eq(%w[choice])
     end
