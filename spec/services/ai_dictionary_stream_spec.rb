@@ -32,7 +32,9 @@ RSpec.describe AiDictionary do
                sse("message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 99 })
       # los fragmentos de la red no respetan los límites de los eventos
       fragments = events.chars.each_slice(37).map { |chars| chars.join.tap { |s| s.define_singleton_method(:code) { 200 } } }
-      allow(HTTParty).to receive(:post) do |*, **, &block|
+      allow(HTTParty).to receive(:post) do |*, **options, &block|
+        # con gzip, Net::HTTP entrega todo el stream junto al final
+        expect(options[:headers]).to include("accept-encoding" => "identity")
         fragments.each { |f| block.call(f) }
         double(code: 200)
       end

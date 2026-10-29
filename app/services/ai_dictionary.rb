@@ -468,8 +468,10 @@ class AiDictionary
     error_body = +''
     head_sent = false
 
-    response = HTTParty.post(API_URL, timeout: TIMEOUT, headers: headers, body: body.merge(stream: true).to_json,
-                                      stream_body: true) do |fragment|
+    # Sin gzip: Net::HTTP pide gzip por defecto y, si la respuesta viene comprimida, la entrega toda
+    # junta al final (medido en el shakedown de tiempos: la cabeza llegaba con la respuesta completa).
+    response = HTTParty.post(API_URL, timeout: TIMEOUT, headers: headers.merge('accept-encoding' => 'identity'),
+                                      body: body.merge(stream: true).to_json, stream_body: true) do |fragment|
       next error_body << fragment unless fragment.code == 200
 
       pending << fragment.to_s.gsub("\r\n", "\n")
