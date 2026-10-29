@@ -50,9 +50,12 @@ RSpec.describe AiDictionary do
   end
 
   describe ".thinking_config" do
-    it "deja el thinking adaptativo (con él corrieron los shakedowns); Haiku no lo soporta" do
-      expect(AiDictionary.thinking_config("claude-sonnet-5-5")).to eq(type: "adaptive")
-      expect(AiDictionary.thinking_config("claude-haiku-5-5")).to be_nil
+    it "apaga el thinking como lo acepta cada modelo" do
+      expect(AiDictionary.thinking_config("claude-sonnet-5-5")).to eq(type: "between_tools")
+      expect(AiDictionary.thinking_config("claude-sonnet-5")).to eq(type: "disabled")
+      expect(AiDictionary.thinking_config("claude-haiku-5-5")).to eq(type: "disabled")
+      expect(AiDictionary.thinking_config("claude-opus-5-5")).to be_nil
+      expect(AiDictionary.thinking_config("claude-haiku-4-5")).to be_nil
     end
   end
 end

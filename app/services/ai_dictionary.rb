@@ -17,14 +17,18 @@ class AiDictionary
       'claude-sonnet-5-5'
   end
 
-  # Haiku 4.5 no soporta adaptive thinking (devuelve 400: "adaptive thinking is not supported
-  # on this model"), a diferencia de la familia Opus/Sonnet actual. Se OMITE el parámetro en vez
-  # de caer al viejo budget_tokens: para comparar modelos queremos el comportamiento por defecto
-  # de cada uno, no un budget inventado por nosotros. Devuelve nil = no mandar la clave.
+  # Sin thinking: así el gloss sale en ~1.7 s siempre (shakedown de tiempos, coco-hq/scripts/
+  # shakedown-out/timing-20261029-2039.md: con adaptive, 3 de 8 búsquedas pensaban y el gloss
+  # tardaba ~5 s; la calidad de los glosses fue la misma). El orden del schema (unidad → lema →
+  # gloss → banda → resto) hace de razonamiento. Cómo se apaga depende del modelo: Sonnet 5.5
+  # rechaza "disabled" y usa "between_tools"; Opus 5.5 y Fable no dejan apagarlo (se omite);
+  # Haiku 4.5 no piensa si no se le pide. nil = no mandar la clave.
   def self.thinking_config(model_name = model)
-    return nil if model_name.to_s.include?('haiku')
+    name = model_name.to_s
+    return nil if name.include?('haiku-4') || name.match?(/opus-5-5|fable/)
+    return { type: 'between_tools' } if name.include?('sonnet-5-5')
 
-    { type: 'adaptive' }
+    { type: 'disabled' }
   end
 
   def self.api_key
