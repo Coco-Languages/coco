@@ -258,3 +258,27 @@ fr:
       delete: "Écris-nous et nous supprimons ton compte et tout ce que tu as gardé."
       contact_title: "Contact"
       contact: "michaelsking1993@gmail.com"
+  admin:
+    searches:
+      index:
+        title: Recherches
+        empty: Pas encore de recherches.
+        sense: sens
+        picker: "sélecteur : %{choice} sur %{candidates}"
+        note: Dans cette phrase
+        tokens: "%{input} entrée · %{output} sortie · %{cached} en cache"
+        newer: "← Plus récentes"
+        older: "Plus anciennes →"
+        paths:
+          recycled: recyclée
+          reused: sens réutilisé
+          reused_translated: réutilisé + traduit
+          late_pick: appel complet → choisi après
+          new_sense: appel complet → nouveau sens
+          existing_sense: appel complet → sens existant
+          no_sense: appel complet, sans sens
+        steps:
+          picker: sélecteur
+          translator: traducteur
+          full: appel complet
+          late_picker: sélecteur tardif

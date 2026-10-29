@@ -260,3 +260,27 @@ es:
       delete: "Escríbenos y borramos tu cuenta y todo lo que guardaste."
       contact_title: "Contacto"
       contact: "michaelsking1993@gmail.com"
+  admin:
+    searches:
+      index:
+        title: Búsquedas
+        empty: Todavía no hay búsquedas.
+        sense: acepción
+        picker: "selector: %{choice} de %{candidates}"
+        note: En esta oración
+        tokens: "%{input} entrada · %{output} salida · %{cached} en caché"
+        newer: "← Más nuevas"
+        older: "Más viejas →"
+        paths:
+          recycled: reciclada
+          reused: acepción reusada
+          reused_translated: reusada + traducida
+          late_pick: completa → elegida tarde
+          new_sense: completa → acepción nueva
+          existing_sense: completa → acepción existente
+          no_sense: completa, sin acepción
+        steps:
+          picker: selector
+          translator: traductor
+          full: completa
+          late_picker: selector tardío

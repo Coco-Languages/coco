@@ -260,3 +260,27 @@ en:
       delete: "Write to us and we'll delete your account and everything you saved."
       contact_title: "Contact"
       contact: "michaelsking1993@gmail.com"
+  admin:
+    searches:
+      index:
+        title: Searches
+        empty: No searches yet.
+        sense: sense
+        picker: "picker: %{choice} of %{candidates}"
+        note: In this sentence
+        tokens: "%{input} in · %{output} out · %{cached} cached"
+        newer: "← Newer"
+        older: "Older →"
+        paths:
+          recycled: recycled
+          reused: reused sense
+          reused_translated: reused + translated
+          late_pick: full call → late pick
+          new_sense: full call → new sense
+          existing_sense: full call → existing sense
+          no_sense: full call, no sense
+        steps:
+          picker: picker
+          translator: translator
+          full: full call
+          late_picker: late picker
