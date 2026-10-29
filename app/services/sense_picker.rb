@@ -11,6 +11,10 @@ class SensePicker
   # sentidos distintos es el error caro
   DEDUPE_MODEL_DEFAULT = "claude-sonnet-5-5".freeze
   TIMEOUT = 8
+  # la fusión piensa (adaptive): nadie la espera y fusionar mal es el error caro. El thinking
+  # cuenta dentro de max_tokens, así que necesita más margen y más tiempo
+  DEDUPE_TIMEOUT = 90
+  DEDUPE_MAX_TOKENS = 16_000
 
   PICK_SENSE_PROMPT = <<~PROMPT.freeze
     You are the index of a dictionary of word senses for language learners. You receive a
@@ -18,8 +22,9 @@ class SensePicker
     already stored (lemma — sense — explanation). Senses are grouped by lemma: the searched
     word may come inflected ("corriste" → "correr", "went" → "go").
 
-    You return two things: the choice (the number of the matching sense, or 0) and, only when
-    you picked a sense, a short "in this sentence" note (explained at the end).
+    You return the choice (the number of the matching sense, or 0) and, only when you picked a
+    sense, a short "in this sentence" note and the translation of the searched form (both
+    explained at the end).
 
     Pick the sense that matches the sense in which the word is used in that sentence. A sense
     matches when a learner would understand it as the same idea, even if the stored
@@ -56,6 +61,12 @@ class SensePicker
     - contextual_meaning_target: the note in the target language, with simple, frequent words.
     - contextual_meaning_native: the same note in the learner's native language.
     Both null, or both filled. Always both null when choice is 0.
+
+    Only if you picked a sense, form_translation: if the searched word is a form that differs
+    from the lemma (a conjugation, a plural, attached pronouns), that form as used in this
+    sentence, translated very briefly into the learner's native language ("fui" → "I went",
+    "dámelo" → "give it to me"). It is shown next to the form, beside the lemma's gloss. null
+    if the searched word is the lemma itself, and always null when choice is 0.
   PROMPT
 
   # Fusión de duplicadas (SenseDedupeJob): ¿la acepción recién creada es la misma que una guardada?
@@ -89,11 +100,14 @@ class SensePicker
 
   NOTE_PROPERTIES = {
     contextual_meaning_target: { anyOf: [ { type: "string" }, { type: "null" } ] },
-    contextual_meaning_native: { anyOf: [ { type: "string" }, { type: "null" } ] }
+    contextual_meaning_native: { anyOf: [ { type: "string" }, { type: "null" } ] },
+    # la forma buscada traducida tal como se usa ("fui" → "I went"): no está en la acepción
+    form_translation: { anyOf: [ { type: "string" }, { type: "null" } ] }
   }.freeze
 
   # Devuelve [sense o nil, meta, nota o nil]. meta va a ai_responses.meta para medir aciertos y
-  # costo. nota = { "target" => ..., "native" => ... }: lo que agrega esta oración a la elegida.
+  # costo. nota = { "target" => ..., "native" => ..., "form" => ... }: lo que agrega esta oración a
+  # la elegida, y la traducción de la forma buscada. nil sin elección o si no hay nada que agregar.
   def self.pick_sense(word:, context:, candidates:, native_language: nil)
     return [ nil, {}, nil ] if candidates.empty? || context.blank?
     # en test y en desarrollo sin API key no se llama: siempre "ninguna" (los specs lo stubean)
@@ -103,10 +117,11 @@ class SensePicker
     output, usage = call_api(word, context, candidates, native_language)
     choice = output["choice"]
     sense = choice.to_i.positive? ? candidates[choice.to_i - 1] : nil
-    note = { "target" => output["contextual_meaning_target"].presence, "native" => output["contextual_meaning_native"].presence }
+    note = { "target" => output["contextual_meaning_target"].presence, "native" => output["contextual_meaning_native"].presence,
+             "form" => output["form_translation"].presence }
     [ sense, { "picker_model" => model, "picker_choice" => choice, "picker_candidates" => candidates.map(&:id),
                "picker_seconds" => (Time.current - started_at).round(2), "picker_usage" => usage },
-      (note if sense && note["target"]) ]
+      (note if sense && (note["target"] || note["form"])) ]
   rescue StandardError => e
     Rails.logger.warn("SensePicker falló, se sigue con la llamada completa: #{e.class}: #{e.message}")
     [ nil, { "picker_error" => e.message.truncate(200) }, nil ]
@@ -132,7 +147,7 @@ class SensePicker
       list = list.sub(/^#{n}\. .*$/) { |line| "#{line}\n   REJECTED for the sentence: «#{rejected[:sentence]}»" }
     end
     output, = choose(DEDUPE_PROMPT, "New: #{sense.description}\n\nStored:\n#{list}", candidates.size,
-                     model_name: dedupe_model)
+                     model_name: dedupe_model, think: true)
     output["choice"].to_i
   end
 
@@ -141,16 +156,19 @@ class SensePicker
   end
 
   # Devuelve [salida (Hash), usage]. note: true = el selector también escribe la nota de la oración.
-  def self.choose(system, content, size, model_name: model, note: false)
+  # think: true = thinking adaptive (la fusión); si no, apagado (el selector: velocidad).
+  def self.choose(system, content, size, model_name: model, note: false, think: false)
     response = HTTParty.post(
       AiDictionary::API_URL,
-      timeout: TIMEOUT,
+      timeout: think ? DEDUPE_TIMEOUT : TIMEOUT,
       headers: { "x-api-key" => AiDictionary.api_key, "anthropic-version" => AiDictionary::ANTHROPIC_VERSION,
                  "content-type" => "application/json" },
       body: {
         model: model_name,
-        max_tokens: note ? 400 : 64,
-        thinking: { type: "disabled" }, # elegir de una lista corta no necesita pensar: velocidad
+        max_tokens: think ? DEDUPE_MAX_TOKENS : (note ? 400 : 64),
+        # elegir de una lista corta no necesita pensar: velocidad. Cada modelo lo apaga distinto
+        # (Sonnet 5.5 rechaza "disabled")
+        thinking: think ? { type: "adaptive" } : AiDictionary.thinking_config(model_name),
         system: system,
         output_config: { format: { type: "json_schema", schema: {
           type: "object", additionalProperties: false,
@@ -158,7 +176,7 @@ class SensePicker
           required: %w[choice] + (note ? NOTE_PROPERTIES.keys.map(&:to_s) : [])
         } } },
         messages: [ { role: "user", content: content } ]
-      }.to_json
+      }.compact.to_json
     )
     raise "Anthropic API error #{response.code}: #{response.body.to_s.truncate(300)}" unless response.code == 200
 

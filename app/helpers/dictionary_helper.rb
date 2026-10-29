@@ -97,4 +97,9 @@ module DictionaryHelper
     left, right = translation.to_s.split("=>", 2)
     right && left.strip.casecmp?(term.to_s.strip) ? right.strip : translation.to_s
   end
+
+  # La cabeza de una respuesta en camino (searches/_head), con la forma de TermSummary.
+  def head_summary(head, searched)
+    TermSummary.for_head(head, searched, current_language)
+  end
 end

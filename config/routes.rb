@@ -12,6 +12,7 @@ Rails.application.routes.draw do
   get "/registro" => "registrations#new", as: :signup
   post "/registro" => "registrations#create"
   post "/buscar" => "searches#create", as: :search
+  post "/buscar/vivo" => "search_streams#create", as: :search_stream # en dos tiempos (search_controller.js)
   get "/lista" => "terms#index", as: :terms
   resources :terms, path: "terminos", only: :show do
     member do
@@ -38,6 +39,7 @@ Rails.application.routes.draw do
       get "/my_languages" => "ai_dictionary#languages"
       put "/my_languages/:id" => "ai_dictionary#update_language"
       post "/ai_dictionary/search" => "ai_dictionary#search"
+      post "/ai_dictionary/search_stream" => "search_streams#create" # en dos tiempos (NDJSON)
       get "/captured_terms" => "ai_dictionary#list"
       get "/captured_terms/:id" => "ai_dictionary#show"
       put "/captured_terms/:id/add_to_list" => "ai_dictionary#add_to_list"

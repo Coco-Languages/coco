@@ -1,6 +1,7 @@
 class Api::V1::AiDictionaryController < Api::BaseController
   before_action :authenticate_user!
   include StudyLanguage
+  include SearchJson
   skip_before_action :set_study_language, only: %i[languages update_language]
 
   # GET /api/v1/my_languages: los idiomas que el usuario estudia, para el selector de la extensión.
@@ -86,17 +87,6 @@ class Api::V1::AiDictionaryController < Api::BaseController
   end
 
   private
-
-  def search_params
-    params.permit(:word_or_phrase, :context_sentence, :context_url, :mode_hint, :known_language_hint)
-  end
-
-  # `sense` (puede ser null): la acepción del diccionario de Coco, sus otros ejemplos reales y si
-  # se puede rechazar ("¿No es este sentido?"). Campo nuevo: la extensión vieja lo ignora.
-  def search_json(result)
-    { captured_term: TermSummary.for(result.term, @user_language), response: result.data,
-      sense: Sense.summary_for(result.term.reload, current_user) }
-  end
 
   def find_term
     term = @user_language.captured_terms.find_by(id: params[:id])

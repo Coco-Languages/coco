@@ -1,0 +1,136 @@
+require "rails_helper"
+
+# La búsqueda en dos tiempos: primero la cabeza (gloss, banda), luego un "visit" a la página con el matiz.
+RSpec.describe "Búsqueda en dos tiempos", type: :request do
+  let!(:user) { create(:user, email: "michael@example.com", password: "secreto123") }
+  let!(:role) { create(:user_language, :student, user: user, fluency_level: 4) }
+
+  before do
+    user.user_languages.create!(native: true, language: create(:language, :inglés))
+    post "/entrar", params: { email: "michael@example.com", password: "secreto123" }
+  end
+
+  it "manda la cabeza y luego el visit a la página del término" do
+    post "/buscar/vivo", params: { word: "llevar", context: "Llevo dos horas esperando.", mode: "meaning" }
+
+    expect(response.media_type).to eq("text/vnd.turbo-stream.html")
+    term = CapturedTerm.last
+    head, visit = response.body.split("</turbo-stream>").first(2)
+    expect(head).to include('action="update"', 'target="search-answer"', "test gloss for llevar", "Gap in your map")
+    expect(head).not_to include("significado de prueba") # el matiz no va en la cabeza
+    expect(visit).to include('action="visit"', "url=\"#{term_path(term, buscado: 'llevar')}\"")
+  end
+
+  it "sin oración avisa que el sentido puede no ser el buscado, en la cabeza y en la página" do
+    post "/buscar/vivo", params: { word: "llevar", mode: "meaning" }
+    term = CapturedTerm.last
+    head, visit = response.body.split("</turbo-stream>").first(2)
+    expect(head).to include("no telling which sense")
+    expect(visit).to include("sin_oracion=1")
+
+    get term_path(term, buscado: "llevar", sin_oracion: 1)
+    expect(response.body).to include("no telling which sense")
+  end
+
+  it "con oración no hay aviso" do
+    post "/buscar/vivo", params: { word: "llevar", context: "Llevo dos horas esperando.", mode: "meaning" }
+    expect(response.body).not_to include("no telling which sense", "sin_oracion")
+  end
+
+  it "muestra todos los registros y lo que quiere decir la forma, en la cabeza y en la página" do
+    data = AiDictionary.test_data("pedo").merge("lemma" => "pedo", "register" => %w[vulgar slang], "form_translation" => "drunk (adj.)")
+    allow(AiDictionary).to receive(:test_data).and_return(data)
+
+    post "/buscar/vivo", params: { word: "pedos", context: "Ya andan bien pedos.", mode: "meaning" }
+    head = response.body.split("</turbo-stream>").first
+    expect(head).to include("⚠ Vulgar", "Slang", "pedos · drunk (adj.)")
+
+    get term_path(CapturedTerm.last, buscado: "pedos")
+    expect(response.body).to include("⚠ Vulgar", "Slang", "pedos · drunk (adj.)")
+    get term_path(CapturedTerm.last) # en la lista, la forma de la entrada
+    expect(response.body).to include("pedos · drunk (adj.)")
+  end
+
+  it "una respuesta guardada con un solo registro (string) sigue mostrándose" do
+    term = role.captured_terms.create!(term: "no mames")
+    term.ai_responses.create!(question: nil, response_json: AiDictionary.test_data("no mames").merge("register" => "vulgar"))
+    get term_path(term)
+    expect(response.body).to include("⚠ Vulgar")
+  end
+
+  it "la página va en capas: los botones antes de la definición, que se pliega al llegar de una búsqueda" do
+    post "/buscar/vivo", params: { word: "llevar", context: "Llevo dos horas esperando.", mode: "meaning" }
+    term = CapturedTerm.last
+
+    get term_path(term, buscado: "llevar")
+    html = Nokogiri::HTML(response.body)
+    more = html.at_css("details.aidict-more")
+    expect(more["open"]).to be_nil
+    expect(response.body.index("aidict-actions")).to be < response.body.index("aidict-more")
+    expect(html.at_css("details.aidict-newsearch")).to be_present # el buscador, plegado en una barra
+    expect(response.body).not_to include("aidict-chip--commonality") # la banda ya dice qué tan común es
+    # la razón del veredicto va en el tooltip del chip, no repetida debajo
+    expect(html.at_css(".aidict-chip--verdict")["data-tip"]).to eq("Basic for your level: a gap in your map")
+    expect(html.css(".aidict-level-note").map(&:text)).not_to include("Basic for your level: a gap in your map")
+
+    get term_path(term) # desde la lista vienes a ver la definición: abierta
+    expect(Nokogiri::HTML(response.body).at_css("details.aidict-more")["open"]).not_to be_nil
+  end
+
+  it "con la búsqueda vacía avisa sin buscar" do
+    post "/buscar/vivo", params: { word: " " }
+    expect(response.body).to include("search-answer")
+    expect(CapturedTerm.count).to eq(0)
+  end
+
+  it "si la IA falla, lo dice en la página" do
+    allow(AiDictionary).to receive(:lookup).and_raise(AiDictionary::Error, "boom")
+    post "/buscar/vivo", params: { word: "llevar" }
+    expect(response.body).to include("search-answer", "The search failed")
+  end
+end
+
+RSpec.describe "POST /api/v1/ai_dictionary/search_stream", type: :request do
+  let(:language_role) { create(:user_language, :student, fluency_level: 4) }
+  let!(:user) { language_role.user }
+
+  before { user.user_languages.create!(native: true, language_id: create(:language, :inglés).id) }
+
+  def lines = response.body.lines.map { |line| JSON.parse(line) }
+
+  it "manda la cabeza y luego lo mismo que search" do
+    post "/api/v1/ai_dictionary/search_stream",
+         params: { word_or_phrase: "llevar", context_sentence: "Llevo dos horas esperando." }, headers: valid_headers
+
+    expect(response.media_type).to eq("application/x-ndjson")
+    head, result = lines
+    expect(head["head"]["captured_term"]).to include("term" => "llevar", "frequency_level" => 4,
+                                                     "registers" => ["neutral"], "register" => "neutral",
+                                                     "recommendation" => include("verdict" => "deck_now"))
+    expect(head["head"]["response"]["short_gloss"]["translation"]).to eq("test gloss for llevar")
+    expect(head["head"]["response"]).not_to have_key("meaning")
+    expect(result["result"]["captured_term"]).to include("id" => CapturedTerm.last.id, "state" => "captured")
+    expect(result["result"]["response"]["meaning"]).to be_present
+  end
+
+  it "si el término ya está en tu lista, la cabeza trae su banda guardada (la primera medición gana)" do
+    language_role.captured_terms.create!(term: "llevar", frequency_level: 2)
+    post "/api/v1/ai_dictionary/search_stream",
+         params: { word_or_phrase: "llevar", context_sentence: "Llevo dos horas esperando." }, headers: valid_headers
+
+    head, result = lines
+    expect(head["head"]["captured_term"]["frequency_level"]).to eq(2)
+    expect(result["result"]["captured_term"]["frequency_level"]).to eq(2)
+  end
+
+  it "avisa el error en la última línea" do
+    allow(AiDictionary).to receive(:lookup).and_raise(AiDictionary::Error, "boom")
+    post "/api/v1/ai_dictionary/search_stream", params: { word_or_phrase: "llevar" }, headers: valid_headers
+    expect(lines.last).to have_key("error")
+  end
+
+  it "pide sesión" do
+    post "/api/v1/ai_dictionary/search_stream", params: { word_or_phrase: "llevar" }
+    expect(response).to have_http_status(:unauthorized)
+  end
+end

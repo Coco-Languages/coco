@@ -1,10 +1,16 @@
 import { Controller } from "@hotwired/stimulus"
+import { Turbo } from "@hotwired/turbo-rails"
 
 // El formulario de búsqueda: cambia los placeholders con la pestaña, y con ?go=1 (el Atajo de
 // iOS) busca solo al cargar.
+//
+// Búsqueda en dos tiempos: en vez del POST de siempre, pide /buscar/vivo y va pintando los
+// <turbo-stream> a medida que llegan (primero el gloss, luego un "visit" a la página con el matiz).
+// Turbo lee las respuestas de formulario enteras, por eso el fetch es a mano. Si algo falla antes
+// de empezar, cae al POST normal.
 export default class extends Controller {
   static targets = ["tab", "word", "context"]
-  static values = { go: Boolean }
+  static values = { go: Boolean, streamUrl: String, submitting: String }
 
   connect() {
     if (this.goValue) this.element.requestSubmit()
@@ -15,5 +21,52 @@ export default class extends Controller {
     this.tabTargets.forEach((tab) => tab.classList.toggle("aidict-tab--active", tab.contains(radio)))
     this.wordTarget.placeholder = radio.dataset.word
     this.contextTarget.placeholder = radio.dataset.context
+  }
+
+  async submit(event) {
+    if (!this.streamUrlValue || !window.ReadableStream || !this.wordTarget.value.trim()) return
+    event.preventDefault()
+
+    const button = this.element.querySelector("[type=submit]")
+    const label = button.value
+    button.disabled = true
+    button.value = this.submittingValue
+    document.querySelectorAll("[data-search-stale]").forEach((el) => (el.hidden = true))
+    document.getElementById("search-answer").replaceChildren()
+
+    let started = false
+    try {
+      const response = await fetch(this.streamUrlValue, {
+        method: "POST",
+        body: new FormData(this.element),
+        headers: {
+          Accept: "text/vnd.turbo-stream.html",
+          "X-CSRF-Token": document.querySelector("meta[name=csrf-token]")?.content
+        }
+      })
+      if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`)
+
+      const reader = response.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ""
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+        let end
+        while ((end = buffer.indexOf("</turbo-stream>")) !== -1) {
+          const cut = end + "</turbo-stream>".length
+          Turbo.renderStreamMessage(buffer.slice(0, cut))
+          buffer = buffer.slice(cut)
+          started = true
+        }
+      }
+    } catch (error) {
+      console.error("search stream", error)
+      // sin nada pintado, el POST de siempre (form.submit() no vuelve a pasar por aquí)
+      if (!started) return this.element.submit()
+    }
+    button.disabled = false
+    button.value = label
   }
 }

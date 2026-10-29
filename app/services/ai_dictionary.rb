@@ -17,14 +17,18 @@ class AiDictionary
       'claude-sonnet-5-5'
   end
 
-  # Haiku 4.5 no soporta adaptive thinking (devuelve 400: "adaptive thinking is not supported
-  # on this model"), a diferencia de la familia Opus/Sonnet actual. Se OMITE el parámetro en vez
-  # de caer al viejo budget_tokens: para comparar modelos queremos el comportamiento por defecto
-  # de cada uno, no un budget inventado por nosotros. Devuelve nil = no mandar la clave.
+  # Sin thinking: así el gloss sale en ~1.7 s siempre (shakedown de tiempos, coco-hq/scripts/
+  # shakedown-out/timing-20261029-2039.md: con adaptive, 3 de 8 búsquedas pensaban y el gloss
+  # tardaba ~5 s; la calidad de los glosses fue la misma). El orden del schema (unidad → lema →
+  # gloss → banda → resto) hace de razonamiento. Cómo se apaga depende del modelo: Sonnet 5.5
+  # rechaza "disabled" y usa "between_tools"; Opus 5.5 y Fable no dejan apagarlo (se omite);
+  # Haiku 4.5 no piensa si no se le pide. nil = no mandar la clave.
   def self.thinking_config(model_name = model)
-    return nil if model_name.to_s.include?('haiku')
+    name = model_name.to_s
+    return nil if name.include?('haiku-4') || name.match?(/opus-5-5|fable/)
+    return { type: 'between_tools' } if name.include?('sonnet-5-5')
 
-    { type: 'adaptive' }
+    { type: 'disabled' }
   end
 
   def self.api_key
@@ -70,6 +74,12 @@ class AiDictionary
        dictionary entry.
        Define the LEMMA in this sense, not the form: short_gloss, the general meaning
        and the examples must work just as well for any other form of the lemma.
+       FORM_TRANSLATION. If what was searched is a form that differs from the lemma (a
+       conjugation, a plural, attached pronouns), put in form_translation that form as
+       used here, translated very briefly into the native language ("fui" → "I went",
+       "dámelo" → "give it to me"). It is shown next to the form, beside the lemma's
+       gloss. An empty string if the search is already the lemma, and an empty string
+       unless detected_case is target_language.
 
     3. If it is in the NATIVE language: give the ways to say this in the TARGET
        language, ORDERED from most to least recommended for this context. For each
@@ -82,6 +92,10 @@ class AiDictionary
        target_language_version, in the target language with simple, frequent words,
        and in native_language_version, the same content in the learner's native
        language.
+       If context_sentence is empty, there is no sentence to pick the sense from:
+       give the word's MOST COMMON sense (the one a learner most likely met), not
+       an umbrella definition that mixes several senses. The app tells the
+       learner the sense may not be the one they meant.
        - primary_meaning: what the word means IN THIS SENSE, in general terms that
          work for any sentence using this sense, not only this one ("banco" in "me
          senté en el banco del parque": a long seat for several people, NOT the
@@ -203,6 +217,9 @@ class AiDictionary
        b) translation: ONLY the equivalent in the other language: term in target =>
           its very short translation into native; term in native => the best way to
           say it in target; third language / unrecognizable => a very short note.
+          For a target term, translate the LEMMA, not the searched form: "fui" =>
+          "go" (not "went"), "dámelo" => "give" (not "give me it"). What the form
+          adds (tense, person, attached pronouns) belongs in contextual_meaning.
           Into native, keep the register (slang for slang) but with words understood
           across the whole native language, not slang from one country or region. If
           no widely understood word has the same register, use the closest widely
@@ -220,7 +237,11 @@ class AiDictionary
         gloss, visible without expanding anything: they are the warning the learner
         needs BEFORE using the term. They apply to the analyzed sense (if the term is
         in the native language, to the recommended option in the target language).
-        a) register: the register of this sense.
+        a) register: EVERY register that applies to this sense, as a list, the one the
+           learner most needs to know to avoid a blunder first: offensive > vulgar >
+           slang > colloquial, and any of those before formal / literary / technical
+           (e.g. "no mames": ["vulgar", "slang"]). ["neutral"] alone if none of the
+           others applies.
            - neutral: fine in almost any situation
            - colloquial: informal, relaxed conversation
            - slang: slang
@@ -230,9 +251,6 @@ class AiDictionary
            - formal: formal, written or administrative contexts
            - literary: from books or poetry, rare in conversation
            - technical: from a specialized field
-           If more than one applies, pick the one the learner most needs to know to
-           avoid a blunder: offensive > vulgar > slang > colloquial, and any of
-           those before formal / literary / technical.
            NEVER soften: if it is vulgar, say so even if it is very frequent.
         b) region: where it is used, ONLY if the use is clearly regional (e.g.
            "México", "España", "Río de la Plata", "UK"). Write it in the target
@@ -246,7 +264,8 @@ class AiDictionary
            - almost_all: almost every native understands it
            - many: many do, many don't
            - few: few natives would understand it
-        All three null if detected_case is other_language or unrecognizable.
+        If detected_case is other_language or unrecognizable: register an empty list,
+        region and understood_by null.
 
     LANGUAGE NOTES (apply the ones for the target language):
     - Spanish:
@@ -331,24 +350,34 @@ class AiDictionary
     type: 'object', additionalProperties: false,
     properties: {
       detected_case: { enum: %w[target_language native_language other_language unrecognizable] },
+      # El ORDEN de estas claves es el orden en que el modelo escribe: lo primero (HEAD_KEYS: unidad,
+      # gloss, banda, etiquetas) se muestra antes de que llegue el matiz (respuesta en dos tiempos).
       # la unidad realmente analizada cuando difiere de lo buscado; null si coinciden.
       # Dos casos: la locución completa (click en una palabra suelta) o la ortografía corregida (typo).
       analyzed_unit: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       # la forma de diccionario ("correr" para "corriste"): la acepción cuelga de ella (Lemma)
       lemma: { anyOf: [{ type: 'string' }, { type: 'null' }] },
-      other_language_name: { anyOf: [{ type: 'string' }, { type: 'null' }] },
-      # 1-10; el backend lo cruza con el nivel del usuario (CaptureVerdict) — el modelo solo mide
-      frequency_level: { anyOf: [{ enum: (1..10).to_a }, { type: 'null' }] },
-      # etiquetas de uso (punto 10): la advertencia a la vista junto al gloss
-      register: { anyOf: [{ enum: %w[neutral colloquial slang vulgar offensive formal literary technical] }, { type: 'null' }] },
-      region: { anyOf: [{ type: 'string' }, { type: 'null' }] },
-      # cuántos nativos entienden esta acepción (no es frecuencia): se muestra si no es común
-      understood_by: { anyOf: [{ enum: %w[almost_all many few] }, { type: 'null' }] },
+      # la forma buscada traducida tal como se usa aquí ("fui" → "I went"); "" si es el lema.
+      # De esta búsqueda, no de la acepción: Sense.target_part no la guarda. String y no
+      # anyOf null: ver UNION_LIMIT
+      form_translation: { type: 'string' },
       short_gloss: {
         type: 'object', additionalProperties: false,
         properties: { disambiguator: { type: 'string' }, translation: { type: 'string' } },
         required: %w[disambiguator translation]
       },
+      # 1-10; el backend lo cruza con el nivel del usuario (CaptureVerdict) — el modelo solo mide
+      frequency_level: { anyOf: [{ enum: (1..10).to_a }, { type: 'null' }] },
+      # etiquetas de uso (punto 10): la advertencia a la vista junto al gloss
+      # lista, la advertencia más importante primero ("no mames": vulgar, slang). Las respuestas
+      # guardadas antes del 2026-10-29 lo traen como un string: leer con Array(...). Vacía (no
+      # null, ver UNION_LIMIT) si no es del idioma meta
+      register: { type: 'array', items: { enum: %w[neutral colloquial slang vulgar offensive formal literary technical] } },
+      region: { anyOf: [{ type: 'string' }, { type: 'null' }] },
+      # cuántos nativos entienden esta acepción (no es frecuencia): se muestra si no es común
+      understood_by: { anyOf: [{ enum: %w[almost_all many few] }, { type: 'null' }] },
+      # primera clave fuera de la cabeza (HEAD_KEYS): todo lo de arriba se muestra antes del matiz
+      other_language_name: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       translation_options: { anyOf: [{ type: 'array', items: TRANSLATION_OPTION_SCHEMA }, { type: 'null' }] },
       brief_meaning: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       meaning: {
@@ -366,9 +395,17 @@ class AiDictionary
       }
       # grammar: desactivado — ver nota en GRAMMAR_VERSION_SCHEMA arriba
     },
-    required: %w[detected_case analyzed_unit lemma other_language_name frequency_level register region understood_by short_gloss
+    required: %w[detected_case analyzed_unit lemma form_translation short_gloss frequency_level register region understood_by other_language_name
                  translation_options brief_meaning meaning]
   }.freeze
+
+  # Lo primero que escribe el modelo: lo que se muestra antes del matiz.
+  # La API rechaza (400) un schema con más de 16 parámetros con anyOf o lista de tipos (cada
+  # campo que puede ser null cuenta). Un campo nuevo que no necesita null va como string ("")
+  # o lista ([]). El spec lo cuenta.
+  UNION_LIMIT = 16
+
+  HEAD_KEYS = OUTPUT_SCHEMA[:properties].keys.take_while { |k| k != :other_language_name }.map(&:to_s).freeze
 
   # Huella del prompt + schema. Entra en la llave de reciclaje de búsquedas
   # (AiDictionaryController#lookup_key): cambiar el prompt invalida solo las respuestas viejas,
@@ -381,10 +418,14 @@ class AiDictionary
   Result = Struct.new(:data, :meta)
 
   # Devuelve un Result. Lanza AiDictionary::Error si la llamada o el parseo fallan.
+  # Con bloque, la respuesta llega en streaming y el bloque recibe la cabeza (HEAD_KEYS: unidad,
+  # gloss, banda, etiquetas) en cuanto el modelo la termina de escribir, antes del matiz.
   def self.lookup(word_or_phrase:, context_sentence: nil, target_language:, native_language:,
-                  known_language_hint: nil, mode_hint: nil)
+                  known_language_hint: nil, mode_hint: nil, &on_head)
     # en desarrollo sin ANTHROPIC_API_KEY, la respuesta enlatada: se puede probar la app sin gastar
-    return test_response(word_or_phrase) if Rails.env.test? || (Rails.env.development? && api_key.blank?)
+    if Rails.env.test? || (Rails.env.development? && api_key.blank?)
+      return test_response(word_or_phrase).tap { |result| on_head&.call(result.data.slice(*HEAD_KEYS)) }
+    end
 
     user_message = {
       word_or_phrase: word_or_phrase,
@@ -395,11 +436,20 @@ class AiDictionary
       mode_hint: mode_hint
     }.compact.map { |k, v| "#{k}: #{v}" }.join("\n")
 
+    body = {
+      model: model,
+      max_tokens: MAX_TOKENS,
+      thinking: thinking_config(model), # nil => .compact lo saca del body
+      system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
+      output_config: { format: { type: 'json_schema', schema: OUTPUT_SCHEMA } },
+      messages: [{ role: 'user', content: user_message }]
+    }.compact
+
     started_at = Time.current
     attempts = 0
     begin
       attempts += 1
-      response = post_to_api(model, user_message)
+      parsed = on_head ? post_streaming(body, on_head) : post(body)
     rescue Net::OpenTimeout, Net::ReadTimeout => e
       retry if attempts < 2
       raise Error, "El AI Dictionary no respondió (#{e.class}, #{attempts} intentos)"
@@ -407,13 +457,10 @@ class AiDictionary
       raise Error, "No se pudo conectar con el AI Dictionary: #{e.class}: #{e.message}"
     end
 
-    raise Error, "Anthropic API error #{response.code}: #{response.body}" unless response.code == 200
-
-    parsed = JSON.parse(response.body)
     raise Error, "La búsqueda fue rechazada (refusal): #{parsed.dig('stop_details', 'explanation')}" if parsed['stop_reason'] == 'refusal'
 
     text_block = (parsed['content'] || []).find { |block| block['type'] == 'text' }
-    raise Error, "Respuesta sin bloque de texto: #{response.body}" if text_block.nil?
+    raise Error, "Respuesta sin bloque de texto: #{parsed.to_json}" if text_block.nil?
 
     Result.new(
       JSON.parse(text_block['text']),
@@ -422,31 +469,86 @@ class AiDictionary
         'model' => parsed['model'] || model,
         'stop_reason' => parsed['stop_reason'],
         'seconds' => (Time.current - started_at).round(2),
+        'head_seconds' => parsed['head_seconds'],
         'usage' => parsed['usage']
-      }
+      }.compact
     )
   rescue JSON::ParserError => e
     raise Error, "No se pudo parsear la respuesta del AI Dictionary: #{e.message}"
   end
 
-  def self.post_to_api(model, user_message)
-    HTTParty.post(
-      API_URL,
-      timeout: TIMEOUT,
-      headers: {
-        'x-api-key' => api_key,
-        'anthropic-version' => ANTHROPIC_VERSION,
-        'content-type' => 'application/json'
-      },
-      body: {
-        model: model,
-        max_tokens: MAX_TOKENS,
-        thinking: thinking_config(model), # nil => .compact lo saca del body
-        system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
-        output_config: { format: { type: 'json_schema', schema: OUTPUT_SCHEMA } },
-        messages: [{ role: 'user', content: user_message }]
-      }.compact.to_json
-    )
+  def self.headers
+    { 'x-api-key' => api_key, 'anthropic-version' => ANTHROPIC_VERSION, 'content-type' => 'application/json' }
+  end
+
+  def self.post(body)
+    response = HTTParty.post(API_URL, timeout: TIMEOUT, headers: headers, body: body.to_json)
+    raise Error, "Anthropic API error #{response.code}: #{response.body}" unless response.code == 200
+
+    JSON.parse(response.body)
+  end
+
+  # Streaming (SSE): junta el texto y arma un mensaje con la misma forma que el de #post. Los
+  # bloques de thinking llegan antes que el texto y se ignoran: la cabeza sale cuando el modelo
+  # empieza a escribir la respuesta.
+  def self.post_streaming(body, on_head)
+    started_at = Time.current
+    message = { 'content' => [{ 'type' => 'text', 'text' => +'' }], 'usage' => {} }
+    text = message['content'][0]['text']
+    pending = +''
+    error_body = +''
+    head_sent = false
+
+    # Sin gzip: Net::HTTP pide gzip por defecto y, si la respuesta viene comprimida, la entrega toda
+    # junta al final (medido en el shakedown de tiempos: la cabeza llegaba con la respuesta completa).
+    response = HTTParty.post(API_URL, timeout: TIMEOUT, headers: headers.merge('accept-encoding' => 'identity'),
+                                      body: body.merge(stream: true).to_json, stream_body: true) do |fragment|
+      next error_body << fragment unless fragment.code == 200
+
+      pending << fragment.to_s.gsub("\r\n", "\n")
+      while (cut = pending.index("\n\n"))
+        event = pending.slice!(0, cut + 2)
+        data = event.lines.find { |line| line.start_with?('data:') }&.delete_prefix('data:')&.strip
+        next if data.blank?
+
+        payload = JSON.parse(data)
+        case payload['type']
+        when 'message_start'
+          message['model'] = payload.dig('message', 'model')
+          message['usage'].merge!(payload.dig('message', 'usage') || {})
+        when 'content_block_delta'
+          next unless payload.dig('delta', 'type') == 'text_delta'
+
+          text << payload.dig('delta', 'text').to_s
+          next if head_sent || (head = parse_head(text)).nil?
+
+          head_sent = true
+          message['head_seconds'] = (Time.current - started_at).round(2)
+          on_head.call(head)
+        when 'message_delta'
+          message['stop_reason'] = payload.dig('delta', 'stop_reason')
+          message['stop_details'] = payload.dig('delta', 'stop_details')
+          message['usage'].merge!(payload['usage'] || {})
+        when 'error'
+          raise Error, "Anthropic API error (stream): #{data}"
+        end
+      end
+    end
+    raise Error, "Anthropic API error #{response.code}: #{error_body}" unless response.code == 200
+
+    message
+  end
+
+  # La cabeza ya está completa cuando el modelo empieza la primera clave que no es de la cabeza:
+  # lo anterior, cerrado con "}", es JSON válido. nil mientras no llegue.
+  def self.parse_head(text)
+    cut = text =~ /,\s*"#{OUTPUT_SCHEMA[:properties].keys[HEAD_KEYS.size]}"\s*:/
+    return nil if cut.nil?
+
+    head = JSON.parse("#{text[0...cut]}}")
+    head.slice(*HEAD_KEYS) if HEAD_KEYS.all? { |key| head.key?(key) }
+  rescue JSON::ParserError
+    nil
   end
 
   # respuesta enlatada para el ambiente de test (mismo patrón que WebServices.get_parseo)
@@ -465,12 +567,13 @@ class AiDictionary
       'detected_case' => 'target_language',
       'analyzed_unit' => nil,
       'lemma' => word_or_phrase,
-      'other_language_name' => nil,
+      'form_translation' => '',
+      'short_gloss' => { 'disambiguator' => '(sentido de prueba)', 'translation' => "test gloss for #{word_or_phrase}" },
       'frequency_level' => 4,
-      'register' => 'neutral',
+      'register' => ['neutral'],
       'region' => nil,
       'understood_by' => 'almost_all',
-      'short_gloss' => { 'disambiguator' => '(sentido de prueba)', 'translation' => "test gloss for #{word_or_phrase}" },
+      'other_language_name' => nil,
       'translation_options' => nil,
       'brief_meaning' => nil,
       'meaning' => {

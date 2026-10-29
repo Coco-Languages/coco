@@ -56,6 +56,7 @@ en:
         context: "context: where/why do you want to say it?"
       submit: Search
       submitting: Searching…
+      nuance_coming: The nuance is on its way…
     create:
       blank: Type a word or phrase.
       failed: The search failed. Try again.
@@ -67,6 +68,9 @@ en:
       rest: Everything else
     show:
       back: "← Back to the list"
+      new_search: "Search another word…"
+      show_definition: "See full definition ▾"
+      hide_definition: "Hide definition ▴"
       searched_phrase_html: You searched <strong>%{searched}</strong>, but here it's part of <strong>%{unit}</strong>. That's what's explained below.
       searched_unit_html: "You searched <strong>%{searched}</strong>: analyzing <strong>%{unit}</strong>."
       in_deck: "✓ Already in your deck"
@@ -131,6 +135,7 @@ en:
       one: "%{count} year"
       other: "%{count} years"
   dictionary:
+    no_context: "Without a sentence there's no telling which sense you mean: it may not be this one. For another, search with the sentence where you saw it."
     sense:
       examples: Other real examples
       other_sense: Not this meaning?

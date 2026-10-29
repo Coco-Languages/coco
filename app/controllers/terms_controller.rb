@@ -10,7 +10,10 @@ class TermsController < ApplicationController
   # GET /terminos/:id: también es donde aterriza una búsqueda (?buscado=lo que se escribió).
   def show
     @summary = TermSummary.for(@term, current_language)
-    @response = @term.ai_responses.select { |r| r.question.nil? }.min_by(&:created_at)&.response_json
+    initial = @term.ai_responses.select { |r| r.question.nil? }
+    @response = initial.min_by(&:created_at)&.response_json
+    # recién buscado: la traducción de la forma de ESTA búsqueda ("fui" → "I went"), que es la última
+    @form_translation = params[:buscado] ? initial.max_by(&:created_at)&.response_json&.dig("form_translation") : @summary["form_translation"]
     @sense = Sense.summary_for(@term, current_user)
   end
 

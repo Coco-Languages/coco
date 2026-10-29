@@ -1,7 +1,8 @@
 <%# Las pestañas son señal (mode_hint), no ruteo: la plantilla la decide la respuesta. %>
 <% tabs = %w[meaning expression].index_with { |key| t("searches.form.#{key}") } %>
 <% mode = tabs.key?(params[:mode]) ? params[:mode] : "meaning" %>
-<%= form_with url: search_path, class: "aidict-form", data: { controller: "search", search_go_value: params[:go].present? && params[:word].present? } do |f| %>
+<%= form_with url: search_path, class: "aidict-form", data: { controller: "search", action: "submit->search#submit", search_go_value: params[:go].present? && params[:word].present?,
+                  search_stream_url_value: search_stream_path, search_submitting_value: t(".submitting") } do |f| %>
   <div class="aidict-tabs">
     <% tabs.each do |key, tab| %>
       <label class="aidict-tab <%= "aidict-tab--active" if key == mode %>" data-search-target="tab">
@@ -17,3 +18,5 @@
                   placeholder: tabs[mode][:context], data: { search_target: "context" } %>
   <%= f.submit t(".submit"), class: "aidict-btn-search", data: { turbo_submits_with: t(".submitting") } %>
 <% end %>
+<%# Aquí aparece la respuesta en dos tiempos mientras llega (SearchStreamsController). %>
+<div id="search-answer"></div>

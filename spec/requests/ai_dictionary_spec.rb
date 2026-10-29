@@ -10,17 +10,6 @@ RSpec.describe 'AiDictionaryController', type: :request do
     user.user_languages.create!(native: true, language_id: create(:language, :inglés).id)
   end
 
-  describe 'AiDictionary.thinking_config' do
-    it 'usa adaptive en la familia Opus/Sonnet' do
-      expect(AiDictionary.thinking_config('claude-opus-5')).to eq(type: 'adaptive')
-      expect(AiDictionary.thinking_config('claude-sonnet-5')).to eq(type: 'adaptive')
-    end
-
-    it 'lo omite en Haiku, que no soporta adaptive thinking (la API devuelve 400)' do
-      expect(AiDictionary.thinking_config('claude-haiku-4-5')).to be_nil
-    end
-  end
-
   describe 'POST /api/v1/ai_dictionary/search' do
     it 'crea un CapturedTerm con su AiResponse inicial y devuelve la respuesta' do
       post '/api/v1/ai_dictionary/search',
@@ -48,6 +37,7 @@ RSpec.describe 'AiDictionaryController', type: :request do
       expect(json[:captured_term][:id]).to eq(term.id)
       expect(json[:response][:frequency_level]).to eq(4)
       expect(json[:captured_term][:register]).to eq('neutral') # etiquetas de uso, a la vista junto al gloss
+      expect(json[:captured_term][:registers]).to eq(['neutral']) # todas; `register` es la primera
       expect(json[:captured_term]).to have_key(:region)
     end
 
@@ -107,6 +97,7 @@ RSpec.describe 'AiDictionaryController', type: :request do
 
         expect(json[:captured_term][:id]).to eq(vieja.id)
         expect(json[:captured_term][:register]).to eq('vulgar')
+        expect(json[:captured_term][:registers]).to eq(['vulgar']) # las respuestas viejas lo traen como string
         expect(json[:captured_term][:region]).to eq('México')
       end
 

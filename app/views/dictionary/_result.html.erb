@@ -49,9 +49,7 @@
           <%= render "dictionary/bilingual", target: target["contextual_meaning"], native: native["contextual_meaning"] %>
         </div>
       <% end %>
-      <% if (commonality = target["commonality"] || native["commonality"]) %>
-        <span class="aidict-chip aidict-chip--commonality"><%= commonality_label(commonality) %></span>
-      <% end %>
+      <%# sin chip de "común": la banda de arriba ya dice qué tan común es (dos señales parecían contradecirse) %>
       <% if (understood = understood_by_label(response["understood_by"], target["commonality"] || native["commonality"])) %>
         <span class="aidict-chip aidict-chip--understood aidict-chip--understood-<%= response["understood_by"] %>"><%= understood %></span>
       <% end %>

@@ -56,6 +56,7 @@ es:
         context: "contexto: ¿dónde/para qué lo quieres decir?"
       submit: Buscar
       submitting: Buscando…
+      nuance_coming: Llega el matiz…
     create:
       blank: Escribe una palabra o frase.
       failed: La búsqueda falló. Intenta de nuevo.
@@ -67,6 +68,9 @@ es:
       rest: Todo lo demás
     show:
       back: "← Volver a la lista"
+      new_search: "Buscar otra palabra…"
+      show_definition: "Ver definición completa ▾"
+      hide_definition: "Ocultar definición ▴"
       searched_phrase_html: Buscaste <strong>%{searched}</strong>, pero aquí forma parte de <strong>%{unit}</strong>. Eso es lo que se explica abajo.
       searched_unit_html: "Buscaste <strong>%{searched}</strong>: se analiza <strong>%{unit}</strong>."
       in_deck: "✓ Ya está en tu mazo"
@@ -131,6 +135,7 @@ es:
       one: "%{count} año"
       other: "%{count} años"
   dictionary:
+    no_context: "Sin oración no se sabe qué sentido buscas: puede que no sea este. Para otro, búscalo con la oración donde lo viste."
     sense:
       examples: Otros ejemplos reales
       other_sense: "¿No es este sentido?"

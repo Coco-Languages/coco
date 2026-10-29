@@ -5,6 +5,29 @@ class TermSummary
     new(term, user_language).as_json
   end
 
+  # La cabeza de una respuesta en camino (búsqueda en dos tiempos, AiDictionary::HEAD_KEYS) con la
+  # forma de as_json, para pintarla igual. Banda y veredicto son provisionales: si el término ya
+  # estaba en tu lista, la respuesta completa trae su banda guardada y cuántas veces te lo topaste.
+  def self.for_head(head, searched, user_language)
+    verdict = CaptureVerdict.for(frequency_level: head["frequency_level"], fluency_level: user_language.fluency_level)
+    searched = CaptureSearch.normalized_term(searched)
+    term = CaptureSearch.normalized_term(head["lemma"].presence || head["analyzed_unit"].presence || searched)
+    # la forma vista entre paréntesis, como en la página del término: "correr (corriste)"
+    form = searched unless head["analyzed_unit"].present? || searched.casecmp?(term)
+    head.slice("frequency_level", "region", "understood_by", "detected_case", "short_gloss", "form_translation")
+        .merge(registers_json(head["register"]))
+        .merge("term" => term, "form" => form, "times_seen" => 1, "fluency_level" => user_language.fluency_level,
+               "recommendation" => verdict.as_json.stringify_keys)
+  end
+
+  # Registros: una lista desde el 2026-10-29 ("no mames": vulgar, slang), un string en respuestas
+  # anteriores. `registers` es la lista; `register` el primero (el más importante), para las
+  # extensiones que todavía leen uno solo.
+  def self.registers_json(value)
+    list = Array(value).compact
+    { "registers" => list, "register" => list.first }
+  end
+
   def initialize(term, user_language)
     @term = term
     @user_language = user_language
@@ -41,7 +64,8 @@ class TermSummary
                 # sin banda (null) la UI explica por qué: no reconocida, otro idioma o nombre propio
                 "detected_case" => initial["detected_case"],
                 "other_language_name" => initial["other_language_name"],
-                "register" => tagged["register"], "region" => tagged["region"],
+                "region" => tagged["region"], "form_translation" => initial["form_translation"],
                 "fluency_level" => @user_language.fluency_level, "recommendation" => verdict.as_json.stringify_keys)
+         .merge(TermSummary.registers_json(tagged["register"]))
   end
 end

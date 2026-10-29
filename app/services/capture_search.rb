@@ -24,8 +24,10 @@ class CaptureSearch
     @params = params.to_h.symbolize_keys
   end
 
-  # Lanza AiDictionary::Error si la IA falla.
-  def call
+  # Lanza AiDictionary::Error si la IA falla. Con bloque, recibe la cabeza de la respuesta
+  # (AiDictionary::HEAD_KEYS) en cuanto llega, antes del matiz; si se recicla o se reusa una
+  # acepción, la respuesta completa ya está y no hay cabeza que adelantar.
+  def call(&on_head)
     key = lookup_key
     unless @params[:force_new_sense]
       recycled = recycle_sense || recycle(key)
@@ -45,7 +47,8 @@ class CaptureSearch
       target_language: @user_language.language.name,
       native_language: @native_language&.name,
       known_language_hint: @params[:known_language_hint],
-      mode_hint: @params[:mode_hint]
+      mode_hint: @params[:mode_hint],
+      &(on_head && ->(head) { on_head.call(with_saved_band(head, picker_meta)) })
     )
 
     data = result.data
@@ -70,6 +73,19 @@ class CaptureSearch
   end
 
   private
+
+  # La cabeza (búsqueda en dos tiempos) con la banda guardada si el término ya está en tu lista: la
+  # primera medición gana (ver #find_or_capture), y sin esto la cabeza mostraría la banda nueva y la
+  # página completa la guardada. Si el selector dijo "ninguna" (o se rechazó la acepción), la
+  # entrada será otra y la banda nueva es la que vale.
+  def with_saved_band(head, picker_meta)
+    return head if @params[:force_new_sense].present? || picker_meta.to_h["picker_choice"] == 0
+
+    lemma = head["lemma"].presence if head["detected_case"] == "target_language"
+    text = self.class.normalized_term(lemma || head["analyzed_unit"].presence || @params[:word_or_phrase])
+    saved = @user_language.captured_terms.where("LOWER(term) = ?", text.downcase).order(:created_at).first&.frequency_level
+    saved ? head.merge("frequency_level" => saved) : head
+  end
 
   # Deduplicación: una sola entrada por término en cada idioma. Si ya existe (sin importar
   # mayúsculas), se reusa, y con ella su banda de frecuencia: la PRIMERA medición gana. El modelo
@@ -205,11 +221,13 @@ class CaptureSearch
   end
 
   # La acepción ya estaba: se muestra sin llamar a la IA completa y esta oración se suma como ejemplo,
-  # con su nota "En esta oración" (la escribió el selector; sin nota si no agrega nada).
+  # con su nota "En esta oración" (la escribió el selector; sin nota si no agrega nada) y la
+  # traducción de la forma buscada, que no está en la acepción ("fui" → "I went").
   def reuse(sense, data, key, picker_meta)
     if @picker_note
       data["meaning"]["target_language_version"]["contextual_meaning"] = @picker_note["target"]
       data["meaning"]["native_language_version"]["contextual_meaning"] = @picker_note["native"]
+      data["form_translation"] = @picker_note["form"]
     end
     term = find_or_capture(data, sense, split: true)
     add_encounter(term, sense, data, encounter_meta(key).merge(picker_meta).merge("sense_id" => sense.id, "reused_sense" => true))
@@ -274,7 +292,11 @@ class CaptureSearch
 
   def restore_context(data, cached)
     versions = %w[target_language_version]
-    versions << "native_language_version" if cached.meta["native_language_id"] == @native_language&.id
+    if cached.meta["native_language_id"] == @native_language&.id
+      versions << "native_language_version"
+      # la misma forma en la misma oración: su traducción vale igual (está en tu idioma)
+      data["form_translation"] = cached.response_json["form_translation"]
+    end
     versions.each do |version|
       source = cached.response_json.dig("meaning", version)
       target = data.dig("meaning", version)

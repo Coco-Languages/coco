@@ -145,23 +145,25 @@
 }
 
 /* Bloque de resultado/detalle: las dos piezas del gloss van en líneas separadas.
-   Arriba la seña que distingue el sentido, abajo la traducción, que es lo que
-   más se busca de un vistazo y por eso va menos atenuada. */
+   Arriba la traducción, que es lo que más se busca de un vistazo; abajo, más
+   chica y atenuada, la seña que distingue el sentido. Igual que la extensión. */
 .aidict-gloss {
   display: block;
   color: #898d92;
   font-size: 15px;
 }
 
-.aidict-gloss .aidict-gloss-sense {
-  display: block;
-  margin-top: 5px;
-}
-
 .aidict-gloss .aidict-gloss-translation {
   display: block;
-  margin-top: 3px;
-  color: #c9ced4;
+  margin-top: 6px;
+  color: #f2f4f7;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.aidict-gloss .aidict-gloss-sense {
+  display: block;
+  margin-top: 2px;
 }
 
 .aidict-context-line {
@@ -443,7 +445,7 @@
   white-space: nowrap;
 }
 
-.aidict-row-gloss .aidict-gloss-sense::after {
+.aidict-row-gloss .aidict-gloss-translation + .aidict-gloss-sense::before {
   content: ' · ';
   opacity: 0.5;
 }
@@ -1238,3 +1240,74 @@
   justify-content: space-between;
   margin-top: 16px;
 }
+
+/* Respuesta en dos tiempos: el gloss ya está, el matiz viene en camino */
+.aidict-nuance-coming {
+  margin-top: 12px;
+  animation: aidict-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes aidict-pulse {
+  50% { opacity: 0.4; }
+}
+
+/* En capas (como el popover de la extensión): de un vistazo lo esencial, a un toque el resto. */
+
+/* el buscador, plegado en una barra cuando ya hay una respuesta en pantalla */
+.aidict-newsearch { margin-bottom: 14px; }
+.aidict-newsearch-bar {
+  list-style: none;
+  cursor: pointer;
+  padding: 12px 18px;
+  border: 1px solid #2e3f52;
+  border-radius: 999px;
+  color: #898d92;
+  font-size: 16px;
+}
+.aidict-newsearch-bar::-webkit-details-marker { display: none; }
+.aidict-newsearch-bar::before { content: "🔍"; margin-right: 10px; }
+.aidict-newsearch[open] .aidict-newsearch-bar { display: none; }
+
+/* la definición completa, a un toque */
+.aidict-more { margin-top: 16px; }
+.aidict-more-toggle {
+  list-style: none;
+  cursor: pointer;
+  color: #5f9dff;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 4px 0;
+}
+.aidict-more-toggle::-webkit-details-marker { display: none; }
+.aidict-more .aidict-more-hide,
+.aidict-more[open] .aidict-more-show { display: none; }
+.aidict-more[open] .aidict-more-hide { display: inline; }
+.aidict-more[open] > .aidict-more-toggle { margin-bottom: 4px; }
+
+/* el veredicto lleva su razón en el tooltip, como la banda */
+.aidict-chip--verdict { position: relative; outline: none; cursor: help; }
+.aidict-chip--verdict[data-tip]:hover::after,
+.aidict-chip--verdict[data-tip]:focus::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  width: 240px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #1b2734;
+  border: 1px solid #2c3a4a;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  color: #e9ecef;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  white-space: normal;
+  text-align: left;
+}
+
+/* "¿No es este sentido?" va pegado a las acciones, no como una sección aparte */
+.aidict-result .aidict-btn-other-sense { margin: 8px 0 0; }
+.aidict-result .aidict-btn-other-sense + * .aidict-actions,
+.aidict-result form:has(.aidict-btn-other-sense) + .aidict-actions { margin-top: 14px; }
