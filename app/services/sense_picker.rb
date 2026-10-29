@@ -20,8 +20,9 @@ class SensePicker
 
     Pick the sense that matches the sense in which the word is used in that sentence. A sense
     matches when a learner would understand it as the same idea, even if the stored
-    explanation is worded differently or its examples are about other things ("pasar el
-    verano en la playa" and "pasar tres horas estudiando" are the same sense: spending time).
+    explanation uses different words than you would or its examples are about other things
+    ("pasar el verano en la playa" and "pasar tres horas estudiando" are the same sense:
+    spending time).
     If the word is part of a fixed expression present in the sentence (e.g. "onda" in
     "¿qué onda?", "up" in "give up") and there is a sense for that expression, pick the
     expression's sense. Judge by meaning, not by construction: the same meaning with different
@@ -64,7 +65,7 @@ class SensePicker
     If the new one is the same sense as a stored one, answer its number. Same sense = a learner
     would understand both as the same idea, even if they are worded differently, one is
     phrased a bit more broadly, or their examples are about other things ("estar en un lugar o
-    hacer algo durante un tiempo" and "usar un tiempo haciendo algo" are the same sense of
+    hacer algo durante un tiempo" and "dedicar un tiempo a algo" are the same sense of
     "pasar"). Answer 0 if a learner would see a different idea, if it is a different part of
     speech, or if you are unsure: merging two really different senses is worse than leaving
     a duplicate. Compare meanings, not constructions: a sense whose explanation only adds the
