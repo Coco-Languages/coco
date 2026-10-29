@@ -4,10 +4,14 @@
 #
 #   bin/prod-console            # rails console
 #   bin/prod-console bash       # una shell en el contenedor
+#   bin/prod-console db         # psql contra la base de prod (rails dbconsole, sin exponer Postgres)
 #
 # Requiere el CLI de Railway y, una vez, `railway link` a este servicio.
 set -e
 if [ "$1" = "bash" ]; then
   exec railway ssh
+fi
+if [ "$1" = "db" ]; then
+  exec railway ssh -- sh -c "cd /rails && bin/rails dbconsole -p"
 fi
 exec railway ssh -- sh -c "cd /rails && bin/rails console"
