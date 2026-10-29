@@ -193,7 +193,7 @@
 }
 
 /* cuántos nativos entienden la acepción: verde si casi todos, ámbar si muchos, rojo si pocos */
-.aidict-chip--understood { margin: 6px 0 6px 6px; white-space: normal; }
+.aidict-chip--understood { white-space: normal; }
 .aidict-chip--understood-almost_all { background: rgba(46, 204, 113, 0.15); color: #4cd787; }
 .aidict-chip--understood-many { background: rgba(252, 199, 40, 0.15); color: #fcc728; }
 .aidict-chip--understood-few { background: rgba(255, 99, 99, 0.15); color: #ff7b7b; }

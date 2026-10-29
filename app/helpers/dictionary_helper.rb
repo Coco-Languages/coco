@@ -45,11 +45,18 @@ module DictionaryHelper
   UNDERSTOOD_BY = %w[almost_all many few].freeze
   COMMON = [ "muy común", "común" ].freeze
 
-  def understood_by_label(value, commonality)
+  # region: con una región, "muchos/pocos" se mide en todo el idioma, pero en la región lo entiende
+  # todo el mundo ("pedo" en México): la etiqueta lo dice para que no parezca que es raro allí.
+  def understood_by_label(value, commonality, region: nil)
     return nil unless UNDERSTOOD_BY.include?(value)
-    return nil if value == "almost_all" && COMMON.include?(commonality)
+    # sin commonality (la cabeza que llega primero) no se sabe si es común: "casi todos" espera a la página
+    return nil if value == "almost_all" && (commonality.nil? || COMMON.include?(commonality))
 
-    I18n.t(value, scope: "dictionary.understood_by")
+    if region.present? && value != "almost_all"
+      I18n.t("#{value}_outside", scope: "dictionary.understood_by", region: region)
+    else
+      I18n.t(value, scope: "dictionary.understood_by")
+    end
   end
 
   def commonality_label(value)

@@ -50,9 +50,7 @@
         </div>
       <% end %>
       <%# sin chip de "común": la banda de arriba ya dice qué tan común es (dos señales parecían contradecirse) %>
-      <% if (understood = understood_by_label(response["understood_by"], target["commonality"] || native["commonality"])) %>
-        <span class="aidict-chip aidict-chip--understood aidict-chip--understood-<%= response["understood_by"] %>"><%= understood %></span>
-      <% end %>
+      <%# cuántos nativos lo entienden va arriba, con las demás etiquetas de uso (_usage_tags) %>
       <ul class="aidict-examples">
         <% Array(target["example_sentences"] || native["example_sentences"]).each do |ex| %>
           <li>
