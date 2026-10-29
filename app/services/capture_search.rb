@@ -48,7 +48,7 @@ class CaptureSearch
       native_language: @native_language&.name,
       known_language_hint: @params[:known_language_hint],
       mode_hint: @params[:mode_hint],
-      &on_head
+      &(on_head && ->(head) { on_head.call(with_saved_band(head, picker_meta)) })
     )
 
     data = result.data
@@ -73,6 +73,19 @@ class CaptureSearch
   end
 
   private
+
+  # La cabeza (búsqueda en dos tiempos) con la banda guardada si el término ya está en tu lista: la
+  # primera medición gana (ver #find_or_capture), y sin esto la cabeza mostraría la banda nueva y la
+  # página completa la guardada. Si el selector dijo "ninguna" (o se rechazó la acepción), la
+  # entrada será otra y la banda nueva es la que vale.
+  def with_saved_band(head, picker_meta)
+    return head if @params[:force_new_sense].present? || picker_meta.to_h["picker_choice"] == 0
+
+    lemma = head["lemma"].presence if head["detected_case"] == "target_language"
+    text = self.class.normalized_term(lemma || head["analyzed_unit"].presence || @params[:word_or_phrase])
+    saved = @user_language.captured_terms.where("LOWER(term) = ?", text.downcase).order(:created_at).first&.frequency_level
+    saved ? head.merge("frequency_level" => saved) : head
+  end
 
   # Deduplicación: una sola entrada por término en cada idioma. Si ya existe (sin importar
   # mayúsculas), se reusa, y con ella su banda de frecuencia: la PRIMERA medición gana. El modelo
