@@ -114,13 +114,16 @@ class AiDictionary
        - base_connection: how this sense grows out of base_meaning, in a few words.
          Only when the jump isn't obvious once both meanings are side by side; when
          in doubt, write it. null when base_meaning is null or the link is obvious.
-         Examples (base_meaning / base_connection):
-           "retoño" = child → "A plant's new shoot." / null (obvious);
-           "sembrar" in "sembrar dudas" → "To sow seeds." / null (obvious);
-           "abonar" = to back up an argument → "To fertilize soil." / "An idea gets
-             fed and grows stronger." (even though "to pay" is more common today);
-           "harbor" in "harbor a grudge" → "A port that shelters ships." / "You keep
-             the feeling sheltered inside you."
+         Examples (shown in English; write each field in the language of its version):
+           - "retoño" meaning a child: base_meaning "A plant's new shoot.";
+             base_connection null (the link is obvious).
+           - "sembrar" in "sembrar dudas": base_meaning "To sow seeds.";
+             base_connection null (the link is obvious).
+           - "abonar" meaning to back up an argument: base_meaning "To fertilize
+             soil." (not "to pay", even though that is more common today);
+             base_connection "An idea gets fed and grows stronger."
+           - "harbor" in "harbor a grudge": base_meaning "A port that shelters
+             ships."; base_connection "You keep the feeling sheltered inside you."
          Start both directly with the content, with no label or lead-in ("Literally:",
          "The connection is..."): the screen already shows headings. Write both like
          the other meaning fields: a short phrase with a capital letter and a final
