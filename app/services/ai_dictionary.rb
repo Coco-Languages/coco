@@ -262,12 +262,14 @@ class AiDictionary
            If region is not null, rate it ONLY among natives of that region, like the
            band (the region label already tells the learner it is less known
            elsewhere): "pedo" (drunk) with region "México" is almost_all, because
-           virtually every Mexican understands it; slang only some Mexicans know
-           (a city's, a generation's) is many or few. If region is null, rate it
-           across the whole language.
-           - almost_all: almost every native (of the region) understands it
-           - many: many do, many don't
-           - few: few natives (of the region) would understand it
+           virtually every Mexican understands it; slang that not every Mexican
+           knows (a city's, a generation's) is many or few. If region is null, rate
+           it across the whole language.
+           - almost_all: about 9 in 10 natives (of the region) or more understand it
+           - many: most understand it (roughly half to 9 in 10), but a noticeable
+             share don't: "machín" (very) in México, known by most Mexicans but
+             not all
+           - few: fewer than half of the natives (of the region) would understand it
         If detected_case is other_language or unrecognizable: register an empty list,
         region and understood_by null.
 

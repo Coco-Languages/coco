@@ -8,7 +8,7 @@ RSpec.describe DictionaryHelper, type: :helper do
     expect(helper.understood_by_label("few", "común")).to eq("pocos nativos lo entienden") # "cachai": común en Chile
     expect(helper.understood_by_label(nil, "raro")).to be_nil
     # regional: se mide entre los nativos de la región; "casi todos" allí no lleva chip
-    expect(helper.understood_by_label("many", "común", region: "México")).to eq("en México, no todos lo entienden")
+    expect(helper.understood_by_label("many", "común", region: "México")).to eq("en México, lo entiende la mayoría, no todos")
     expect(helper.understood_by_label("few", "raro", region: "México")).to eq("en México, pocos lo entienden")
     expect(helper.understood_by_label("almost_all", "raro", region: "México")).to eq("en México, casi todos lo entienden")
     expect(helper.understood_by_label("almost_all", "común", region: "México")).to be_nil # "pedo"

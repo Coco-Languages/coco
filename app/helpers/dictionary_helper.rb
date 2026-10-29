@@ -46,7 +46,7 @@ module DictionaryHelper
   COMMON = [ "muy común", "común" ].freeze
 
   # region: con una región, la IA lo mide entre los nativos DE ESA REGIÓN (desde el 2026-10-29): la
-  # etiqueta dice "en México, no todos lo entienden". "Casi todos" sigue la misma regla que sin región
+  # etiqueta dice "en México, lo entiende la mayoría, no todos". "Casi todos" sigue la misma regla que sin región
   # (solo si no es común): una palabra rara que todo mexicano entiende se puede usar allí.
   def understood_by_label(value, commonality, region: nil)
     return nil unless UNDERSTOOD_BY.include?(value)
