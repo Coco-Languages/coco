@@ -9,8 +9,11 @@
     <%= render "dictionary/gloss", gloss: (response || {})["short_gloss"] || summary["short_gloss"], term: summary["term"], fallback: summary["translation"] %>
     <% meaning = (response || {})["meaning"].is_a?(Hash) ? response["meaning"] : {} %>
     <% commonality = meaning.dig("target_language_version", "commonality") || meaning.dig("native_language_version", "commonality") %>
-    <% understood = understood_by_label((response || {})["understood_by"] || summary["understood_by"], commonality,
-                                        region: (response || {})["region"] || summary["region"]) %>
+    <%# en "¿cómo digo?" la cabeza es una palabra de tu idioma: ahí no va %>
+    <% detected = (response || {})["detected_case"] || summary["detected_case"] %>
+    <% understood = detected != "native_language" &&
+         understood_by_label((response || {})["understood_by"] || summary["understood_by"], commonality,
+                             region: (response || {})["region"] || summary["region"]) %>
     <%= render "dictionary/usage_tags", summary: summary, understood: understood, understood_value: (response || {})["understood_by"] || summary["understood_by"] %>
   </div>
 </div>
