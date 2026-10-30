@@ -109,9 +109,17 @@ class CardHints
     blank(text, forms, clitics: true)
   end
 
+  # Tapa con "___" cada palabra de `text` que sea la palabra de la carta. Devuelve el texto tapado,
+  # o nil si no tapó nada (quien llama decide: la oración se salta, la definición va tal cual).
+  #   forms:   las formas que cuentan (`forms` en oraciones, `definition_forms` en definiciones)
+  #   clitics: probar también sin pronombres pegados ("llévatelo" → lleva); solo en oraciones
   def blank(text, forms, clitics:)
     found = false
     out = if locution?
+            # Locución: se busca la frase entera ("me di cuenta", "me dio mucha risa"), un par
+            # [primera palabra, resto] a la vez, de la más larga a la más corta. Se tapan la
+            # primera palabra y el resto, palabra por palabra ("___ ___"); las que quedan en medio
+            # (gap: "mucha") y lo que hay alrededor no se tocan, así "de" o "qué" sueltos nunca se tapan.
             phrases.reduce(text) do |result, (head, rest)|
               result.gsub(phrase_regex(head, rest)) do
                 found = true
@@ -120,6 +128,12 @@ class CardHints
               end
             end
           else
+            # Palabra suelta: se recorre el texto palabra por palabra (\p{L}+ = letras de cualquier
+            # alfabeto, con acentos; la puntuación y los espacios quedan igual). Una palabra se tapa
+            # si, en minúsculas, es una de las formas ("Lleva" → lleva), o si quitándole los
+            # pronombres pegados queda una (Lemma.without_clitics da las raíces posibles, también
+            # sin el acento que agregó el pronombre: "llévatelo" → lléva, lleva). Los acentos
+            # cuentan: "está" no tapa "esta".
             text.gsub(/\p{L}+/) do |word|
               hit = forms.include?(word.downcase) ||
                     (clitics && Lemma.without_clitics(word.downcase, @card.language).intersect?(forms))
