@@ -25,18 +25,18 @@ class Flashcard < ApplicationRecord
 
   before_create :set_srs_defaults
 
-  # La cola del día. EL HORIZONTE ES EL FIN DEL DÍA, NO "AHORA" — mismo criterio que el mazo
+  # La cola del día. EL HORIZONTE ES EL FIN DEL DÍA DE ESTUDIO (las 4 am de mañana, en la zona
+  # del usuario: Fsrs.day_start), NO "AHORA" — mismo criterio que el mazo
   # viejo (User#cards_due_today). Es lo que hace que el día se pueda cerrar de una sentada:
   # una carta en aprendizaje reagendada a +10 minutos sigue dentro de la cola, así que salir de
   # la página y volver enseguida no la esconde. El next_action_date solo ORDENA dentro del día.
-  scope :due, -> { where('next_action_date <= ?', Time.zone.now.end_of_day).order(:next_action_date) }
+  scope :due, -> { where('next_action_date < ?', Fsrs.day_start + 1.day).order(:next_action_date) }
 
   # Las que ya se cerraron hoy: estudiadas hoy y agendadas más allá de hoy (o sea, graduadas
   # fuera de la cola). `due` y `finished_today` son disjuntas, así que due + finished es el
   # total del día y no se mueve mientras estudias — el contador no baila.
   scope :finished_today, lambda {
-    where('last_action_date >= ? AND next_action_date > ?',
-          Time.zone.now.beginning_of_day, Time.zone.now.end_of_day)
+    where('last_action_date >= ? AND next_action_date >= ?', Fsrs.day_start, Fsrs.day_start + 1.day)
   }
 
   # quality: wrong | hard | good | easy
@@ -85,12 +85,12 @@ class Flashcard < ApplicationRecord
 
     days = result.interval.round
     min_ivl, max_ivl = Fsrs.fuzz_range(days)
-    today = now.to_date
     window = Flashcard.where(user_id: user_id, language_id: language_id).where.not(id: id)
-                      .where(next_action_date: (now + min_ivl.days).beginning_of_day..(now + max_ivl.days).end_of_day)
+                      .where(next_action_date: Fsrs.day_start(now + min_ivl.days)...Fsrs.day_start(now + max_ivl.days) + 1.day)
                       .pluck(:next_action_date, :captured_term_id)
-    counts = window.map { |date, _| (date.to_date - today).to_i }.tally
-    siblings = captured_term_id ? window.select { |_, term| term == captured_term_id }.map { |date, _| (date.to_date - today).to_i } : []
+    day = ->(date) { Fsrs.elapsed_days(now, date) }
+    counts = window.map { |date, _| day.(date) }.tally
+    siblings = captured_term_id ? window.select { |_, term| term == captured_term_id }.map { |date, _| day.(date) } : []
 
     chosen = Fsrs.balanced_days(days, counts, siblings)
     chosen ? now + chosen.days : now + Fsrs.fuzzed(days.days)
@@ -105,7 +105,7 @@ class Flashcard < ApplicationRecord
   def days_late(now)
     return unless srs_review? && next_action_date
 
-    [(now.to_date - next_action_date.to_date).to_i, 0].max
+    Fsrs.elapsed_days(next_action_date, now)
   end
 
   # Positiva = aciertos seguidos; negativa = fallos seguidos.

@@ -10,6 +10,31 @@ RSpec.describe "App web", type: :request do
     post "/entrar", params: { email: "michael@example.com", password: "secreto123" }
   end
 
+  it "guarda la zona horaria del navegador (cookie tz) y la ignora si no es válida" do
+    cookies["tz"] = "America/New_York"
+    get "/estudiar"
+    expect(user.reload.time_zone).to eq("America/New_York")
+
+    cookies["tz"] = "Marte/Olympus"
+    get "/estudiar"
+    expect(user.reload.time_zone).to eq("America/New_York")
+  end
+
+  it "el día de estudio corre en la zona del usuario y empieza a las 4 am" do
+    user.update!(time_zone: "America/New_York")
+    card = role.flashcards.create!(card_type: "definition", front: "de madrugada", back: "b")
+    # viernes 30, 8 pm en Nueva York (sábado 31, 00:00 UTC): la de las 3 am del sábado aún es de hoy
+    travel_to Time.utc(2026, 10, 31, 0, 0) do
+      card.update!(next_action_date: Time.utc(2026, 10, 31, 7, 0)) # 3 am Nueva York
+      get "/estudiar"
+      expect(response.body).to include("de madrugada")
+
+      card.update!(next_action_date: Time.utc(2026, 10, 31, 9, 0)) # 5 am Nueva York: es de mañana
+      get "/estudiar"
+      expect(response.body).not_to include("de madrugada")
+    end
+  end
+
   it "sin sesión manda a entrar" do
     delete "/salir"
     get "/"

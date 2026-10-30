@@ -23,6 +23,11 @@ class User < ApplicationRecord
     study_languages.find(&:active) || study_languages.first
   end
 
+  # La zona en la que corre su día de estudio (la del navegador, que manda la cookie `tz`).
+  def study_time_zone
+    ActiveSupport::TimeZone[time_zone.to_s] || Time.zone_default
+  end
+
   # Retención real del SRS: de los repasos de cartas ya graduadas (estado review ANTES del
   # repaso), qué parte acertaste, frente a lo que FSRS predecía. Si predice 0.90 y aciertas
   # 0.80, los parámetros por defecto no te quedan: toca optimizarlos. Para bin/prod-console:
@@ -35,7 +40,7 @@ class User < ApplicationRecord
     graduated = all.before_review
     passed = graduated.where("quality > 1").count
     first = all.minimum(:created_at)
-    days = first ? (Time.zone.today - (since || first).to_date).to_i + 1 : 0
+    days = first ? Fsrs.elapsed_days(since || first, Time.zone.now) + 1 : 0
 
     {
       graduated_reviews: graduated.count,

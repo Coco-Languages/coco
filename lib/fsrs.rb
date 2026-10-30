@@ -140,11 +140,26 @@ module Fsrs
     days.clamp(1, MAXIMUM_INTERVAL)
   end
 
-  # Días de calendario (en Time.zone), como Anki: lo que cuenta es si cambió el día, no si
-  # pasaron 24 h. Con la cola hasta el fin del día, una carta de "mañana" se repasa a
-  # cualquier hora de mañana, y eso debe contar como un día, no como "el mismo día".
+  # El día de estudio empieza a las 4 am, como en Anki ("Next day starts at"): estudiar a la
+  # 1 am todavía cuenta como hoy, y las cartas de mañana no salen antes de dormir. En la zona
+  # horaria de Time.zone, que los controladores ponen en la de cada usuario (User#study_time_zone).
+  DAY_START_HOUR = 4
+
+  # La fecha del día de estudio al que pertenece `time` (la 1 am del martes = lunes).
+  def study_date(time)
+    (time.in_time_zone - DAY_START_HOUR.hours).to_date
+  end
+
+  # Cuándo empieza el día de estudio de `time` (las 4 am); termina un día después.
+  def day_start(time = Time.zone.now)
+    study_date(time).in_time_zone.change(hour: DAY_START_HOUR)
+  end
+
+  # Días de estudio transcurridos, como Anki: lo que cuenta es si cambió el día, no si pasaron
+  # 24 h. Con la cola hasta el fin del día, una carta de "mañana" se repasa a cualquier hora de
+  # mañana, y eso debe contar como un día, no como "el mismo día".
   def elapsed_days(from, to)
-    [(to.in_time_zone.to_date - from.in_time_zone.to_date).to_i, 0].max
+    [(study_date(to) - study_date(from)).to_i, 0].max
   end
 
   def initial_stability(rating)

@@ -48,6 +48,14 @@ RSpec.describe Fsrs do
     expect(con_fuzz).to all(be_within(sin_fuzz * 0.1 + 1).of(sin_fuzz))
   end
 
+  it "el día de estudio empieza a las 4 am: la 1 am todavía es el día anterior" do
+    lunes_noche = Time.zone.parse("2026-01-05 22:00")
+    expect(Fsrs.study_date(Time.zone.parse("2026-01-06 01:00"))).to eq(Date.new(2026, 1, 5))
+    expect(Fsrs.elapsed_days(lunes_noche, Time.zone.parse("2026-01-06 02:00"))).to eq(0)
+    expect(Fsrs.elapsed_days(lunes_noche, Time.zone.parse("2026-01-06 05:00"))).to eq(1)
+    expect(Fsrs.day_start(Time.zone.parse("2026-01-06 02:00"))).to eq(Time.zone.parse("2026-01-05 04:00"))
+  end
+
   describe "load balancer (.balanced_days)" do
     it "manda la carta al día vacío del rango" do
       cargados = { 8 => 30, 9 => 30, 11 => 30, 12 => 30 } # 10 días → rango 8..12

@@ -9,6 +9,7 @@ class ApplicationController < ActionController::Base
 
   around_action :switch_locale
   before_action :require_login
+  around_action :use_time_zone
   helper_method :current_user, :current_language
 
   private
@@ -36,6 +37,16 @@ class ApplicationController < ActionController::Base
     locale = chosen || supported_locale(cookies[:locale]) ||
              supported_locale(current_user&.native_language&.code) || browser_locale || I18n.default_locale
     I18n.with_locale(locale, &action)
+  end
+
+  # El día de estudio corre en la zona del usuario (Fsrs.day_start). El layout pone su zona del
+  # navegador en la cookie `tz`; se guarda en la cuenta para que la API la use también.
+  def use_time_zone(&action)
+    tz = cookies[:tz]
+    if current_user && ActiveSupport::TimeZone[tz.to_s] && tz != current_user.time_zone
+      current_user.update_column(:time_zone, tz)
+    end
+    Time.use_zone(current_user&.study_time_zone || Time.zone_default, &action)
   end
 
   def require_login
