@@ -13,7 +13,7 @@ class Flashcard < ApplicationRecord
   belongs_to :captured_term, optional: true
   has_many :repetitions, class_name: 'FlashcardRepetition', dependent: :destroy
 
-  # definition         => frente: definición en meta (+ extra['hint'] en nativo); dorso: el término
+  # definition         => frente: definición en meta (la traducción es pista, CardHints); dorso: el término
   # term_translation   => frente: la traducción al nativo ("muffled, dull"); dorso: el término
   # phrase_translation => frente: frase en nativo; dorso: la misma frase en meta
   enum :card_type, { definition: 0, term_translation: 1, phrase_translation: 2 }, prefix: :type
@@ -39,8 +39,9 @@ class Flashcard < ApplicationRecord
     where('last_action_date >= ? AND next_action_date >= ?', Fsrs.day_start, Fsrs.day_start + 1.day)
   }
 
-  # quality: wrong | hard | good | easy
-  def study(quality)
+  # quality: wrong | hard | good | easy. hints_used: cuántas pistas viste (CardHints.grade ya
+  # bajó la nota si hacía falta).
+  def study(quality, hints_used: 0)
     rating = Fsrs::RATINGS.fetch(quality.to_s)
     now = Time.zone.now
     before = fsrs_card
@@ -49,7 +50,7 @@ class Flashcard < ApplicationRecord
 
     repetitions.create!(interval: interval, quality: rating, days_late: days_late(now),
                         scheduler: Fsrs::SCHEDULER, state: state, retrievability: Fsrs.retrievability(before, now),
-                        stability: result.card.stability, difficulty: result.card.difficulty)
+                        stability: result.card.stability, difficulty: result.card.difficulty, hints_used: hints_used)
     update_streak(rating)
     self.state = result.card.state
     self.step = result.card.step

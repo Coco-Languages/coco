@@ -1,0 +1,110 @@
+require "rails_helper"
+
+RSpec.describe CardHints do
+  let(:es) { create(:language, :español) }
+  let(:user) { create(:user) }
+  let(:llevar) { Lemma.for!(es, "llevar") }
+
+  before do
+    %w[llevó llevaba lleva llevo].each { |form| Inflection.create!(language: es, lemma: llevar, form: form, source: "list") }
+  end
+
+  def answer(lemma: "llevar", disambiguator: "transportar algo", meaning: "Mover algo de un lugar a otro.",
+             translation: "carry, take", examples: [ "Siempre lleva paraguas.", "Llévatelo a casa." ])
+    { "detected_case" => "target_language", "lemma" => lemma,
+      "short_gloss" => { "disambiguator" => disambiguator, "translation" => translation },
+      "meaning" => { "target_language_version" => {
+        "primary_meaning" => meaning,
+        "example_sentences" => examples.map { |sentence| { "sentence" => sentence, "translation" => "t" } } } } }
+  end
+
+  def card_for(type, data: answer, term: "llevar", context: "Mi hermano me llevó al aeropuerto.", sense: nil, **attrs)
+    entry = CapturedTerm.create!(user: user, language: es, term: term, context: context, sense: sense, state: :learned)
+    entry.ai_responses.create!(question: nil, response_json: data, meta: {})
+    Flashcard.create!(user: user, language: es, captured_term: entry, card_type: type,
+                      front: attrs[:front] || data.dig("short_gloss", "disambiguator"), back: attrs[:back] || term)
+  end
+
+  def kinds(card) = described_class.for(card).map { |hint| hint["kind"] }
+  def texts(card) = described_class.for(card).map { |hint| hint["text"] }
+
+  it "Definición: significado completo, la palabra en tu idioma y oraciones tapadas" do
+    card = card_for(:definition)
+    expect(kinds(card)).to eq(%w[meaning translation sentence sentence])
+    expect(texts(card)).to eq([ "Mover algo de un lugar a otro.", "carry, take", "Siempre ___ paraguas.", "___ a casa." ])
+  end
+
+  it "Traducción: seña corta, significado completo, oraciones; nunca lo que ya está en el frente" do
+    card = card_for(:term_translation, front: "carry, take")
+    expect(kinds(card)).to eq(%w[short meaning sentence sentence])
+    expect(card_for(:term_translation, front: "transportar algo").then { kinds(_1) }).to eq(%w[meaning sentence sentence])
+  end
+
+  it "Frase: la palabra, su seña y oraciones, sin la del dorso ni tu propia oración" do
+    card = card_for(:phrase_translation, front: "Always carries an umbrella.", back: "Siempre lleva paraguas.",
+                                         data: answer(examples: [ "Siempre lleva paraguas.", "Mi hermano me llevó al aeropuerto.", "Lo llevaba en la mano." ]))
+    expect(texts(card)).to eq([ "carry, take", "transportar algo", "Lo ___ en la mano." ])
+  end
+
+  it "en la definición tapa el lema y las formas no ambiguas, no las que son otra palabra" do
+    parar = Lemma.for!(es, "parar")
+    %w[paró para].each { |form| Inflection.create!(language: es, lemma: parar, form: form, source: "list") }
+    Lemma.for!(es, "para") # la preposición
+    card = card_for(:definition, term: "parar",
+                                 data: answer(lemma: "parar", meaning: "Parar: que algo deje de moverse, como cuando paró el tren para siempre.",
+                                              examples: [ "El autobús para aquí." ]))
+    expect(texts(card).first).to eq("___: que algo deje de moverse, como cuando ___ el tren para siempre.")
+    # en la oración (de esta acepción) se tapan todas
+    expect(texts(card).last).to eq("El autobús ___ aquí.")
+  end
+
+  it "salta la oración donde no encuentra la palabra (nunca la muestra sin tapar)" do
+    card = card_for(:definition, data: answer(examples: [ "Me trajo flores.", "¿Lo llevo yo?" ]))
+    expect(texts(card).last(1)).to eq([ "¿Lo ___ yo?" ])
+    expect(kinds(card).count("sentence")).to eq(1)
+  end
+
+  it "mayúsculas da igual, acentos no: 'Lleva' sí, 'llevó' solo si es forma" do
+    card = card_for(:definition, data: answer(examples: [ "LLEVA el abrigo.", "Él llevó todo." ]))
+    expect(texts(card).last(2)).to eq([ "___ el abrigo.", "Él ___ todo." ])
+  end
+
+  it "una locución se tapa entera, nunca sus palabras sueltas, y con su primera palabra flexionada" do
+    darse = Lemma.for!(es, "dar")
+    %w[di dio].each { |form| Inflection.create!(language: es, lemma: darse, form: form, source: "list") }
+    card = card_for(:definition, term: "darse cuenta",
+                                 data: answer(lemma: "darse cuenta", meaning: "Notar algo de pronto.",
+                                              examples: [ "Me di cuenta tarde.", "No se dio cuenta de nada.", "La cuenta, por favor." ]))
+    expect(texts(card).last(2)).to eq([ "Me ___ ___ tarde.", "No se ___ ___ de nada." ])
+  end
+
+  it "suma las oraciones reales de otros (de páginas públicas), nunca las tuyas" do
+    sense = create(:sense, text: "llevar", language: es)
+    other = create(:user)
+    sense.sense_examples.create!(user: other, sentence: "Llevaba la mochila.", context_url: "https://elpais.com")
+    sense.sense_examples.create!(user: other, sentence: "Lleva un mensaje privado.", context_url: nil)
+    sense.sense_examples.create!(user: user, sentence: "Lleva mi oración.", context_url: "https://elpais.com")
+    card = card_for(:definition, sense: sense, data: answer(examples: []))
+    expect(texts(card).last(1)).to eq([ "___ la mochila." ])
+  end
+
+  it "una carta de '¿cómo digo?' o sin entrada no tiene pistas" do
+    native = card_for(:term_translation, data: { "detected_case" => "native_language" }, front: "to carry")
+    loose = Flashcard.create!(user: user, language: es, card_type: :definition, front: "f", back: "b")
+    expect(described_class.for(native)).to eq([])
+    expect(described_class.for(loose)).to eq([])
+  end
+
+  describe ".grade" do
+    let(:card) { card_for(:definition) }
+
+    it "sin pista, las 4; con pista de significado, sin Fácil; con oración, solo Mal o Regular" do
+      expect(described_class.grade(card, "easy", 0)).to eq([ "easy", 0 ])
+      expect(described_class.grade(card, "easy", 1)).to eq([ "good", 1 ])
+      expect(described_class.grade(card, "good", 2)).to eq([ "good", 2 ])
+      expect(described_class.grade(card, "good", 3)).to eq([ "hard", 3 ])
+      expect(described_class.grade(card, "wrong", 3)).to eq([ "wrong", 3 ])
+      expect(described_class.grade(card, "easy", 99)).to eq([ "hard", 4 ])
+    end
+  end
+end

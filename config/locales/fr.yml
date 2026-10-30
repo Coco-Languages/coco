@@ -116,6 +116,15 @@ fr:
       answer_placeholder: Écris ta réponse…
       show_answer: Voir la réponse
       more: Voir plus
+      hint: "Indice"
+      hint_more: "Un autre indice"
+      hint_notice_meaning: "Avec un indice, ce n'était pas facile."
+      hint_notice_sentence: "La phrase t’a donné le mot : seulement « Oublié » ou « Réussi de justesse »."
+    hints:
+      short: "En bref"
+      meaning: "Sens"
+      translation: "Le mot dans ta langue"
+      sentence: "Dans une autre phrase"
     grades:
       wrong: "Oublié"
       hard: "Réussi de justesse"

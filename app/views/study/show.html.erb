@@ -22,14 +22,34 @@
     </div>
 
     <%# Escribes, revelas y TÚ decides: lo tuyo y la respuesta, en neutro, sin rojo ni verde. %>
-    <div class="aidict-card" data-controller="reveal">
+    <div class="aidict-card" data-controller="reveal hints" data-hints-more-value="<%= t(".hint_more") %>">
       <p class="aidict-card-front"><%= @card.front %></p>
-      <% if @card.extra["hint"].present? %><p class="aidict-card-hint">(<%= @card.extra["hint"] %>)</p><% end %>
+      <%# la nota de uso de "¿cómo digo?"; en la Definición la traducción vieja de extra ya es pista %>
+      <% if @card.extra["hint"].present? && !@card.type_definition? %><p class="aidict-card-hint">(<%= @card.extra["hint"] %>)</p><% end %>
+
+      <%# Pistas (CardHints): una por toque. Cada una dice qué notas quedan después de verla. %>
+      <% if @hints.any? %>
+        <ol class="aidict-hints">
+          <% @hints.each_with_index do |hint, i| %>
+            <% allowed = CardHints.qualities_for(@hints.first(i + 1).map { |h| h["kind"] }) %>
+            <li class="aidict-hint" data-hints-target="item" data-qualities="<%= allowed.join(" ") %>"
+                data-notice="<%= t(allowed.include?("good") ? ".hint_notice_meaning" : ".hint_notice_sentence") %>" hidden>
+              <span class="aidict-hint-kind"><%= t(hint["kind"], scope: "study.hints") %></span>
+              <span class="aidict-hint-text"><%= hint["text"] %></span>
+            </li>
+          <% end %>
+        </ol>
+      <% end %>
 
       <div data-reveal-target="question">
         <input class="aidict-card-input" placeholder="<%= t(".answer_placeholder") %>" autofocus autocomplete="off"
                autocapitalize="off" enterkeyhint="done" data-reveal-target="answer" data-action="keydown.enter->reveal#show">
-        <button type="button" class="aidict-btn-primary aidict-btn-reveal" data-action="reveal#show"><%= t(".show_answer") %></button>
+        <div class="aidict-card-actions">
+          <% if @hints.any? %>
+            <button type="button" class="aidict-btn-ghost aidict-btn-hint" data-hints-target="button" data-action="hints#next"><%= t(".hint") %></button>
+          <% end %>
+          <button type="button" class="aidict-btn-primary aidict-btn-reveal" data-action="reveal#show"><%= t(".show_answer") %></button>
+        </div>
       </div>
 
       <div data-reveal-target="answerSide" hidden>
@@ -50,9 +70,11 @@
           </details>
         <% end %>
 
+        <p class="aidict-hint-notice" data-hints-target="notice" hidden></p>
         <div class="aidict-grades">
           <% @card.study_buttons.each do |quality, interval| %>
-            <%= button_to grade_path(@card, quality: quality), method: :patch, class: "aidict-grade aidict-grade--#{quality}" do %>
+            <%= button_to grade_path(@card, quality: quality), method: :patch, params: { hints_used: 0 },
+                          class: "aidict-grade aidict-grade--#{quality}", data: { quality: quality } do %>
               <%= render "study/grade_icon", quality: quality.to_s %>
               <span class="aidict-grade-label"><%= t(quality, scope: "study.grades") %></span>
               <span class="aidict-grade-interval"><%= interval %></span>
