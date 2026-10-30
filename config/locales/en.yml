@@ -290,8 +290,31 @@ en:
           new_sense: full call → new sense
           existing_sense: full call → existing sense
           no_sense: full call, no sense
+        reports:
+          one: "1 unreviewed report"
+          other: "%{count} unreviewed reports"
+        card: "%{type} card: %{front} → %{back}"
+        entry: entry
+        card_id: card
+        resolve: Reviewed
+        sources:
+          term: term
+          card: study
+          extension: extension
+        flags:
+          picker_error: picker failed
+          no_sense: word with no sense
+          uses_word: definition uses the word
+          slow_head: slow gloss (> 5 s)
+          duplicate_entry: duplicate entry
         steps:
           picker: picker
           translator: translator
           full: full call
           late_picker: late picker
+  reports:
+    form:
+      open: "Something off?"
+      placeholder: "What's wrong? (optional)"
+      send: Send
+    thanks: Thanks, we'll look into it.

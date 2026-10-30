@@ -1337,3 +1337,93 @@
 .aidict-result .aidict-btn-other-sense { margin: 8px 0 0; }
 .aidict-result .aidict-btn-other-sense + * .aidict-actions,
 .aidict-result form:has(.aidict-btn-other-sense) + .aidict-actions { margin-top: 14px; }
+
+/* "Algo raro" (Report): discreto, a un toque */
+.aidict-report {
+  margin-top: 16px;
+}
+
+.aidict-card-toolbar {
+  flex-wrap: wrap;
+}
+
+.aidict-card-toolbar .aidict-report {
+  margin-top: 0;
+}
+
+/* abierto, ocupa toda la fila debajo de "Editar carta" */
+.aidict-card-toolbar turbo-frame:has(.aidict-report[open]) {
+  display: block;
+  flex-basis: 100%;
+  order: 1;
+}
+
+.aidict-report summary {
+  list-style: none;
+}
+
+.aidict-report summary::-webkit-details-marker {
+  display: none;
+}
+
+.aidict-report-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.aidict-report-note {
+  width: 100%;
+  box-sizing: border-box;
+  background: #0b1622;
+  border: 1px solid #2e3d4d;
+  border-radius: 10px;
+  color: #e8ecf1;
+  font-size: 16px; /* 16 px: iOS no hace zoom al enfocar */
+  font-family: inherit;
+  padding: 8px 10px;
+}
+
+.aidict-report-thanks {
+  margin: 16px 0 0;
+  font-size: 13px;
+  color: #6b7684;
+}
+
+.aidict-card-toolbar .aidict-report-thanks {
+  margin: 0;
+}
+
+/* /admin/busquedas: reportes y marcas de sospecha */
+.admin-reports {
+  margin-bottom: 24px;
+}
+
+.admin-report {
+  border: 1px solid #ff6b6b55;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+
+.admin-report-note {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.admin-search-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.admin-search-flag {
+  font-size: 12px;
+  color: #ff6b6b;
+  border: 1px solid #ff6b6b55;
+  border-radius: 8px;
+  padding: 1px 8px;
+}

@@ -72,5 +72,7 @@
       <%= render "dictionary/result", response: @response %>
       <%= render "dictionary/sense", sense: @sense, term: @term %>
     </details>
+
+    <%= render "reports/form", term_id: @term.id %>
   </div>
 </div>

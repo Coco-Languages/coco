@@ -28,7 +28,9 @@ Rails.application.routes.draw do
   get "/estudiar" => "study#show", as: :study
   patch "/estudiar/:id" => "study#grade", as: :grade
   patch "/nivel" => "levels#update", as: :level
+  post "/reportes" => "reports#create", as: :reports # "Algo raro" (Report)
   get "/admin/busquedas" => "admin/searches#index", as: :admin_searches
+  patch "/admin/reportes/:id/revisado" => "admin/reports#resolve", as: :resolve_admin_report
 
   # API de la extensión: mismas rutas que la app vieja (cocomio-languages/config/routes.rb).
   post "/login" => "api/sessions#create"
@@ -38,6 +40,7 @@ Rails.application.routes.draw do
     namespace :v1 do
       get "/my_languages" => "ai_dictionary#languages"
       put "/my_languages/:id" => "ai_dictionary#update_language"
+      post "/reports" => "reports#create" # "Algo raro" desde el popover
       post "/ai_dictionary/search" => "ai_dictionary#search"
       post "/ai_dictionary/search_stream" => "search_streams#create" # en dos tiempos (NDJSON)
       get "/captured_terms" => "ai_dictionary#list"

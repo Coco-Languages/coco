@@ -18,6 +18,7 @@
     </div>
 
     <div class="aidict-card-toolbar">
+      <%= render "reports/form", card_id: @card.id %>
       <%= link_to t(".edit_card"), edit_card_path(@card), class: "aidict-btn-link" %>
     </div>
 

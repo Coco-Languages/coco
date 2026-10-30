@@ -288,8 +288,31 @@ fr:
           new_sense: appel complet → nouveau sens
           existing_sense: appel complet → sens existant
           no_sense: appel complet, sans sens
+        reports:
+          one: "1 signalement non revu"
+          other: "%{count} signalements non revus"
+        card: "carte %{type} : %{front} → %{back}"
+        entry: entrée
+        card_id: carte
+        resolve: Revu
+        sources:
+          term: terme
+          card: étude
+          extension: extension
+        flags:
+          picker_error: le sélecteur a échoué
+          no_sense: mot sans sens
+          uses_word: la définition utilise le mot
+          slow_head: gloss lent (> 5 s)
+          duplicate_entry: entrée en double
         steps:
           picker: sélecteur
           translator: traducteur
           full: appel complet
           late_picker: sélecteur tardif
+  reports:
+    form:
+      open: "Quelque chose cloche ?"
+      placeholder: "Qu'est-ce qui ne va pas ? (facultatif)"
+      send: Envoyer
+    thanks: Merci, on va regarder.
