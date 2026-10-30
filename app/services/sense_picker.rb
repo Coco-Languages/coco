@@ -10,7 +10,9 @@ class SensePicker
   # la fusión corre en segundo plano (nadie espera): vale un modelo más fino, porque fusionar dos
   # sentidos distintos es el error caro
   DEDUPE_MODEL_DEFAULT = "claude-sonnet-5-5".freeze
-  TIMEOUT = 8
+  # mediana 1.4 s, p90 1.8 s (shakedown del 2026-10-30); un pico de 7 s es mejor cortarlo y
+  # seguir con la llamada completa que hacer esperar al usuario
+  TIMEOUT = 4
   # la fusión piensa (adaptive): nadie la espera y fusionar mal es el error caro. El thinking
   # cuenta dentro de max_tokens, así que necesita más margen y más tiempo
   DEDUPE_TIMEOUT = 90
@@ -32,8 +34,8 @@ class SensePicker
     ("pasar el verano en la playa" and "pasar tres horas estudiando" are the same sense:
     spending time).
     If the word is part of a fixed expression present in the sentence (e.g. "onda" in
-    "¿qué onda?", "up" in "give up") and there is a sense for that expression, pick the
-    expression's sense. Judge by meaning, not by construction: the same meaning with different
+    "¿qué onda?", "up" in "give up", "menos" in "la echo de menos") and there is a sense for
+    that expression, pick the expression's sense, whichever of its words was searched. Judge by meaning, not by construction: the same meaning with different
     grammar around it (a gerund, an infinitive, another preposition) is the same sense, even if
     the stored explanation mentions only one construction.
 
@@ -55,9 +57,13 @@ class SensePicker
     - only when the searched word is itself a pronoun or reference, who or what it points to
       ("lo" = the car mentioned before).
     A regional MEANING is never a note: it is a different sense.
-    One or two short sentences. Never repeat, paraphrase or stretch the definition, and don't
-    describe the grammar of the form found (tense, person, number) or explain the other words
-    of the sentence. Most sentences have nothing like this: then both note fields are null.
+    Write a note only when one of these is clearly there; if you have to guess, it isn't. Never
+    invent a joke or irony the speaker didn't make.
+    One or two short sentences. Never repeat, paraphrase or stretch the definition, never say
+    where the word is used (a country, a region) or how formal or rude it is (the sense already
+    says it), and don't describe the grammar of the form found (tense, person, number) or explain
+    the other words of the sentence. Almost all sentences have nothing like this: then both note
+    fields are null.
     - contextual_meaning_target: the note in the target language, with simple, frequent words.
     - contextual_meaning_native: the same note in the learner's native language.
     Both null, or both filled. Always both null when choice is 0.
@@ -65,8 +71,9 @@ class SensePicker
     Only if you picked a sense, form_translation: if the searched word is a form that differs
     from the lemma (a conjugation, a plural, attached pronouns), that form as used in this
     sentence, translated very briefly into the learner's native language ("fui" → "I went",
-    "dámelo" → "give it to me"). It is shown next to the form, beside the lemma's gloss. null
-    if the searched word is the lemma itself, and always null when choice is 0.
+    "dámelo" → "give it to me"). Only the searched word, never the rest of the sentence: one
+    to four words. It is shown next to the form, beside the lemma's gloss. null if the searched
+    word is the lemma itself, and always null when choice is 0.
   PROMPT
 
   # Fusión de duplicadas (SenseDedupeJob): ¿la acepción recién creada es la misma que una guardada?
