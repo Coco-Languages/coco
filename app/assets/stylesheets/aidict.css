@@ -831,17 +831,38 @@
 }
 
 @media (max-width: 560px) {
+  /* en móvil también en UNA fila, como Anki: de izquierda a derecha es la escala (olvidé → fácil)
+     y las flechitas se leen en orden. Más compactos; la etiqueta larga parte en dos líneas. */
   .aidict-grades {
-    flex-wrap: wrap;
+    gap: 6px;
   }
 
   .aidict-grade {
-    flex: 1 1 44%;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 8px 3px;
+    font-size: 12px;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  .aidict-grade-icon {
+    width: 24px;
+    height: 16px;
   }
 
   /* en móvil las tarjetitas se apilan */
   .aidict-cardopts {
     flex-direction: column;
+  }
+}
+
+/* pantallas muy angostas (iPhone SE): que "Réussi facilement" quepa sin salirse */
+@media (max-width: 360px) {
+  .aidict-grade {
+    font-size: 11px;
+    overflow-wrap: anywhere;
+    hyphens: auto;
   }
 }
 
