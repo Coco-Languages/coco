@@ -15,8 +15,6 @@ class CardHints
   MAX_SENTENCES = 6
   BLANK = "___".freeze
   QUALITIES = %w[wrong hard good easy].freeze
-  # pronombres pegados al verbo en español: llévatelo, dármelo, diciéndole
-  CLITICS = /(?:me|te|se|nos|os|lo|la|los|las|le|les)+\z/
 
   def self.for(card)
     new(card).hints
@@ -105,9 +103,10 @@ class CardHints
     blank(text, definition_forms, clitics: false) || text
   end
 
-  # La oración es de esta acepción: se tapan todas las formas. nil si no se encontró ninguna.
+  # La oración es de esta acepción: se tapan todas las formas, también con pronombres pegados
+  # ("llévatelo", Lemma.without_clitics). nil si no se encontró ninguna.
   def blank_sentence(text)
-    blank(text, forms, clitics: spanish?)
+    blank(text, forms, clitics: true)
   end
 
   def blank(text, forms, clitics:)
@@ -122,20 +121,13 @@ class CardHints
             end
           else
             text.gsub(/\p{L}+/) do |word|
-              hit = forms.include?(word.downcase) || (clitics && forms.include?(without_clitics(word.downcase)))
+              hit = forms.include?(word.downcase) ||
+                    (clitics && Lemma.without_clitics(word.downcase, @card.language).intersect?(forms))
               found ||= hit
               hit ? BLANK : word
             end
           end
     found ? out : nil
-  end
-
-  # "llévatelo" → "lleva": sin los pronombres y sin el acento que se le puso al pegarlos
-  def without_clitics(word)
-    base = word.sub(CLITICS, "")
-    return nil if base == word || base.length < 2
-
-    base.unicode_normalize(:nfd).delete("́").unicode_normalize(:nfc)
   end
 
   # Palabra entera, mayúsculas da igual, acentos no (esta/está son palabras distintas).
