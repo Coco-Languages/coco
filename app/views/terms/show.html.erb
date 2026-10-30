@@ -59,6 +59,8 @@
       <% end %>
     </div>
 
+    <% if capturable?(@summary) %><%= render "terms/note", term: @term %><% end %>
+
     <%# La definición completa, a un toque. Cerrada al llegar de una búsqueda de una palabra (lo primero
         es el vistazo); abierta al entrar desde la lista, donde vienes justo a eso, y en "¿cómo digo?",
         donde las opciones SON la respuesta. %>

@@ -86,6 +86,13 @@ class Api::V1::AiDictionaryController < Api::BaseController
     render json: { captured_term: TermSummary.for(term, @user_language) }
   end
 
+  # PUT /api/v1/captured_terms/:id/note: params: note (vacía = sin nota)
+  def note
+    term = find_term || return
+    term.update!(note: params[:note].to_s.strip.presence)
+    render json: { captured_term: TermSummary.for(term, @user_language) }
+  end
+
   private
 
   def find_term

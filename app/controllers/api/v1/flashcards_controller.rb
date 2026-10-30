@@ -11,7 +11,8 @@ class Api::V1::FlashcardsController < Api::BaseController
   end
 
   # POST /api/v1/flashcards
-  # params: captured_term_id (opcional), card_type, front, back, extra
+  # params: captured_term_id (opcional), card_type, front, back, extra, note (opcional: la nota
+  # de la entrada, que comparten todas sus cartas)
   # Crear la carta marca la entrada como `learned` — ya se procesó, sale de la lista.
   def create
     term = params[:captured_term_id].present? ? (find_term(params[:captured_term_id]) || return) : nil
@@ -26,7 +27,9 @@ class Api::V1::FlashcardsController < Api::BaseController
 
     return render json: { error: flashcard.errors.full_messages.to_sentence }, status: :unprocessable_content unless flashcard.save
 
-    term&.update!(state: :learned)
+    changes = { state: :learned }
+    changes[:note] = params[:note].to_s.strip.presence if params.key?(:note)
+    term&.update!(changes)
     render json: { flashcard: flashcard_json(flashcard) }
   rescue ArgumentError => e # card_type fuera del enum
     render json: { error: e.message }, status: :unprocessable_content
@@ -68,8 +71,8 @@ class Api::V1::FlashcardsController < Api::BaseController
     }
   end
 
-  # PUT /api/v1/flashcards/:id/study — params: quality ('wrong'|'hard'|'good'|'easy')
-  # La califica el estudiante, no la máquina: no se compara lo que escribió con el dorso.
+  # PUT /api/v1/flashcards/:id/study — params: quality ('wrong'|'hard'|'good'|'easy'), hints_used
+  # (opcional, cuántas pistas vio: topa la nota igual que la web, CardHints.grade). La califica el estudiante, no la máquina: no se compara lo que escribió con el dorso.
   def study
     card = find_card || return
     quality = params[:quality].to_s
@@ -77,7 +80,8 @@ class Api::V1::FlashcardsController < Api::BaseController
       return render json: { error: 'quality debe ser wrong, hard, good o easy' }, status: :unprocessable_content
     end
 
-    card.study(quality)
+    quality, hints_used = CardHints.grade(card, quality, params[:hints_used])
+    card.study(quality, hints_used: hints_used)
     render json: { flashcard: flashcard_json(card) }
   end
 
@@ -130,6 +134,8 @@ class Api::V1::FlashcardsController < Api::BaseController
                # el que se capturó, que es el principio de la metodología. Es una sola línea;
                # lo pesado (response_json completo) sigue siendo bajo demanda.
                'context' => card.captured_term&.context,
+               # tu nota sobre la entrada: va en el dorso, debajo de la respuesta
+               'note' => card.captured_term&.note,
                # los cuatro botones y a cuánto empuja cada uno
                'study_buttons' => card.study_buttons)
   end

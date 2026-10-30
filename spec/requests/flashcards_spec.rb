@@ -52,7 +52,8 @@ RSpec.describe 'FlashcardsController', type: :request do
       # el frente es la definición, NUNCA la palabra meta — son cartas de producción
       expect(definition[:front]).to eq('de sonido apagado, sin claridad')
       expect(definition[:back]).to eq('amortiguado')
-      expect(definition[:extra][:hint]).to eq('muffled, dull')
+      # la traducción ya no va en el frente: es la segunda pista al estudiar (CardHints)
+      expect(definition[:extra]).to eq({})
 
       expect(json[:candidates][1][:front]).to eq('muffled, dull')
       expect(json[:candidates][1][:back]).to eq('amortiguado')
@@ -149,6 +150,19 @@ RSpec.describe 'FlashcardsController', type: :request do
       expect(card.interval).to eq(0)
       expect(card.next_action_date).to be_present
       expect(Flashcard.due).to include(card)
+    end
+
+    it 'guarda la nota en la entrada, no en la carta; sin el param no la toca' do
+      ct = captured_with(target_data)
+      ct.update!(note: 'vieja')
+
+      post '/api/v1/flashcards', params: { captured_term_id: ct.id, card_type: 'definition', front: 'a', back: 'b' },
+                                 headers: headers
+      expect(ct.reload.note).to eq('vieja')
+
+      post '/api/v1/flashcards', params: { captured_term_id: ct.id, card_type: 'term_translation', front: 'c', back: 'd',
+                                           note: '  suena a México  ' }, headers: headers
+      expect(ct.reload.note).to eq('suena a México')
     end
 
     it 'rechaza un card_type inválido' do
@@ -322,6 +336,15 @@ RSpec.describe 'FlashcardsController', type: :request do
       expect(card.repetitions.last.days_late).to eq(3)
     end
 
+    it 'con hints_used topa la nota como la web (CardHints) y lo guarda' do
+      ct = captured_with(target_data)
+      hinted = language_role.flashcards.create!(captured_term: ct, card_type: 'definition',
+                                                front: 'de sonido apagado, sin claridad', back: 'amortiguado')
+      put "/api/v1/flashcards/#{hinted.id}/study", params: { quality: 'easy', hints_used: 1 }, headers: headers
+
+      expect(hinted.repetitions.last.attributes.slice('quality', 'hints_used')).to eq('quality' => 3, 'hints_used' => 1)
+    end
+
     it 'rechaza una calidad desconocida' do
       put "/api/v1/flashcards/#{card.id}/study", params: { quality: 'mas o menos' }, headers: headers
 
@@ -339,6 +362,16 @@ RSpec.describe 'FlashcardsController', type: :request do
       get '/api/v1/flashcards/due', headers: headers
 
       expect(json[:flashcards][0][:context]).to eq('Me senté en el banco del parque a esperarla.')
+    end
+
+    it 'trae la nota de la entrada (la comparten todas sus cartas)' do
+      ct = captured_with(target_data)
+      ct.update!(note: 'no confundir con apagado')
+      language_role.flashcards.create!(card_type: 'definition', front: 'a', back: 'b', captured_term: ct)
+
+      get '/api/v1/flashcards/due', headers: headers
+
+      expect(json[:flashcards][0][:note]).to eq('no confundir con apagado')
     end
 
     it 'viene null si la carta no salió de la lista' do

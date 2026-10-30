@@ -15,7 +15,10 @@ class CardsController < ApplicationController
                                        front: params[:front], back: params[:back],
                                        extra: params[:extra]&.to_unsafe_h || {})
     if card.save
-      term.update!(state: :learned)
+      changes = { state: :learned }
+      # la nota es de la entrada, no de la carta: la comparten todas sus cartas
+      changes[:note] = params[:note].to_s.strip.presence if params.key?(:note)
+      term.update!(changes)
       flash[:study_link] = true
       redirect_to terms_path, notice: t(".notice", back: card.back)
     else
@@ -32,6 +35,7 @@ class CardsController < ApplicationController
   def update
     card = current_language.flashcards.find(params[:id])
     if card.update(params.permit(:front, :back))
+      card.captured_term&.update!(note: params[:note].to_s.strip.presence) if params.key?(:note)
       redirect_to study_path
     else
       redirect_to edit_card_path(card), alert: t("cards.blank")

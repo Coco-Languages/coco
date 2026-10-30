@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_30_000004) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_30_000006) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -40,6 +40,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_30_000004) do
     t.datetime "updated_at", null: false
     t.bigint "sense_id", comment: "La acepción del diccionario a la que apunta la entrada"
     t.string "form", comment: "La forma vista si difiere del lema ('corriste'); se muestra 'correr (corriste)'"
+    t.text "note", comment: "Nota libre del usuario sobre esta entrada (una acepción de una palabra). Sale en el dorso de todas sus cartas, nunca en el frente"
     t.index ["language_id"], name: "index_captured_terms_on_language_id"
     t.index ["sense_id"], name: "index_captured_terms_on_sense_id"
     t.index ["user_id", "language_id", "state"], name: "index_captured_terms_on_user_id_and_language_id_and_state"
@@ -59,6 +60,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_30_000004) do
     t.float "retrievability", comment: "Probabilidad de recordarla que FSRS predecía al momento del repaso (0-1; 0 si era nueva)"
     t.float "stability", comment: "Stability (días) DESPUÉS del repaso"
     t.float "difficulty", comment: "Difficulty (1-10) DESPUÉS del repaso"
+    t.integer "hints_used", default: 0, null: false, comment: "Cuántas pistas (CardHints) abriste antes de calificar, 0 = ninguna. Con alguna no hay easy; si una era oración, solo wrong o hard"
     t.index ["flashcard_id"], name: "index_flashcard_repetitions_on_flashcard_id"
   end
 

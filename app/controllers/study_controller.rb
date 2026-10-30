@@ -11,12 +11,17 @@ class StudyController < ApplicationController
     @remaining = due.count
     @finished = current_language.flashcards.finished_today.count
     @card = due.includes(:captured_term).first
+    @hints = @card ? CardHints.for(@card) : []
   end
 
-  # PATCH /estudiar/:id: quality wrong | hard | good | easy
+  # PATCH /estudiar/:id: quality wrong | hard | good | easy, hints_used (cuántas pistas abriste).
+  # Con pista la nota se topa en el servidor también (CardHints.grade), no solo en los botones.
   def grade
     card = current_language.flashcards.find(params[:id])
-    card.study(params[:quality]) if %w[wrong hard good easy].include?(params[:quality])
+    if CardHints::QUALITIES.include?(params[:quality])
+      quality, hints_used = CardHints.grade(card, params[:quality], params[:hints_used])
+      card.study(quality, hints_used: hints_used)
+    end
     redirect_to study_path
   end
 end

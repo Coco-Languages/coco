@@ -81,6 +81,11 @@ es:
       discard: Descartar
     add_to_list:
       notice: En tu lista.
+    note:
+      add: "+ Añadir nota"
+      edit: "Editar"
+      placeholder: "Una nota para ti: sale en el dorso de todas las cartas de esta palabra"
+      save: "Guardar nota"
   cards:
     types:
       definition: Definición
@@ -96,11 +101,13 @@ es:
       help: Elige una. Siempre produces tú la versión en idioma meta. Puedes corregir el texto antes.
       submit: Añadir esta
       submitting: Añadiendo…
+      note_label: "Nota (opcional)"
     edit:
       back: "← Volver a estudiar"
       title: Editar carta
       help: Cambiar el texto no toca su calendario de repaso.
       submit: Guardar
+      note_label: "Nota (opcional)"
     create:
       notice: "“%{back}” añadido a tu mazo."
     blank: El frente y el dorso no pueden quedar vacíos.
@@ -117,6 +124,15 @@ es:
       answer_placeholder: Escribe tu respuesta…
       show_answer: Ver respuesta
       more: Ver más
+      hint: "Pista"
+      hint_more: "Otra pista"
+      hint_notice_meaning: "Con pista, no fue fácil."
+      hint_notice_sentence: "La oración te dio la palabra: solo «Lo olvidé» o «Apenas acerté»."
+    hints:
+      short: "Significado corto"
+      meaning: "Significado completo"
+      translation: "La palabra en tu idioma"
+      sentence: "En otra oración"
     grades:
       wrong: "Lo olvidé"
       hard: "Apenas acerté"

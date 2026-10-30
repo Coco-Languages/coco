@@ -19,6 +19,7 @@ Rails.application.routes.draw do
       patch :add_to_list, path: "lista"
       patch :discard, path: "descartar"
       patch :other_sense, path: "otro-sentido"
+      patch :note, path: "nota"
     end
     resource :card, path: "carta", only: %i[new create], path_names: { new: "" }
   end
@@ -48,6 +49,7 @@ Rails.application.routes.draw do
       put "/captured_terms/:id/add_to_list" => "ai_dictionary#add_to_list"
       put "/captured_terms/:id/discard" => "ai_dictionary#discard"
       post "/captured_terms/:id/other_sense" => "ai_dictionary#other_sense"
+      put "/captured_terms/:id/note" => "ai_dictionary#note"
       get "/captured_terms/:id/flashcard_candidates" => "flashcards#candidates"
       get "/flashcards/due" => "flashcards#due" # antes de /:id para que "due" no se lea como id
       get "/flashcards" => "flashcards#index"
