@@ -29,6 +29,7 @@
           <div class="admin-search-foot">
             <%= report.created_at.utc.strftime("%Y-%m-%d %H:%M UTC") %> · <%= report.user.email %> · <%= t(".sources.#{report.source}") %>
             <% if report.captured_term_id %> · <%= t(".entry") %> #<%= report.captured_term_id %><% end %>
+            <% if report.ai_response_id %> · <%= link_to t(".see_entry"), admin_search_path(report.ai_response_id) %><% end %>
             <% if report.flashcard_id %> · <%= t(".card_id") %> #<%= report.flashcard_id %><% end %>
           </div>
           <%= button_to t(".resolve"), resolve_admin_report_path(report), method: :patch, class: "aidict-btn-link" %>
@@ -47,7 +48,7 @@
       <% gloss = trace.answer["short_gloss"].to_h %>
       <div class="admin-search">
         <div class="admin-search-head">
-          <span class="admin-search-word"><%= meta["searched_term"].presence || term.term %></span>
+          <%= link_to meta["searched_term"].presence || term.term, admin_search_path(trace.response), class: "admin-search-word" %>
           <span class="admin-search-path admin-search-path--<%= trace.path %>"><%= t(".paths.#{trace.path}") %></span>
           <span class="admin-search-seconds"><%= trace.seconds %> s</span>
         </div>

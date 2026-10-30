@@ -20,6 +20,18 @@ class Admin::SearchesController < ApplicationController
     @reports = Report.pending.includes(:user).order(created_at: :desc).limit(50)
   end
 
+  # GET /admin/busquedas/:id: la entrada como la vio su dueño al buscar (la página del término, sin
+  # botones): la respuesta de ESA búsqueda, con el resumen y el nivel de su idioma.
+  def show
+    @trace_response = AiResponse.where(question: nil).includes(captured_term: %i[user language ai_responses]).find(params[:id])
+    @term = @trace_response.captured_term
+    @owner_language = @term.user.user_languages.find_by(language_id: @term.language_id)
+    @summary = TermSummary.for(@term, @owner_language || UserLanguage.new(language: @term.language))
+    @response = @trace_response.response_json
+    @searched = @trace_response.meta.to_h["searched_term"].presence || @term.term
+    @sense = Sense.summary_for(@term, @term.user)
+  end
+
   private
 
   # Entradas de la página que comparten acepción con otra entrada viva del mismo usuario e idioma,
