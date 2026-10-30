@@ -46,6 +46,9 @@ class SensePicker
     unsure. Picking wrong is much worse than answering 0:
     with 0 a new definition is generated; with a wrong pick the learner learns a meaning that
     isn't the right one.
+    Before picking, check: would a learner who reads only that explanation understand this
+    sentence correctly? Inflection and grammar (plural, gender, tense, the construction around
+    it) never make a different sense; a different or narrower idea does, even a related one.
 
     Decide the choice FIRST, on its own: the note never justifies a pick. If explaining the
     word in this sentence would need a meaning the sense doesn't give, that is a different
