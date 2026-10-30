@@ -50,6 +50,9 @@ class AiDictionary
        context. If you get a known_language_hint or a mode_hint, treat them as
        useful signals, not as truth: check them against the actual text before
        relying on them.
+       A word spelled the same in both languages ("red", "once", "pie", "sale") takes
+       the language of its context sentence: inside a target-language sentence it is a
+       target-language word.
 
     2. UNIT OF ANALYSIS. The search usually comes from a click on ONE word, so the
        learner often doesn't know what the unit of meaning is (if they did, they'd
