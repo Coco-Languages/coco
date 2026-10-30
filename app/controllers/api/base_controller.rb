@@ -7,6 +7,12 @@ class Api::BaseController < ActionController::API
   # el idioma de Accept-Language; sin él, en español, como antes.
   around_action { |_, action| I18n.with_locale(browser_locale || I18n.default_locale, &action) }
 
+  # El día de estudio en la zona del usuario (la guardó la web; ver ApplicationController).
+  around_action do |_, action|
+    user = ApiToken.user_for(request.headers["Authorization"])
+    Time.use_zone(user&.study_time_zone || Time.zone_default, &action)
+  end
+
   private
 
   def authenticate_user!

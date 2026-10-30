@@ -3,6 +3,11 @@
     <h1 class="aidict-title"><%= t(".title") %></h1>
   </div>
 
+  <%# la zona sale del navegador al abrir la web (ApplicationController#use_time_zone); sin ella, Nueva York %>
+  <% if @users_without_zone.any? %>
+    <p class="aidict-notice"><%= t(".no_time_zone", count: @users_without_zone.size, emails: @users_without_zone.join(", ")) %></p>
+  <% end %>
+
   <% if @traces.empty? %>
     <p class="aidict-notice"><%= t(".empty") %></p>
   <% end %>

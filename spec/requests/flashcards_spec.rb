@@ -143,8 +143,9 @@ RSpec.describe 'FlashcardsController', type: :request do
       expect(ct.reload.state).to eq('learned')
 
       # arranca en el estado inicial del SRS y vence de inmediato
-      expect(card.step).to eq(-1)
-      expect(card.ease_factor).to eq(2.5)
+      expect(card).to be_srs_learning
+      expect(card.step).to eq(0)
+      expect(card.stability).to be_nil
       expect(card.interval).to eq(0)
       expect(card.next_action_date).to be_present
       expect(Flashcard.due).to include(card)
@@ -176,7 +177,7 @@ RSpec.describe 'FlashcardsController', type: :request do
       reciente = language_role.flashcards.create!(card_type: 'definition', front: 'c', back: 'd',
                                                   next_action_date: 1.hour.ago)
       language_role.flashcards.create!(card_type: 'definition', front: 'e', back: 'f',
-                                       step: 1, next_action_date: 2.days.from_now)
+                                       state: :review, next_action_date: 2.days.from_now)
 
       get '/api/v1/flashcards/due', headers: headers
 
@@ -188,7 +189,7 @@ RSpec.describe 'FlashcardsController', type: :request do
       # el caso de "le doy Bien, salgo y vuelvo a los 2 minutos": no debe desaparecer,
       # porque el horizonte es el fin del día, no "ahora"
       aprendiendo = language_role.flashcards.create!(card_type: 'definition', front: 'a', back: 'b',
-                                                     step: 0, next_action_date: 10.minutes.from_now)
+                                                     step: 1, next_action_date: 10.minutes.from_now)
 
       get '/api/v1/flashcards/due', headers: headers
 
@@ -197,7 +198,7 @@ RSpec.describe 'FlashcardsController', type: :request do
 
     it 'cuenta como terminadas hoy las estudiadas hoy que ya salieron del día' do
       language_role.flashcards.create!(card_type: 'definition', front: 'graduada', back: 'b',
-                                       step: 1, last_action_date: 1.hour.ago,
+                                       state: :review, last_action_date: 1.hour.ago,
                                        next_action_date: 2.days.from_now)
       language_role.flashcards.create!(card_type: 'definition', front: 'pendiente', back: 'b',
                                        next_action_date: 1.hour.ago)
@@ -210,7 +211,7 @@ RSpec.describe 'FlashcardsController', type: :request do
 
     it 'devuelve la cola vacía cuando no hay nada por estudiar' do
       language_role.flashcards.create!(card_type: 'definition', front: 'graduada', back: 'b',
-                                       step: 1, next_action_date: 2.days.from_now)
+                                       state: :review, next_action_date: 2.days.from_now)
 
       get '/api/v1/flashcards/due', headers: headers
 
@@ -220,7 +221,7 @@ RSpec.describe 'FlashcardsController', type: :request do
 
     it 'el total del día no se mueve al estudiar: la carta solo pasa de pendiente a terminada' do
       card = language_role.flashcards.create!(card_type: 'definition', front: 'a', back: 'b',
-                                              step: 0) # a un acierto de graduarse
+                                              step: 1) # último paso de aprendizaje: un acierto la gradúa
 
       get '/api/v1/flashcards/due', headers: headers
       antes = json[:remaining] + json[:finished_today]
@@ -244,45 +245,81 @@ RSpec.describe 'FlashcardsController', type: :request do
 
       expect(response).to have_http_status(:ok)
       card.reload
-      expect(card.step).to eq(0) # -1 => 0 al acertar
+      expect(card).to be_srs_learning
+      expect(card.step).to eq(1) # paso 1 (1 min) => paso 2 (10 min)
+      expect(card.stability).to be_within(1e-4).of(2.3065) # la inicial de FSRS para Bien
       expect(card.repetition_streak).to eq(1)
-      expect(card.last_action_quality).to eq(4)
-      expect(card.next_action_date).to be > Time.zone.now
-      expect(card.repetitions.count).to eq(1)
+      expect(card.last_action_quality).to eq(3)
+      expect(card.repetitions.last.quality).to eq(3)
     end
 
-    it 'conserva el medio día del step -1 (interval float, no integer como en items)' do
+    it 'una carta sin graduar vuelve en minutos' do
       put "/api/v1/flashcards/#{card.id}/study", params: { quality: 'good' }, headers: headers
 
-      expect(card.reload.interval).to eq(0.5)
+      expect(card.reload.next_action_date).to be_within(1.minute).of(10.minutes.from_now)
     end
 
-    it 'una carta sin graduar vuelve en minutos, no en medio día' do
-      put "/api/v1/flashcards/#{card.id}/study", params: { quality: 'good' }, headers: headers
-
-      card.reload
-      expect(card.step).to eq(0) # sigue en aprendizaje
-      expect(card.next_action_date).to be_within(1.minute).of(10.minutes.from_now)
-    end
-
-    it 'al graduarse (step 1) respeta el calendario SRS y se va a mañana' do
-      card.update!(step: 0)
+    it 'al graduarse se va a días' do
+      card.update!(step: 1)
 
       put "/api/v1/flashcards/#{card.id}/study", params: { quality: 'good' }, headers: headers
 
       card.reload
-      expect(card.step).to eq(1)
-      expect(card.interval).to eq(1)
-      expect(card.next_action_date).to be > 12.hours.from_now
+      expect(card).to be_srs_review
+      expect(card.step).to be_nil
+      expect(card.interval).to eq(2)
+      expect(card.next_action_date).to be_within(1.minute).of(48.hours.from_now) # 48 h exactas, aunque haya cambio de horario
     end
 
-    it 'con wrong mantiene la carta en el suelo' do
+    it 'una graduada que se falla pasa a reaprendizaje y vuelve en 10 min' do
+      card.update!(state: :review, step: nil, stability: 20, difficulty: 5, last_action_date: 20.days.ago,
+                   next_action_date: Time.current)
+
       put "/api/v1/flashcards/#{card.id}/study", params: { quality: 'wrong' }, headers: headers
 
       card.reload
-      expect(card.step).to eq(-1)
+      expect(card).to be_srs_relearning
+      expect(card.stability).to be < 20
       expect(card.repetition_streak).to eq(-1)
-      expect(card.interval).to eq(0)
+      expect(card.next_action_date).to be_within(1.minute).of(10.minutes.from_now)
+    end
+
+    it 'una graduada va al día menos cargado del rango del fuzz (load balancer)' do
+      card.update!(state: :review, step: nil, stability: 10, difficulty: 5, last_action_date: 10.days.ago,
+                   next_action_date: Time.current)
+      dias = Fsrs.fuzz_range(32) # Bien con S=10 a los 10 días → 32 días (28..36)
+      libre = dias.first + 2
+      (Range.new(*dias).to_a - [ libre ]).each do |d|
+        language_role.flashcards.create!(card_type: 'definition', front: 'x', back: 'y', state: :review,
+                                         next_action_date: d.days.from_now)
+      end
+
+      put "/api/v1/flashcards/#{card.id}/study", params: { quality: 'good' }, headers: headers
+
+      expect((card.reload.next_action_date.to_date - Date.current).to_i).to eq(libre)
+    end
+
+    it 'el log del repaso guarda el planificador, el estado previo, la R predicha y la memoria nueva' do
+      card.update!(state: :review, step: nil, stability: 10, difficulty: 5, last_action_date: 10.days.ago,
+                   next_action_date: Time.current)
+
+      put "/api/v1/flashcards/#{card.id}/study", params: { quality: 'good' }, headers: headers
+
+      rep = card.repetitions.last
+      card.reload
+      expect(rep.scheduler).to eq(Fsrs::SCHEDULER)
+      expect(rep).to be_before_review # el estado ANTES del repaso
+      expect(rep.retrievability).to be_within(0.005).of(0.9) # S = 10 a los 10 días
+      expect([ rep.stability, rep.difficulty ]).to eq([ card.stability, card.difficulty ])
+    end
+
+    it 'registra los días de atraso de una graduada' do
+      card.update!(state: :review, step: nil, stability: 5, difficulty: 5, last_action_date: 8.days.ago,
+                   next_action_date: 3.days.ago)
+
+      put "/api/v1/flashcards/#{card.id}/study", params: { quality: 'good' }, headers: headers
+
+      expect(card.repetitions.last.days_late).to eq(3)
     end
 
     it 'rechaza una calidad desconocida' do
@@ -318,48 +355,35 @@ RSpec.describe 'FlashcardsController', type: :request do
       language_role.flashcards.create!(card_type: 'definition', front: 'a', back: 'b')
     end
 
-    it 'en una carta nueva solo ofrece Mal y Bien, ambos dentro de la sesión' do
-      card # recién creada: step -1
+    it 'en una carta nueva ofrece los cuatro: tres dentro de la sesión y Fácil a días' do
+      card
 
       get '/api/v1/flashcards/due', headers: headers
 
       botones = json[:flashcards][0][:study_buttons]
-      expect(botones.keys).to match_array(%i[wrong good])
-      # el módulo diría "medio día" para good, pero #study lo pisa con LEARNING_STEP:
-      # se anuncia el tiempo real, no el teórico
-      expect(botones[:good]).to eq('10 min')
+      expect(botones).to eq(wrong: '1 min', hard: '6 min', good: '10 min', easy: '8 días')
+    end
+
+    it 'en el último paso de aprendizaje, Bien ya empuja a días' do
+      card.update!(step: 1, stability: 2.3065, difficulty: 2.1181, last_action_date: 10.minutes.ago)
+
+      get '/api/v1/flashcards/due', headers: headers
+
+      botones = json[:flashcards][0][:study_buttons]
+      expect(botones[:wrong]).to eq('1 min') # fallar siempre devuelve a la sesión
+      expect(botones[:good]).to eq('2 días')
+    end
+
+    it 'ya graduada: Mal vuelve a la sesión y el resto crece con la nota' do
+      card.update!(state: :review, step: nil, stability: 3, difficulty: 5, last_action_date: 3.days.ago)
+
+      get '/api/v1/flashcards/due', headers: headers
+
+      botones = json[:flashcards][0][:study_buttons]
       expect(botones[:wrong]).to eq('10 min')
-    end
-
-    it 'a un acierto de graduarse, Bien ya empuja a días' do
-      card.update!(step: 0, last_action_quality: 4)
-
-      get '/api/v1/flashcards/due', headers: headers
-
-      botones = json[:flashcards][0][:study_buttons]
-      expect(botones[:good]).to eq('1 día')
-      expect(botones[:easy]).to eq('4 días')
-      expect(botones[:wrong]).to eq('10 min') # fallar siempre devuelve a la sesión
-    end
-
-    it 'ya graduada ofrece los cuatro, escalados por el ease factor' do
-      card.update!(step: 1, interval: 6, ease_factor: 2.5, last_action_quality: 4)
-
-      get '/api/v1/flashcards/due', headers: headers
-
-      botones = json[:flashcards][0][:study_buttons]
-      expect(botones.keys).to match_array(%i[wrong hard good easy])
-      expect(botones[:hard]).to eq('9 días')
-      expect(botones[:good]).to eq('15 días')
-      expect(botones[:easy]).to eq('22 días')
-    end
-
-    it 'no ofrece el botón Fácil en step 0 si la anterior se falló' do
-      card.update!(step: 0, last_action_quality: 0)
-
-      get '/api/v1/flashcards/due', headers: headers
-
-      expect(json[:flashcards][0][:study_buttons].keys).to match_array(%i[wrong good])
+      dias = %i[hard good easy].map { |k| botones[k].to_i }
+      expect(dias).to eq(dias.sort)
+      expect(dias.uniq.size).to eq(3)
     end
   end
 
@@ -403,7 +427,7 @@ RSpec.describe 'FlashcardsController', type: :request do
     end
 
     it 'actualiza el texto sin tocar el calendario SRS' do
-      card.update!(step: 1, interval: 30, ease_factor: 2.6, repetition_streak: 7,
+      card.update!(state: :review, step: nil, interval: 30, stability: 30, repetition_streak: 7,
                    next_action_date: 20.days.from_now)
       antes = card.next_action_date
 
@@ -415,7 +439,7 @@ RSpec.describe 'FlashcardsController', type: :request do
       expect(card.front).to eq('asiento largo en un lugar público')
       expect(card.back).to eq('banco') # lo que no se manda no se toca
       # corregir un texto mal redactado no debe reiniciar una carta que ya llevas meses repasando
-      expect(card.step).to eq(1)
+      expect(card).to be_srs_review
       expect(card.interval).to eq(30)
       expect(card.repetition_streak).to eq(7)
       expect(card.next_action_date).to be_within(1.second).of(antes)

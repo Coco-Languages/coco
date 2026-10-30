@@ -2,7 +2,7 @@
 #
 # SIN CALIFICACIÓN AUTOMÁTICA: escribes, revelas, y TÚ decides (un sinónimo válido no es fallar).
 # Cada calificación se guarda al instante. La cola es `due` (horizonte: fin del día) ordenada por
-# next_action_date: una carta sin graduar vuelve a +10 min, así que queda detrás de las que ya
+# next_action_date: una carta sin graduar vuelve a +1 o +10 min, así que queda detrás de las que ya
 # tocaban y reaparece más adelante en la sesión.
 class StudyController < ApplicationController
   # GET /estudiar
