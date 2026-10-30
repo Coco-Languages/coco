@@ -17,10 +17,16 @@ class SearchStreamsController < ApplicationController
       user_language: current_language, native_language: native_language,
       params: { word_or_phrase: word, context_sentence: params[:context].to_s.strip,
                 mode_hint: params[:mode].presence || "meaning" }
-    ).call { |head| write(answer(render_to_string(partial: "searches/head", formats: :html, locals: { head: head, searched: word, no_context: params[:context].blank? }))) }
+    ).call do |head|
+      # la página entera, con el esqueleto de la del término: al llegar esa, la cabeza no se mueve
+      write(helpers.turbo_stream.update("search-page", render_to_string(partial: "searches/head", formats: :html, locals: { head: head, searched: word, no_context: params[:context].blank? })))
+      @head_shown = true
+    end
     write(helpers.turbo_stream_action_tag(:visit, url: term_path(result.term, buscado: word, sin_oracion: (1 if params[:context].blank?))))
   rescue AiDictionary::Error => e
     Rails.logger.error("AiDictionary error: #{e.message}")
+    # con la cabeza ya en pantalla el buscador está plegado: se vuelve a abrir para avisar ahí
+    write(helpers.turbo_stream.replace("search-page", render_to_string(template: "searches/new", formats: :html, layout: false))) if @head_shown
     write(answer(helpers.tag.p(t("searches.create.failed"), class: "aidict-notice")))
   ensure
     response.stream.close
