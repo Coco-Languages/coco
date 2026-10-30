@@ -49,15 +49,18 @@ class Lemma < ApplicationRecord
     direct.or(where(id: fitting.map(&:first)))
   end
 
-  CLITICS = /\A(?:me|te|se|nos|os|le|les|lo|los|la|las)+\z/
+  # Pronombres que se pegan al verbo, por idioma (los que no los pegan no van: inglés, francés). Un
+  # idioma nuevo que los pega (italiano: "dammelo") se agrega aquí; ver CLAUDE.md › "Adding a
+  # target language".
+  CLITICS = { "es" => /\A(?:me|te|se|nos|os|le|les|lo|los|la|las)+\z/ }.freeze
 
   # Las raíces posibles de un verbo con pronombres pegados, con y sin el acento que agregan
-  # ("quédate" → quéda, queda; "dámelo" → dá, da, dáme, dame). Solo español; si una raíz no es
-  # forma de nada, no trae candidatos.
+  # ("quédate" → quéda, queda; "dámelo" → dá, da, dáme, dame). Si una raíz no es forma de nada,
+  # no trae candidatos.
   def self.without_clitics(key, language)
-    return [] unless language.code == "es"
+    clitics = CLITICS[language.code] or return []
 
-    stems = (2...key.length).filter_map { |i| key[0...i] if key[i..].match?(CLITICS) }
+    stems = (2...key.length).filter_map { |i| key[0...i] if key[i..].match?(clitics) }
     stems.flat_map { |stem| [ stem, stem.tr("áéíóú", "aeiou") ] }.uniq
   end
 
