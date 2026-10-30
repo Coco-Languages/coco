@@ -50,6 +50,9 @@ class AiDictionary
        context. If you get a known_language_hint or a mode_hint, treat them as
        useful signals, not as truth: check them against the actual text before
        relying on them.
+       A word spelled the same in both languages ("red", "once", "pie", "sale") takes
+       the language of its context sentence: inside a target-language sentence it is a
+       target-language word.
 
     2. UNIT OF ANALYSIS. The search usually comes from a click on ONE word, so the
        learner often doesn't know what the unit of meaning is (if they did, they'd
@@ -108,6 +111,10 @@ class AiDictionary
          infinitive, a preposition + infinitive, a noun). If a construction usually
          goes with it, mention it as an example ("often with a gerund"), never as a
          condition.
+         NEVER use the word itself, or any form or derivative of it ("carry": not
+         "to move something by carrying it"; "llevar": not "lo que hace quien lleva
+         algo"), in either language version: it is also a flashcard hint, and the
+         learner must produce the word from it. Say it with other words.
        - base_meaning: ONLY if this sense is a figurative use of a concrete, literal
          meaning of the same word, and seeing that literal meaning makes this sense
          click ("oh, that's why!"), so the learner remembers it.

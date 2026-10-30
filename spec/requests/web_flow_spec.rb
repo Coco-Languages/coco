@@ -115,6 +115,27 @@ RSpec.describe "App web", type: :request do
     expect(term.reload.note).to be_nil
   end
 
+  it "las pistas: una por toque, quitan botones y el servidor topa la nota" do
+    term = role.captured_terms.create!(term: "llevar", state: :learned)
+    term.ai_responses.create!(question: nil, meta: {}, response_json: {
+      "detected_case" => "target_language", "lemma" => "llevar",
+      "short_gloss" => { "disambiguator" => "transportar algo", "translation" => "carry" },
+      "meaning" => { "target_language_version" => { "primary_meaning" => "Mover algo de un lugar a otro.",
+                                                     "example_sentences" => [ { "sentence" => "Hay que llevar agua." } ] } } })
+    card = role.flashcards.create!(captured_term: term, card_type: "definition", front: "transportar algo", back: "llevar",
+                                   extra: { "hint" => "carry" })
+
+    get "/estudiar"
+    # la traducción ya no va bajo el frente de una Definición: es la pista 2
+    expect(response.body).not_to include("(carry)")
+    expect(response.body).to include("Hint", "Another hint", "Full meaning", "Mover algo de un lugar a otro.", "Hay que ___ agua.",
+                                     'data-qualities="wrong hard good"', 'data-qualities="wrong hard"', 'name="hints_used"')
+
+    patch "/estudiar/#{card.id}", params: { quality: "easy", hints_used: 3 }
+    repetition = card.repetitions.last
+    expect([ repetition.quality, repetition.hints_used ]).to eq([ 2, 3 ]) # Fácil → Apenas acerté
+  end
+
   it "la fuente de la carta muestra las etiquetas de uso" do
     data = AiDictionary.test_data("pedo").merge("register" => %w[vulgar slang], "region" => "México", "understood_by" => "many")
     allow(AiDictionary).to receive(:test_data).and_return(data)

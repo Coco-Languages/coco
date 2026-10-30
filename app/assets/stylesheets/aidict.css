@@ -730,6 +730,54 @@
   width: 100%;
 }
 
+/* Pistas al estudiar (CardHints): Pista a un lado, Ver respuesta ocupa el resto */
+.aidict-card-actions {
+  display: flex;
+  gap: 8px;
+}
+.aidict-card-actions .aidict-btn-reveal {
+  flex: 1;
+  width: auto;
+}
+.aidict-btn-hint {
+  flex: none;
+}
+.aidict-hints {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.aidict-hint {
+  border-left: 3px solid #267dff;
+  padding: 4px 0 4px 10px;
+  text-align: left;
+}
+.aidict-hint-kind {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #898d92;
+}
+.aidict-hint-text {
+  color: #c9ced4;
+}
+.aidict-hint-notice {
+  font-size: 13px;
+  color: #898d92;
+  margin: 12px 0 0;
+  text-align: center;
+}
+/* los botones que la pista quitó: en gris, no escondidos (se ve qué perdiste) */
+.aidict-grade:disabled {
+  opacity: 0.3;
+  filter: grayscale(1);
+  cursor: not-allowed;
+}
+
 .aidict-card-reveal {
   border-top: 1px solid #2e3d4d;
   margin-top: 20px;
@@ -865,6 +913,9 @@
   font-size: 11px;
   font-weight: 500;
   opacity: 0.75;
+  /* pegado al fondo del botón: con etiquetas de una o dos líneas, los tiempos quedan alineados */
+  margin-top: auto;
+  padding-top: 2px;
 }
 
 .aidict-grade--wrong {
@@ -895,17 +946,38 @@
 }
 
 @media (max-width: 560px) {
+  /* en móvil también en UNA fila, como Anki: de izquierda a derecha es la escala (olvidé → fácil)
+     y las flechitas se leen en orden. Más compactos; la etiqueta larga parte en dos líneas. */
   .aidict-grades {
-    flex-wrap: wrap;
+    gap: 6px;
   }
 
   .aidict-grade {
-    flex: 1 1 44%;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 8px 3px;
+    font-size: 12px;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  .aidict-grade-icon {
+    width: 24px;
+    height: 16px;
   }
 
   /* en móvil las tarjetitas se apilan */
   .aidict-cardopts {
     flex-direction: column;
+  }
+}
+
+/* pantallas muy angostas (iPhone SE): que "Réussi facilement" quepa sin salirse */
+@media (max-width: 360px) {
+  .aidict-grade {
+    font-size: 11px;
+    overflow-wrap: anywhere;
+    hyphens: auto;
   }
 }
 

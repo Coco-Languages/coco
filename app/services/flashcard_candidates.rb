@@ -24,7 +24,8 @@ class FlashcardCandidates
     term = captured_term.term
     cards = []
 
-    # 1. definition — frente: la seña monolingüe en meta, con la traducción de hint debajo.
+    # 1. definition — frente: la seña monolingüe en meta. La traducción ya no va debajo: es la
+    # segunda pista al estudiar (CardHints).
     # Se usa el disambiguator y NO primary_meaning: el disambiguator ya está escrito corto
     # (≤ 8 palabras por el punto 8 del prompt), o sea ya es material de frente de carta;
     # primary_meaning es un párrafo de diccionario.
@@ -33,7 +34,7 @@ class FlashcardCandidates
         card_type: 'definition',
         front: gloss['disambiguator'],
         back: term,
-        extra: { 'hint' => gloss['translation'] }.compact
+        extra: {}
       }
     end
 

@@ -71,8 +71,8 @@ class Api::V1::FlashcardsController < Api::BaseController
     }
   end
 
-  # PUT /api/v1/flashcards/:id/study — params: quality ('wrong'|'hard'|'good'|'easy')
-  # La califica el estudiante, no la máquina: no se compara lo que escribió con el dorso.
+  # PUT /api/v1/flashcards/:id/study — params: quality ('wrong'|'hard'|'good'|'easy'), hints_used
+  # (opcional, cuántas pistas vio: topa la nota igual que la web, CardHints.grade). La califica el estudiante, no la máquina: no se compara lo que escribió con el dorso.
   def study
     card = find_card || return
     quality = params[:quality].to_s
@@ -80,7 +80,8 @@ class Api::V1::FlashcardsController < Api::BaseController
       return render json: { error: 'quality debe ser wrong, hard, good o easy' }, status: :unprocessable_content
     end
 
-    card.study(quality)
+    quality, hints_used = CardHints.grade(card, quality, params[:hints_used])
+    card.study(quality, hints_used: hints_used)
     render json: { flashcard: flashcard_json(card) }
   end
 

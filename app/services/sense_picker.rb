@@ -10,7 +10,9 @@ class SensePicker
   # la fusión corre en segundo plano (nadie espera): vale un modelo más fino, porque fusionar dos
   # sentidos distintos es el error caro
   DEDUPE_MODEL_DEFAULT = "claude-sonnet-5-5".freeze
-  TIMEOUT = 8
+  # mediana 1.4 s, p90 1.8 s (shakedown del 2026-10-30); un pico de 7 s es mejor cortarlo y
+  # seguir con la llamada completa que hacer esperar al usuario
+  TIMEOUT = 4
   # la fusión piensa (adaptive): nadie la espera y fusionar mal es el error caro. El thinking
   # cuenta dentro de max_tokens, así que necesita más margen y más tiempo
   DEDUPE_TIMEOUT = 90
@@ -23,8 +25,7 @@ class SensePicker
     word may come inflected ("corriste" → "correr", "went" → "go").
 
     You return the choice (the number of the matching sense, or 0) and, only when you picked a
-    sense, a short "in this sentence" note and the translation of the searched form (both
-    explained at the end).
+    sense, the translation of the searched form (explained at the end).
 
     Pick the sense that matches the sense in which the word is used in that sentence. A sense
     matches when a learner would understand it as the same idea, even if the stored
@@ -32,41 +33,32 @@ class SensePicker
     ("pasar el verano en la playa" and "pasar tres horas estudiando" are the same sense:
     spending time).
     If the word is part of a fixed expression present in the sentence (e.g. "onda" in
-    "¿qué onda?", "up" in "give up") and there is a sense for that expression, pick the
-    expression's sense. Judge by meaning, not by construction: the same meaning with different
-    grammar around it (a gerund, an infinitive, another preposition) is the same sense, even if
-    the stored explanation mentions only one construction.
+    "¿qué onda?", "up" in "give up", "menos" in "la echo de menos") and there is a sense for
+    that expression, pick the expression's sense, whichever of its words was searched.
+    Judge by meaning, not by construction: the same meaning with different grammar around it
+    (a gerund, an infinitive, another preposition) is the same sense, even if the stored
+    explanation mentions only one construction.
+    A regional sense applies whenever the sentence uses the word with that meaning: you don't
+    need to know where the speaker is from.
 
     Answer 0 if none matches: a different idea, a different part of speech, a regional use
     with its own meaning ("padre" = cool in Mexico is not "padre" = father), or if you are
     unsure. Picking wrong is much worse than answering 0:
     with 0 a new definition is generated; with a wrong pick the learner learns a meaning that
     isn't the right one.
+    Before picking, check: would a learner who reads only that explanation understand this
+    sentence correctly? Inflection and grammar (plural, gender, tense, the construction around
+    it) never make a different sense; a different or narrower idea does, even a related one.
 
-    Decide the choice FIRST, on its own: the note never justifies a pick. If explaining the
-    word in this sentence would need a meaning the sense doesn't give, that is a different
-    sense: answer 0, so that a new definition is written.
-
-    Only if you picked a sense, write the "in this sentence" note. It is not about the word's
-    meaning (the definition, shown right above it, already covers that); it is about what
-    surrounds the word in this sentence:
-    - irony, sarcasm, exaggeration or a joke;
-    - a cultural reference (a custom, a holiday, a famous person or place);
-    - only when the searched word is itself a pronoun or reference, who or what it points to
-      ("lo" = the car mentioned before).
-    A regional MEANING is never a note: it is a different sense.
-    One or two short sentences. Never repeat, paraphrase or stretch the definition, and don't
-    describe the grammar of the form found (tense, person, number) or explain the other words
-    of the sentence. Most sentences have nothing like this: then both note fields are null.
-    - contextual_meaning_target: the note in the target language, with simple, frequent words.
-    - contextual_meaning_native: the same note in the learner's native language.
-    Both null, or both filled. Always both null when choice is 0.
+    If explaining the word in this sentence would need a meaning the sense doesn't give, that is
+    a different sense: answer 0, so that a new definition is written.
 
     Only if you picked a sense, form_translation: if the searched word is a form that differs
     from the lemma (a conjugation, a plural, attached pronouns), that form as used in this
     sentence, translated very briefly into the learner's native language ("fui" → "I went",
-    "dámelo" → "give it to me"). It is shown next to the form, beside the lemma's gloss. null
-    if the searched word is the lemma itself, and always null when choice is 0.
+    "dámelo" → "give it to me"). Only the searched word, never the rest of the sentence: one
+    to four words. It is shown next to the form, beside the lemma's gloss. null if the searched
+    word is the lemma itself, and always null when choice is 0.
   PROMPT
 
   # Fusión de duplicadas (SenseDedupeJob): ¿la acepción recién creada es la misma que una guardada?
@@ -98,16 +90,14 @@ class SensePicker
     ENV["SENSE_DEDUPE_MODEL"] || DEDUPE_MODEL_DEFAULT
   end
 
-  NOTE_PROPERTIES = {
-    contextual_meaning_target: { anyOf: [ { type: "string" }, { type: "null" } ] },
-    contextual_meaning_native: { anyOf: [ { type: "string" }, { type: "null" } ] },
-    # la forma buscada traducida tal como se usa ("fui" → "I went"): no está en la acepción
-    form_translation: { anyOf: [ { type: "string" }, { type: "null" } ] }
-  }.freeze
+  # la forma buscada traducida tal como se usa ("fui" → "I went"): no está en la acepción. La nota
+  # "En esta oración" ya no sale del selector (2026-10-30: en los shakedowns, casi siempre relleno);
+  # solo la escribe la llamada completa.
+  FORM_PROPERTIES = { form_translation: { anyOf: [ { type: "string" }, { type: "null" } ] } }.freeze
 
   # Devuelve [sense o nil, meta, nota o nil]. meta va a ai_responses.meta para medir aciertos y
-  # costo. nota = { "target" => ..., "native" => ..., "form" => ... }: lo que agrega esta oración a
-  # la elegida, y la traducción de la forma buscada. nil sin elección o si no hay nada que agregar.
+  # costo. nota = { "target" => nil, "native" => nil, "form" => ... }: la traducción de la forma
+  # buscada (la forma de nota que espera CaptureSearch#reuse). nil sin elección o sin forma.
   def self.pick_sense(word:, context:, candidates:, native_language: nil)
     return [ nil, {}, nil ] if candidates.empty? || context.blank?
     # en test y en desarrollo sin API key no se llama: siempre "ninguna" (los specs lo stubean)
@@ -117,11 +107,12 @@ class SensePicker
     output, usage = call_api(word, context, candidates, native_language)
     choice = output["choice"]
     sense = choice.to_i.positive? ? candidates[choice.to_i - 1] : nil
-    note = { "target" => output["contextual_meaning_target"].presence, "native" => output["contextual_meaning_native"].presence,
-             "form" => output["form_translation"].presence }
+    # a veces el modelo escribe "null" como texto
+    form = output["form_translation"].presence unless output["form_translation"].to_s.strip.casecmp?("null")
+    note = { "target" => nil, "native" => nil, "form" => form }
     [ sense, { "picker_model" => model, "picker_choice" => choice, "picker_candidates" => candidates.map(&:id),
                "picker_seconds" => (Time.current - started_at).round(2), "picker_usage" => usage },
-      (note if sense && (note["target"] || note["form"])) ]
+      (note if sense && note["form"]) ]
   rescue StandardError => e
     Rails.logger.warn("SensePicker falló, se sigue con la llamada completa: #{e.class}: #{e.message}")
     [ nil, { "picker_error" => e.message.truncate(200) }, nil ]
@@ -134,7 +125,7 @@ class SensePicker
     end
     content = "Searched: #{word}\nSentence: #{context}\nLearner's native language: #{native_language&.name || 'English'}" \
               "\n\nSenses:\n#{list.join("\n")}"
-    choose(PICK_SENSE_PROMPT, content, candidates.size, note: true)
+    choose(PICK_SENSE_PROMPT, content, candidates.size, form: true)
   end
 
   # Devuelve el índice (1..n) de la guardada que es la misma acepción que `sense`, o 0. Lanza si
@@ -155,9 +146,9 @@ class SensePicker
     senses.each_with_index.map { |sense, i| "#{i + 1}. #{sense.description}" }.join("\n")
   end
 
-  # Devuelve [salida (Hash), usage]. note: true = el selector también escribe la nota de la oración.
+  # Devuelve [salida (Hash), usage]. form: true = el selector también traduce la forma buscada.
   # think: true = thinking adaptive (la fusión); si no, apagado (el selector: velocidad).
-  def self.choose(system, content, size, model_name: model, note: false, think: false)
+  def self.choose(system, content, size, model_name: model, form: false, think: false)
     response = HTTParty.post(
       AiDictionary::API_URL,
       timeout: think ? DEDUPE_TIMEOUT : TIMEOUT,
@@ -165,15 +156,15 @@ class SensePicker
                  "content-type" => "application/json" },
       body: {
         model: model_name,
-        max_tokens: think ? DEDUPE_MAX_TOKENS : (note ? 400 : 64),
+        max_tokens: think ? DEDUPE_MAX_TOKENS : (form ? 100 : 64),
         # elegir de una lista corta no necesita pensar: velocidad. Cada modelo lo apaga distinto
         # (Sonnet 5.5 rechaza "disabled")
         thinking: think ? { type: "adaptive" } : AiDictionary.thinking_config(model_name),
         system: system,
         output_config: { format: { type: "json_schema", schema: {
           type: "object", additionalProperties: false,
-          properties: { choice: { type: "integer", enum: (0..size).to_a } }.merge(note ? NOTE_PROPERTIES : {}),
-          required: %w[choice] + (note ? NOTE_PROPERTIES.keys.map(&:to_s) : [])
+          properties: { choice: { type: "integer", enum: (0..size).to_a } }.merge(form ? FORM_PROPERTIES : {}),
+          required: %w[choice] + (form ? FORM_PROPERTIES.keys.map(&:to_s) : [])
         } } },
         messages: [ { role: "user", content: content } ]
       }.compact.to_json
