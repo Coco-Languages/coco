@@ -174,6 +174,46 @@ RSpec.describe "Lemas", type: :request do
     expect(Sense.candidates_for("souviens", language: lang, context: "Je me souviens.")).to eq([ souvenir ])
   end
 
+  it "un verbo con pronombres pegados llega a su lema (quédate → quedar, quedarse; dámelo → dar)" do
+    es = create(:language, :español)
+    quedar = create(:sense, language: es, text: "quedar")
+    quedarse = create(:sense, language: es, text: "quedarse")
+    dar = create(:sense, language: es, text: "dar")
+    ir = create(:sense, language: es, text: "ir")
+    Inflection.create!(language: es, form: "queda", lemma: quedar.lemma, source: "list")
+    Inflection.create!(language: es, form: "da", lemma: dar.lemma, source: "list")
+    Inflection.create!(language: es, form: "va", lemma: ir.lemma, source: "list")
+    Inflection.create!(language: es, form: "vale", lemma: Lemma.for!(es, "valer"), source: "list")
+
+    expect(Sense.candidates_for("Quédate", language: es)).to contain_exactly(quedar, quedarse)
+    expect(Sense.candidates_for("quedate", language: es)).to contain_exactly(quedar, quedarse)
+    expect(Sense.candidates_for("dámelo", language: es)).to eq([ dar ])
+    # una forma conocida no se parte: "vale" es de valer, no "va" + "le"
+    expect(Sense.candidates_for("vale", language: es)).to eq([])
+  end
+
+  it "en italiano también: la consonante doblada y el infinitivo sin -e (dammelo → dare, dirtelo → dire)" do
+    it = create(:language, :italiano)
+    dare = create(:sense, language: it, text: "dare")
+    dire = create(:sense, language: it, text: "dire")
+    Inflection.create!(language: it, form: "da", lemma: dare.lemma, source: "list")
+
+    expect(Sense.candidates_for("dammelo", language: it)).to eq([ dare ])
+    expect(Sense.candidates_for("dirtelo", language: it)).to eq([ dire ])
+    # solo con el idioma de la búsqueda: en inglés no se parte nada
+    expect(Sense.candidates_for("dammelo", language: create(:language, :inglés))).to eq([])
+  end
+
+  it "las abreviaturas de chat cuentan para las locuciones (q onda, echo d menos)" do
+    es = create(:language, :español)
+    que_onda = create(:sense, language: es, text: "qué onda")
+    menos = create(:sense, language: es, text: "echar de menos")
+    Inflection.create!(language: es, form: "echo", lemma: Lemma.for!(es, "echar"), source: "list")
+
+    expect(Sense.candidates_for("onda", language: es, context: "Q onda carnal")).to eq([ que_onda ])
+    expect(Sense.candidates_for("echo", language: es, context: "echo d menos mi pais")).to eq([ menos ])
+  end
+
   it "una oración entera no es una entrada de diccionario: sin lema ni acepción, la entrada es lo buscado" do
     ai_says(nil)
     search("me gusta la manera en la que hablas, ", "Me gusta la manera en la que hablas, de verdad.")

@@ -39,9 +39,12 @@ class Sense < ApplicationRecord
 
   # Las acepciones guardadas de los lemas posibles de la palabra buscada (ver Lemma.possible_for):
   # "corriste" → las de "correr"; "onda" → "onda", "qué onda", "buena onda". Son pocas (casi
-  # siempre <10), así que caben enteras en el prompt del selector. Primero las del lema mismo,
-  # después las locuciones: con una palabra corta ("la", "de") las locuciones son muchas.
-  def self.candidates_for(word, language:, context: nil, limit: 12)
+  # siempre <10), así que van todas al selector: cortar dejaría fuera la buena y nacería un
+  # duplicado (Michael, 2026-10-30). MAX_CANDIDATES es solo un tope de seguridad para casos
+  # patológicos; si se toca, primero las del lema mismo, después las locuciones.
+  MAX_CANDIDATES = 50
+
+  def self.candidates_for(word, language:, context: nil, limit: MAX_CANDIDATES)
     live.joins(:lemma).preload(:lemma).where(lemma_id: Lemma.possible_for(word, language: language, context: context).select(:id))
                  .order(Arel.sql("lemmas.key LIKE '% %'"), sense_examples_count: :desc, id: :asc).limit(limit)
   end
