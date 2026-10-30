@@ -49,21 +49,21 @@ class SensePicker
     word in this sentence would need a meaning the sense doesn't give, that is a different
     sense: answer 0, so that a new definition is written.
 
-    Only if you picked a sense, write the "in this sentence" note. It is not about the word's
-    meaning (the definition, shown right above it, already covers that); it is about what
-    surrounds the word in this sentence:
-    - irony, sarcasm, exaggeration or a joke;
-    - a cultural reference (a custom, a holiday, a famous person or place);
-    - only when the searched word is itself a pronoun or reference, who or what it points to
-      ("lo" = the car mentioned before).
-    A regional MEANING is never a note: it is a different sense.
-    Write a note only when one of these is clearly there; if you have to guess, it isn't. Never
-    invent a joke or irony the speaker didn't make.
-    One or two short sentences. Never repeat, paraphrase or stretch the definition, never say
+    Only if you picked a sense, the "in this sentence" note. It is not about the word's meaning
+    (the definition, shown right above it, already covers that); it is about what surrounds the
+    word in this sentence. First classify it in note_kind:
+    - irony: irony, sarcasm, exaggeration or a joke the speaker is making;
+    - cultural_reference: a custom, a holiday, a famous person or place;
+    - reference: only when the searched word is itself a pronoun or reference, who or what it
+      points to ("lo" = the car mentioned before);
+    - none: anything else. Almost all sentences are none.
+    Pick a kind other than none only when it is clearly there; if you have to guess, it's none.
+    Never invent a joke or irony the speaker didn't make. A regional MEANING is never a note: it
+    is a different sense. With none (and always when choice is 0), both note fields are null.
+    Otherwise, the note explains that thing, in one or two short sentences. Never repeat, paraphrase or stretch the definition, never say
     where the word is used (a country, a region) or how formal or rude it is (the sense already
     says it), and don't describe the grammar of the form found (tense, person, number) or explain
-    the other words of the sentence. Almost all sentences have nothing like this: then both note
-    fields are null.
+    the other words of the sentence.
     - contextual_meaning_target: the note in the target language, with simple, frequent words.
     - contextual_meaning_native: the same note in the learner's native language.
     Both null, or both filled. Always both null when choice is 0.
@@ -105,7 +105,11 @@ class SensePicker
     ENV["SENSE_DEDUPE_MODEL"] || DEDUPE_MODEL_DEFAULT
   end
 
+  NOTE_KINDS = %w[none irony cultural_reference reference].freeze
+
   NOTE_PROPERTIES = {
+    # primero la clase de nota: sin ella el selector escribía notas de relleno (shakedown del 30/10)
+    note_kind: { type: "string", enum: NOTE_KINDS },
     contextual_meaning_target: { anyOf: [ { type: "string" }, { type: "null" } ] },
     contextual_meaning_native: { anyOf: [ { type: "string" }, { type: "null" } ] },
     # la forma buscada traducida tal como se usa ("fui" → "I went"): no está en la acepción
@@ -124,9 +128,11 @@ class SensePicker
     output, usage = call_api(word, context, candidates, native_language)
     choice = output["choice"]
     sense = choice.to_i.positive? ? candidates[choice.to_i - 1] : nil
-    note = { "target" => output["contextual_meaning_target"].presence, "native" => output["contextual_meaning_native"].presence,
-             "form" => output["form_translation"].presence }
-    [ sense, { "picker_model" => model, "picker_choice" => choice, "picker_candidates" => candidates.map(&:id),
+    # la nota, solo si el selector dijo qué clase de nota es
+    noted = NOTE_KINDS.include?(output["note_kind"]) && output["note_kind"] != "none"
+    note = { "target" => (output["contextual_meaning_target"].presence if noted),
+             "native" => (output["contextual_meaning_native"].presence if noted), "form" => output["form_translation"].presence }
+    [ sense, { "picker_model" => model, "picker_choice" => choice, "picker_note_kind" => output["note_kind"], "picker_candidates" => candidates.map(&:id),
                "picker_seconds" => (Time.current - started_at).round(2), "picker_usage" => usage },
       (note if sense && (note["target"] || note["form"])) ]
   rescue StandardError => e
