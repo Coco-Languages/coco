@@ -190,7 +190,7 @@ class CaptureSearch
     # completa ya en mano: si es una de ellas, la entrada es esa y no nace un duplicado.
     unseen = Sense.live.where(lemma: lemma).preload(:lemma)
                   .where.not(id: picker_meta["picker_candidates"].to_a)
-                  .order(sense_examples_count: :desc, id: :asc).limit(12).to_a
+                  .order(sense_examples_count: :desc, id: :asc).limit(Sense::MAX_CANDIDATES).to_a
     if unseen.any?
       sense, late_meta = SensePicker.pick_sense(word: @params[:word_or_phrase], context: @params[:context_sentence], candidates: unseen)
       picker_meta = picker_meta.merge(late_meta.transform_keys { |k| "late_#{k}" })

@@ -171,7 +171,7 @@ RSpec.describe "Diccionario por acepciones", type: :request do
     context = "a la #{(0...60).map { |i| "palabra#{i}" }.join(' ')}"
     candidates = Sense.candidates_for("la", language: lang, context: context)
     expect(candidates.first).to eq(la)
-    expect(candidates.size).to eq(12)
+    expect(candidates.size).to eq(Sense::MAX_CANDIDATES)
     expect(Sense.candidates_for("a.m.", language: lang).map(&:lemma_text)).to eq([ "a.m" ]) # sin el punto final, como todo término
   end
 
