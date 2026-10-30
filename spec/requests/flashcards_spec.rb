@@ -299,6 +299,20 @@ RSpec.describe 'FlashcardsController', type: :request do
       expect((card.reload.next_action_date.to_date - Date.current).to_i).to eq(libre)
     end
 
+    it 'el log del repaso guarda el planificador, el estado previo, la R predicha y la memoria nueva' do
+      card.update!(state: :review, step: nil, stability: 10, difficulty: 5, last_action_date: 10.days.ago,
+                   next_action_date: Time.current)
+
+      put "/api/v1/flashcards/#{card.id}/study", params: { quality: 'good' }, headers: headers
+
+      rep = card.repetitions.last
+      card.reload
+      expect(rep.scheduler).to eq(Fsrs::SCHEDULER)
+      expect(rep).to be_before_review # el estado ANTES del repaso
+      expect(rep.retrievability).to be_within(0.005).of(0.9) # S = 10 a los 10 días
+      expect([ rep.stability, rep.difficulty ]).to eq([ card.stability, card.difficulty ])
+    end
+
     it 'registra los días de atraso de una graduada' do
       card.update!(state: :review, step: nil, stability: 5, difficulty: 5, last_action_date: 8.days.ago,
                    next_action_date: 3.days.ago)

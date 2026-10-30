@@ -43,10 +43,13 @@ class Flashcard < ApplicationRecord
   def study(quality)
     rating = Fsrs::RATINGS.fetch(quality.to_s)
     now = Time.zone.now
-    result = Fsrs.review(fsrs_card, rating, now, fuzz: false)
+    before = fsrs_card
+    result = Fsrs.review(before, rating, now, fuzz: false)
     due = balanced_due(result, now)
 
-    repetitions.create!(interval: interval, quality: rating, days_late: days_late(now))
+    repetitions.create!(interval: interval, quality: rating, days_late: days_late(now),
+                        scheduler: Fsrs::SCHEDULER, state: state, retrievability: Fsrs.retrievability(before, now),
+                        stability: result.card.stability, difficulty: result.card.difficulty)
     update_streak(rating)
     self.state = result.card.state
     self.step = result.card.step

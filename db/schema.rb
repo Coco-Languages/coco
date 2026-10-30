@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_30_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_30_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -54,6 +54,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_30_000001) do
     t.integer "days_late", comment: "Días de atraso respecto a la fecha prevista (solo repasos de cartas graduadas)"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "scheduler", comment: "Qué planificador agendó este repaso, con versión y parámetros (Fsrs::SCHEDULER, p. ej. 'fsrs-6.3.2-default')"
+    t.integer "state", comment: "Estado FSRS de la carta ANTES del repaso: 1 learning, 2 review, 3 relearning. Retención real = aciertos (quality > 1) entre los repasos con state 2"
+    t.float "retrievability", comment: "Probabilidad de recordarla que FSRS predecía al momento del repaso (0-1; 0 si era nueva)"
+    t.float "stability", comment: "Stability (días) DESPUÉS del repaso"
+    t.float "difficulty", comment: "Difficulty (1-10) DESPUÉS del repaso"
     t.index ["flashcard_id"], name: "index_flashcard_repetitions_on_flashcard_id"
   end
 

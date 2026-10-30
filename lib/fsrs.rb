@@ -26,6 +26,10 @@ module Fsrs
   DECAY = -PARAMS[20]
   FACTOR = 0.9**(1 / DECAY) - 1
 
+  # Qué planificador agenda: va en cada repaso (flashcard_repetitions.scheduler). Cambia esto si
+  # cambian la versión, PARAMS, los pasos o la retención deseada.
+  SCHEDULER = 'fsrs-6.3.2-default'.freeze
+
   DESIRED_RETENTION = 0.9 # el default de Anki: 90% de aciertos en los repasos
   MAXIMUM_INTERVAL = 36_500 # días
 
