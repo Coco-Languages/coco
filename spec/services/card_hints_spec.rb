@@ -103,6 +103,23 @@ RSpec.describe CardHints do
     expect(texts(card).last(3)).to eq([ "Vale, mañana ___.", "Enciende la vela y ___.", "___ ya." ])
   end
 
+  it "una palabra con apóstrofo o guion cuenta entera, con ’ o ', y el texto en NFD también" do
+    fr = create(:language, :francés)
+    card = lambda do |lemma, meaning, examples|
+      entry = CapturedTerm.create!(user: user, language: fr, term: lemma, state: :learned)
+      entry.ai_responses.create!(question: nil, meta: {}, response_json: answer(lemma: lemma, meaning: meaning, examples: examples))
+      Flashcard.create!(user: user, language: fr, captured_term: entry, card_type: :definition, front: "f", back: lemma)
+    end
+    today = card.("aujourd'hui", "Aujourd'hui veut dire ce jour.", [ "Il fait beau aujourd’hui.", "Aujourd'hui-même ? Non." ])
+    expect(texts(today)).to eq([ "___ veut dire ce jour.", "carry, take", "Il fait beau ___." ])
+    # "l'eau": si la palabra entera no es forma, cuenta cada parte
+    water = card.("eau", "Liquide.", [ "Je bois de l'eau.", "L’eau est froide." ])
+    expect(texts(water).last(2)).to eq([ "Je bois de l'___.", "L’___ est froide." ])
+
+    nfd = card_for(:definition, data: answer(examples: [ "Él lo llevó.".unicode_normalize(:nfd) ]))
+    expect(texts(nfd).last).to eq("Él lo ___.")
+  end
+
   it "suma las oraciones reales de otros (de páginas públicas), nunca las tuyas" do
     sense = create(:sense, text: "llevar", language: es)
     other = create(:user)

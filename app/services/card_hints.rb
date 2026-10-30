@@ -14,6 +14,8 @@
 class CardHints
   MAX_SENTENCES = 6
   BLANK = "___".freeze
+  # Una palabra con apóstrofo o guion por dentro cuenta entera: aujourd'hui, peut-être, don't
+  TOKEN = /\p{L}+(?:['’-]\p{L}+)*/
   QUALITIES = %w[wrong hard good easy].freeze
 
   def self.for(card)
@@ -114,6 +116,8 @@ class CardHints
   #   forms:   las formas que cuentan (`forms` en oraciones, `definition_forms` en definiciones)
   #   clitics: probar también sin pronombres pegados ("llévatelo" → lleva); solo en oraciones
   def blank(text, forms, clitics:)
+    # una oración pegada de la web puede venir en NFD (la tilde aparte), donde \p{L}+ se corta
+    text = text.unicode_normalize(:nfc)
     found = false
     out = if locution?
             # Locución: se busca la frase entera ("me di cuenta", "me dio mucha risa"), un par
@@ -136,13 +140,22 @@ class CardHints
             # cuentan: "está" no tapa "esta".
             # Una palabra que ya es forma de algo ("vale", "vela") nunca se parte en verbo +
             # pronombre (va+le, ve+la), como en Lemma.possible_for.
+            # Primero la palabra entera con su apóstrofo o guion (TOKEN: "aujourd'hui" se tapa
+            # entera); si no es forma, cada parte por separado ("l'eau" tapa "eau").
             known = clitics ? known_words(text) : Set.new
-            text.gsub(/\p{L}+/) do |word|
-              hit = forms.include?(word.downcase) ||
-                    (clitics && !known.include?(word.downcase) &&
-                     Lemma.without_clitics(word.downcase, @card.language).intersect?(forms))
-              found ||= hit
-              hit ? BLANK : word
+            text.gsub(TOKEN) do |token|
+              if forms.include?(normalized(token))
+                found = true
+                next BLANK
+              end
+
+              token.gsub(/\p{L}+/) do |word|
+                hit = forms.include?(word.downcase) ||
+                      (clitics && !known.include?(word.downcase) &&
+                       Lemma.without_clitics(word.downcase, @card.language).intersect?(forms))
+                found ||= hit
+                hit ? BLANK : word
+              end
             end
           end
     found ? out : nil
@@ -158,7 +171,7 @@ class CardHints
   # Palabra entera, mayúsculas da igual, acentos no (esta/está son palabras distintas).
   # La locución puede venir partida por hasta dos palabras ("me dio mucha risa"); esas no se tapan.
   def phrase_regex(head, rest)
-    words = ->(text) { text.split.map { |word| Regexp.escape(word) }.join('\s+') }
+    words = ->(text) { text.split.map { |word| Regexp.escape(word).gsub("'", "['’]") }.join('\s+') }
     /(?<!\p{L})(?<head>#{words.(head)})(?<gap>(?:\s+\p{L}+){0,2}?\s+)(?<rest>#{words.(rest)})(?!\p{L})/i
   end
 
@@ -173,7 +186,7 @@ class CardHints
   end
 
   def lemma_key
-    lemma&.key || Lemma.key_for(lemma_text)
+    normalized(lemma&.key || Lemma.key_for(lemma_text))
   end
 
   def locution?
@@ -190,7 +203,7 @@ class CardHints
   def forms
     @forms ||= begin
       known = Inflection.where(lemma_id: own_lemma_ids).pluck(:form)
-      ([ *verb_keys(lemma_key), @term.term, @term.form ] + known).compact_blank.map { |form| Lemma.key_for(form) }.uniq
+      ([ *verb_keys(lemma_key), @term.term, @term.form ] + known).compact_blank.map { |form| normalized(Lemma.key_for(form)) }.uniq
     end
   end
 
@@ -222,6 +235,11 @@ class CardHints
       (forms.select { |form| form.include?(" ") } + head_forms.map { |form| ([ form ] + rest).join(" ") })
         .uniq.sort_by { |phrase| -phrase.length }.map { |phrase| phrase.split(" ", 2) }
     end
+  end
+
+  # minúsculas y el apóstrofo recto (’ → '), para comparar palabras
+  def normalized(word)
+    word.to_s.unicode_normalize(:nfc).downcase.tr("’", "'")
   end
 
   def key(text)
