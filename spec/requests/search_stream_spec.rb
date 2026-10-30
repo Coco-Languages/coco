@@ -127,7 +127,7 @@ RSpec.describe "POST /api/v1/ai_dictionary/search_stream", type: :request do
   it "si el término ya está en tu lista, la cabeza trae su banda guardada (la primera medición gana)" do
     language_role.captured_terms.create!(term: "llevar", frequency_level: 2)
     post "/api/v1/ai_dictionary/search_stream",
-         params: { word_or_phrase: "llevar", context_sentence: "Llevo dos horas esperando." }, headers: valid_headers
+         params: { word_or_phrase: "llevar" }, headers: valid_headers # sin oración: la entrada sin acepción
 
     head, result = lines
     expect(head["head"]["captured_term"]["frequency_level"]).to eq(2)

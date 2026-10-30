@@ -69,21 +69,23 @@ RSpec.describe 'AiDictionaryController', type: :request do
     end
 
     describe 'deduplicación' do
-      def search(word, level)
+      # sin oración, para que vayan a la misma entrada (sin acepción); la pista cambia la llave de
+      # reciclaje, así que cada búsqueda llama al modelo
+      def search(word, level, hint = '')
         data = AiDictionary.test_data(word).merge('frequency_level' => level)
         allow(AiDictionary).to receive(:lookup).and_return(AiDictionary::Result.new(data, { 'model' => 'test-model' }))
-        post '/api/v1/ai_dictionary/search', params: { word_or_phrase: word, context_sentence: "ctx #{level}" }, headers: headers
+        post '/api/v1/ai_dictionary/search', params: { word_or_phrase: word, known_language_hint: hint }, headers: headers
       end
 
       it 'reusa la entrada existente y la primera banda gana' do
-        search('aprovechar', 6)
-        search('Aprovechar', 5) # el modelo baila ±1 banda entre llamadas
+        search('aprovechar', 6, '')
+        search('Aprovechar', 5, 'target') # el modelo baila ±1 banda entre llamadas
 
         expect(CapturedTerm.count).to eq(1)
         term = CapturedTerm.last
         expect(term.frequency_level).to eq(6)
-        expect(term.ai_responses.count).to eq(2) # cada captura conserva su contexto
-        expect(term.ai_responses.last.meta['context_sentence']).to eq('ctx 5')
+        expect(term.ai_responses.count).to eq(2) # cada captura conserva su búsqueda
+        expect(term.ai_responses.last.meta['searched_term']).to eq('Aprovechar')
         expect(json[:captured_term][:times_seen]).to eq(2)
       end
 
@@ -154,7 +156,7 @@ RSpec.describe 'AiDictionaryController', type: :request do
         search('banco', 'Me senté en el banco del parque.')
         search('banco', 'Fui al banco a sacar dinero.')
 
-        expect(CapturedTerm.last.ai_responses.count).to eq(2)
+        expect(AiResponse.count).to eq(2)
       end
 
       it 'entre usuarios: la segunda persona recibe la respuesta guardada, en su propia entrada' do
