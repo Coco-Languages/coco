@@ -50,18 +50,30 @@ class Lemma < ApplicationRecord
   end
 
   # Pronombres que se pegan al verbo, por idioma (los que no los pegan no van: inglés, francés). Un
-  # idioma nuevo que los pega (italiano: "dammelo") se agrega aquí; ver CLAUDE.md › "Adding a
-  # target language".
-  CLITICS = { "es" => /\A(?:me|te|se|nos|os|le|les|lo|los|la|las)+\z/ }.freeze
+  # idioma nuevo que los pega se agrega aquí y en stem_variants; ver CLAUDE.md › "Adding a target
+  # language".
+  CLITICS = { "es" => /\A(?:me|te|se|nos|os|le|les|lo|los|la|las)+\z/,
+              "it" => /\A(?:mi|ti|si|ci|vi|lo|la|li|le|ne|gli|me|te|se|ce|ve|glie)+\z/ }.freeze
 
-  # Las raíces posibles de un verbo con pronombres pegados, con y sin el acento que agregan
-  # ("quédate" → quéda, queda; "dámelo" → dá, da, dáme, dame). Si una raíz no es forma de nada,
-  # no trae candidatos.
+  # Las raíces posibles de un verbo con pronombres pegados ("quédate" → queda; "dammelo" → da).
+  # Solo con el idioma meta de la búsqueda. Si una raíz no es forma de nada, no trae candidatos.
   def self.without_clitics(key, language)
     clitics = CLITICS[language.code] or return []
 
-    stems = (2...key.length).filter_map { |i| key[0...i] if key[i..].match?(clitics) }
-    stems.flat_map { |stem| [ stem, stem.tr("áéíóú", "aeiou") ] }.uniq
+    splits = (2...key.length).filter_map { |i| [ key[0...i], key[i..] ] if key[i..].match?(clitics) }
+    splits.flat_map { |stem, rest| stem_variants(stem, rest, language.code) }.compact.uniq
+  end
+
+  # Lo que el pronombre le cambia al verbo, por idioma
+  def self.stem_variants(stem, rest, code)
+    case code
+    # el acento que agrega el pronombre: "quéda" → queda, "dá" → da
+    when "es" then [ stem, stem.tr("áéíóú", "aeiou") ]
+    # la consonante doblada tras un monosílabo ("dam|melo" → da, "dim|mi" → di) y el infinitivo
+    # sin su -e ("dir|telo" → dire)
+    when "it" then [ stem, (stem.chop if stem[-1] == rest[0]), ("#{stem}e" if stem.end_with?("r")) ]
+    else [ stem ]
+    end
   end
 
   # Abreviaturas de chat: valen como la palabra entera al buscar locuciones ("q onda", "echo d menos")

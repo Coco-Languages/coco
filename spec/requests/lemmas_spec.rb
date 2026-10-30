@@ -192,6 +192,18 @@ RSpec.describe "Lemas", type: :request do
     expect(Sense.candidates_for("vale", language: es)).to eq([])
   end
 
+  it "en italiano también: la consonante doblada y el infinitivo sin -e (dammelo → dare, dirtelo → dire)" do
+    it = create(:language, :italiano)
+    dare = create(:sense, language: it, text: "dare")
+    dire = create(:sense, language: it, text: "dire")
+    Inflection.create!(language: it, form: "da", lemma: dare.lemma, source: "list")
+
+    expect(Sense.candidates_for("dammelo", language: it)).to eq([ dare ])
+    expect(Sense.candidates_for("dirtelo", language: it)).to eq([ dire ])
+    # solo con el idioma de la búsqueda: en inglés no se parte nada
+    expect(Sense.candidates_for("dammelo", language: create(:language, :inglés))).to eq([])
+  end
+
   it "las abreviaturas de chat cuentan para las locuciones (q onda, echo d menos)" do
     es = create(:language, :español)
     que_onda = create(:sense, language: es, text: "qué onda")
