@@ -25,8 +25,7 @@ class SensePicker
     word may come inflected ("corriste" → "correr", "went" → "go").
 
     You return the choice (the number of the matching sense, or 0) and, only when you picked a
-    sense, a short "in this sentence" note and the translation of the searched form (both
-    explained at the end).
+    sense, the translation of the searched form (explained at the end).
 
     Pick the sense that matches the sense in which the word is used in that sentence. A sense
     matches when a learner would understand it as the same idea, even if the stored
@@ -36,8 +35,9 @@ class SensePicker
     If the word is part of a fixed expression present in the sentence (e.g. "onda" in
     "¿qué onda?", "up" in "give up", "menos" in "la echo de menos") and there is a sense for
     that expression, pick the expression's sense, whichever of its words was searched.
-    Judge by meaning, not by construction: the same meaning with different grammar around it (a gerund, an infinitive, another preposition) is the same sense, even if
-    the stored explanation mentions only one construction.
+    Judge by meaning, not by construction: the same meaning with different grammar around it
+    (a gerund, an infinitive, another preposition) is the same sense, even if the stored
+    explanation mentions only one construction.
     A regional sense applies whenever the sentence uses the word with that meaning: you don't
     need to know where the speaker is from.
 
@@ -50,29 +50,8 @@ class SensePicker
     sentence correctly? Inflection and grammar (plural, gender, tense, the construction around
     it) never make a different sense; a different or narrower idea does, even a related one.
 
-    Decide the choice FIRST, on its own: the note never justifies a pick. If explaining the
-    word in this sentence would need a meaning the sense doesn't give, that is a different
-    sense: answer 0, so that a new definition is written.
-
-    Only if you picked a sense, the "in this sentence" note. It is not about the word's meaning
-    (the definition, shown right above it, already covers that); it is about what surrounds the
-    word in this sentence. First classify it in note_kind:
-    - irony: the speaker means something other than (or the opposite of) the literal words:
-      irony, sarcasm, a joke they are making. Something merely funny or exaggerated isn't;
-    - cultural_reference: a custom, a holiday, a famous person or place;
-    - reference: only when the searched word is itself a pronoun or reference, who or what it
-      points to ("lo" = the car mentioned before);
-    - none: anything else. Almost all sentences are none.
-    Pick a kind other than none only when it is clearly there; if you have to guess, it's none.
-    Never invent a joke or irony the speaker didn't make. A regional MEANING is never a note: it
-    is a different sense. With none (and always when choice is 0), both note fields are null.
-    Otherwise, the note explains that thing, in one or two short sentences. Never repeat, paraphrase or stretch the definition, never say
-    where the word is used (a country, a region) or how formal or rude it is (the sense already
-    says it), and don't describe the grammar of the form found (tense, person, number) or explain
-    the other words of the sentence.
-    - contextual_meaning_target: the note in the target language, with simple, frequent words.
-    - contextual_meaning_native: the same note in the learner's native language.
-    Both null, or both filled. Always both null when choice is 0.
+    If explaining the word in this sentence would need a meaning the sense doesn't give, that is
+    a different sense: answer 0, so that a new definition is written.
 
     Only if you picked a sense, form_translation: if the searched word is a form that differs
     from the lemma (a conjugation, a plural, attached pronouns), that form as used in this
@@ -111,20 +90,14 @@ class SensePicker
     ENV["SENSE_DEDUPE_MODEL"] || DEDUPE_MODEL_DEFAULT
   end
 
-  NOTE_KINDS = %w[none irony cultural_reference reference].freeze
-
-  NOTE_PROPERTIES = {
-    # primero la clase de nota: sin ella el selector escribía notas de relleno (shakedown del 30/10)
-    note_kind: { type: "string", enum: NOTE_KINDS },
-    contextual_meaning_target: { anyOf: [ { type: "string" }, { type: "null" } ] },
-    contextual_meaning_native: { anyOf: [ { type: "string" }, { type: "null" } ] },
-    # la forma buscada traducida tal como se usa ("fui" → "I went"): no está en la acepción
-    form_translation: { anyOf: [ { type: "string" }, { type: "null" } ] }
-  }.freeze
+  # la forma buscada traducida tal como se usa ("fui" → "I went"): no está en la acepción. La nota
+  # "En esta oración" ya no sale del selector (2026-10-30: en los shakedowns, casi siempre relleno);
+  # solo la escribe la llamada completa.
+  FORM_PROPERTIES = { form_translation: { anyOf: [ { type: "string" }, { type: "null" } ] } }.freeze
 
   # Devuelve [sense o nil, meta, nota o nil]. meta va a ai_responses.meta para medir aciertos y
-  # costo. nota = { "target" => ..., "native" => ..., "form" => ... }: lo que agrega esta oración a
-  # la elegida, y la traducción de la forma buscada. nil sin elección o si no hay nada que agregar.
+  # costo. nota = { "target" => nil, "native" => nil, "form" => ... }: la traducción de la forma
+  # buscada (la forma de nota que espera CaptureSearch#reuse). nil sin elección o sin forma.
   def self.pick_sense(word:, context:, candidates:, native_language: nil)
     return [ nil, {}, nil ] if candidates.empty? || context.blank?
     # en test y en desarrollo sin API key no se llama: siempre "ninguna" (los specs lo stubean)
@@ -134,13 +107,10 @@ class SensePicker
     output, usage = call_api(word, context, candidates, native_language)
     choice = output["choice"]
     sense = choice.to_i.positive? ? candidates[choice.to_i - 1] : nil
-    # la nota, solo si el selector dijo qué clase de nota es
-    noted = NOTE_KINDS.include?(output["note_kind"]) && output["note_kind"] != "none"
-    note = { "target" => (output["contextual_meaning_target"].presence if noted),
-             "native" => (output["contextual_meaning_native"].presence if noted), "form" => output["form_translation"].presence }
-    [ sense, { "picker_model" => model, "picker_choice" => choice, "picker_note_kind" => output["note_kind"], "picker_candidates" => candidates.map(&:id),
+    note = { "target" => nil, "native" => nil, "form" => output["form_translation"].presence }
+    [ sense, { "picker_model" => model, "picker_choice" => choice, "picker_candidates" => candidates.map(&:id),
                "picker_seconds" => (Time.current - started_at).round(2), "picker_usage" => usage },
-      (note if sense && (note["target"] || note["form"])) ]
+      (note if sense && note["form"]) ]
   rescue StandardError => e
     Rails.logger.warn("SensePicker falló, se sigue con la llamada completa: #{e.class}: #{e.message}")
     [ nil, { "picker_error" => e.message.truncate(200) }, nil ]
@@ -153,7 +123,7 @@ class SensePicker
     end
     content = "Searched: #{word}\nSentence: #{context}\nLearner's native language: #{native_language&.name || 'English'}" \
               "\n\nSenses:\n#{list.join("\n")}"
-    choose(PICK_SENSE_PROMPT, content, candidates.size, note: true)
+    choose(PICK_SENSE_PROMPT, content, candidates.size, form: true)
   end
 
   # Devuelve el índice (1..n) de la guardada que es la misma acepción que `sense`, o 0. Lanza si
@@ -174,9 +144,9 @@ class SensePicker
     senses.each_with_index.map { |sense, i| "#{i + 1}. #{sense.description}" }.join("\n")
   end
 
-  # Devuelve [salida (Hash), usage]. note: true = el selector también escribe la nota de la oración.
+  # Devuelve [salida (Hash), usage]. form: true = el selector también traduce la forma buscada.
   # think: true = thinking adaptive (la fusión); si no, apagado (el selector: velocidad).
-  def self.choose(system, content, size, model_name: model, note: false, think: false)
+  def self.choose(system, content, size, model_name: model, form: false, think: false)
     response = HTTParty.post(
       AiDictionary::API_URL,
       timeout: think ? DEDUPE_TIMEOUT : TIMEOUT,
@@ -184,15 +154,15 @@ class SensePicker
                  "content-type" => "application/json" },
       body: {
         model: model_name,
-        max_tokens: think ? DEDUPE_MAX_TOKENS : (note ? 400 : 64),
+        max_tokens: think ? DEDUPE_MAX_TOKENS : (form ? 100 : 64),
         # elegir de una lista corta no necesita pensar: velocidad. Cada modelo lo apaga distinto
         # (Sonnet 5.5 rechaza "disabled")
         thinking: think ? { type: "adaptive" } : AiDictionary.thinking_config(model_name),
         system: system,
         output_config: { format: { type: "json_schema", schema: {
           type: "object", additionalProperties: false,
-          properties: { choice: { type: "integer", enum: (0..size).to_a } }.merge(note ? NOTE_PROPERTIES : {}),
-          required: %w[choice] + (note ? NOTE_PROPERTIES.keys.map(&:to_s) : [])
+          properties: { choice: { type: "integer", enum: (0..size).to_a } }.merge(form ? FORM_PROPERTIES : {}),
+          required: %w[choice] + (form ? FORM_PROPERTIES.keys.map(&:to_s) : [])
         } } },
         messages: [ { role: "user", content: content } ]
       }.compact.to_json
