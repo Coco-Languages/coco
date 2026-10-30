@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Los casos fijos de la IA contra sus respuestas esperadas (script/regression/run.rb).
+# Antes de mergear un cambio de prompt o modelo. ONLY=pedo,banco corre solo esos.
+set -e
+cd "$(dirname "$0")/.."
+exec bin/rails runner script/regression/run.rb "$@"
