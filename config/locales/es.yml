@@ -118,10 +118,10 @@ es:
       show_answer: Ver respuesta
       more: Ver más
     grades:
-      wrong: Mal
-      hard: Regular
-      good: Bien
-      easy: Fácil
+      wrong: "Lo olvidé"
+      hard: "Apenas acerté"
+      good: "Acerté"
+      easy: "Acerté fácil"
   intervals:
     minutes: "%{count} min"
     hours: "%{count} h"
@@ -272,6 +272,9 @@ es:
     searches:
       index:
         title: Búsquedas
+        no_time_zone:
+          one: "Sin zona horaria (usa la de Nueva York hasta que abra la web): %{emails}"
+          other: "%{count} cuentas sin zona horaria (usan la de Nueva York hasta que abran la web): %{emails}"
         empty: Todavía no hay búsquedas.
         sense: acepción
         picker: "selector: %{choice} de %{candidates}"

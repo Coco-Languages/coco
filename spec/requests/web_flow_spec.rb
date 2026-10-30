@@ -10,6 +10,38 @@ RSpec.describe "App web", type: :request do
     post "/entrar", params: { email: "michael@example.com", password: "secreto123" }
   end
 
+  it "guarda la zona horaria del navegador (cookie tz) y la ignora si no es válida" do
+    cookies["tz"] = "America/New_York"
+    get "/estudiar"
+    expect(user.reload.time_zone).to eq("America/New_York")
+
+    cookies["tz"] = "Marte/Olympus"
+    expect(Rails.logger).to receive(:warn).with(/\[tz\] user #{user.id}: cookie tz "Marte\/Olympus"/)
+    get "/estudiar"
+    expect(user.reload.time_zone).to eq("America/New_York")
+  end
+
+  it "avisa en el log si una cuenta sin zona llega sin cookie tz" do
+    allow(Rails.logger).to receive(:warn)
+    get "/estudiar"
+    expect(Rails.logger).to have_received(:warn).with(/\[tz\] user #{user.id}: cookie tz nil/)
+  end
+
+  it "el día de estudio corre en la zona del usuario y empieza a las 4 am" do
+    user.update!(time_zone: "America/New_York")
+    card = role.flashcards.create!(card_type: "definition", front: "de madrugada", back: "b")
+    # viernes 30, 8 pm en Nueva York (sábado 31, 00:00 UTC): la de las 3 am del sábado aún es de hoy
+    travel_to Time.utc(2026, 10, 31, 0, 0) do
+      card.update!(next_action_date: Time.utc(2026, 10, 31, 7, 0)) # 3 am Nueva York
+      get "/estudiar"
+      expect(response.body).to include("de madrugada")
+
+      card.update!(next_action_date: Time.utc(2026, 10, 31, 9, 0)) # 5 am Nueva York: es de mañana
+      get "/estudiar"
+      expect(response.body).not_to include("de madrugada")
+    end
+  end
+
   it "sin sesión manda a entrar" do
     delete "/salir"
     get "/"
@@ -47,10 +79,10 @@ RSpec.describe "App web", type: :request do
     expect(card.extra).to eq("hint" => "carry")
 
     get "/estudiar"
-    expect(response.body).to include("(sentido de prueba)", "Llevo dos horas esperando.", "Wrong", "Good")
+    expect(response.body).to include("(sentido de prueba)", "Llevo dos horas esperando.", "Forgot", "Barely got it", "Got it")
 
     patch "/estudiar/#{card.id}", params: { quality: "good" }
-    expect(card.reload.step).to eq(0)
+    expect(card.reload.step).to eq(1)
     expect(response).to redirect_to("/estudiar")
 
     get "/cartas/#{card.id}/fuente"

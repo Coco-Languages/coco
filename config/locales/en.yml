@@ -118,10 +118,10 @@ en:
       show_answer: Show answer
       more: See more
     grades:
-      wrong: Wrong
-      hard: Hard
-      good: Good
-      easy: Easy
+      wrong: "Forgot"
+      hard: "Barely got it"
+      good: "Got it"
+      easy: "Got it easily"
   intervals:
     minutes: "%{count} min"
     hours: "%{count} h"
@@ -272,6 +272,9 @@ en:
     searches:
       index:
         title: Searches
+        no_time_zone:
+          one: "No time zone (uses New York until they open the web app): %{emails}"
+          other: "%{count} accounts with no time zone (they use New York until they open the web app): %{emails}"
         empty: No searches yet.
         sense: sense
         picker: "picker: %{choice} of %{candidates}"

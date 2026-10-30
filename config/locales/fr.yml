@@ -117,10 +117,10 @@ fr:
       show_answer: Voir la réponse
       more: Voir plus
     grades:
-      wrong: Raté
-      hard: Difficile
-      good: Bien
-      easy: Facile
+      wrong: "Oublié"
+      hard: "Réussi de justesse"
+      good: "Réussi"
+      easy: "Réussi facilement"
   intervals:
     minutes: "%{count} min"
     hours: "%{count} h"
@@ -270,6 +270,9 @@ fr:
     searches:
       index:
         title: Recherches
+        no_time_zone:
+          one: "Sans fuseau horaire (utilise celui de New York jusqu'à ouvrir l'appli web) : %{emails}"
+          other: "%{count} comptes sans fuseau horaire (ils utilisent celui de New York jusqu'à ouvrir l'appli web) : %{emails}"
         empty: Pas encore de recherches.
         sense: sens
         picker: "sélecteur : %{choice} sur %{candidates}"

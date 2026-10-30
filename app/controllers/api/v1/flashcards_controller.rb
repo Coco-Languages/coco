@@ -120,9 +120,9 @@ class Api::V1::FlashcardsController < Api::BaseController
 
   def flashcard_json(card)
     card.attributes
-        # `step` lo necesita el frontend: step 1 = graduada, sale de la cola de la sesión;
-        # por debajo, la carta se reinserta más adelante (learning steps).
-        .slice('id', 'card_type', 'front', 'back', 'extra', 'captured_term_id', 'step',
+        # `state` lo necesita el frontend: review = graduada, sale de la cola de la sesión;
+        # learning/relearning, la carta se reinserta más adelante (learning steps).
+        .slice('id', 'card_type', 'front', 'back', 'extra', 'captured_term_id', 'state', 'step',
                'next_action_date', 'interval', 'repetition_streak', 'created_at')
         .merge('has_source' => card.captured_term_id.present?,
                # la oración real donde apareció el término. Viaja en el payload de estudio (no
@@ -130,7 +130,7 @@ class Api::V1::FlashcardsController < Api::BaseController
                # el que se capturó, que es el principio de la metodología. Es una sola línea;
                # lo pesado (response_json completo) sigue siendo bajo demanda.
                'context' => card.captured_term&.context,
-               # qué botones pintar y a cuánto empuja cada uno; el juego cambia con el step
+               # los cuatro botones y a cuánto empuja cada uno
                'study_buttons' => card.study_buttons)
   end
 end

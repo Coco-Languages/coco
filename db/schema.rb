@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_29_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_30_000003) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -48,12 +48,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_29_000001) do
 
   create_table "flashcard_repetitions", force: :cascade do |t|
     t.bigint "flashcard_id", null: false
-    t.integer "quality", comment: "La nota dada al estudiar"
-    t.float "interval"
-    t.float "ease"
-    t.integer "days_late", comment: "Días de atraso respecto a la fecha prevista"
+    t.integer "quality", comment: "La nota FSRS: 1 Mal, 2 Regular, 3 Bien, 4 Fácil"
+    t.float "interval", comment: "Días (float) que la carta llevaba agendada antes de este repaso"
+    t.float "ease", comment: "Legado SM-2: sin uso desde FSRS (2026-10-30)"
+    t.integer "days_late", comment: "Días de atraso respecto a la fecha prevista (solo repasos de cartas graduadas)"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "scheduler", comment: "Qué planificador agendó este repaso, con versión y parámetros (Fsrs::SCHEDULER, p. ej. 'fsrs-6.3.2-default')"
+    t.integer "state", comment: "Estado FSRS de la carta ANTES del repaso: 1 learning, 2 review, 3 relearning. Retención real = aciertos (quality > 1) entre los repasos con state 2"
+    t.float "retrievability", comment: "Probabilidad de recordarla que FSRS predecía al momento del repaso (0-1; 0 si era nueva)"
+    t.float "stability", comment: "Stability (días) DESPUÉS del repaso"
+    t.float "difficulty", comment: "Difficulty (1-10) DESPUÉS del repaso"
     t.index ["flashcard_id"], name: "index_flashcard_repetitions_on_flashcard_id"
   end
 
@@ -68,12 +73,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_29_000001) do
     t.datetime "next_action_date"
     t.datetime "last_action_date"
     t.integer "repetition_streak"
-    t.integer "last_action_quality"
-    t.integer "step", comment: "-1 y 0 = aprendiendo (intervalos fijos); 1+ = graduada"
+    t.integer "last_action_quality", comment: "La última nota FSRS: 1 Mal, 2 Regular, 3 Bien, 4 Fácil"
+    t.integer "step", comment: "Paso de aprendizaje en learning/relearning (índice en Fsrs::LEARNING_STEPS o RELEARNING_STEPS); nil en review"
     t.float "interval", comment: "Días (float) hasta el próximo repaso"
-    t.float "ease_factor", comment: "Factor de facilidad SM-2"
+    t.float "ease_factor", comment: "Legado SM-2: sin uso desde FSRS (2026-10-30)"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "state", default: 1, null: false, comment: "FSRS: 1 learning (nueva o aprendiendo), 2 review (graduada), 3 relearning (fallada, reaprendiendo)"
+    t.float "stability", comment: "FSRS: días hasta que la probabilidad de recordarla baja al 90%. nil = nunca estudiada"
+    t.float "difficulty", comment: "FSRS: 1 (fácil) a 10 (difícil). nil = nunca estudiada"
     t.index ["captured_term_id"], name: "index_flashcards_on_captured_term_id"
     t.index ["language_id"], name: "index_flashcards_on_language_id"
     t.index ["user_id", "language_id", "next_action_date"], name: "idx_on_user_id_language_id_next_action_date_3e868c1759"
@@ -178,6 +186,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_29_000001) do
     t.string "name"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "time_zone", comment: "Zona horaria IANA del navegador ('America/New_York'); nil = la de la app (Nueva York). El día de estudio empieza a las 4 am en ella (Fsrs::DAY_START_HOUR)"
     t.index ["email"], name: "index_users_on_email", unique: true
   end
 

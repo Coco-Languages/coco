@@ -70,7 +70,7 @@ namespace :import do
                 card_type: c["card_type"], front: c["front"], back: c["back"], extra: json.(c["extra"]),
                 next_action_date: c["next_action_date"], last_action_date: c["last_action_date"],
                 repetition_streak: c["repetition_streak"], last_action_quality: c["last_action_quality"],
-                step: c["step"], interval: c["interval"], ease_factor: c["ease_factor"]).merge(stamp.(c))
+                interval: c["interval"], ease_factor: c["ease_factor"]).merge(stamp.(c)) # sin estado FSRS: entran como nuevas
       end
       Flashcard.insert_all!(cards) if cards.any?
       card_ids = cards.map { |c| c[:id] }.to_set
