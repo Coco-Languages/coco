@@ -4,6 +4,7 @@ class User < ApplicationRecord
   has_many :user_languages, dependent: :destroy
   has_many :captured_terms, dependent: :destroy
   has_many :flashcards, dependent: :destroy
+  has_many :reports, dependent: :destroy
 
   normalizes :email, with: ->(email) { email.strip.downcase }
   validates :email, presence: true, uniqueness: true

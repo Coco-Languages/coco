@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_30_000005) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_30_000006) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -119,6 +119,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_30_000005) do
     t.index ["language_id"], name: "index_lemmas_on_language_id"
   end
 
+  create_table "reports", comment: "\"Algo raro\": un usuario marca una respuesta o una carta que está mal. Las lee /admin/busquedas", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "captured_term_id", comment: "La entrada reportada (o la de la carta); nil si se borró"
+    t.bigint "flashcard_id", comment: "La carta reportada desde el estudio; nil si se reportó la respuesta"
+    t.bigint "ai_response_id", comment: "La respuesta que vio (la última de la entrada al reportar)"
+    t.string "source", null: false, comment: "Desde dónde: term (página del término), card (estudio) o extension (popover)"
+    t.text "note", comment: "Lo que escribió el usuario; opcional"
+    t.jsonb "snapshot", default: {}, null: false, comment: "Lo que vio al reportar (entrada, gloss, carta): las cartas se editan y las acepciones se fusionan"
+    t.datetime "resolved_at", comment: "Cuándo se revisó; nil = pendiente"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["ai_response_id"], name: "index_reports_on_ai_response_id"
+    t.index ["captured_term_id"], name: "index_reports_on_captured_term_id"
+    t.index ["flashcard_id"], name: "index_reports_on_flashcard_id"
+    t.index ["user_id"], name: "index_reports_on_user_id"
+  end
+
   create_table "revoked_tokens", force: :cascade do |t|
     t.string "jti", null: false, comment: "Id de un JWT de la extensión cerrado con logout: ese token ya no entra"
     t.datetime "exp"
@@ -203,6 +220,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_30_000005) do
   add_foreign_key "inflections", "languages"
   add_foreign_key "inflections", "lemmas", on_delete: :cascade
   add_foreign_key "lemmas", "languages"
+  add_foreign_key "reports", "ai_responses", on_delete: :nullify
+  add_foreign_key "reports", "captured_terms", on_delete: :nullify
+  add_foreign_key "reports", "flashcards", on_delete: :nullify
+  add_foreign_key "reports", "users"
   add_foreign_key "sense_examples", "ai_responses", on_delete: :nullify
   add_foreign_key "sense_examples", "languages", column: "native_language_id"
   add_foreign_key "sense_examples", "senses", on_delete: :cascade

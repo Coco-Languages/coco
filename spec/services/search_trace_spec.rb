@@ -21,3 +21,45 @@ RSpec.describe SearchTrace do
     expect(trace("recycled_from" => 1, "model" => "claude-sonnet-5-5", "seconds" => 4).calls).to be_empty
   end
 end
+
+RSpec.describe SearchTrace, "#flags" do
+  let(:term) { CapturedTerm.new(term: "correr", form: "corriste") }
+
+  def trace(meta, answer = {})
+    SearchTrace.new(AiResponse.new(meta: meta, response_json: answer, captured_term: term, created_at: Time.current))
+  end
+
+  def target(primary_meaning = "moverse rápido con las piernas", lemma: "correr")
+    { "detected_case" => "target_language", "lemma" => lemma,
+      "meaning" => { "target_language_version" => { "primary_meaning" => primary_meaning } } }
+  end
+
+  it "una búsqueda sana no tiene marcas" do
+    term.sense_id = 1
+    expect(trace({ "searched_term" => "corriste", "context_sentence" => "Corriste mucho." }, target).flags).to eq([])
+  end
+
+  it "marca el selector caído y el gloss lento" do
+    term.sense_id = 1
+    expect(trace({ "picker_error" => "Net::ReadTimeout", "head_seconds" => 6.2 }, target).flags).to eq(%i[picker_error slow_head])
+  end
+
+  it "marca una palabra suelta con oración que quedó sin acepción, pero no una frase ni sin oración" do
+    expect(trace({ "searched_term" => "corriste", "context_sentence" => "Corriste mucho." }, target).flags).to eq([ :no_sense ])
+    expect(trace({ "searched_term" => "corriste" }, target).flags).to eq([])
+    expect(trace({ "searched_term" => "qué onda", "context_sentence" => "¿Qué onda?" }, target).flags).to eq([])
+    expect(trace({ "searched_term" => "run", "context_sentence" => "x" }, { "detected_case" => "native_language" }).flags).to eq([])
+  end
+
+  it "marca la definición que usa la palabra o la forma, como palabra entera" do
+    term.sense_id = 1
+    expect(trace({ "searched_term" => "corriste" }, target("Acción de Correr deprisa")).flags).to eq([ :uses_word ])
+    expect(trace({ "searched_term" => "corriste" }, target("dijo que corriste")).flags).to eq([ :uses_word ])
+    expect(trace({ "searched_term" => "corriste" }, target("el corredor se mueve")).flags).to eq([])
+  end
+
+  it "marca la entrada duplicada que le pasa el controlador" do
+    term.sense_id = 1
+    expect(trace({}, target).flags(duplicate: true)).to eq([ :duplicate_entry ])
+  end
+end

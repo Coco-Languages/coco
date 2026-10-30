@@ -8,6 +8,35 @@
     <p class="aidict-notice"><%= t(".no_time_zone", count: @users_without_zone.size, emails: @users_without_zone.join(", ")) %></p>
   <% end %>
 
+  <%# "Algo raro" (Report): lo que Michael y Paco marcaron, sin revisar %>
+  <% if @reports.any? %>
+    <div class="admin-reports">
+      <h2 class="aidict-subtitle"><%= t(".reports", count: @reports.size) %></h2>
+      <% @reports.each do |report| %>
+        <% snap = report.snapshot %>
+        <div class="admin-report">
+          <% if report.note %><div class="admin-report-note"><%= report.note %></div><% end %>
+          <div class="admin-search-line">
+            <%= snap["term"] %><% if snap["form"].present? %> (<%= snap["form"] %>)<% end %>
+            <% if snap["sense_id"] %> · <%= t(".sense") %> #<%= snap["sense_id"] %><% end %>
+            · <%= [ snap["disambiguator"], snap["gloss"] ].compact_blank.join(" · ") %>
+          </div>
+          <% if snap["context"].present? %><div class="admin-search-sentence">“<%= snap["context"] %>”</div><% end %>
+          <% if snap["front"] %>
+            <div class="admin-search-line"><%= t(".card", type: snap["card_type"], front: snap["front"], back: snap["back"]) %>
+              <% if snap.dig("extra", "hint").present? %> · (<%= snap.dig("extra", "hint") %>)<% end %></div>
+          <% end %>
+          <div class="admin-search-foot">
+            <%= report.created_at.utc.strftime("%Y-%m-%d %H:%M UTC") %> · <%= report.user.email %> · <%= t(".sources.#{report.source}") %>
+            <% if report.captured_term_id %> · <%= t(".entry") %> #<%= report.captured_term_id %><% end %>
+            <% if report.flashcard_id %> · <%= t(".card_id") %> #<%= report.flashcard_id %><% end %>
+          </div>
+          <%= button_to t(".resolve"), resolve_admin_report_path(report), method: :patch, class: "aidict-btn-link" %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
   <% if @traces.empty? %>
     <p class="aidict-notice"><%= t(".empty") %></p>
   <% end %>
@@ -42,6 +71,12 @@
           </div>
         <% end %>
         <% if meta["picker_error"] %><div class="admin-search-error"><%= meta["picker_error"] %></div><% end %>
+        <% flags = trace.flags(duplicate: @duplicates.include?(term.id)) %>
+        <% if flags.any? %>
+          <div class="admin-search-flags">
+            <% flags.each do |flag| %><span class="admin-search-flag"><%= t(".flags.#{flag}") %></span><% end %>
+          </div>
+        <% end %>
         <div class="admin-search-foot">
           <%= trace.response.created_at.utc.strftime("%Y-%m-%d %H:%M UTC") %> · <%= term.user.email %> ·
           <%= @languages[meta["native_language_id"]]&.code || "?" %> → <%= term.language.code %>

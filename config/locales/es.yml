@@ -306,8 +306,31 @@ es:
           new_sense: completa → acepción nueva
           existing_sense: completa → acepción existente
           no_sense: completa, sin acepción
+        reports:
+          one: "1 reporte sin revisar"
+          other: "%{count} reportes sin revisar"
+        card: "carta %{type}: %{front} → %{back}"
+        entry: entrada
+        card_id: carta
+        resolve: Revisado
+        sources:
+          term: término
+          card: estudio
+          extension: extensión
+        flags:
+          picker_error: el selector falló
+          no_sense: palabra sin acepción
+          uses_word: la definición usa la palabra
+          slow_head: gloss lento (> 5 s)
+          duplicate_entry: entrada duplicada
         steps:
           picker: selector
           translator: traductor
           full: completa
           late_picker: selector tardío
+  reports:
+    form:
+      open: "¿Algo raro?"
+      placeholder: "¿Qué está mal? (opcional)"
+      send: Enviar
+    thanks: Gracias, lo revisamos.

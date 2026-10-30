@@ -50,4 +50,48 @@ class SearchTrace
   def seconds
     calls.sum { |call| call[:seconds].to_f }.round(1)
   end
+
+  SLOW_HEAD_SECONDS = 5
+
+  # Señales de que algo salió mal sin dar error (reglas, sin IA). Cada bug que se encuentre en una
+  # búsqueda real y se pueda detectar con una regla entra aquí. duplicate: la entrada comparte
+  # acepción (o "sin acepción" y texto) con otra entrada viva del mismo usuario (la calcula
+  # Admin::SearchesController para toda la página).
+  #   picker_error    el selector falló o se cortó (cae a la llamada completa: más lenta y cara)
+  #   no_sense        una palabra suelta, con oración y en el idioma meta, quedó sin acepción (¿sin lema?)
+  #   uses_word       la definición completa usa la palabra o la forma buscada (regla de coco#22)
+  #   slow_head       el gloss tardó más de SLOW_HEAD_SECONDS
+  #   duplicate_entry dos entradas para lo mismo (las entradas estrictas, coco#19, no deberían dejarlo)
+  def flags(duplicate: false)
+    list = []
+    list << :picker_error if meta["picker_error"].present?
+    list << :no_sense if no_sense?
+    list << :uses_word if uses_word?
+    list << :slow_head if meta["head_seconds"].to_f > SLOW_HEAD_SECONDS
+    list << :duplicate_entry if duplicate
+    list
+  end
+
+  private
+
+  def target_language?
+    answer["detected_case"] == "target_language"
+  end
+
+  def no_sense?
+    searched = meta["searched_term"].to_s.strip
+    target_language? && meta["context_sentence"].present? && searched.present? && !searched.match?(/\s/) &&
+      response.captured_term.sense_id.nil?
+  end
+
+  # Palabras de menos de 3 letras se saltan: "a", "de" salen en cualquier definición.
+  def uses_word?
+    return false unless target_language?
+
+    definition = answer.dig("meaning", "target_language_version", "primary_meaning").to_s
+    words = [ answer["lemma"], meta["searched_term"], response.captured_term.form ].compact.map { |w| w.to_s.strip }
+    words.uniq(&:downcase).any? do |word|
+      word.length >= 3 && definition.match?(/(?<![[:alpha:]])#{Regexp.escape(word)}(?![[:alpha:]])/i)
+    end
+  end
 end
