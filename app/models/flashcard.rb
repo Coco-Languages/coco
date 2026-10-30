@@ -43,7 +43,8 @@ class Flashcard < ApplicationRecord
   def study(quality)
     rating = Fsrs::RATINGS.fetch(quality.to_s)
     now = Time.zone.now
-    result = Fsrs.review(fsrs_card, rating, now)
+    result = Fsrs.review(fsrs_card, rating, now, fuzz: false)
+    due = balanced_due(result, now)
 
     repetitions.create!(interval: interval, quality: rating, days_late: days_late(now))
     update_streak(rating)
@@ -51,10 +52,10 @@ class Flashcard < ApplicationRecord
     self.step = result.card.step
     self.stability = result.card.stability
     self.difficulty = result.card.difficulty
-    self.interval = result.interval
+    self.interval = (due - now) / 1.day
     self.last_action_quality = rating
     self.last_action_date = now
-    self.next_action_date = result.due
+    self.next_action_date = due
     save!
   end
 
@@ -72,6 +73,25 @@ class Flashcard < ApplicationRecord
   end
 
   private
+
+  # Cuándo vuelve una graduada: el día menos cargado del rango del fuzz (Fsrs.balanced_days),
+  # contando las cartas de este mazo que ya vencen cada día. Las de aprendizaje vuelven en
+  # minutos y las de más de 90 días llevan fuzz normal.
+  def balanced_due(result, now)
+    return result.due unless result.card.state == :review
+
+    days = result.interval.round
+    min_ivl, max_ivl = Fsrs.fuzz_range(days)
+    today = now.to_date
+    window = Flashcard.where(user_id: user_id, language_id: language_id).where.not(id: id)
+                      .where(next_action_date: (now + min_ivl.days).beginning_of_day..(now + max_ivl.days).end_of_day)
+                      .pluck(:next_action_date, :captured_term_id)
+    counts = window.map { |date, _| (date.to_date - today).to_i }.tally
+    siblings = captured_term_id ? window.select { |_, term| term == captured_term_id }.map { |date, _| (date.to_date - today).to_i } : []
+
+    chosen = Fsrs.balanced_days(days, counts, siblings)
+    chosen ? now + chosen.days : now + Fsrs.fuzzed(days.days)
+  end
 
   def fsrs_card
     Fsrs::Card.new(state: state.to_sym, step: step, stability: stability, difficulty: difficulty,

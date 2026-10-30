@@ -47,4 +47,22 @@ RSpec.describe Fsrs do
     expect(con_fuzz.uniq.size).to be > 1
     expect(con_fuzz).to all(be_within(sin_fuzz * 0.1 + 1).of(sin_fuzz))
   end
+
+  describe "load balancer (.balanced_days)" do
+    it "manda la carta al día vacío del rango" do
+      cargados = { 8 => 30, 9 => 30, 11 => 30, 12 => 30 } # 10 días → rango 8..12
+      expect(20.times.map { Fsrs.balanced_days(10, cargados) }.uniq).to eq([ 10 ])
+    end
+
+    it "evita el día de una hermana aunque esté menos cargado" do
+      cargas = { 8 => 5, 9 => 5, 10 => 1, 11 => 5, 12 => 5 }
+      dias = 200.times.map { Fsrs.balanced_days(10, cargas, [ 10 ]) }
+      expect(dias).not_to include(10)
+    end
+
+    it "no balancea intervalos largos ni cortos" do
+      expect(Fsrs.balanced_days(120, {})).to be_nil
+      expect(Fsrs.balanced_days(2, {})).to be_nil
+    end
+  end
 end

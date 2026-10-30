@@ -193,9 +193,44 @@ module Fsrs
     days = (delay / 1.day).floor
     return delay if days < 2.5
 
+    min_ivl, max_ivl = fuzz_range(days)
+    [(rand * (max_ivl - min_ivl + 1) + min_ivl).round, MAXIMUM_INTERVAL].min.days
+  end
+
+  # Los días entre los que puede caer un intervalo de `days` días con fuzz:
+  # 3 → 2..4, 10 → 8..12, 100 → 93..107.
+  def fuzz_range(days)
     spread = 1.0 + FUZZ_RANGES.sum { |start, stop, factor| factor * [[days.to_f, stop].min - start, 0.0].max }
     max_ivl = [(days + spread).round, MAXIMUM_INTERVAL].min
     min_ivl = [[2, (days - spread).round].max, max_ivl].min
-    [(rand * (max_ivl - min_ivl + 1) + min_ivl).round, MAXIMUM_INTERVAL].min.days
+    [min_ivl, max_ivl]
+  end
+
+  # El "load balancer" de Anki (rslib/src/scheduler/states/load_balancer.rs): en vez de un día
+  # al azar dentro del rango del fuzz, uno al azar PONDERADO hacia los días con menos cartas, y
+  # lejos de las hermanas (otra carta del mismo término). Así el trabajo diario sale parejo.
+  #   peso = (1 / cartas ese día)^2.15 × (1 / intervalo)^3 × hermanas; día vacío = 1
+  # El (1/intervalo)^3 lo inclina un poco hacia antes. due_counts: { día => cartas que vencen
+  # ese día }; sibling_days: días con una hermana (cada una baja el peso de ±5 días alrededor).
+  # nil para intervalos de más de LOAD_BALANCE_MAX días (allí da igual): usar fuzz normal.
+  LOAD_BALANCE_MAX = 90
+  SIBLING_MODIFIERS = { 0 => 0.000001, 1 => 0.2, 2 => 0.4, 3 => 0.6, 4 => 0.8 }.freeze
+
+  def balanced_days(days, due_counts, sibling_days = [])
+    return if days < 2.5
+
+    min_ivl, max_ivl = fuzz_range(days)
+    return if days > LOAD_BALANCE_MAX || min_ivl > LOAD_BALANCE_MAX
+
+    weights = (min_ivl..max_ivl).to_h do |day|
+      count = due_counts.fetch(day, 0)
+      next [day, 1.0] if count.zero?
+
+      siblings = sibling_days.map { |s| SIBLING_MODIFIERS.fetch((s - day).abs, 1.0) }.reduce(1.0, :*)
+      [day, (1.0 / count)**2.15 * (1.0 / day)**3 * siblings]
+    end
+    pick = rand * weights.values.sum
+    weights.each { |day, weight| return day if (pick -= weight) <= 0 }
+    max_ivl
   end
 end

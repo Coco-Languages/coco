@@ -284,6 +284,21 @@ RSpec.describe 'FlashcardsController', type: :request do
       expect(card.next_action_date).to be_within(1.minute).of(10.minutes.from_now)
     end
 
+    it 'una graduada va al día menos cargado del rango del fuzz (load balancer)' do
+      card.update!(state: :review, step: nil, stability: 10, difficulty: 5, last_action_date: 10.days.ago,
+                   next_action_date: Time.current)
+      dias = Fsrs.fuzz_range(32) # Bien con S=10 a los 10 días → 32 días (28..36)
+      libre = dias.first + 2
+      (Range.new(*dias).to_a - [ libre ]).each do |d|
+        language_role.flashcards.create!(card_type: 'definition', front: 'x', back: 'y', state: :review,
+                                         next_action_date: d.days.from_now)
+      end
+
+      put "/api/v1/flashcards/#{card.id}/study", params: { quality: 'good' }, headers: headers
+
+      expect((card.reload.next_action_date.to_date - Date.current).to_i).to eq(libre)
+    end
+
     it 'registra los días de atraso de una graduada' do
       card.update!(state: :review, step: nil, stability: 5, difficulty: 5, last_action_date: 8.days.ago,
                    next_action_date: 3.days.ago)
