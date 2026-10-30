@@ -59,7 +59,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_30_000005) do
     t.float "retrievability", comment: "Probabilidad de recordarla que FSRS predecía al momento del repaso (0-1; 0 si era nueva)"
     t.float "stability", comment: "Stability (días) DESPUÉS del repaso"
     t.float "difficulty", comment: "Difficulty (1-10) DESPUÉS del repaso"
-    t.integer "hints_used", default: 0, null: false, comment: "Cuántas pistas (CardHints) abriste antes de calificar, 0 = ninguna. Con alguna no hay Fácil; si una era oración, solo Mal o Regular"
+    t.integer "hints_used", default: 0, null: false, comment: "Cuántas pistas (CardHints) abriste antes de calificar, 0 = ninguna. Con alguna no hay easy; si una era oración, solo wrong o hard"
     t.index ["flashcard_id"], name: "index_flashcard_repetitions_on_flashcard_id"
   end
 
