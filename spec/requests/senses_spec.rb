@@ -181,7 +181,31 @@ RSpec.describe "Diccionario por acepciones", type: :request do
 
     search("banco", "Fui al banco a sacar dinero.")
     expect(Sense.count).to eq(1)
-    expect(CapturedTerm.count).to eq(1) # sin respuesta del selector, se deduplica por texto como antes
+    # sin respuesta del selector no se sabe la acepción: va a la entrada "significado desconocido"
+    expect(CapturedTerm.order(:created_at).pluck(:sense_id)).to eq([ Sense.last.id, nil ])
+  end
+
+  describe "una entrada por acepción, sin cruces" do
+    it "una búsqueda con oración no adopta la entrada sin acepción (ni su respuesta)" do
+      search("banco", "")
+      unknown = CapturedTerm.last
+      search("banco", "Me senté en el banco del parque.")
+
+      expect(CapturedTerm.count).to eq(2)
+      expect(unknown.reload.sense_id).to be_nil
+      expect(unknown.ai_responses.count).to eq(1)
+      seat = CapturedTerm.find_by(sense: Sense.last)
+      expect(seat.ai_responses.count).to eq(1)
+    end
+
+    it "una búsqueda sin oración no cae en la entrada de una acepción" do
+      search("banco", "Me senté en el banco del parque.")
+      search("banco", "")
+
+      expect(CapturedTerm.count).to eq(2)
+      expect(CapturedTerm.find_by(sense_id: nil).ai_responses.count).to eq(1)
+      expect(CapturedTerm.find_by(sense: Sense.last).ai_responses.count).to eq(1)
+    end
   end
 
   it "una oración ya resuelta por el selector se recicla a otra persona, y se puede rechazar" do

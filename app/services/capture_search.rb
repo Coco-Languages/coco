@@ -53,8 +53,8 @@ class CaptureSearch
 
     data = result.data
     lemma = learn_lemma(data)
-    sense, picker_meta, split = settle_sense(data, lemma, picker_meta, picked)
-    term = find_or_capture(data, sense, split: split)
+    sense, picker_meta = settle_sense(data, lemma, picker_meta, picked)
+    term = find_or_capture(data, sense)
     # Cada búsqueda deja su AiResponse con SU contexto, aunque el término ya existiera: es un
     # encuentro nuevo en el mundo real (times_seen) y la respuesta explica ESTA oración.
     meta = result.meta.merge(encounter_meta(key)).merge(picker_meta || {})
@@ -76,14 +76,15 @@ class CaptureSearch
 
   # La cabeza (búsqueda en dos tiempos) con la banda guardada si el término ya está en tu lista: la
   # primera medición gana (ver #find_or_capture), y sin esto la cabeza mostraría la banda nueva y la
-  # página completa la guardada. Si el selector dijo "ninguna" (o se rechazó la acepción), la
-  # entrada será otra y la banda nueva es la que vale.
+  # página completa la guardada. Solo para la entrada sin acepción: con oración, la llamada completa
+  # termina en una acepción nueva (entrada nueva, la banda nueva vale), salvo si el selector falló.
   def with_saved_band(head, picker_meta)
-    return head if @params[:force_new_sense].present? || picker_meta.to_h["picker_choice"] == 0
+    return head if @params[:force_new_sense].present?
+    return head if sense_lookup? && @params[:context_sentence].present? && !picker_meta.to_h.key?("picker_error")
 
     lemma = head["lemma"].presence if head["detected_case"] == "target_language"
     text = self.class.normalized_term(lemma || head["analyzed_unit"].presence || @params[:word_or_phrase])
-    saved = @user_language.captured_terms.where("LOWER(term) = ?", text.downcase).order(:created_at).first&.frequency_level
+    saved = same_text(text).find_by(sense_id: nil)&.frequency_level
     saved ? head.merge("frequency_level" => saved) : head
   end
 
@@ -92,29 +93,25 @@ class CaptureSearch
   # da ±1 banda entre llamadas, y una palabra que salta entre "Común" e "Intermedia" le quita
   # confianza a la etiqueta, al color y al veredicto.
   #
-  # Límite conocido: dos sentidos distintos del mismo término ("banco" asiento / "banco" dinero)
-  # caen en la misma entrada. La definición canónica es la primera; las siguientes quedan como
-  # AiResponses con su propio contexto.
-  #
-  # split: true = la entrada es la de esa acepción ("banco" asiento y "banco" dinero son dos); una
-  # entrada del mismo texto sin acepción la adopta. Sin split, una entrada por texto, como antes.
+  # Una entrada por acepción, estricto: con acepción, solo la entrada de esa acepción ("banco"
+  # asiento y "banco" dinero son dos); sin acepción (sin oración, ¿cómo digo?, selector caído), solo
+  # la entrada del mismo texto sin acepción, "significado desconocido". Nunca se cruzan: si una
+  # búsqueda con acepción adoptara la entrada sin acepción, la entrada diría "asiento" con la
+  # respuesta (y las cartas) de "bank".
   #
   # La entrada es el lema ("correr") y guarda la forma vista ("corriste") en `form`: la lista dice
   # "correr (corriste)". Sin lema (¿cómo digo?, otro idioma, respuestas viejas), lo buscado.
-  def find_or_capture(data, sense = nil, split: false)
+  def find_or_capture(data, sense = nil)
     seen = self.class.normalized_term(data["analyzed_unit"].presence || @params[:word_or_phrase])
     lemma = data["lemma"].presence if data["detected_case"] == "target_language"
     term_text = sense&.lemma_text || lemma&.then { |lemma| self.class.normalized_term(lemma) }.presence || seen
-    same_text = @user_language.captured_terms.where("LOWER(term) = ?", term_text.downcase).order(:created_at)
-    existing = @user_language.captured_terms.find_by(sense_id: sense.id) if sense
-    existing ||= split ? same_text.find_by(sense_id: nil) : same_text.first
+    existing = sense ? @user_language.captured_terms.find_by(sense_id: sense.id) : same_text(term_text).find_by(sense_id: nil)
 
     if existing
       changes = {}
       changes[:state] = :captured if existing.state_discarded? # volver a topártela la rescata
       # entradas viejas sin banda: se completa con la primera medición que llegue
       changes[:frequency_level] = data["frequency_level"] if existing.frequency_level.nil?
-      changes[:sense_id] = sense.id if sense && existing.sense_id.nil?
       existing.update!(changes) if changes.any?
       return existing
     end
@@ -164,7 +161,7 @@ class CaptureSearch
     lemma
   end
 
-  # ¿De qué acepción es la respuesta completa? Devuelve [acepción, picker_meta, split].
+  # ¿De qué acepción es la respuesta completa? Devuelve [acepción, picker_meta].
   #
   # Acepción nueva solo cuando se sabe que es nueva: el lema no tenía ninguna, el selector dijo
   # "ninguna", o el usuario rechazó la reusada. Si el selector no contestó (falló, sin API key),
@@ -172,18 +169,17 @@ class CaptureSearch
   def settle_sense(data, lemma, picker_meta, picked)
     # sin oración no hay sentido que distinguir: la respuesta es la acepción principal, y guardarla
     # duplicaría acepciones cada vez que alguien busca la palabra suelta
-    return [ nil, picker_meta, false ] if lemma.nil? || @params[:context_sentence].blank?
+    return [ nil, picker_meta ] if lemma.nil? || @params[:context_sentence].blank?
     # el traductor falló y contestó la llamada completa: su respuesta es la traducción de la elegida,
     # solo si habla del mismo lema (si analizó otra cosa, "qué onda" en vez de "onda", sigue abajo)
     if picked&.lemma_id == lemma.id
       picked.translate!(@native_language, Sense.native_part(data))
-      return [ picked, picker_meta, true ]
+      return [ picked, picker_meta ]
     end
-    return [ record_sense(data, lemma), picker_meta, true ] if @params[:force_new_sense]
+    return [ record_sense(data, lemma), picker_meta ] if @params[:force_new_sense]
 
     picker_meta = picker_meta.to_h
     known_new = picker_meta["picker_choice"] == 0 || picker_meta["picker_candidates"] == []
-    split = picker_meta["picker_choice"] == 0
 
     # El lema puede tener acepciones que el selector no vio: una forma que el diccionario todavía
     # no ligaba a su lema ("corriste" antes de aprenderla). Se le pregunta ahora, con la respuesta
@@ -194,14 +190,17 @@ class CaptureSearch
     if unseen.any?
       sense, late_meta = SensePicker.pick_sense(word: @params[:word_or_phrase], context: @params[:context_sentence], candidates: unseen)
       picker_meta = picker_meta.merge(late_meta.transform_keys { |k| "late_#{k}" })
-      return [ sense.tap { |s| s.translate!(@native_language, Sense.native_part(data)) }, picker_meta, true ] if sense
+      return [ sense.tap { |s| s.translate!(@native_language, Sense.native_part(data)) }, picker_meta ] if sense
 
       known_new &&= late_meta["picker_choice"] == 0
-      split = known_new
     end
-    return [ nil, picker_meta.presence, false ] unless known_new
+    return [ nil, picker_meta.presence ] unless known_new
 
-    [ record_sense(data, lemma), picker_meta.presence, split ]
+    [ record_sense(data, lemma), picker_meta.presence ]
+  end
+
+  def same_text(text)
+    @user_language.captured_terms.where("LOWER(term) = ?", text.downcase).order(:created_at)
   end
 
   def record_sense(data, lemma)
@@ -229,7 +228,7 @@ class CaptureSearch
       data["meaning"]["native_language_version"]["contextual_meaning"] = @picker_note["native"]
       data["form_translation"] = @picker_note["form"]
     end
-    term = find_or_capture(data, sense, split: true)
+    term = find_or_capture(data, sense)
     add_encounter(term, sense, data, encounter_meta(key).merge(picker_meta).merge("sense_id" => sense.id, "reused_sense" => true))
   end
 
@@ -256,7 +255,7 @@ class CaptureSearch
 
     data = cached.response_json
     sense = Sense.find_by(id: cached.meta["sense_id"])
-    term = find_or_capture(data, sense, split: sense.present?)
+    term = find_or_capture(data, sense)
     return Result.new(term, data) if term.ai_responses.any? { |r| r.meta.is_a?(Hash) && r.meta["lookup_key"] == key }
 
     meta = encounter_meta(key).merge("recycled_from" => cached.id, "model" => cached.meta["model"])
@@ -283,7 +282,7 @@ class CaptureSearch
     return nil if data.nil?
 
     restore_context(data, cached)
-    term = find_or_capture(data, sense, split: true)
+    term = find_or_capture(data, sense)
     # tu re-clic en la misma oración: ni otro encuentro ni otro ejemplo
     return Result.new(term, data) if term.ai_responses.any? { |r| r.meta.is_a?(Hash) && r.meta["sentence_key"] == key }
 
