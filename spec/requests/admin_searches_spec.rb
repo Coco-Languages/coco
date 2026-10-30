@@ -24,6 +24,15 @@ RSpec.describe "Admin: búsquedas", type: :request do
     expect(response.body).to include("admin-search-path--")
   end
 
+  it "lista las cuentas que todavía no tienen zona horaria" do
+    with_admins("michael@example.com")
+    create(:user, email: "paco@example.com", time_zone: "Europe/Madrid")
+    get "/admin/busquedas"
+    expect(response.body).to include("No time zone").or include("Sin zona horaria")
+    expect(response.body).to include("michael@example.com")
+    expect(response.body).not_to include("paco@example.com")
+  end
+
   it "no existe para quien no es admin, ni sin ADMIN_EMAILS" do
     with_admins(nil)
     get "/admin/busquedas"

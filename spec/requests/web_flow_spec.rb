@@ -16,8 +16,15 @@ RSpec.describe "App web", type: :request do
     expect(user.reload.time_zone).to eq("America/New_York")
 
     cookies["tz"] = "Marte/Olympus"
+    expect(Rails.logger).to receive(:warn).with(/\[tz\] user #{user.id}: cookie tz "Marte\/Olympus"/)
     get "/estudiar"
     expect(user.reload.time_zone).to eq("America/New_York")
+  end
+
+  it "avisa en el log si una cuenta sin zona llega sin cookie tz" do
+    allow(Rails.logger).to receive(:warn)
+    get "/estudiar"
+    expect(Rails.logger).to have_received(:warn).with(/\[tz\] user #{user.id}: cookie tz nil/)
   end
 
   it "el día de estudio corre en la zona del usuario y empieza a las 4 am" do

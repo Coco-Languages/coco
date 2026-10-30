@@ -41,10 +41,15 @@ class ApplicationController < ActionController::Base
 
   # El día de estudio corre en la zona del usuario (Fsrs.day_start). El layout pone su zona del
   # navegador en la cookie `tz`; se guarda en la cuenta para que la API la use también.
+  # Si no llega (o llega una que Rails no conoce), queda en el log con "[tz]" y la cuenta sigue
+  # sin zona: /admin/busquedas lista quién no la tiene.
   def use_time_zone(&action)
     tz = cookies[:tz]
-    if current_user && ActiveSupport::TimeZone[tz.to_s] && tz != current_user.time_zone
-      current_user.update_column(:time_zone, tz)
+    if current_user && ActiveSupport::TimeZone[tz.to_s]
+      current_user.update_column(:time_zone, tz) if tz != current_user.time_zone
+    elsif current_user && (tz.present? || current_user.time_zone.nil?)
+      Rails.logger.warn("[tz] user #{current_user.id}: cookie tz #{tz.inspect} no sirve; " \
+                        "zona guardada #{current_user.time_zone.inspect}")
     end
     Time.use_zone(current_user&.study_time_zone || Time.zone_default, &action)
   end

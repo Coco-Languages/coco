@@ -15,6 +15,7 @@ class Admin::SearchesController < ApplicationController
     senses = Sense.includes(:lemma).where(id: responses.map { |r| r.meta.to_h["sense_id"] }.compact).index_by(&:id)
     @languages = Language.all.index_by(&:id)
     @traces = responses.map { |r| SearchTrace.new(r, sense: senses[r.meta.to_h["sense_id"]]) }
+    @users_without_zone = User.where(time_zone: nil).order(:id).pluck(:email)
   end
 
   private

@@ -267,6 +267,9 @@ fr:
     searches:
       index:
         title: Recherches
+        no_time_zone:
+          one: "Sans fuseau horaire (utilise celui de New York jusqu'à ouvrir l'appli web) : %{emails}"
+          other: "%{count} comptes sans fuseau horaire (ils utilisent celui de New York jusqu'à ouvrir l'appli web) : %{emails}"
         empty: Pas encore de recherches.
         sense: sens
         picker: "sélecteur : %{choice} sur %{candidates}"
