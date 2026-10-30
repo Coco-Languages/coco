@@ -78,6 +78,22 @@ RSpec.describe CardHints do
     expect(texts(card).last(2)).to eq([ "Me ___ ___ tarde.", "No se ___ ___ de nada." ])
   end
 
+  it "un pronominal toma las formas del verbo, y una locución puede venir partida por hasta dos palabras" do
+    poner = Lemma.for!(es, "poner")
+    %w[pongo pone pongas].each { |form| Inflection.create!(language: es, lemma: poner, form: form, source: "list") }
+    ponerse = card_for(:definition, term: "ponerse",
+                                    data: answer(lemma: "ponerse", examples: [ "Me pongo triste.", "No te pongas nervioso." ]))
+    expect(texts(ponerse).last(2)).to eq([ "Me ___ triste.", "No te ___ nervioso." ])
+
+    dar = Lemma.for!(es, "dar")
+    %w[dio da].each { |form| Inflection.create!(language: es, lemma: dar, form: form, source: "list") }
+    risa = card_for(:definition, term: "dar risa",
+                                 data: answer(lemma: "dar risa", examples: [ "Esa película me dio mucha risa.", "¿Qué te da tanta risa?",
+                                                                             "Me dio igual, pero luego entró la risa." ]))
+    expect(texts(risa).last(2)).to eq([ "Esa película me ___ mucha ___.", "¿Qué te ___ tanta ___?" ])
+    expect(kinds(risa).count("sentence")).to eq(2)
+  end
+
   it "suma las oraciones reales de otros (de páginas públicas), nunca las tuyas" do
     sense = create(:sense, text: "llevar", language: es)
     other = create(:user)

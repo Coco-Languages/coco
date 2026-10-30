@@ -113,8 +113,12 @@ class CardHints
   def blank(text, forms, clitics:)
     found = false
     out = if locution?
-            phrases.reduce(text) do |result, phrase|
-              result.gsub(phrase_regex(phrase)) { |match| found = true; match.gsub(/\p{L}+/, BLANK) }
+            phrases.reduce(text) do |result, (head, rest)|
+              result.gsub(phrase_regex(head, rest)) do
+                found = true
+                match = Regexp.last_match
+                "#{match[:head].gsub(/\p{L}+/, BLANK)}#{match[:gap]}#{match[:rest].gsub(/\p{L}+/, BLANK)}"
+              end
             end
           else
             text.gsub(/\p{L}+/) do |word|
@@ -135,8 +139,10 @@ class CardHints
   end
 
   # Palabra entera, mayúsculas da igual, acentos no (esta/está son palabras distintas).
-  def phrase_regex(phrase)
-    /(?<!\p{L})#{phrase.split.map { |word| Regexp.escape(word) }.join('\s+')}(?!\p{L})/i
+  # La locución puede venir partida por hasta dos palabras ("me dio mucha risa"); esas no se tapan.
+  def phrase_regex(head, rest)
+    words = ->(text) { text.split.map { |word| Regexp.escape(word) }.join('\s+') }
+    /(?<!\p{L})(?<head>#{words.(head)})(?<gap>(?:\s+\p{L}+){0,2}?\s+)(?<rest>#{words.(rest)})(?!\p{L})/i
   end
 
   def lemma_text
@@ -162,31 +168,42 @@ class CardHints
   end
 
   # El lema, lo buscado, la forma vista y todas sus formas conocidas.
+  # El lema, lo buscado, la forma vista y todas sus formas conocidas. Un pronominal ("ponerse") toma
+  # las del verbo ("pongo", "pone"): la lista de formas no los trae, y el pronombre va suelto.
   def forms
     @forms ||= begin
-      known = lemma ? Inflection.where(lemma_id: lemma.id).pluck(:form) : []
-      ([ lemma_key, @term.term, @term.form ] + known).compact_blank.map { |form| Lemma.key_for(form) }.uniq
+      known = Inflection.where(lemma_id: own_lemma_ids).pluck(:form)
+      ([ *verb_keys(lemma_key), @term.term, @term.form ] + known).compact_blank.map { |form| Lemma.key_for(form) }.uniq
     end
   end
 
   def definition_forms
     @definition_forms ||= begin
-      others = Inflection.where(language_id: @card.language_id, form: forms).where.not(lemma_id: lemma&.id).pluck(:form) +
-               Lemma.where(language_id: @card.language_id, key: forms).where.not(id: lemma&.id).pluck(:key)
-      [ lemma_key ] + (forms - others)
+      others = Inflection.where(language_id: @card.language_id, form: forms).where.not(lemma_id: own_lemma_ids).pluck(:form) +
+               Lemma.where(language_id: @card.language_id, key: forms).where.not(id: own_lemma_ids).pluck(:key)
+      verb_keys(lemma_key) + (forms - others)
     end
+  end
+
+  def own_lemma_ids
+    @own_lemma_ids ||= ([ lemma&.id ] + Lemma.where(language_id: @card.language_id, key: verb_keys(lemma_key)).pluck(:id)).compact.uniq
+  end
+
+  # "ponerse" → ponerse, poner (solo en español); lo demás, tal cual
+  def verb_keys(word)
+    spanish? && word.end_with?("rse") ? [ word, word.delete_suffix("se") ] : [ word ]
   end
 
   # Una locución se tapa entera, nunca sus palabras sueltas ("de", "qué"): sus formas conocidas
   # ("echo de menos") y su primera palabra en cualquier forma seguida del resto ("di cuenta" para
-  # "darse cuenta"). La más larga primero.
+  # "darse cuenta"). Pares [primera palabra, resto], la más larga primero.
   def phrases
     @phrases ||= begin
       head, *rest = lemma_key.split
-      heads = spanish? && head.end_with?("rse") ? [ head, head.delete_suffix("se") ] : [ head ]
+      heads = verb_keys(head)
       head_forms = heads + Inflection.joins(:lemma).where(lemmas: { language_id: @card.language_id, key: heads }).pluck(:form)
       (forms.select { |form| form.include?(" ") } + head_forms.map { |form| ([ form ] + rest).join(" ") })
-        .uniq.sort_by { |phrase| -phrase.length }
+        .uniq.sort_by { |phrase| -phrase.length }.map { |phrase| phrase.split(" ", 2) }
     end
   end
 
