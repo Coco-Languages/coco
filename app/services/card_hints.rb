@@ -134,14 +134,25 @@ class CardHints
             # pronombres pegados queda una (Lemma.without_clitics da las raíces posibles, también
             # sin el acento que agregó el pronombre: "llévatelo" → lléva, lleva). Los acentos
             # cuentan: "está" no tapa "esta".
+            # Una palabra que ya es forma de algo ("vale", "vela") nunca se parte en verbo +
+            # pronombre (va+le, ve+la), como en Lemma.possible_for.
+            known = clitics ? known_words(text) : Set.new
             text.gsub(/\p{L}+/) do |word|
               hit = forms.include?(word.downcase) ||
-                    (clitics && Lemma.without_clitics(word.downcase, @card.language).intersect?(forms))
+                    (clitics && !known.include?(word.downcase) &&
+                     Lemma.without_clitics(word.downcase, @card.language).intersect?(forms))
               found ||= hit
               hit ? BLANK : word
             end
           end
     found ? out : nil
+  end
+
+  # Las palabras del texto que ya son forma o lema de algo en este idioma (una consulta por texto).
+  def known_words(text)
+    words = text.scan(/\p{L}+/).map(&:downcase).uniq
+    (Inflection.where(language_id: @card.language_id, form: words).pluck(:form) +
+     Lemma.where(language_id: @card.language_id, key: words).pluck(:key)).to_set
   end
 
   # Palabra entera, mayúsculas da igual, acentos no (esta/está son palabras distintas).

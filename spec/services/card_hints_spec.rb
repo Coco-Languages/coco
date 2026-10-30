@@ -94,6 +94,15 @@ RSpec.describe CardHints do
     expect(kinds(risa).count("sentence")).to eq(2)
   end
 
+  it "no parte en verbo + pronombre una palabra que ya es forma de otra cosa (vale, vela)" do
+    ir = Lemma.for!(es, "ir")
+    %w[va ve voy].each { |form| Inflection.create!(language: es, lemma: ir, form: form, source: "list") }
+    Inflection.create!(language: es, lemma: Lemma.for!(es, "valer"), form: "vale", source: "list")
+    Lemma.for!(es, "vela")
+    card = card_for(:definition, term: "ir", data: answer(lemma: "ir", examples: [ "Vale, mañana voy.", "Enciende la vela y ve.", "Vete ya." ]))
+    expect(texts(card).last(3)).to eq([ "Vale, mañana ___.", "Enciende la vela y ___.", "___ ya." ])
+  end
+
   it "suma las oraciones reales de otros (de páginas públicas), nunca las tuyas" do
     sense = create(:sense, text: "llevar", language: es)
     other = create(:user)
