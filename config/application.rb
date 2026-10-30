@@ -33,7 +33,9 @@ module Coco
     # These settings can be overridden in specific environments using the files
     # in config/environments, which are processed later.
     #
-    # config.time_zone = "Central Time (US & Canada)"
+    # La zona por defecto (Michael, 2026-10-30): la de quien aún no mandó la suya desde el navegador
+    # (cookie tz, ApplicationController#use_time_zone). La base de datos sigue en UTC.
+    config.time_zone = "America/New_York"
     # config.eager_load_paths << Rails.root.join("extras")
 
     # La interfaz en inglés, español y francés. Sin señal (sin sesión ni Accept-Language), español,

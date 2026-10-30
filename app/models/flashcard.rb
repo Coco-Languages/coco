@@ -93,7 +93,7 @@ class Flashcard < ApplicationRecord
     siblings = captured_term_id ? window.select { |_, term| term == captured_term_id }.map { |date, _| day.(date) } : []
 
     chosen = Fsrs.balanced_days(days, counts, siblings)
-    chosen ? now + chosen.days : now + Fsrs.fuzzed(days.days)
+    (chosen ? now + chosen.days.to_i : now + Fsrs.fuzzed(days.days).to_i)
   end
 
   def fsrs_card

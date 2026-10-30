@@ -268,7 +268,7 @@ RSpec.describe 'FlashcardsController', type: :request do
       expect(card).to be_srs_review
       expect(card.step).to be_nil
       expect(card.interval).to eq(2)
-      expect(card.next_action_date).to be_within(1.minute).of(2.days.from_now)
+      expect(card.next_action_date).to be_within(1.minute).of(48.hours.from_now) # 48 h exactas, aunque haya cambio de horario
     end
 
     it 'una graduada que se falla pasa a reaprendizaje y vuelve en 10 min' do

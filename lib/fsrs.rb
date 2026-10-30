@@ -88,7 +88,8 @@ module Fsrs
 
     delay = fuzzed(delay) if fuzz && card.state == :review
     card.last_review = now
-    Result.new(card: card, due: now + delay, interval: delay.to_f / 1.day)
+    # en segundos, no en días de calendario: un cambio de horario (DST) no estira el intervalo
+    Result.new(card: card, due: now + delay.to_f, interval: delay.to_f / 1.day)
   end
 
   # Actualiza S y D. Tres casos: primer repaso (valores iniciales por nota), repaso el mismo

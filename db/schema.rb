@@ -186,7 +186,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_30_000003) do
     t.string "name"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.string "time_zone", comment: "Zona horaria IANA del navegador ('America/New_York'); nil = la de la app (UTC). El día de estudio empieza a las 4 am en ella (Fsrs::DAY_START_HOUR)"
+    t.string "time_zone", comment: "Zona horaria IANA del navegador ('America/New_York'); nil = la de la app (Nueva York). El día de estudio empieza a las 4 am en ella (Fsrs::DAY_START_HOUR)"
     t.index ["email"], name: "index_users_on_email", unique: true
   end
 
