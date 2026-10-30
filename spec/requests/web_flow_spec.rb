@@ -102,7 +102,7 @@ RSpec.describe "App web", type: :request do
     get "/estudiar"
     # la traducción ya no va bajo el frente de una Definición: es la pista 2
     expect(response.body).not_to include("(carry)")
-    expect(response.body).to include("Hint", "Another hint", "Mover algo de un lugar a otro.", "Hay que ___ agua.",
+    expect(response.body).to include("Hint", "Another hint", "Full meaning", "Mover algo de un lugar a otro.", "Hay que ___ agua.",
                                      'data-qualities="wrong hard good"', 'data-qualities="wrong hard"', 'name="hints_used"')
 
     patch "/estudiar/#{card.id}", params: { quality: "easy", hints_used: 3 }
