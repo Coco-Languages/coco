@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_30_000003) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_30_000005) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -59,6 +59,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_30_000003) do
     t.float "retrievability", comment: "Probabilidad de recordarla que FSRS predecía al momento del repaso (0-1; 0 si era nueva)"
     t.float "stability", comment: "Stability (días) DESPUÉS del repaso"
     t.float "difficulty", comment: "Difficulty (1-10) DESPUÉS del repaso"
+    t.integer "hints_used", default: 0, null: false, comment: "Cuántas pistas (CardHints) abriste antes de calificar, 0 = ninguna. Con alguna no hay easy; si una era oración, solo wrong o hard"
     t.index ["flashcard_id"], name: "index_flashcard_repetitions_on_flashcard_id"
   end
 

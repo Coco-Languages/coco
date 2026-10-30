@@ -117,6 +117,15 @@ en:
       answer_placeholder: Type your answer…
       show_answer: Show answer
       more: See more
+      hint: "Hint"
+      hint_more: "Another hint"
+      hint_notice_meaning: "With a hint, it wasn't easy."
+      hint_notice_sentence: "The sentence gave the word away: only “Forgot” or “Barely got it”."
+    hints:
+      short: "Short meaning"
+      meaning: "Full meaning"
+      translation: "The word in your language"
+      sentence: "In another sentence"
     grades:
       wrong: "Forgot"
       hard: "Barely got it"
