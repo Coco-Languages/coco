@@ -118,10 +118,10 @@ es:
       show_answer: Ver respuesta
       more: Ver más
     grades:
-      wrong: Mal
-      hard: Regular
-      good: Bien
-      easy: Fácil
+      wrong: "Lo olvidé"
+      hard: "Me costó"
+      good: "Lo sabía"
+      easy: "Fácil"
   intervals:
     minutes: "%{count} min"
     hours: "%{count} h"

@@ -807,8 +807,10 @@
   background: #ff5562;
   color: #fff;
 }
+/* Me costó = ACERTADA: verde claro, no naranja. Con FSRS "Hard" es un aprobado; si parece un
+   aviso, la gente lo pulsa cuando falló (y la carta vuelve tarde). Solo el rojo es fallar. */
 .aidict-grade--hard {
-  background: #fd9d5d;
+  background: #a8e0bf;
 }
 .aidict-grade--good {
   background: #4ac48a;

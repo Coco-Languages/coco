@@ -47,7 +47,7 @@ RSpec.describe "App web", type: :request do
     expect(card.extra).to eq("hint" => "carry")
 
     get "/estudiar"
-    expect(response.body).to include("(sentido de prueba)", "Llevo dos horas esperando.", "Wrong", "Good")
+    expect(response.body).to include("(sentido de prueba)", "Llevo dos horas esperando.", "Forgot", "Barely got it", "Got it")
 
     patch "/estudiar/#{card.id}", params: { quality: "good" }
     expect(card.reload.step).to eq(1)

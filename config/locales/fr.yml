@@ -117,10 +117,10 @@ fr:
       show_answer: Voir la réponse
       more: Voir plus
     grades:
-      wrong: Raté
-      hard: Difficile
-      good: Bien
-      easy: Facile
+      wrong: "Oublié"
+      hard: "De justesse"
+      good: "Je savais"
+      easy: "Facile"
   intervals:
     minutes: "%{count} min"
     hours: "%{count} h"

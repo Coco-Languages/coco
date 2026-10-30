@@ -118,10 +118,10 @@ en:
       show_answer: Show answer
       more: See more
     grades:
-      wrong: Wrong
-      hard: Hard
-      good: Good
-      easy: Easy
+      wrong: "Forgot"
+      hard: "Barely got it"
+      good: "Got it"
+      easy: "Easy"
   intervals:
     minutes: "%{count} min"
     hours: "%{count} h"
