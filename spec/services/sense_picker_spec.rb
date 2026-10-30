@@ -46,6 +46,13 @@ RSpec.describe SensePicker do
     expect(note).to eq("target" => nil, "native" => nil, "form" => "banks")
   end
 
+  it "un \"null\" escrito como texto cuenta como sin forma" do
+    allow(Rails.env).to receive(:test?).and_return(false)
+    allow(AiDictionary).to receive(:api_key).and_return("key")
+    api_returns({ "content" => [ { "type" => "text", "text" => { "choice" => 1, "form_translation" => "null" }.to_json } ] })
+    expect(described_class.pick_sense(word: "pissed", context: "I was pissed.", candidates: senses)).to match([ senses.first, Hash, nil ])
+  end
+
   it "sin elección no hay nota" do
     allow(Rails.env).to receive(:test?).and_return(false)
     allow(AiDictionary).to receive(:api_key).and_return("key")

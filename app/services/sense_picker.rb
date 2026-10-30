@@ -107,7 +107,9 @@ class SensePicker
     output, usage = call_api(word, context, candidates, native_language)
     choice = output["choice"]
     sense = choice.to_i.positive? ? candidates[choice.to_i - 1] : nil
-    note = { "target" => nil, "native" => nil, "form" => output["form_translation"].presence }
+    # a veces el modelo escribe "null" como texto
+    form = output["form_translation"].presence unless output["form_translation"].to_s.strip.casecmp?("null")
+    note = { "target" => nil, "native" => nil, "form" => form }
     [ sense, { "picker_model" => model, "picker_choice" => choice, "picker_candidates" => candidates.map(&:id),
                "picker_seconds" => (Time.current - started_at).round(2), "picker_usage" => usage },
       (note if sense && note["form"]) ]
