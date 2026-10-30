@@ -65,4 +65,38 @@ RSpec.describe Fsrs do
       expect(Fsrs.balanced_days(2, {})).to be_nil
     end
   end
+
+  # 480 repasos de py-fsrs 6.3.2 (40 historias al azar, ver spec/fixtures/fsrs/generate.py).
+  # Si tocas la matemática, esto tiene que seguir cuadrando.
+  it "cuadra con py-fsrs en 480 repasos al azar" do
+    histories = JSON.parse(Rails.root.join("spec/fixtures/fsrs/py_fsrs_histories.json").read)
+    reviews = 0
+    histories.each do |history|
+      card = Fsrs.new_card
+      history.each do |r|
+        result = Fsrs.review(card, r["rating"], Time.zone.parse(r["at"]), fuzz: false)
+        card = result.card
+        reviews += 1
+        expect([ card.state.to_s, card.step ]).to eq([ r["state"], r["step"] ])
+        expect(card.stability).to be_within(1e-5).of(r["stability"])
+        expect(card.difficulty).to be_within(1e-5).of(r["difficulty"])
+        expect(result.due).to be_within(1.second).of(Time.zone.parse(r["due"]))
+      end
+    end
+    expect(reviews).to eq(480)
+  end
+
+  # La única diferencia a propósito con py-fsrs: días de calendario, no de 24 h. Una carta de
+  # "mañana" repasada mañana a primera hora cuenta como un día, no como "el mismo día".
+  it "cuenta días de calendario, no periodos de 24 h" do
+    card = Fsrs::Card.new(state: :review, stability: 1.0, difficulty: 5.0,
+                          last_review: Time.zone.parse("2026-01-01 22:00"))
+    next_morning = Time.zone.parse("2026-01-02 08:00") # 10 h después
+    same_evening = Time.zone.parse("2026-01-01 23:00")
+
+    expect(Fsrs.elapsed_days(card.last_review, next_morning)).to eq(1)
+    otro_dia = Fsrs.review(card, 3, next_morning, fuzz: false).card.stability
+    mismo_dia = Fsrs.review(card, 3, same_evening, fuzz: false).card.stability
+    expect(otro_dia).to be > mismo_dia # fórmula de largo plazo vs. la de corto plazo
+  end
 end

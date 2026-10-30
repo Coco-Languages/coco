@@ -14,8 +14,7 @@
 #     nivel de retención cuesta ~20-30% menos repasos que SM-2.
 #   - "Fuzz": las cartas que añadiste el mismo día no viajan siempre juntas.
 #
-# Este módulo es matemática pura (sin ActiveRecord): Flashcard lo usa y la migración que
-# convirtió el mazo lo usa para reproducir el historial.
+# Este módulo es matemática pura (sin ActiveRecord); Flashcard lo usa.
 module Fsrs
   # Parámetros por defecto de FSRS-6 (py-fsrs 6.3.2). Con ~1.000 repasos propios se podrían
   # optimizar por usuario (el optimizador de py-fsrs); hasta entonces, estos.
@@ -41,9 +40,6 @@ module Fsrs
   # Los botones de la UI → la nota de FSRS (Again, Hard, Good, Easy)
   RATINGS = { 'wrong' => 1, 'hard' => 2, 'good' => 3, 'easy' => 4 }.freeze
 
-  # Las notas del SM-2 viejo (0 Mal, 2 Regular, 4 Bien, 5 Fácil; 1 y 3 no se usaban)
-  SM2_TO_RATING = { 0 => 1, 1 => 1, 2 => 2, 3 => 3, 4 => 3, 5 => 4 }.freeze
-
   # state: :learning, :review o :relearning. Una carta nueva es :learning, step 0, sin memoria.
   # step: el paso de aprendizaje (índice en LEARNING_STEPS / RELEARNING_STEPS); nil en :review.
   Card = Struct.new(:state, :step, :stability, :difficulty, :last_review, keyword_init: true)
@@ -55,12 +51,6 @@ module Fsrs
 
   def new_card
     Card.new(state: :learning, step: 0)
-  end
-
-  # La memoria que tendría una carta con este historial ([[nota, cuándo], ...], en orden), como
-  # hace Anki al activar FSRS en un mazo que ya tenía repasos.
-  def replay(reviews)
-    reviews.inject(new_card) { |card, (rating, at)| review(card, rating, at, fuzz: false).card }
   end
 
   # Probabilidad de recordarla en `now` (0 si nunca se ha estudiado).

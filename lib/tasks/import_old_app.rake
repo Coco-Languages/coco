@@ -70,25 +70,16 @@ namespace :import do
                 card_type: c["card_type"], front: c["front"], back: c["back"], extra: json.(c["extra"]),
                 next_action_date: c["next_action_date"], last_action_date: c["last_action_date"],
                 repetition_streak: c["repetition_streak"], last_action_quality: c["last_action_quality"],
-                interval: c["interval"], ease_factor: c["ease_factor"]).merge(stamp.(c))
+                interval: c["interval"], ease_factor: c["ease_factor"]).merge(stamp.(c)) # sin estado FSRS: entran como nuevas
       end
       Flashcard.insert_all!(cards) if cards.any?
       card_ids = cards.map { |c| c[:id] }.to_set
 
       reps = rows.("SELECT * FROM flashcard_repetitions").select { |r| card_ids.include?(r["flashcard_id"]) }.map do |r|
-        { id: r["id"], flashcard_id: r["flashcard_id"], interval: r["interval"],
-          quality: (Fsrs::SM2_TO_RATING.fetch(r["quality"]) if r["quality"]),
+        { id: r["id"], flashcard_id: r["flashcard_id"], quality: r["quality"], interval: r["interval"],
           ease: r["ease"], days_late: r["days_late"] }.merge(stamp.(r))
       end
       FlashcardRepetition.insert_all!(reps) if reps.any?
-
-      # el mazo viejo era SM-2: la memoria FSRS de cada carta sale de reproducir su historial
-      reps.select { |r| r[:quality] }.group_by { |r| r[:flashcard_id] }.each do |id, log|
-        fsrs = Fsrs.replay(log.map { |r| [ r[:quality], Time.zone.parse(r[:created_at].to_s) ] }.sort_by(&:last))
-        Flashcard.where(id: id).update_all(state: Flashcard.states.fetch(fsrs.state.to_s), step: fsrs.step,
-                                           stability: fsrs.stability, difficulty: fsrs.difficulty,
-                                           last_action_quality: log.last[:quality])
-      end
 
       # con ids copiados a mano, las secuencias hay que adelantarlas
       [ User, Language, UserLanguage, CapturedTerm, AiResponse, Flashcard, FlashcardRepetition ].each do |model|
