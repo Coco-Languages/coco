@@ -35,18 +35,17 @@ class SensePicker
     spending time).
     If the word is part of a fixed expression present in the sentence (e.g. "onda" in
     "¿qué onda?", "up" in "give up", "menos" in "la echo de menos") and there is a sense for
-    that expression, pick the expression's sense, whichever of its words was searched. Judge by meaning, not by construction: the same meaning with different
-    grammar around it (a gerund, an infinitive, another preposition) is the same sense, even if
+    that expression, pick the expression's sense, whichever of its words was searched.
+    Judge by meaning, not by construction: the same meaning with different grammar around it (a gerund, an infinitive, another preposition) is the same sense, even if
     the stored explanation mentions only one construction.
+    A regional sense applies whenever the sentence uses the word with that meaning: you don't
+    need to know where the speaker is from.
 
     Answer 0 if none matches: a different idea, a different part of speech, a regional use
     with its own meaning ("padre" = cool in Mexico is not "padre" = father), or if you are
     unsure. Picking wrong is much worse than answering 0:
     with 0 a new definition is generated; with a wrong pick the learner learns a meaning that
     isn't the right one.
-    Never settle for the closest or most related sense: a sense matches only if its explanation,
-    as written, says what the word means in this sentence. If it covers only part of that meaning,
-    or you would have to stretch it ("the same verb, but here it means..."), answer 0.
 
     Decide the choice FIRST, on its own: the note never justifies a pick. If explaining the
     word in this sentence would need a meaning the sense doesn't give, that is a different
