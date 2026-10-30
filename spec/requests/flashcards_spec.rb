@@ -152,6 +152,19 @@ RSpec.describe 'FlashcardsController', type: :request do
       expect(Flashcard.due).to include(card)
     end
 
+    it 'guarda la nota en la entrada, no en la carta; sin el param no la toca' do
+      ct = captured_with(target_data)
+      ct.update!(note: 'vieja')
+
+      post '/api/v1/flashcards', params: { captured_term_id: ct.id, card_type: 'definition', front: 'a', back: 'b' },
+                                 headers: headers
+      expect(ct.reload.note).to eq('vieja')
+
+      post '/api/v1/flashcards', params: { captured_term_id: ct.id, card_type: 'term_translation', front: 'c', back: 'd',
+                                           note: '  suena a México  ' }, headers: headers
+      expect(ct.reload.note).to eq('suena a México')
+    end
+
     it 'rechaza un card_type inválido' do
       post '/api/v1/flashcards',
            params: { card_type: 'imagen', front: 'a', back: 'b' }, headers: headers
@@ -349,6 +362,16 @@ RSpec.describe 'FlashcardsController', type: :request do
       get '/api/v1/flashcards/due', headers: headers
 
       expect(json[:flashcards][0][:context]).to eq('Me senté en el banco del parque a esperarla.')
+    end
+
+    it 'trae la nota de la entrada (la comparten todas sus cartas)' do
+      ct = captured_with(target_data)
+      ct.update!(note: 'no confundir con apagado')
+      language_role.flashcards.create!(card_type: 'definition', front: 'a', back: 'b', captured_term: ct)
+
+      get '/api/v1/flashcards/due', headers: headers
+
+      expect(json[:flashcards][0][:note]).to eq('no confundir con apagado')
     end
 
     it 'viene null si la carta no salió de la lista' do

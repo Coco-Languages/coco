@@ -81,6 +81,11 @@ en:
       discard: Discard
     add_to_list:
       notice: On your list.
+    note:
+      add: "+ Add a note"
+      edit: "Edit"
+      placeholder: "A note to yourself: it shows on the back of every card for this word"
+      save: "Save note"
   cards:
     types:
       definition: Definition
@@ -96,11 +101,13 @@ en:
       help: Pick one. You always produce the target-language side. You can fix the text first.
       submit: Add this one
       submitting: Adding…
+      note_label: "Note (optional)"
     edit:
       back: "← Back to studying"
       title: Edit card
       help: Changing the text doesn't touch its review schedule.
       submit: Save
+      note_label: "Note (optional)"
     create:
       notice: "“%{back}” added to your deck."
     blank: The front and back can't be empty.

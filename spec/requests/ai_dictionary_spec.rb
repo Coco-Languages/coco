@@ -195,6 +195,14 @@ RSpec.describe 'AiDictionaryController', type: :request do
       expect(term.reload.state).to eq('discarded')
     end
 
+    it 'guarda la nota (vacía = sin nota) y la devuelve en la entrada' do
+      put "/api/v1/captured_terms/#{term.id}/note", params: { note: 'ojo: también "llevar puesto"' }, headers: headers
+      expect(json[:captured_term][:note]).to eq('ojo: también "llevar puesto"')
+
+      put "/api/v1/captured_terms/#{term.id}/note", params: { note: ' ' }, headers: headers
+      expect(term.reload.note).to be_nil
+    end
+
     it 'no toca capturas de otro language_role' do
       other_user = User.create!(name: 'otro', email: 'otro@gmail.com', password: 'holahola', password_confirmation: 'holahola')
       other_role = other_user.user_languages.create!(active: true, native: false, language_id: language_role.language.id)

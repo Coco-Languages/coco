@@ -23,6 +23,13 @@ class TermsController < ApplicationController
     redirect_to term_path(@term), notice: t(".notice")
   end
 
+  # PATCH /terminos/:id/nota: tu nota sobre esta entrada (sale en el dorso de todas sus cartas).
+  # Vacía = sin nota. Se edita desde la página de la palabra y desde "Editar carta".
+  def note
+    @term.update!(note: params[:note].to_s.strip.presence)
+    redirect_back_or_to term_path(@term)
+  end
+
   # PATCH /terminos/:id/descartar
   def discard
     @term.update!(state: :discarded)

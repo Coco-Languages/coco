@@ -89,6 +89,32 @@ RSpec.describe "App web", type: :request do
     expect(response.body).to include("significado de prueba")
   end
 
+  it "la nota de la entrada: se escribe al sacar la carta, sale solo en el dorso y se edita" do
+    post "/buscar", params: { word: "llevar", context: "Llevo dos horas esperando.", mode: "meaning" }
+    term = CapturedTerm.last
+    get "/terminos/#{term.id}"
+    expect(response.body).to include("+ Add a note")
+
+    patch "/terminos/#{term.id}/nota", params: { note: "Paco: así se dice en México" }
+    expect(term.reload.note).to eq("Paco: así se dice en México")
+    get "/lista"
+    get "/terminos/#{term.id}"
+    expect(response.body).to include("Paco: así se dice en México")
+
+    get "/terminos/#{term.id}/carta"
+    expect(response.body).to include("Note (optional)", "Paco: así se dice en México")
+    post "/terminos/#{term.id}/carta", params: { card_type: "definition", front: "frente", back: "llevar", note: "otra nota" }
+    expect(term.reload.note).to eq("otra nota")
+
+    get "/estudiar"
+    expect(response.body).to include("otra nota") # en el dorso (oculto hasta revelar), debajo de la respuesta
+    expect(response.body.index("otra nota")).to be > response.body.index("aidict-card-back")
+
+    card = Flashcard.last
+    patch "/cartas/#{card.id}", params: { front: "frente", back: "llevar", note: "" }
+    expect(term.reload.note).to be_nil
+  end
+
   it "las pistas: una por toque, quitan botones y el servidor topa la nota" do
     term = role.captured_terms.create!(term: "llevar", state: :learned)
     term.ai_responses.create!(question: nil, meta: {}, response_json: {

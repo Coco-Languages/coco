@@ -1,0 +1,16 @@
+<%# Tu nota sobre esta entrada (sale en el dorso de todas sus cartas). Una línea si la hay; si no, un
+    enlace discreto. Se edita aquí mismo, a un toque. Espejo de la nota en coco-extension/render.js. %>
+<details class="aidict-note">
+  <summary class="aidict-note-summary">
+    <% if term.note.present? %>
+      <span class="aidict-note-text"><%= term.note %></span>
+      <span class="aidict-note-action"><%= t("terms.note.edit") %></span>
+    <% else %>
+      <span class="aidict-note-action"><%= t("terms.note.add") %></span>
+    <% end %>
+  </summary>
+  <%= form_with url: note_term_path(term), method: :patch, class: "aidict-note-form" do |f| %>
+    <%= f.text_area :note, value: term.note, rows: 2, class: "aidict-input", placeholder: t("terms.note.placeholder") %>
+    <%= f.submit t("terms.note.save"), class: "aidict-btn-search" %>
+  <% end %>
+</details>
