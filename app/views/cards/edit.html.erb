@@ -5,6 +5,12 @@
   <%= form_with model: @card, url: card_path(@card), method: :patch, class: "aidict-form" do |f| %>
     <%= f.text_area :front, name: "front", class: "aidict-input", rows: 3 %>
     <%= f.text_area :back, name: "back", class: "aidict-input", rows: 2 %>
+    <% if @card.captured_term %>
+      <label class="aidict-note-label">
+        <%= t(".note_label") %>
+        <%= text_area_tag :note, @card.captured_term.note, class: "aidict-input", rows: 2, placeholder: t("terms.note.placeholder") %>
+      </label>
+    <% end %>
     <%= f.submit t(".submit"), class: "aidict-btn-search" %>
   <% end %>
 </div>

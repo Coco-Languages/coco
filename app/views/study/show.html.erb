@@ -38,6 +38,11 @@
           <p class="aidict-card-back"><%= @card.back %></p>
         </div>
 
+        <%# tu nota sobre la entrada: solo en el dorso (en el frente podría delatar la respuesta) %>
+        <% if @card.captured_term&.note.present? %>
+          <p class="aidict-card-note"><%= @card.captured_term.note %></p>
+        <% end %>
+
         <%# la oración donde lo capturaste: siempre visible, la carta sigue atada a su contexto real %>
         <% if @card.captured_term&.context.present? %>
           <p class="aidict-card-context">“<%= @card.captured_term.context %>”</p>

@@ -80,6 +80,11 @@ fr:
       discard: Écarter
     add_to_list:
       notice: Dans ta liste.
+    note:
+      add: "+ Ajouter une note"
+      edit: "Modifier"
+      placeholder: "Une note pour toi : elle s’affiche au dos de toutes les cartes de ce mot"
+      save: "Enregistrer la note"
   cards:
     types:
       definition: Définition
@@ -95,11 +100,13 @@ fr:
       help: Choisis-en une. C'est toujours toi qui produis la version dans la langue cible. Tu peux corriger le texte avant.
       submit: Ajouter celle-ci
       submitting: Ajout…
+      note_label: "Note (facultative)"
     edit:
       back: "← Retour à l'étude"
       title: Modifier la carte
       help: Changer le texte ne touche pas à son calendrier de révision.
       submit: Enregistrer
+      note_label: "Note (facultative)"
     create:
       notice: "« %{back} » ajouté à ton paquet."
     blank: Le recto et le verso ne peuvent pas être vides.

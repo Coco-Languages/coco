@@ -59,7 +59,7 @@ class TermSummary
                   .find { |json| json.is_a?(Hash) && json.key?("register") } || {}
 
     @term.attributes
-         .slice("id", "term", "form", "context", "translation", "frequency_level", "state", "created_at")
+         .slice("id", "term", "form", "context", "translation", "frequency_level", "state", "note", "created_at")
          .merge("short_gloss" => initial["short_gloss"], "times_seen" => times_seen,
                 # sin banda (null) la UI explica por qué: no reconocida, otro idioma o nombre propio
                 "detected_case" => initial["detected_case"],

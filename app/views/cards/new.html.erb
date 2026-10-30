@@ -7,25 +7,33 @@
     <p class="aidict-notice"><%= t(".no_material") %></p>
   <% else %>
     <p class="aidict-modal-help"><%= t(".help") %></p>
-    <div class="aidict-cardopts">
-      <% @candidates.each do |card| %>
-        <%= form_with url: term_card_path(@term), class: "aidict-cardopt" do |f| %>
-          <span class="aidict-cardopt-label"><%= t(card[:card_type], scope: "cards.types") %></span>
-          <span class="aidict-cardopt-card">
-            <span class="aidict-cardopt-face">
-              <%= f.text_area :front, value: card[:front], class: "aidict-cardopt-input", rows: 2 %>
-              <% if card[:extra]["hint"].present? %><span class="aidict-cardopt-hint"><%= card[:extra]["hint"] %></span><% end %>
+    <%# una sola nota para todas las candidatas: es de la entrada, no de la carta; viaja con la que envíes %>
+    <div data-controller="note-copy">
+      <label class="aidict-note-label">
+        <%= t(".note_label") %>
+        <textarea class="aidict-input" rows="2" placeholder="<%= t("terms.note.placeholder") %>" data-note-copy-target="source"><%= @term.note %></textarea>
+      </label>
+      <div class="aidict-cardopts">
+        <% @candidates.each do |card| %>
+          <%= form_with url: term_card_path(@term), class: "aidict-cardopt", data: { action: "submit->note-copy#copy" } do |f| %>
+            <%= hidden_field_tag :note, @term.note, id: nil %>
+            <span class="aidict-cardopt-label"><%= t(card[:card_type], scope: "cards.types") %></span>
+            <span class="aidict-cardopt-card">
+              <span class="aidict-cardopt-face">
+                <%= f.text_area :front, value: card[:front], class: "aidict-cardopt-input", rows: 2 %>
+                <% if card[:extra]["hint"].present? %><span class="aidict-cardopt-hint"><%= card[:extra]["hint"] %></span><% end %>
+              </span>
+              <span class="aidict-cardopt-face aidict-cardopt-face--back">
+                <%= f.text_area :back, value: card[:back], class: "aidict-cardopt-input aidict-cardopt-input--back", rows: 1 %>
+              </span>
             </span>
-            <span class="aidict-cardopt-face aidict-cardopt-face--back">
-              <%= f.text_area :back, value: card[:back], class: "aidict-cardopt-input aidict-cardopt-input--back", rows: 1 %>
-            </span>
-          </span>
-          <span class="aidict-cardopt-help"><%= t(card[:card_type], scope: "cards.help") %></span>
-          <%= f.hidden_field :card_type, value: card[:card_type] %>
-          <% card[:extra].each do |key, value| %><%= hidden_field_tag "extra[#{key}]", value %><% end %>
-          <%= f.submit t(".submit"), class: "aidict-btn-primary", data: { turbo_submits_with: t(".submitting") } %>
+            <span class="aidict-cardopt-help"><%= t(card[:card_type], scope: "cards.help") %></span>
+            <%= f.hidden_field :card_type, value: card[:card_type] %>
+            <% card[:extra].each do |key, value| %><%= hidden_field_tag "extra[#{key}]", value %><% end %>
+            <%= f.submit t(".submit"), class: "aidict-btn-primary", data: { turbo_submits_with: t(".submitting") } %>
+          <% end %>
         <% end %>
-      <% end %>
+      </div>
     </div>
   <% end %>
 </div>
