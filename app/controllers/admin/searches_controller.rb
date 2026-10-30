@@ -16,9 +16,24 @@ class Admin::SearchesController < ApplicationController
     @languages = Language.all.index_by(&:id)
     @traces = responses.map { |r| SearchTrace.new(r, sense: senses[r.meta.to_h["sense_id"]]) }
     @users_without_zone = User.where(time_zone: nil).order(:id).pluck(:email)
+    @duplicates = duplicate_term_ids(responses.map(&:captured_term))
+    @reports = Report.pending.includes(:user).order(created_at: :desc).limit(50)
   end
 
   private
+
+  # Entradas de la página que comparten acepción con otra entrada viva del mismo usuario e idioma,
+  # o que, sin acepción, comparten texto con otra sin acepción (ver SearchTrace#flags).
+  def duplicate_term_ids(terms)
+    live = CapturedTerm.where.not(state: :discarded).where(user_id: terms.map(&:user_id).uniq)
+    sensed = live.where.not(sense_id: nil).group(:user_id, :language_id, :sense_id).having("count(*) > 1")
+                 .pluck(:user_id, :language_id, :sense_id).to_set
+    senseless = live.where(sense_id: nil).group(:user_id, :language_id, Arel.sql("lower(term)")).having("count(*) > 1")
+                    .pluck(:user_id, :language_id, Arel.sql("lower(term)")).to_set
+    terms.select do |t|
+      t.sense_id ? sensed.include?([ t.user_id, t.language_id, t.sense_id ]) : senseless.include?([ t.user_id, t.language_id, t.term.downcase ])
+    end.map(&:id).to_set
+  end
 
   def require_admin
     admins = ENV["ADMIN_EMAILS"].to_s.split(",").map { |email| email.strip.downcase }
