@@ -118,9 +118,9 @@ fr:
       more: Voir plus
     grades:
       wrong: "Oublié"
-      hard: "De justesse"
-      good: "Je savais"
-      easy: "Facile"
+      hard: "Réussi de justesse"
+      good: "Réussi"
+      easy: "Réussi facilement"
   intervals:
     minutes: "%{count} min"
     hours: "%{count} h"

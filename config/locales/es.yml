@@ -119,9 +119,9 @@ es:
       more: Ver más
     grades:
       wrong: "Lo olvidé"
-      hard: "A duras penas"
-      good: "Lo sabía"
-      easy: "Fácil"
+      hard: "Apenas acerté"
+      good: "Acerté"
+      easy: "Acerté fácil"
   intervals:
     minutes: "%{count} min"
     hours: "%{count} h"

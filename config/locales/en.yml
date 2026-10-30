@@ -121,7 +121,7 @@ en:
       wrong: "Forgot"
       hard: "Barely got it"
       good: "Got it"
-      easy: "Easy"
+      easy: "Got it easily"
   intervals:
     minutes: "%{count} min"
     hours: "%{count} h"
