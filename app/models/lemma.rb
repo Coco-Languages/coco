@@ -67,8 +67,12 @@ class Lemma < ApplicationRecord
   # Lo que el pronombre le cambia al verbo, por idioma
   def self.stem_variants(stem, rest, code)
     case code
-    # el acento que agrega el pronombre: "quéda" → queda, "dá" → da
-    when "es" then [ stem, stem.tr("áéíóú", "aeiou") ]
+    # el acento que agrega el pronombre: "quéda" → queda, "dá" → da; y la letra que se cae antes
+    # de "nos" y "os": "vámo|nos" → vamos, "senta|os" → sentad
+    when "es"
+      plain = stem.tr("áéíóú", "aeiou")
+      dropped = ("#{plain}s" if rest.start_with?("nos")) || ("#{plain}d" if rest.start_with?("os"))
+      [ stem, plain, dropped ]
     # la consonante doblada tras un monosílabo ("dam|melo" → da, "dim|mi" → di) y el infinitivo
     # sin su -e ("dir|telo" → dire)
     when "it" then [ stem, (stem.chop if stem[-1] == rest[0]), ("#{stem}e" if stem.end_with?("r")) ]
@@ -90,7 +94,10 @@ class Lemma < ApplicationRecord
   def self.words_in(text, language)
     tokens = words_of(text).uniq
     tokens |= tokens.filter_map { |token| CHAT_SPELLINGS.fetch(language.code, {})[token] }
-    keys = where(id: Inflection.where(language: language, form: tokens).select(:lemma_id)).pluck(:key)
+    # y sin pronombres pegados, aunque sea forma conocida: "date cuenta" y "dándome cuenta" traen
+    # dar (para "darse cuenta"). Aquí solo hace el filtro más permisivo, nunca agrega candidatos.
+    stems = tokens.flat_map { |token| without_clitics(token, language) }
+    keys = where(id: Inflection.where(language: language, form: tokens + stems).select(:lemma_id)).pluck(:key)
     (tokens + keys).map { |w| fold(w) }.to_set
   end
 
