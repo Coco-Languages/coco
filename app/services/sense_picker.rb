@@ -44,6 +44,9 @@ class SensePicker
     unsure. Picking wrong is much worse than answering 0:
     with 0 a new definition is generated; with a wrong pick the learner learns a meaning that
     isn't the right one.
+    Never settle for the closest or most related sense: a sense matches only if its explanation,
+    as written, says what the word means in this sentence. If it covers only part of that meaning,
+    or you would have to stretch it ("the same verb, but here it means..."), answer 0.
 
     Decide the choice FIRST, on its own: the note never justifies a pick. If explaining the
     word in this sentence would need a meaning the sense doesn't give, that is a different
@@ -52,7 +55,8 @@ class SensePicker
     Only if you picked a sense, the "in this sentence" note. It is not about the word's meaning
     (the definition, shown right above it, already covers that); it is about what surrounds the
     word in this sentence. First classify it in note_kind:
-    - irony: irony, sarcasm, exaggeration or a joke the speaker is making;
+    - irony: the speaker means something other than (or the opposite of) the literal words:
+      irony, sarcasm, a joke they are making. Something merely funny or exaggerated isn't;
     - cultural_reference: a custom, a holiday, a famous person or place;
     - reference: only when the searched word is itself a pronoun or reference, who or what it
       points to ("lo" = the car mentioned before);
