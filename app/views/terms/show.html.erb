@@ -28,8 +28,8 @@
         muestra layered_controller.js: sin JS no aparece) %>
     <% if layered %><p class="aidict-notice aidict-nuance-coming aidict-layered-wait" data-layered-target="wait" hidden><%= t("searches.form.nuance_coming") %></p><% end %>
 
-    <% if @term.context.present? && !params[:buscado] %>
-      <p class="aidict-context-line">“<%= @term.context %>”</p>
+    <% if @context.present? %>
+      <p class="aidict-context-line">“<%= @context %>”</p>
     <% end %>
 
     <% if searched.present? && unit.present? && !searched.casecmp?(unit) %>
