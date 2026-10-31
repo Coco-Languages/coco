@@ -89,13 +89,11 @@ class AiDictionary
        option give: the phrase in target, its translation/gloss back into native (so
        the learner can check the nuance), and a short usage note in BOTH languages
        (when it's used, register, nuances).
-       Give EVERY option a native speaker would naturally use in this context
-       (usually 2 to 4), not just the first one or two that come to mind: the plain
-       everyday one plus common colloquial or regional ones (name the region in the
-       note). Leave out translations that are common for the phrase but do NOT fit
-       this context. If one of those is a likely trap for the learner, warn about it
-       in the first option's usage note ("give away" an answer: not "delatar", which
-       is for a face or a detail giving someone away).
+       Give every option a native speaker would naturally use in this context, and
+       only those: sometimes that is one, sometimes many. Include common colloquial,
+       slang or regional ones that fit (name the region in the note), ordered by how
+       well they fit, after the more neutral ones. Never pad the list with options
+       that are too general or only half fit.
 
     4. If it is in the TARGET language, give the MEANING of the sense used in this
        sentence, in the fields below. Each one is written twice: in
