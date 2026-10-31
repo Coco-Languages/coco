@@ -320,6 +320,7 @@ fr:
           no_sense: mot sans sens
           uses_word: la définition utilise le mot
           slow_head: gloss lent (> 5 s)
+          repaired_text: "texte échappé réparé (coupé ?)"
           duplicate_entry: entrée en double
         steps:
           picker: sélecteur

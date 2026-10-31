@@ -322,6 +322,7 @@ en:
           no_sense: word with no sense
           uses_word: definition uses the word
           slow_head: slow gloss (> 5 s)
+          repaired_text: "escaped text repaired (cut off?)"
           duplicate_entry: duplicate entry
         steps:
           picker: picker
