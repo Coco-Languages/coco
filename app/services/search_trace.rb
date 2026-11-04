@@ -61,6 +61,8 @@ class SearchTrace
   #   no_sense        una palabra suelta, con oración y en el idioma meta, quedó sin acepción (¿sin lema?)
   #   uses_word       la definición completa usa la palabra o la forma buscada (regla de coco#22)
   #   slow_head       el gloss tardó más de SLOW_HEAD_SECONDS
+  #   repaired_text   el modelo escapó dos veces ("opci\u00f3n", AiText): se arregló, pero si había una
+  #                   barra al final el texto se cortó ("…"). También las viejas sin arreglar
   #   duplicate_entry dos entradas para lo mismo (las entradas estrictas, coco#19, no deberían dejarlo)
   def flags(duplicate: false)
     list = []
@@ -68,6 +70,7 @@ class SearchTrace
     list << :no_sense if no_sense?
     list << :uses_word if uses_word?
     list << :slow_head if meta["head_seconds"].to_f > SLOW_HEAD_SECONDS
+    list << :repaired_text if meta["repaired_text"] || AiText.garbled?(answer)
     list << :duplicate_entry if duplicate
     list
   end
