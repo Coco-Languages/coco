@@ -1434,21 +1434,8 @@
 .aidict-newsearch-bar::before { content: "🔍"; margin-right: 10px; }
 .aidict-newsearch[open] .aidict-newsearch-bar { display: none; }
 
-/* la definición completa, a un toque */
+/* la definición completa, debajo de los botones */
 .aidict-more { margin-top: 16px; }
-.aidict-more-toggle {
-  list-style: none;
-  cursor: pointer;
-  color: #5f9dff;
-  font-size: 15px;
-  font-weight: 600;
-  padding: 4px 0;
-}
-.aidict-more-toggle::-webkit-details-marker { display: none; }
-.aidict-more .aidict-more-hide,
-.aidict-more[open] .aidict-more-show { display: none; }
-.aidict-more[open] .aidict-more-hide { display: inline; }
-.aidict-more[open] > .aidict-more-toggle { margin-bottom: 4px; }
 
 /* el veredicto lleva su razón en el tooltip, como la banda */
 .aidict-chip--verdict { position: relative; outline: none; cursor: help; }
