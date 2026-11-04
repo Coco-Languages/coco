@@ -13,8 +13,10 @@
   <% end %>
 
   <%# data-search-stale: una búsqueda nueva desde aquí la esconde mientras llega la respuesta %>
-  <%# --arrived: lo que no estaba en la cabeza aparece suave debajo de ella (aidict.css) %>
-  <div class="aidict-result <%= "aidict-result--arrived" if params[:buscado] %>" data-controller="langview" data-lang-view="target" data-search-stale>
+  <%# --arrived: lo que no estaba en la cabeza aparece suave debajo de ella (aidict.css). --layered: la
+      respuesta llegó entera (de_una, sin cabeza antes): la cabeza ya está y el resto entra un instante
+      después, para que igual se lea en capas (Michael, 2026-11-04) %>
+  <div class="aidict-result <%= "aidict-result--arrived" if params[:buscado] %> <%= "aidict-result--layered" if params[:buscado] && params[:de_una] %>" data-controller="langview" data-lang-view="target" data-search-stale>
     <%# Clickeaste una palabra suelta y la unidad de significado es otra ("onda" en "¿qué onda?"),
         o era un error de escritura. Decírselo es la parte pedagógica del momento. %>
     <% searched = CaptureSearch.normalized_term(params[:buscado]); unit = @response&.dig("analyzed_unit").to_s.strip %>

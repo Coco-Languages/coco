@@ -60,7 +60,7 @@ RSpec.describe "App web", type: :request do
 
     post "/buscar", params: { word: "llevar", context: "Llevo dos horas esperando.", mode: "meaning" }
     term = CapturedTerm.last
-    expect(response).to redirect_to(term_path(term, buscado: "llevar"))
+    expect(response).to redirect_to(term_path(term, buscado: "llevar", de_una: 1))
     follow_redirect!
     expect(response.body).to include("test gloss for llevar", "significado de prueba", "Gap in your map")
 

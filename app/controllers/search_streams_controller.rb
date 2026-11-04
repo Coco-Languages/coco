@@ -22,7 +22,10 @@ class SearchStreamsController < ApplicationController
       write(helpers.turbo_stream.update("search-page", render_to_string(partial: "searches/head", formats: :html, locals: { head: head, searched: word, no_context: params[:context].blank? })))
       @head_shown = true
     end
-    write(helpers.turbo_stream_action_tag(:visit, url: term_path(result.term, buscado: word, sin_oracion: (1 if params[:context].blank?))))
+    # de_una: la respuesta llegó entera, sin cabeza antes (acepción reusada o reciclada); la página
+    # la muestra igual en capas (terms/show)
+    write(helpers.turbo_stream_action_tag(:visit, url: term_path(result.term, buscado: word, sin_oracion: (1 if params[:context].blank?),
+                                                                 de_una: (1 unless @head_shown))))
   rescue AiDictionary::Error => e
     Rails.logger.error("AiDictionary error: #{e.message}")
     # con la cabeza ya en pantalla el buscador está plegado: se vuelve a abrir para avisar ahí
