@@ -338,6 +338,36 @@
   color: #aeb6bf;
 }
 
+.aidict-option-link {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.aidict-option-open {
+  color: #4f8cff;
+  font-size: 14px;
+}
+
+.aidict-option-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.aidict-option-chips .aidict-level {
+  margin: 0;
+}
+
+.aidict-option-sentence {
+  margin: 6px 0 0;
+  font-style: italic;
+  color: #aeb6bf;
+  font-size: 14px;
+}
+
 /* acciones */
 .aidict-actions {
   display: flex;

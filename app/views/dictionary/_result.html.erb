@@ -6,10 +6,26 @@
   <div class="aidict-section">
     <h3 class="aidict-section-title"><%= t(".ways_to_say_it") %></h3>
     <ol class="aidict-options">
+      <%# Cada opción es su propia palabra: su fila con su banda y sus advertencias, y a un toque su
+          entrada normal (la búsqueda de siempre, con tu oración en el idioma meta). Ahí se agrega a la
+          lista o al mazo, con lema, acepción y pistas. Igual en la extensión (render.js). %>
       <% Array(response["translation_options"]).each do |op| %>
         <li class="aidict-option">
-          <div class="aidict-option-phrase"><%= op["target_phrase"] %></div>
+          <%= link_to root_path(word: op["target_phrase"], context: op["sentence_in_target"].presence, mode: "meaning", go: 1),
+                      class: "aidict-option-link" do %>
+            <span class="aidict-option-phrase"><%= op["target_phrase"] %></span>
+            <span class="aidict-option-open"><%= t(".open_option") %> →</span>
+          <% end %>
           <div class="aidict-option-translation"><%= op["native_translation"] %></div>
+          <% if op["frequency_level"] || Array(op["registers"]).any? || op["region"].present? %>
+            <div class="aidict-option-chips">
+              <%= render "dictionary/level_badge", summary: { "frequency_level" => op["frequency_level"] }, compact: true %>
+              <%= render "dictionary/usage_tags", summary: { "registers" => Array(op["registers"]) - %w[neutral], "region" => op["region"].presence } %>
+            </div>
+          <% end %>
+          <% if op["sentence_in_target"].present? %>
+            <p class="aidict-option-sentence lv-target">“<%= op["sentence_in_target"] %>”</p>
+          <% end %>
           <p class="aidict-option-note lv-target"><%= op["usage_note_target_lang"] %></p>
           <p class="aidict-option-note aidict-option-note--native lv-native"><%= op["usage_note_native_lang"] %></p>
         </li>

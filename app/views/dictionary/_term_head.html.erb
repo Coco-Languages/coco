@@ -18,4 +18,6 @@
     <%= render "dictionary/usage_tags", summary: summary, understood: understood, understood_value: (response || {})["understood_by"] || summary["understood_by"] %>
   </div>
 </div>
-<%= render "dictionary/level_badge", summary: summary %>
+<%# en "¿cómo digo?" cada opción lleva su banda (dictionary/_result): una sola aquí sería la de la
+    primera opción, como si fuera la de todas %>
+<%= render "dictionary/level_badge", summary: summary unless detected == "native_language" %>
