@@ -27,6 +27,7 @@ class Api::V1::SearchStreamsController < Api::BaseController
     write(result: search_json(result))
   rescue AiDictionary::Error => e
     Rails.logger.error("AiDictionary error: #{e.message}")
+    Rails.error.report(e, handled: true)
     write(error: I18n.t("api.search_failed"))
   ensure
     response.stream.close

@@ -21,6 +21,7 @@ class SearchStreamsController < ApplicationController
     write(helpers.turbo_stream_action_tag(:visit, url: term_path(result.term, buscado: word, sin_oracion: (1 if params[:context].blank?))))
   rescue AiDictionary::Error => e
     Rails.logger.error("AiDictionary error: #{e.message}")
+    Rails.error.report(e, handled: true)
     write(answer(helpers.tag.p(t("searches.create.failed"), class: "aidict-notice")))
   ensure
     response.stream.close
