@@ -12,6 +12,13 @@ RSpec.describe "Login de la API", type: :request do
     expect(json[:email]).to eq("paco@example.com")
   end
 
+  it "el token dura un año" do
+    post "/login", params: { user: { email: "paco@example.com", password: "secreto123" } }, as: :json
+    payload = ApiToken.decode(response.headers["Authorization"])
+
+    expect(Time.at(payload["exp"])).to be_within(1.day).of(1.year.from_now)
+  end
+
   it "rechaza una contraseña incorrecta sin token" do
     post "/login", params: { user: { email: "paco@example.com", password: "otra" } }, as: :json
 
