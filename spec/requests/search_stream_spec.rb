@@ -21,6 +21,19 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     expect(visit).to include('action="visit"', "url=\"#{term_path(term, buscado: 'llevar')}\"")
   end
 
+  it "una respuesta que llega entera (sin cabeza antes) igual se muestra en capas" do
+    post "/buscar/vivo", params: { word: "llevar", context: "Llevo dos horas esperando.", mode: "meaning" }
+    term = CapturedTerm.last
+    post "/buscar/vivo", params: { word: "llevar", context: "Llevo dos horas esperando.", mode: "meaning" } # reciclada
+    expect(response.body).not_to include('target="search-page"') # sin cabeza
+    expect(response.body).to include("url=\"#{ERB::Util.h(term_path(term, buscado: 'llevar', de_una: 1))}\"")
+
+    get term_path(term, buscado: "llevar", de_una: 1)
+    expect(Nokogiri::HTML(response.body).at_css(".aidict-result.aidict-result--layered")).to be_present
+    get term_path(term, buscado: "llevar") # con cabeza antes: solo el fundido corto
+    expect(response.body).not_to include("aidict-result--layered")
+  end
+
   it "la cabeza ya trae el esqueleto de la página del término, así al llegar esa nada brinca" do
     post "/buscar/vivo", params: { word: "llevar", context: "Llevo dos horas esperando.", mode: "meaning" }
     head = Nokogiri::HTML(response.body.split("</turbo-stream>").first)

@@ -1413,6 +1413,13 @@
   animation: aidict-fill-in 0.3s ease-out;
 }
 
+/* la respuesta llegó entera (acepción reusada): la cabeza al instante, el resto 0,4 s después con un
+   fundido de 0,4 s, para que igual se lea en capas sin hacer esperar de verdad. `both` lo deja
+   oculto durante la pausa. */
+.aidict-result--layered > :not(.aidict-result-top, .aidict-level, .aidict-no-context) {
+  animation: aidict-fill-in 0.4s ease-out 0.4s both;
+}
+
 @keyframes aidict-fill-in {
   from { opacity: 0; transform: translateY(4px); }
 }
