@@ -170,9 +170,11 @@
   font-weight: 600;
 }
 
-/* debajo de la seña: tu idioma, un poco más chico, claro y en negrita */
+/* debajo de la seña: tu idioma, un poco más chico, claro, en negrita y en cursiva (la
+   cursiva marca "otro idioma", como en los diccionarios bilingües) */
 .aidict-gloss .aidict-gloss-sense + .aidict-gloss-translation {
   margin-top: 4px;
+  font-style: italic;
   color: #c9d1db;
   font-size: 16px;
 }
