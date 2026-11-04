@@ -84,14 +84,14 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     expect(response.body).to include("⚠ Vulgar")
   end
 
-  it "la página va en capas: los botones antes de la definición, que llega abierta también desde una búsqueda" do
+  it "la página va en capas: los botones antes de la definición, que se ve siempre y sin pliegue" do
     post "/buscar/vivo", params: { word: "llevar", context: "Llevo dos horas esperando.", mode: "meaning" }
     term = CapturedTerm.last
 
     get term_path(term, buscado: "llevar")
     html = Nokogiri::HTML(response.body)
-    more = html.at_css("details.aidict-more")
-    expect(more["open"]).not_to be_nil
+    expect(html.at_css("div.aidict-more")).to be_present
+    expect(html.at_css(".aidict-more-toggle")).to be_nil # sin "Ocultar definición"
     expect(response.body.index("aidict-actions")).to be < response.body.index("aidict-more")
     expect(html.at_css("details.aidict-newsearch")).to be_present # el buscador, plegado en una barra
     expect(response.body).not_to include("aidict-chip--commonality") # la banda ya dice qué tan común es
@@ -99,8 +99,8 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     expect(html.at_css(".aidict-chip--verdict")["data-tip"]).to eq("Basic for your level: a gap in your map")
     expect(html.css(".aidict-level-note").map(&:text)).not_to include("Basic for your level: a gap in your map")
 
-    get term_path(term) # desde la lista vienes a ver la definición: abierta
-    expect(Nokogiri::HTML(response.body).at_css("details.aidict-more")["open"]).not_to be_nil
+    get term_path(term) # desde la lista, igual
+    expect(Nokogiri::HTML(response.body).at_css("div.aidict-more")).to be_present
   end
 
   it "cuántos nativos lo entienden va junto a las etiquetas, con la región; no en \"¿cómo digo?\"" do
