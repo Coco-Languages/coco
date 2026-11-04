@@ -308,6 +308,7 @@ es:
           new_sense: completa → acepción nueva
           existing_sense: completa → acepción existente
           no_sense: completa, sin acepción
+        all_searches: "Todas las búsquedas"
         reports:
           one: "1 reporte sin revisar"
           other: "%{count} reportes sin revisar"
