@@ -317,7 +317,7 @@ es:
         entry: entrada
         card_id: carta
         resolve: "Marcar revisado"
-        report_note: "Nota"
+        report_note: "Nota del usuario"
         no_note: "sin nota"
         see_entry: "ver lo que vio"
         sources:
