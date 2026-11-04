@@ -1,0 +1,10 @@
+# Railway lee este archivo en cada deploy; pisa lo que diga el dashboard (Settings → Deploy).
+# Deploy sin corte: Railway solo manda tráfico al contenedor nuevo cuando /up (ruta de Rails)
+# responde 200; si no responde en 300 s, el deploy falla y el viejo sigue sirviendo.
+# Después del cambio, el viejo ya no recibe peticiones nuevas, pero tiene 30 s para terminar
+# las que tenía a medias (p. ej. una búsqueda en vivo) antes de apagarse.
+
+[deploy]
+healthcheckPath = "/up"
+healthcheckTimeout = 300
+drainingSeconds = 30
