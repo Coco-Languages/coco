@@ -91,7 +91,7 @@ class SenseTranslator
 
     parsed = JSON.parse(response.body)
     text = (parsed["content"] || []).find { |block| block["type"] == "text" }&.dig("text")
-    [ JSON.parse(text.to_s), parsed["usage"] ]
+    [ AiText.repair(JSON.parse(text.to_s)), parsed["usage"] ]
   end
 
   # Cómo quedó en el nativo con que nació la acepción: el gloss y el significado (el matiz).

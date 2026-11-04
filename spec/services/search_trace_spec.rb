@@ -44,6 +44,13 @@ RSpec.describe SearchTrace, "#flags" do
     expect(trace({ "picker_error" => "Net::ReadTimeout", "head_seconds" => 6.2 }, target).flags).to eq(%i[picker_error slow_head])
   end
 
+  it "separa el texto arreglado al leer del que el usuario todavía ve con escapes" do
+    term.sense_id = 1
+    expect(trace({ "repaired_text" => true }, target).flags).to eq([ :repaired_text ])
+    expect(trace({}, target('la opci\\u00f3n')).flags).to eq([ :garbled_text ])
+    expect(trace({ "repaired_text" => true }, target('la opci\\u00f3n')).flags).to eq([ :garbled_text ])
+  end
+
   it "marca una palabra suelta con oración que quedó sin acepción, pero no una frase ni sin oración" do
     expect(trace({ "searched_term" => "corriste", "context_sentence" => "Corriste mucho." }, target).flags).to eq([ :no_sense ])
     expect(trace({ "searched_term" => "corriste" }, target).flags).to eq([])
