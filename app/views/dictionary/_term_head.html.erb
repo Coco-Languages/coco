@@ -6,7 +6,7 @@
 <div class="aidict-result-top">
   <div>
     <span class="aidict-term"><%= summary["term"] %></span><% if form.present? %><span class="aidict-term-form">(<%= form %><%= " · #{form_translation}" if form_translation.present? %>)</span><% end %>
-    <%= render "dictionary/gloss", gloss: (response || {})["short_gloss"] || summary["short_gloss"], term: summary["term"], fallback: summary["translation"] %>
+    <%= render "dictionary/gloss", gloss: (response || {})["short_gloss"] || summary["short_gloss"], term: summary["term"], fallback: summary["translation"], sense_first: true %>
     <% meaning = (response || {})["meaning"].is_a?(Hash) ? response["meaning"] : {} %>
     <% commonality = meaning.dig("target_language_version", "commonality") || meaning.dig("native_language_version", "commonality") %>
     <%# en "¿cómo digo?" la cabeza es una palabra de tu idioma: ahí no va. La región, la misma del chip

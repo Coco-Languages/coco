@@ -285,6 +285,10 @@ class AiDictionary
         If detected_case is other_language or unrecognizable: register an empty list,
         region and understood_by null.
 
+    TEXT IN THE JSON. Write every letter as itself (á, ñ, é), never as a \\u
+    escape. To quote words inside a text field, use single quotes ('se me escapó'),
+    never double quotes.
+
     LANGUAGE NOTES (apply the ones for the target language):
     - Spanish:
       - Expressions: "onda" in "¿qué onda?", "menos" in "te echo mucho de menos"; but
@@ -480,9 +484,13 @@ class AiDictionary
     text_block = (parsed['content'] || []).find { |block| block['type'] == 'text' }
     raise Error, "Respuesta sin bloque de texto: #{parsed.to_json}" if text_block.nil?
 
+    data = JSON.parse(text_block['text'])
+    garbled = AiText.garbled?(data)
     Result.new(
-      JSON.parse(text_block['text']),
+      AiText.repair(data),
       {
+        # el modelo escapó dos veces (AiText): se arregló, y /admin/busquedas lo marca
+        'repaired_text' => (true if garbled),
         # el modelo lo reporta la respuesta, no la config: si algún día hay fallback, queremos el que respondió
         'model' => parsed['model'] || model,
         'stop_reason' => parsed['stop_reason'],
@@ -564,7 +572,7 @@ class AiDictionary
     return nil if cut.nil?
 
     head = JSON.parse("#{text[0...cut]}}")
-    head.slice(*HEAD_KEYS) if HEAD_KEYS.all? { |key| head.key?(key) }
+    AiText.repair(head.slice(*HEAD_KEYS)) if HEAD_KEYS.all? { |key| head.key?(key) }
   rescue JSON::ParserError
     nil
   end
