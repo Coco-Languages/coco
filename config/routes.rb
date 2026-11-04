@@ -32,6 +32,7 @@ Rails.application.routes.draw do
   post "/reportes" => "reports#create", as: :reports # "Algo raro" (Report)
   get "/admin/busquedas" => "admin/searches#index", as: :admin_searches
   patch "/admin/reportes/:id/revisado" => "admin/reports#resolve", as: :resolve_admin_report
+  post "/admin/sql" => "admin/sql#create" # solo lectura, para Claude (ReadonlySql, bin/prod-sql)
 
   # API de la extensión: mismas rutas que la app vieja (cocomio-languages/config/routes.rb).
   post "/login" => "api/sessions#create"
