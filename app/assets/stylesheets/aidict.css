@@ -1402,6 +1402,15 @@
   50% { opacity: 0.4; }
 }
 
+/* ...y al llegar la página, la cabeza se queda donde estaba y el resto aparece suave debajo */
+.aidict-result--arrived > :not(.aidict-result-top, .aidict-level, .aidict-no-context) {
+  animation: aidict-fill-in 0.3s ease-out;
+}
+
+@keyframes aidict-fill-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
 /* En capas (como el popover de la extensión): de un vistazo lo esencial, a un toque el resto. */
 
 /* el buscador, plegado en una barra cuando ya hay una respuesta en pantalla */
