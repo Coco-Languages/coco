@@ -23,14 +23,11 @@
       </p>
     <% end %>
 
-    <details class="aidict-more" open>
-      <summary class="aidict-more-toggle">
-        <span class="aidict-more-show"><%= t("terms.show.show_definition") %></span>
-        <span class="aidict-more-hide"><%= t("terms.show.hide_definition") %></span>
-      </summary>
+    <%# como en terms/show: la definición completa siempre a la vista, sin pliegue %>
+    <div class="aidict-more">
       <%= render "dictionary/lang_toggle" %>
       <%= render "dictionary/result", response: @response %>
       <%= render "dictionary/sense", sense: @sense, term: @term %>
-    </details>
+    </div>
   </div>
 </div>
