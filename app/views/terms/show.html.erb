@@ -1,7 +1,7 @@
 <%# El resultado de una búsqueda y el detalle de una entrada de la lista: es la misma página.
     En capas (como el popover de la extensión, render.js): de un vistazo la palabra, el gloss, las
     advertencias, la banda y los botones; a un toque la definición completa. %>
-<div class="aidict-page">
+<div class="aidict-page" id="search-page">
   <% if params[:buscado] %>
     <%# con la respuesta en pantalla, el buscador es una barra: se abre al tocarla %>
     <details class="aidict-newsearch" data-controller="newsearch" data-action="toggle->newsearch#focus">
@@ -13,7 +13,8 @@
   <% end %>
 
   <%# data-search-stale: una búsqueda nueva desde aquí la esconde mientras llega la respuesta %>
-  <div class="aidict-result" data-controller="langview" data-lang-view="target" data-search-stale>
+  <%# --arrived: lo que no estaba en la cabeza aparece suave debajo de ella (aidict.css) %>
+  <div class="aidict-result <%= "aidict-result--arrived" if params[:buscado] %>" data-controller="langview" data-lang-view="target" data-search-stale>
     <%# Clickeaste una palabra suelta y la unidad de significado es otra ("onda" en "¿qué onda?"),
         o era un error de escritura. Decírselo es la parte pedagógica del momento. %>
     <% searched = CaptureSearch.normalized_term(params[:buscado]); unit = @response&.dig("analyzed_unit").to_s.strip %>
