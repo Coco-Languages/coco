@@ -31,6 +31,7 @@ export default class extends Controller {
     const label = button.value
     button.disabled = true
     button.value = this.submittingValue
+    button.classList.add("aidict-btn-search--busy") // late hasta que llega la cabeza
     document.querySelectorAll("[data-search-stale]").forEach((el) => (el.hidden = true))
     document.getElementById("search-answer").replaceChildren()
 
@@ -59,6 +60,7 @@ export default class extends Controller {
           Turbo.renderStreamMessage(buffer.slice(0, cut))
           buffer = buffer.slice(cut)
           started = true
+          button.classList.remove("aidict-btn-search--busy") // ahora late "Llega el matiz…"
         }
       }
     } catch (error) {
@@ -66,6 +68,7 @@ export default class extends Controller {
       // sin nada pintado, el POST de siempre (form.submit() no vuelve a pasar por aquí)
       if (!started) return this.element.submit()
     }
+    button.classList.remove("aidict-btn-search--busy")
     button.disabled = false
     button.value = label
   }

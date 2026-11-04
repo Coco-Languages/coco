@@ -173,6 +173,6 @@ class SensePicker
 
     parsed = JSON.parse(response.body)
     text = (parsed["content"] || []).find { |block| block["type"] == "text" }&.dig("text")
-    [ JSON.parse(text.to_s), parsed["usage"] ]
+    [ AiText.repair(JSON.parse(text.to_s)), parsed["usage"] ]
   end
 end

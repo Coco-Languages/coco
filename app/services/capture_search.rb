@@ -4,6 +4,7 @@
 #
 # Orden (#call), de lo más barato a lo más caro:
 #   1. Reciclar: misma palabra + misma oración ya preguntada ⇒ la respuesta guardada (#recycle).
+#      Sin oración, también otra forma del mismo lema ("milagros" ⇒ "milagro") (#recycle_lemma).
 #   2. Acepciones guardadas de los lemas de la palabra (Sense.candidates_for) ⇒ SensePicker elige.
 #      Si elige una, se reusa (traducida a tu nativo si hace falta, SenseTranslator), con la nota
 #      de lo que agrega esta oración que el selector escribe en la misma llamada.
@@ -30,7 +31,7 @@ class CaptureSearch
   def call(&on_head)
     key = lookup_key
     unless @params[:force_new_sense]
-      recycled = recycle_sense || recycle(key)
+      recycled = recycle_sense || recycle(key) || recycle_lemma
       return recycled if recycled
 
       picked, picker_meta = pick_sense
@@ -59,6 +60,7 @@ class CaptureSearch
     # encuentro nuevo en el mundo real (times_seen) y la respuesta explica ESTA oración.
     meta = result.meta.merge(encounter_meta(key)).merge(picker_meta || {})
     meta["sense_id"] = sense.id if sense
+    meta["lemma_key"] = lemma_key(lemma.key) if lemma && lemma_recyclable?
     add_encounter(term, sense, data, meta).tap do
       # al final, con la entrada y el ejemplo ya guardados: si el job fusiona antes, los movería a
       # una acepción borrada. ¿Ya existía con otras palabras?
@@ -261,6 +263,48 @@ class CaptureSearch
     meta = encounter_meta(key).merge("recycled_from" => cached.id, "model" => cached.meta["model"])
     meta["sense_id"] = sense.id if sense
     add_encounter(term, sense, data, meta)
+  end
+
+  # Sin oración, la respuesta es la del lema (su sentido principal), no la de la forma: "milagros"
+  # y "Milagro" dan la misma. Se recicla la última respuesta sin oración de ese lema (mismos idiomas,
+  # modelo y prompt, como #recycle) si la forma lleva a un solo lema: "fui" (ir, ser) o "como"
+  # (comer, como) vuelven a preguntar. Lo único de la forma es form_translation ("miracles"): no se
+  # sabe sin preguntar, así que se omite.
+  def recycle_lemma
+    return nil unless lemma_recyclable?
+
+    lemmas = Lemma.possible_for(@params[:word_or_phrase], language: @user_language.language).limit(2).to_a
+    return nil unless lemmas.one?
+
+    cached = AiResponse.where(question: nil).where("meta->>'lemma_key' = ?", lemma_key(lemmas.first.key))
+                       .where("meta->>'reused_sense' IS NULL").order(created_at: :desc).first
+    return nil if cached.nil?
+
+    data = cached.response_json.deep_dup
+    form = self.class.normalized_term(@params[:word_or_phrase])
+    cached_form = self.class.normalized_term(cached.meta["searched_term"])
+    unless form.casecmp?(cached_form)
+      data["form_translation"] = ""
+      # si la unidad analizada era la forma buscada (no una locución), ahora es esta forma
+      unit = self.class.normalized_term(data["analyzed_unit"])
+      data["analyzed_unit"] = form if unit.blank? || unit.casecmp?(cached_form)
+    end
+    term = find_or_capture(data)
+    # tu re-búsqueda de la misma forma ya la atrapó #recycle; otra forma sí es otro encuentro
+    meta = encounter_meta(lookup_key).merge("recycled_from" => cached.id, "model" => cached.meta["model"],
+                                            "lemma_key" => cached.meta["lemma_key"])
+    add_encounter(term, nil, data, meta)
+  end
+
+  # Solo "¿qué quiere decir?" sin oración ni pista de idioma: con oración manda la acepción.
+  def lemma_recyclable?
+    sense_lookup? && @params[:context_sentence].blank? && @params[:known_language_hint].blank?
+  end
+
+  # Lema + idiomas + modelo + prompt: lo que decide la respuesta sin oración.
+  def lemma_key(key)
+    parts = [ key, @user_language.language.name, @native_language&.name, AiDictionary.model, AiDictionary::PROMPT_FINGERPRINT ]
+    Digest::SHA256.hexdigest(parts.join("\u0001"))
   end
 
   # La misma palabra en la misma oración ya se resolvió a una acepción, con cualquier nativo, modelo
