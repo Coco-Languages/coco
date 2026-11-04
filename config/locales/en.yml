@@ -284,6 +284,10 @@ en:
       contact: "michaelsking1993@gmail.com"
   admin:
     searches:
+      show:
+        back: "← Searches"
+        seen_by: "What %{email} saw on %{time}"
+        searched: "searched “%{searched}”"
       index:
         title: Searches
         no_time_zone:
@@ -310,7 +314,10 @@ en:
         card: "%{type} card: %{front} → %{back}"
         entry: entry
         card_id: card
-        resolve: Reviewed
+        resolve: "Mark reviewed"
+        report_note: "Note from user"
+        no_note: "no note"
+        see_entry: "see what they saw"
         sources:
           term: term
           card: study

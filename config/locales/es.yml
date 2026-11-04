@@ -284,6 +284,10 @@ es:
       contact: "michaelsking1993@gmail.com"
   admin:
     searches:
+      show:
+        back: "← Búsquedas"
+        seen_by: "Lo que vio %{email} el %{time}"
+        searched: "buscó “%{searched}”"
       index:
         title: Búsquedas
         no_time_zone:
@@ -310,7 +314,10 @@ es:
         card: "carta %{type}: %{front} → %{back}"
         entry: entrada
         card_id: carta
-        resolve: Revisado
+        resolve: "Marcar revisado"
+        report_note: "Nota del usuario"
+        no_note: "sin nota"
+        see_entry: "ver lo que vio"
         sources:
           term: término
           card: estudio

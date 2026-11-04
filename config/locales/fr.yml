@@ -282,6 +282,10 @@ fr:
       contact: "michaelsking1993@gmail.com"
   admin:
     searches:
+      show:
+        back: "← Recherches"
+        seen_by: "Ce qu’a vu %{email} le %{time}"
+        searched: "a cherché « %{searched} »"
       index:
         title: Recherches
         no_time_zone:
@@ -308,7 +312,10 @@ fr:
         card: "carte %{type} : %{front} → %{back}"
         entry: entrée
         card_id: carte
-        resolve: Revu
+        resolve: "Marquer comme vu"
+        report_note: "Note laissée"
+        no_note: "sans note"
+        see_entry: "voir ce qui s’affichait"
         sources:
           term: terme
           card: étude
