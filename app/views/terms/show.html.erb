@@ -62,11 +62,10 @@
 
     <% if capturable?(@summary) %><%= render "terms/note", term: @term %><% end %>
 
-    <%# La definición completa, a un toque. Cerrada al llegar de una búsqueda de una palabra (lo primero
-        es el vistazo); abierta al entrar desde la lista, donde vienes justo a eso, y en "¿cómo digo?",
-        donde las opciones SON la respuesta. %>
-    <% open = !params[:buscado] || @response&.dig("detected_case") != "target_language" %>
-    <details class="aidict-more" <%= "open" if open %>>
+    <%# La definición completa (el matiz): abierta siempre, también al llegar de una búsqueda. Es poca y
+        va debajo de los botones, que solo aparecen con la respuesta completa (Michael, 2026-11-04).
+        Se puede plegar. Igual en la extensión (render.js). %>
+    <details class="aidict-more" open>
       <summary class="aidict-more-toggle">
         <span class="aidict-more-show"><%= t(".show_definition") %></span>
         <span class="aidict-more-hide"><%= t(".hide_definition") %></span>
