@@ -121,6 +121,12 @@
   cursor: default;
 }
 
+/* "Buscando…" late como "Llega el matiz…" hasta que llega la cabeza (search_controller.js) */
+.aidict-btn-search--busy:disabled {
+  opacity: 1;
+  animation: aidict-pulse 1.2s ease-in-out infinite;
+}
+
 /* resultado */
 .aidict-result {
   background: #0b1622;
