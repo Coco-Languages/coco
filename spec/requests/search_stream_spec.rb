@@ -29,9 +29,9 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     expect(response.body).to include("url=\"#{ERB::Util.h(term_path(term, buscado: 'llevar', de_una: 1))}\"")
 
     get term_path(term, buscado: "llevar", de_una: 1)
-    expect(Nokogiri::HTML(response.body).at_css(".aidict-result.aidict-result--layered")).to be_present
+    expect(Nokogiri::HTML(response.body).at_css(".aidict-result")["data-controller"]).to eq("langview layered")
     get term_path(term, buscado: "llevar") # con cabeza antes: solo el fundido corto
-    expect(response.body).not_to include("aidict-result--layered")
+    expect(Nokogiri::HTML(response.body).at_css(".aidict-result")["data-controller"]).to eq("langview")
   end
 
   it "la cabeza ya trae el esqueleto de la página del término, así al llegar esa nada brinca" do
