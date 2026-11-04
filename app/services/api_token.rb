@@ -4,7 +4,8 @@
 # viejo firmado con el mismo secreto entraría como otra persona.
 module ApiToken
   ALG = "HS256".freeze
-  EXPIRATION = 3.months
+  # Un año, como la sesión web: la extensión no renueva el token, así que caduca un año después de entrar.
+  EXPIRATION = 1.year
 
   def self.secret
     ENV["JWT_SECRET"].presence || Rails.application.secret_key_base
