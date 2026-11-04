@@ -15,7 +15,7 @@
       <% @reports.each do |report| %>
         <% snap = report.snapshot %>
         <div class="admin-report">
-          <% if report.note %><div class="admin-report-note"><%= report.note %></div><% end %>
+          <div class="admin-report-note"><%= t(".report_note") %>: <%= report.note ? "“#{report.note}”" : t(".no_note") %></div>
           <div class="admin-search-line">
             <%= snap["term"] %><% if snap["form"].present? %> (<%= snap["form"] %>)<% end %>
             <% if snap["sense_id"] %> · <%= t(".sense") %> #<%= snap["sense_id"] %><% end %>

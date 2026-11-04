@@ -314,7 +314,9 @@ fr:
         card: "carte %{type} : %{front} → %{back}"
         entry: entrée
         card_id: carte
-        resolve: Revu
+        resolve: "Marquer comme vu"
+        report_note: "Note"
+        no_note: "sans note"
         see_entry: "voir ce qui s’affichait"
         sources:
           term: terme

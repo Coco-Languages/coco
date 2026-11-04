@@ -316,7 +316,9 @@ es:
         card: "carta %{type}: %{front} → %{back}"
         entry: entrada
         card_id: carta
-        resolve: Revisado
+        resolve: "Marcar revisado"
+        report_note: "Nota"
+        no_note: "sin nota"
         see_entry: "ver lo que vio"
         sources:
           term: término

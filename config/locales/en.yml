@@ -316,7 +316,9 @@ en:
         card: "%{type} card: %{front} → %{back}"
         entry: entry
         card_id: card
-        resolve: Reviewed
+        resolve: "Mark reviewed"
+        report_note: "Note"
+        no_note: "no note"
         see_entry: "see what they saw"
         sources:
           term: term
