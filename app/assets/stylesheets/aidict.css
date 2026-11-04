@@ -1568,3 +1568,16 @@
   border-radius: 8px;
   padding: 1px 8px;
 }
+
+/* "Marcar revisado": un botón de verdad (antes parecía texto y se tocaba sin querer) */
+.admin-report-resolve {
+  margin-top: 8px;
+  padding: 6px 14px;
+  border: 1.5px solid #2f6b45;
+  border-radius: 999px;
+  background: transparent;
+  color: #30d158;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}

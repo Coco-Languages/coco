@@ -32,7 +32,7 @@
             <% if report.ai_response_id %> · <%= link_to t(".see_entry"), admin_search_path(report.ai_response_id) %><% end %>
             <% if report.flashcard_id %> · <%= t(".card_id") %> #<%= report.flashcard_id %><% end %>
           </div>
-          <%= button_to t(".resolve"), resolve_admin_report_path(report), method: :patch, class: "aidict-btn-link" %>
+          <%= button_to t(".resolve"), resolve_admin_report_path(report), method: :patch, class: "admin-report-resolve" %>
         </div>
       <% end %>
     </div>
@@ -42,6 +42,8 @@
     <p class="aidict-notice"><%= t(".empty") %></p>
   <% end %>
 
+  <%# separa los reportes de la lista de búsquedas %>
+  <% if @traces.any? %><h2 class="aidict-subtitle"><%= t(".all_searches") %></h2><% end %>
   <div class="admin-searches">
     <% @traces.each do |trace| %>
       <% meta, term = trace.meta, trace.response.captured_term %>
