@@ -8,10 +8,11 @@ export default class extends Controller {
   connect() {
     this.element.classList.remove("aidict-result--shown")
     this.element.classList.add("aidict-result--layered")
-    // dos frames: el primero se pinta con la cabeza sola; desde ahí, 0,4 s
+    // dos frames: el primero se pinta con la cabeza sola; desde ahí, 1 s (+ 0,4 s de fundido = 1,4 s;
+    // Michael, 2026-11-04: que se sienta la anticipación)
     this.frame = requestAnimationFrame(() => {
       this.frame = requestAnimationFrame(() => {
-        this.timer = setTimeout(() => this.element.classList.add("aidict-result--shown"), 400)
+        this.timer = setTimeout(() => this.element.classList.add("aidict-result--shown"), 1000)
       })
     })
   }
