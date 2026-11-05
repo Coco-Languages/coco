@@ -30,6 +30,7 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
 
     get term_path(term, buscado: "llevar", de_una: 1)
     expect(Nokogiri::HTML(response.body).at_css(".aidict-result")["data-controller"]).to eq("langview layered")
+    expect(Nokogiri::HTML(response.body).at_css(".aidict-layered-wait[hidden]").text).to eq("The nuance is on its way…") # lo muestra el JS
     get term_path(term, buscado: "llevar") # con cabeza antes: solo el fundido corto
     expect(Nokogiri::HTML(response.body).at_css(".aidict-result")["data-controller"]).to eq("langview")
   end

@@ -1416,13 +1416,13 @@
 /* la respuesta llegó entera (acepción reusada): la cabeza al instante y el resto entra 1 s después
    de la primera pintura, con un fundido de 0,4 s. layered_controller.js pone las clases (sin JS no
    se esconde nada). */
-.aidict-result--layered > :not(.aidict-result-top, .aidict-level, .aidict-no-context) {
+.aidict-result--layered > :not(.aidict-result-top, .aidict-level, .aidict-no-context, .aidict-layered-wait) {
   opacity: 0;
   transform: translateY(4px);
   transition: opacity 0.4s ease-out, transform 0.4s ease-out;
 }
 
-.aidict-result--layered.aidict-result--shown > :not(.aidict-result-top, .aidict-level, .aidict-no-context) {
+.aidict-result--layered.aidict-result--shown > :not(.aidict-result-top, .aidict-level, .aidict-no-context, .aidict-layered-wait) {
   opacity: 1;
   transform: none;
 }
