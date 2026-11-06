@@ -40,10 +40,11 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     head = Nokogiri::HTML(response.body.split("</turbo-stream>").first)
     expect(head.at_css("details.aidict-newsearch:not([open]) form")).to be_present # el buscador, ya plegado
     expect(head.css(".aidict-result .aidict-result-top")).to be_present
+    expect(head.at_css("details.aidict-newsearch + .aidict-your-sentence:has(+ .aidict-result)").text).to include("Llevo dos horas esperando.")
 
     get term_path(CapturedTerm.last, buscado: "llevar")
     page = Nokogiri::HTML(response.body)
-    expect(page.at_css("#search-page > details.aidict-newsearch + .aidict-result.aidict-result--arrived")).to be_present
+    expect(page.at_css("#search-page > details.aidict-newsearch + .aidict-your-sentence + .aidict-result.aidict-result--arrived")).to be_present
     get term_path(CapturedTerm.last) # desde la lista no hay nada que animar
     expect(response.body).not_to include("aidict-result--arrived")
   end

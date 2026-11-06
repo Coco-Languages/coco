@@ -12,8 +12,12 @@ class TermsController < ApplicationController
     @summary = TermSummary.for(@term, current_language)
     initial = @term.ai_responses.select { |r| r.question.nil? }
     @response = initial.min_by(&:created_at)&.response_json
+    latest = initial.max_by(&:created_at)
     # recién buscado: la traducción de la forma de ESTA búsqueda ("fui" → "I went"), que es la última
-    @form_translation = params[:buscado] ? initial.max_by(&:created_at)&.response_json&.dig("form_translation") : @summary["form_translation"]
+    @form_translation = params[:buscado] ? latest&.response_json&.dig("form_translation") : @summary["form_translation"]
+    # la oración: recién buscado, la de ESTA búsqueda (la entrada guarda la de la primera captura);
+    # en la lista, la de la entrada. Sin ella, a los minutos ya no recuerdas dónde la viste.
+    @context = params[:buscado] ? latest&.meta&.dig("context_sentence") : @term.context
     @sense = Sense.summary_for(@term, current_user)
   end
 

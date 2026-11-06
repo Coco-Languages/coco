@@ -1448,6 +1448,16 @@
 .aidict-newsearch-bar::before { content: "🔍"; margin-right: 10px; }
 .aidict-newsearch[open] .aidict-newsearch-bar { display: none; }
 
+/* tu oración: fuera de la tarjeta, junto a la búsqueda (lo escribiste tú, no es parte de la entrada) */
+.aidict-your-sentence {
+  margin: 0 4px 12px;
+  color: #898d92;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.aidict-your-sentence-label { font-weight: 600; }
+.aidict-btn-back + .aidict-your-sentence { margin-top: 10px; }
+
 /* la definición completa, debajo de los botones */
 .aidict-more { margin-top: 16px; }
 
