@@ -1,8 +1,15 @@
 <%# El primer tiempo de la respuesta: lo que la IA escribe primero (AiDictionary::HEAD_KEYS), con el
-    veredicto ya calculado. El matiz llega después con la página del término. %>
+    veredicto ya calculado. El matiz llega después con la página del término. Reemplaza la página
+    entera con el mismo esqueleto que terms/show (el buscador plegado en una barra, luego la cabeza),
+    así al llegar la página la cabeza no se mueve y lo demás aparece debajo. %>
 <% head ||= {} %>
 <% summary = head_summary(head, searched) %>
-<div class="aidict-result">
+<details class="aidict-newsearch" data-controller="newsearch" data-action="toggle->newsearch#focus">
+  <summary class="aidict-newsearch-bar"><%= t("terms.show.new_search") %></summary>
+  <%= render "searches/form", autofocus: false %>
+</details>
+<%= render "terms/your_sentence", sentence: params[:context].to_s.strip %>
+<div class="aidict-result" data-search-stale>
   <%= render "dictionary/term_head", summary: summary, response: head %>
   <%= render "dictionary/no_context_note" if local_assigns[:no_context] && head["detected_case"] == "target_language" %>
   <p class="aidict-notice aidict-nuance-coming"><%= t("searches.form.nuance_coming") %></p>

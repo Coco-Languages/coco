@@ -24,6 +24,23 @@ RSpec.describe "Admin: búsquedas", type: :request do
     expect(response.body).to include("admin-search-path--")
   end
 
+  it "al tocar una búsqueda muestra la entrada como la vio su dueño" do
+    with_admins("michael@example.com")
+    search = AiResponse.where(question: nil).last
+    get "/admin/busquedas"
+    expect(response.body).to include("/admin/busquedas/#{search.id}")
+    get "/admin/busquedas/#{search.id}"
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("michael@example.com", "Llevo dos horas esperando.", "aidict-term")
+    expect(response.body).to include(search.response_json.dig("short_gloss", "translation").to_s)
+  end
+
+  it "la vista de una búsqueda tampoco existe para quien no es admin" do
+    with_admins("otra@example.com")
+    get "/admin/busquedas/#{AiResponse.last.id}"
+    expect(response).to have_http_status(:not_found)
+  end
+
   it "lista las cuentas que todavía no tienen zona horaria" do
     with_admins("michael@example.com")
     create(:user, email: "paco@example.com", time_zone: "Europe/Madrid")

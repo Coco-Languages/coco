@@ -1,7 +1,7 @@
 <%# El resultado de una búsqueda y el detalle de una entrada de la lista: es la misma página.
     En capas (como el popover de la extensión, render.js): de un vistazo la palabra, el gloss, las
     advertencias, la banda y los botones; a un toque la definición completa. %>
-<div class="aidict-page">
+<div class="aidict-page" id="search-page">
   <% if params[:buscado] %>
     <%# con la respuesta en pantalla, el buscador es una barra: se abre al tocarla %>
     <details class="aidict-newsearch" data-controller="newsearch" data-action="toggle->newsearch#focus">
@@ -12,18 +12,26 @@
     <%= link_to t(".back"), terms_path, class: "aidict-btn-back" %>
   <% end %>
 
+  <%# Tu oración va fuera de la tarjeta, con la búsqueda: es lo que escribiste tú (puede tener
+      errores), no parte de la entrada (Michael, 2026-11-06) %>
+  <%= render "terms/your_sentence", sentence: @context %>
+
   <%# data-search-stale: una búsqueda nueva desde aquí la esconde mientras llega la respuesta %>
-  <div class="aidict-result" data-controller="langview" data-lang-view="target" data-search-stale>
+  <%# --arrived: lo que no estaba en la cabeza aparece suave debajo de ella (aidict.css). layered: la
+      respuesta llegó entera (de_una, sin cabeza antes): la cabeza ya está y el resto entra un instante
+      después, para que igual se lea en capas (Michael, 2026-11-04; layered_controller.js) %>
+  <% layered = params[:buscado] && params[:de_una] %>
+  <div class="aidict-result <%= "aidict-result--arrived" if params[:buscado] && !layered %>" data-controller="langview<%= " layered" if layered %>" data-lang-view="target" data-search-stale>
     <%# Clickeaste una palabra suelta y la unidad de significado es otra ("onda" en "¿qué onda?"),
         o era un error de escritura. Decírselo es la parte pedagógica del momento. %>
     <% searched = CaptureSearch.normalized_term(params[:buscado]); unit = @response&.dig("analyzed_unit").to_s.strip %>
     <%# recién buscado: la forma de esta búsqueda ("correr (corre)"); en la lista, la de la entrada %>
     <% form = params[:buscado] ? (searched unless unit.present? || searched.casecmp?(@summary["term"].to_s)) : @summary["form"] %>
     <%= render "dictionary/term_head", summary: @summary, response: @response, form: form, form_translation: @form_translation %>
+    <%# durante la pausa de la respuesta entera, el mismo aviso que en el flujo en dos tiempos (lo
+        muestra layered_controller.js: sin JS no aparece) %>
+    <% if layered %><p class="aidict-notice aidict-nuance-coming aidict-layered-wait" data-layered-target="wait" hidden><%= t("searches.form.nuance_coming") %></p><% end %>
 
-    <% if @term.context.present? && !params[:buscado] %>
-      <p class="aidict-context-line">“<%= @term.context %>”</p>
-    <% end %>
 
     <% if searched.present? && unit.present? && !searched.casecmp?(unit) %>
       <% phrase = unit.downcase.include?(searched.downcase) %>
@@ -65,18 +73,14 @@
 
     <% if capturable?(@summary) && !options_only %><%= render "terms/note", term: @term %><% end %>
 
-    <%# La definición completa (el matiz): abierta siempre, también al llegar de una búsqueda. Es poca y
-        va debajo de los botones, que solo aparecen con la respuesta completa (Michael, 2026-11-04).
-        Se puede plegar. Igual en la extensión (render.js). %>
-    <details class="aidict-more" open>
-      <summary class="aidict-more-toggle">
-        <span class="aidict-more-show"><%= t(".show_definition") %></span>
-        <span class="aidict-more-hide"><%= t(".hide_definition") %></span>
-      </summary>
+    <%# La definición completa (el matiz), siempre a la vista debajo de los botones, sin pliegue:
+        quien solo quiere el vistazo se queda arriba (Michael, 2026-11-04). Igual en la extensión
+        (render.js). %>
+    <div class="aidict-more">
       <%= render "dictionary/lang_toggle" %>
       <%= render "dictionary/result", response: @response %>
       <%= render "dictionary/sense", sense: @sense, term: @term %>
-    </details>
+    </div>
 
     <%= render "reports/form", term_id: @term.id %>
   </div>

@@ -1,0 +1,92 @@
+# bin/regression: los casos de script/regression/cases.yml contra la IA de verdad (AiDictionary.lookup,
+# no escribe en la base), comparados con su respuesta esperada y con la corrida anterior.
+# Corre antes de mergear cualquier cambio de prompt o modelo (coco-hq/decisions.md: sin preguntar
+# mientras cueste < $1; ~26 llamadas completas ≈ $0.55). Sale con 1 si algún caso falla.
+# Salida: tabla en pantalla + tmp/regression/<fecha>.md; tmp/regression/last.json es la anterior.
+require "yaml"
+
+# DRY_RUN=1: sin API key, con la respuesta enlatada, para probar el script (gratis; casi todo falla)
+DRY = ENV["DRY_RUN"] == "1"
+abort "Falta ANTHROPIC_API_KEY (sin ella todo sería la respuesta enlatada)." if AiDictionary.api_key.blank? && !DRY
+
+CASES = YAML.load_file(Rails.root.join("script/regression/cases.yml"))
+MAX_CALLS = 40 # ~$0.85: el tope de $1 sin preguntar
+abort "#{CASES.size} casos pasan el tope de #{MAX_CALLS} llamadas (~$1): pedir OK a Michael." if CASES.size > MAX_CALLS
+
+ONLY = ENV["ONLY"].to_s.split(",").map(&:strip)
+
+def check(spec, data, word)
+  problems = []
+  expected_case = spec["case"] || "target_language"
+  problems << "caso #{data['detected_case']}" if data["detected_case"] != expected_case
+  return problems if expected_case != "target_language"
+
+  lemma = data["lemma"].to_s.downcase
+  problems << "lema #{lemma.inspect}" if spec["lemma"] && spec["lemma"].none? { |l| l.casecmp?(lemma) }
+  unit = data["analyzed_unit"].to_s.downcase
+  problems << "unidad #{unit.inspect}" if spec["unit"] && !unit.include?(spec["unit"].downcase)
+  registers = Array(data["register"]).map(&:to_s)
+  problems << "registro #{registers.inspect}" if spec["register"] && (spec["register"] & registers).empty?
+  gloss = data.dig("short_gloss", "translation").to_s.downcase
+  problems << "gloss #{gloss.inspect}" if spec["gloss"] && spec["gloss"].none? { |g| gloss.include?(g.downcase) }
+  definition = data.dig("meaning", "target_language_version", "primary_meaning").to_s
+  used = [ data["lemma"], word ].compact.map(&:strip).select { |w| w.length >= 3 }.find do |w|
+    definition.match?(/(?<![[:alpha:]])#{Regexp.escape(w)}(?![[:alpha:]])/i)
+  end
+  problems << "la definición usa #{used.inspect}" if used
+  problems
+end
+
+key = ->(spec) { "#{spec['target']}|#{spec['word']}|#{spec['sentence']}" }
+results = {}
+tokens = { "input" => 0, "output" => 0 }
+CASES.each do |spec|
+  next if ONLY.any? && !ONLY.include?(spec["word"])
+
+  print "#{spec['word']}… "
+  result = DRY ? AiDictionary.test_response(spec["word"]) : AiDictionary.lookup(word_or_phrase: spec["word"], context_sentence: spec["sentence"],
+                               target_language: Language::OFFERED.fetch(spec["target"]),
+                               native_language: Language::OFFERED.fetch(spec["native"]))
+  usage = result.meta["usage"].to_h
+  tokens["input"] += usage["input_tokens"].to_i
+  tokens["output"] += usage["output_tokens"].to_i
+  problems = check(spec, result.data, spec["word"])
+  gloss = result.data["short_gloss"].to_h
+  results[key.(spec)] = { "spec" => spec, "problems" => problems, "lemma" => result.data["lemma"],
+                          "gloss" => [ gloss["disambiguator"], gloss["translation"] ].compact.join(" · ") }
+  puts problems.empty? ? "✅" : "❌ #{problems.join('; ')}"
+rescue StandardError => e
+  results[key.(spec)] = { "spec" => spec, "problems" => [ "ERROR #{e.class}: #{e.message.truncate(80)}" ], "gloss" => "" }
+  puts "💥 #{e.message.truncate(80)}"
+end
+
+dir = Rails.root.join(DRY ? "tmp/regression-dry" : "tmp/regression")
+FileUtils.mkdir_p(dir)
+last_path = dir.join("last.json")
+last = last_path.exist? ? JSON.parse(last_path.read) : {}
+changed = results.filter_map do |k, r|
+  before = last[k]
+  next if before.nil? || before["problems"].empty? == r["problems"].empty?
+
+  "#{r['spec']['word']}: #{before['problems'].empty? ? 'pasaba, ahora falla' : 'fallaba, ahora pasa'}"
+end
+
+failed = results.values.reject { |r| r["problems"].empty? }
+summary = "#{results.size - failed.size} de #{results.size} bien · modelo #{AiDictionary.model} · " \
+          "#{tokens['input']} tokens de entrada, #{tokens['output']} de salida"
+out = +"# Regresión — #{Time.now.strftime('%Y-%m-%d %H:%M')}\n\n#{summary}\n\n"
+out << "Cambios contra la anterior: #{changed.any? ? changed.join(', ') : 'ninguno'}\n\n"
+out << "| | Buscado | Oración | Lema | Gloss | Problemas |\n|---|---|---|---|---|---|\n"
+results.each_value do |r|
+  s = r["spec"]
+  out << "| #{r['problems'].empty? ? '✅' : '❌'} | #{s['word']} (#{s['target']}) | #{s['sentence']} | #{r['lemma']} | " \
+         "#{r['gloss']} | #{r['problems'].join('; ')} |\n"
+end
+path = dir.join("#{Time.now.strftime('%Y%m%d-%H%M')}.md")
+File.write(path, out)
+last_path.write(JSON.pretty_generate(last.merge(results)))
+
+puts "\n#{summary}"
+puts "Cambios contra la anterior: #{changed.any? ? changed.join(', ') : 'ninguno'}"
+puts "Detalle: #{path}"
+exit(failed.empty? ? 0 : 1)

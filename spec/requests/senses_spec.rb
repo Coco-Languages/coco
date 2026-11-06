@@ -315,7 +315,7 @@ RSpec.describe "Diccionario por acepciones", type: :request do
       patch "/terminos/#{term.id}/otro-sentido"
       new_term = CapturedTerm.last
       expect(new_term.sense).not_to eq(term.sense)
-      expect(response).to redirect_to(term_path(new_term, buscado: "banco"))
+      expect(response).to redirect_to(term_path(new_term, buscado: "banco", de_una: 1))
       # la entrada tenía otra búsqueda válida (la del parque): se queda, sin la equivocada
       expect(term.reload.ai_responses.count).to eq(1)
     end

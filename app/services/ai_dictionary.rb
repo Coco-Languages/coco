@@ -169,7 +169,10 @@ class AiDictionary
          "mucho"), and not a regional meaning (that is this sense's meaning, with
          its region). null if there is nothing like that (most sentences).
        Say how common this sense is (commonality). Give several example sentences
-       with translations, all using this sense.
+       with translations, all using this sense. The examples go ONLY in
+       target_language_version (native_language_version has none), and each
+       example's translation is into the learner's NATIVE language: never a
+       paraphrase in the target language.
        - Make EVERY example as short and simple as you can: the fewest words needed
          for the term to make sense in context. Order them from shortest to longest.
          The examples are used as translation flashcards, and a long sentence tests
@@ -348,6 +351,15 @@ class AiDictionary
     required: %w[primary_meaning base_meaning base_connection contextual_meaning commonality example_sentences]
   }.freeze
 
+  # La versión nativa, sin ejemplos: van una sola vez, en la versión meta, con su traducción al
+  # nativo. Antes iban en las dos y en la meta el modelo a veces escribía una paráfrasis en el idioma
+  # meta en vez de la traducción ("rimbombante", 2026-11-06), que es la que lee todo. Las respuestas
+  # viejas tienen ejemplos en las dos; quien los lee toma primero los de la meta.
+  NATIVE_MEANING_VERSION_SCHEMA = MEANING_VERSION_SCHEMA.merge(
+    properties: MEANING_VERSION_SCHEMA[:properties].except(:example_sentences),
+    required: MEANING_VERSION_SCHEMA[:required] - %w[example_sentences]
+  ).freeze
+
   # GRAMMAR — desactivado temporalmente (2026-09-11). La entrada se veía abrumadora y la
   # sección de gramática era ~25% del texto generado. Se quitó del prompt (punto 4) y del
   # OUTPUT_SCHEMA para acortar la respuesta y la espera. Re-activar = descomentar esto,
@@ -423,7 +435,7 @@ class AiDictionary
             type: 'object', additionalProperties: false,
             properties: {
               target_language_version: MEANING_VERSION_SCHEMA,
-              native_language_version: MEANING_VERSION_SCHEMA
+              native_language_version: NATIVE_MEANING_VERSION_SCHEMA
             },
             required: %w[target_language_version native_language_version]
           },
@@ -625,8 +637,7 @@ class AiDictionary
         },
         'native_language_version' => {
           'primary_meaning' => 'test meaning', 'contextual_meaning' => nil,
-          'base_meaning' => nil, 'base_connection' => nil, 'commonality' => 'común',
-          'example_sentences' => [{ 'sentence' => 'Oración de ejemplo.', 'translation' => 'Example sentence.' }]
+          'base_meaning' => nil, 'base_connection' => nil, 'commonality' => 'común'
         }
       }
     }

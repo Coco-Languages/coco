@@ -69,8 +69,7 @@ es:
     show:
       back: "← Volver a la lista"
       new_search: "Buscar otra palabra…"
-      show_definition: "Ver definición completa ▾"
-      hide_definition: "Ocultar definición ▴"
+      your_sentence: "Tu oración:"
       searched_phrase_html: Buscaste <strong>%{searched}</strong>, pero aquí forma parte de <strong>%{unit}</strong>. Eso es lo que se explica abajo.
       searched_unit_html: "Buscaste <strong>%{searched}</strong>: se analiza <strong>%{unit}</strong>."
       in_deck: "✓ Ya está en tu mazo"
@@ -287,6 +286,10 @@ es:
       contact: "michaelsking1993@gmail.com"
   admin:
     searches:
+      show:
+        back: "← Búsquedas"
+        seen_by: "Lo que vio %{email} el %{time}"
+        searched: "buscó “%{searched}”"
       index:
         title: Búsquedas
         no_time_zone:
@@ -307,13 +310,17 @@ es:
           new_sense: completa → acepción nueva
           existing_sense: completa → acepción existente
           no_sense: completa, sin acepción
+        all_searches: "Todas las búsquedas"
         reports:
           one: "1 reporte sin revisar"
           other: "%{count} reportes sin revisar"
         card: "carta %{type}: %{front} → %{back}"
         entry: entrada
         card_id: carta
-        resolve: Revisado
+        resolve: "Marcar revisado"
+        report_note: "Nota del usuario"
+        no_note: "sin nota"
+        see_entry: "ver lo que vio"
         sources:
           term: término
           card: estudio
