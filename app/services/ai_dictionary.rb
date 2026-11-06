@@ -94,6 +94,12 @@ class AiDictionary
        slang or regional ones that fit (name the region in the note), ordered by how
        well they fit, after the more neutral ones. Never pad the list with options
        that are too general or only half fit.
+       Each option is shown as its own row and can be opened as its own dictionary
+       entry, so also give, for EACH option on its own: frequency_level, registers and
+       region, measured exactly as in points 7 and 10 for that phrase in this sense;
+       and sentence_in_target: context_sentence rewritten naturally in the TARGET
+       language using this option (conjugated as needed), so the learner sees it in
+       their own situation. An empty string if context_sentence is empty.
 
     4. If it is in the TARGET language, give the MEANING of the sense used in this
        sentence, in the fields below. Each one is written twice: in
@@ -375,9 +381,18 @@ class AiDictionary
       target_phrase: { type: 'string' },
       native_translation: { type: 'string' },
       usage_note_target_lang: { type: 'string' },
-      usage_note_native_lang: { type: 'string' }
+      usage_note_native_lang: { type: 'string' },
+      # banda, registros y región de ESTA opción (como los de arriba): cada opción es su fila. Sin
+      # null (UNION_LIMIT): region "" si no tiene
+      frequency_level: { enum: (1..10).to_a },
+      registers: { type: 'array', items: { enum: %w[neutral colloquial slang vulgar offensive formal literary technical] } },
+      region: { type: 'string' },
+      # la oración del usuario reescrita en el idioma meta con esta opción: con ella se abre la
+      # opción como búsqueda normal (ver dictionary/_result). "" sin oración
+      sentence_in_target: { type: 'string' }
     },
-    required: %w[target_phrase native_translation usage_note_target_lang usage_note_native_lang]
+    required: %w[target_phrase native_translation usage_note_target_lang usage_note_native_lang
+                 frequency_level registers region sentence_in_target]
   }.freeze
 
   OUTPUT_SCHEMA = {

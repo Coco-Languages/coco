@@ -15,7 +15,10 @@
     <% understood = detected != "native_language" &&
          understood_by_label((response || {})["understood_by"] || summary["understood_by"], commonality,
                              region: summary["region"] || (response || {})["region"]) %>
-    <%= render "dictionary/usage_tags", summary: summary, understood: understood, understood_value: (response || {})["understood_by"] || summary["understood_by"] %>
+    <%# en "¿cómo digo?" las advertencias van en cada opción (dictionary/_result): eran las de la primera %>
+    <%= render "dictionary/usage_tags", summary: summary, understood: understood, understood_value: (response || {})["understood_by"] || summary["understood_by"] unless detected == "native_language" %>
   </div>
 </div>
-<%= render "dictionary/level_badge", summary: summary %>
+<%# en "¿cómo digo?" cada opción lleva su banda (dictionary/_result): una sola aquí sería la de la
+    primera opción, como si fuera la de todas %>
+<%= render "dictionary/level_badge", summary: summary unless detected == "native_language" %>

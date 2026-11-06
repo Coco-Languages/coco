@@ -99,6 +99,36 @@ RSpec.describe "App web", type: :request do
     expect(response.body).to include("significado de prueba")
   end
 
+  it "¿cómo digo?: cada opción es su fila, con su banda y su enlace a la búsqueda normal; sin «al mazo»" do
+    term = role.captured_terms.create!(term: "give away")
+    term.ai_responses.create!(question: nil, meta: {}, response_json: {
+      "detected_case" => "native_language", "frequency_level" => 3,
+      "short_gloss" => { "disambiguator" => "to reveal a secret", "translation" => "revelar, soplar" },
+      "translation_options" => [
+        { "target_phrase" => "revelar", "native_translation" => "to reveal", "usage_note_target_lang" => "neutral",
+          "usage_note_native_lang" => "neutral", "frequency_level" => 3, "registers" => [ "neutral" ], "region" => "",
+          "sentence_in_target" => "Reveló la respuesta antes de que pudiera adivinar." },
+        { "target_phrase" => "soplar", "native_translation" => "to tip off", "usage_note_target_lang" => "coloquial",
+          "usage_note_native_lang" => "colloquial", "frequency_level" => 5, "registers" => [ "vulgar" ], "region" => "España",
+          "sentence_in_target" => "" }
+      ]
+    })
+
+    get "/terminos/#{term.id}"
+
+    body = response.body
+    expect(body).to include("See entry", "España", "aidict-chip--warning")
+    expect(body.scan("aidict-chip--level").size).to eq(2) # una por opción, ninguna en la cabeza
+    expect(body).to include("word=revelar", "context=Revel%C3%B3+la+respuesta", "go=1")
+    expect(body).to include("/?go=1&amp;mode=meaning&amp;word=soplar") # sin oración, sin context
+    expect(body).not_to include("Add to deck", "Add to my list", "+ Add a note")
+    expect(body).to include("Discard")
+
+    term.update!(state: :on_list) # las viejas que ya estaban en la lista guardan sus botones
+    get "/terminos/#{term.id}"
+    expect(response.body).to include("Add to deck")
+  end
+
   it "la nota de la entrada: se escribe al sacar la carta, sale solo en el dorso y se edita" do
     post "/buscar", params: { word: "llevar", context: "Llevo dos horas esperando.", mode: "meaning" }
     term = CapturedTerm.last

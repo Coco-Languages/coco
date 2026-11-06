@@ -161,6 +161,7 @@ es:
       both: Ambos
     result:
       ways_to_say_it: Maneras de decirlo
+      open_option: "Ver entrada"
       other_language: Esto parece estar en otro idioma
       unrecognizable: No se pudo reconocer este término. Revisa que esté bien escrito o dale más contexto.
       meaning: Significado

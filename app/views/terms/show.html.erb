@@ -49,8 +49,12 @@
                     form: { data: { turbo_submits_with: t("dictionary.sense.searching_other_sense") } } %>
     <% end %>
 
+    <%# "¿Cómo digo?": lo que se aprende son las opciones (cada una se agrega desde su propia entrada,
+        dictionary/_result). Aquí no hay "al mazo": tomaba solo la primera. Las entradas viejas que ya
+        estaban en la lista conservan sus botones. %>
+    <% options_only = @response&.dig("detected_case") == "native_language" && !(@term.state_on_list? || @term.state_learned?) %>
     <div class="aidict-actions">
-      <% if capturable?(@summary) %>
+      <% if capturable?(@summary) && !options_only %>
         <% if @term.state_learned? %>
           <button class="aidict-btn-add aidict-btn-add--done" disabled><%= t(".in_deck") %></button>
         <% else %>
@@ -67,7 +71,7 @@
       <% end %>
     </div>
 
-    <% if capturable?(@summary) %><%= render "terms/note", term: @term %><% end %>
+    <% if capturable?(@summary) && !options_only %><%= render "terms/note", term: @term %><% end %>
 
     <%# La definición completa (el matiz), siempre a la vista debajo de los botones, sin pliegue:
         quien solo quiere el vistazo se queda arriba (Michael, 2026-11-04). Igual en la extensión
