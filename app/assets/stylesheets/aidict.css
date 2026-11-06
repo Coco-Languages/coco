@@ -363,8 +363,13 @@
   margin-top: 6px;
 }
 
-.aidict-option-chips .aidict-level {
-  margin: 0;
+.aidict-option-chips {
+  align-items: center;
+}
+
+.aidict-option-chips .aidict-level,
+.aidict-option-chips .aidict-usage {
+  display: contents;
 }
 
 .aidict-option-sentence {
