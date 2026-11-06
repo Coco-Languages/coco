@@ -158,7 +158,9 @@ class AiDictionary
          "mucho"), and not a regional meaning (that is this sense's meaning, with
          its region). null if there is nothing like that (most sentences).
        Say how common this sense is (commonality). Give several example sentences
-       with translations, all using this sense.
+       with translations, all using this sense. Both versions carry the same
+       examples, and an example's translation is ALWAYS into the native language,
+       in both versions: never a paraphrase in the target language.
        - Make EVERY example as short and simple as you can: the fewest words needed
          for the term to make sense in context. Order them from shortest to longest.
          The examples are used as translation flashcards, and a long sentence tests
@@ -481,11 +483,15 @@ class AiDictionary
 
     data = JSON.parse(text_block['text'])
     garbled = AiText.garbled?(data)
+    data = AiText.repair(data)
+    aligned = align_example_translations(data)
     Result.new(
-      AiText.repair(data),
+      data,
       {
         # el modelo escapó dos veces (AiText): se arregló, y /admin/busquedas lo marca
         'repaired_text' => (true if garbled),
+        # traducciones de ejemplos de la versión meta que no coincidían con las de la nativa
+        'aligned_example_translations' => (aligned if aligned.positive?),
         # el modelo lo reporta la respuesta, no la config: si algún día hay fallback, queremos el que respondió
         'model' => parsed['model'] || model,
         'stop_reason' => parsed['stop_reason'],
@@ -496,6 +502,25 @@ class AiDictionary
     )
   rescue JSON::ParserError => e
     raise Error, "No se pudo parsear la respuesta del AI Dictionary: #{e.message}"
+  end
+
+  # Casi todo (la página, la extensión, las cartas, Sense.native_part) lee los ejemplos de
+  # target_language_version, con su `translation`. Ahí el modelo a veces escribe una paráfrasis en el
+  # idioma meta en vez de la traducción ("rimbombante", 2026-11-06), mientras que en
+  # native_language_version la da bien. La traducción buena es la de la versión nativa: se copia a la
+  # meta cuando la oración es la misma. Devuelve cuántas cambió (muta data).
+  def self.align_example_translations(data)
+    target = data.dig('meaning', 'target_language_version', 'example_sentences')
+    native = data.dig('meaning', 'native_language_version', 'example_sentences')
+    return 0 unless target.is_a?(Array) && native.is_a?(Array)
+
+    target.each_with_index.count do |example, i|
+      translation = native[i].is_a?(Hash) && native[i]['sentence'] == example['sentence'] ? native[i]['translation'] : nil
+      next false if translation.blank? || translation == example['translation']
+
+      example['translation'] = translation
+      true
+    end
   end
 
   def self.headers
