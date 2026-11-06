@@ -69,8 +69,6 @@ en:
     show:
       back: "← Back to the list"
       new_search: "Search another word…"
-      show_definition: "See full definition ▾"
-      hide_definition: "Hide definition ▴"
       searched_phrase_html: You searched <strong>%{searched}</strong>, but here it's part of <strong>%{unit}</strong>. That's what's explained below.
       searched_unit_html: "You searched <strong>%{searched}</strong>: analyzing <strong>%{unit}</strong>."
       in_deck: "✓ Already in your deck"
@@ -286,6 +284,10 @@ en:
       contact: "michaelsking1993@gmail.com"
   admin:
     searches:
+      show:
+        back: "← Searches"
+        seen_by: "What %{email} saw on %{time}"
+        searched: "searched “%{searched}”"
       index:
         title: Searches
         no_time_zone:
@@ -306,13 +308,17 @@ en:
           new_sense: full call → new sense
           existing_sense: full call → existing sense
           no_sense: full call, no sense
+        all_searches: "All searches"
         reports:
           one: "1 unreviewed report"
           other: "%{count} unreviewed reports"
         card: "%{type} card: %{front} → %{back}"
         entry: entry
         card_id: card
-        resolve: Reviewed
+        resolve: "Mark reviewed"
+        report_note: "Note from user"
+        no_note: "no note"
+        see_entry: "see what they saw"
         sources:
           term: term
           card: study

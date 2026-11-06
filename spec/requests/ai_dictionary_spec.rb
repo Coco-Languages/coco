@@ -175,6 +175,49 @@ RSpec.describe 'AiDictionaryController', type: :request do
       end
     end
 
+    describe 'reciclaje sin oración, por lema' do
+      def search(word)
+        post '/api/v1/ai_dictionary/search', params: { word_or_phrase: word }, headers: headers
+      end
+
+      def answer(word, lemma, form_translation = '')
+        data = AiDictionary.test_data(word).merge('lemma' => lemma, 'analyzed_unit' => word, 'form_translation' => form_translation)
+        AiDictionary::Result.new(data, { 'model' => 'test-model' })
+      end
+
+      it 'otra forma del mismo lema reusa la respuesta, sin la traducción de la forma' do
+        expect(AiDictionary).to receive(:lookup).once.and_return(answer('milagros', 'milagro', 'miracles'))
+        search('milagros')
+        search('Milagro')
+
+        expect(response).to have_http_status(:ok)
+        expect(CapturedTerm.count).to eq(1)
+        primera, segunda = AiResponse.order(:id).to_a
+        expect(segunda.meta['recycled_from']).to eq(primera.id)
+        expect(segunda.response_json['form_translation']).to eq('')
+        expect(segunda.response_json['analyzed_unit']).to eq('Milagro')
+        expect(json[:captured_term][:times_seen]).to eq(2)
+      end
+
+      it 'con oración no recicla por lema' do
+        expect(AiDictionary).to receive(:lookup).twice.and_return(answer('milagros', 'milagro'))
+        search('milagros')
+        post '/api/v1/ai_dictionary/search', params: { word_or_phrase: 'milagro', context_sentence: 'Fue un milagro.' }, headers: headers
+        expect(AiResponse.order(:id).last.meta).not_to have_key('recycled_from')
+      end
+
+      it 'una forma de dos lemas vuelve a preguntar' do
+        language = language_role.language
+        Inflection.learn!('fui', Lemma.for!(language, 'ser'))
+        Inflection.learn!('fui', Lemma.for!(language, 'ir'))
+        expect(AiDictionary).to receive(:lookup).twice.and_return(answer('ir', 'ir'), answer('fui', 'ir', 'I went'))
+        search('ir')
+        search('fui') # ir o ser: no se sabe sin preguntar
+
+        expect(AiResponse.order(:id).last.meta).not_to have_key('recycled_from')
+      end
+    end
+
     it 'requiere word_or_phrase' do
       post '/api/v1/ai_dictionary/search', params: { context_sentence: 'hola' }, headers: headers
       expect(response).to have_http_status(:unprocessable_content)

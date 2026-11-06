@@ -1,0 +1,33 @@
+<%# Lo que vio el dueño de la búsqueda: las mismas piezas que terms/show (sin botones ni "¿Algo raro?"),
+    con la respuesta de esta búsqueda y la definición abierta. %>
+<div class="aidict-page">
+  <%= link_to t(".back"), admin_searches_path, class: "aidict-btn-back" %>
+  <p class="aidict-notice">
+    <%= t(".seen_by", email: @term.user.email, time: @trace_response.created_at.utc.strftime("%Y-%m-%d %H:%M UTC")) %>
+    · <%= t(".searched", searched: @searched) %>
+  </p>
+
+  <div class="aidict-result" data-controller="langview" data-lang-view="target">
+    <% searched = CaptureSearch.normalized_term(@searched); unit = @response&.dig("analyzed_unit").to_s.strip %>
+    <% form = searched unless unit.present? || searched.casecmp?(@summary["term"].to_s) %>
+    <%= render "dictionary/term_head", summary: @summary, response: @response, form: form, form_translation: @response&.dig("form_translation") %>
+
+    <% if (sentence = @trace_response.meta.to_h["context_sentence"]).present? %>
+      <p class="aidict-context-line">“<%= sentence %>”</p>
+    <% end %>
+
+    <% if searched.present? && unit.present? && !searched.casecmp?(unit) %>
+      <% phrase = unit.downcase.include?(searched.downcase) %>
+      <p class="aidict-notice aidict-unit-notice">
+        <%= t(phrase ? "terms.show.searched_phrase_html" : "terms.show.searched_unit_html", searched: searched, unit: unit) %>
+      </p>
+    <% end %>
+
+    <%# como en terms/show: la definición completa siempre a la vista, sin pliegue %>
+    <div class="aidict-more">
+      <%= render "dictionary/lang_toggle" %>
+      <%= render "dictionary/result", response: @response %>
+      <%= render "dictionary/sense", sense: @sense, term: @term %>
+    </div>
+  </div>
+</div>

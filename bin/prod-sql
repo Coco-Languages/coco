@@ -1,0 +1,40 @@
+#!/usr/bin/env ruby
+# Una consulta de SOLO LECTURA en producción, sin Michael (POST /admin/sql; ver ReadonlySql y
+# coco-hq/docs/prod-solo-lectura.md). Para los hilos de Claude en la nube y para la Mac.
+#
+#   bin/prod-sql "SELECT id, term, form FROM captured_terms ORDER BY id DESC LIMIT 5"
+#   bin/prod-sql --json "SELECT ..."     # la respuesta tal cual
+#   echo "SELECT ..." | bin/prod-sql
+#
+# Requiere READONLY_SQL_TOKEN (el mismo valor que en Railway). COCO_URL cambia el servidor.
+# users.email y users.password_digest no se ven: nombra las columnas en vez de `SELECT *`.
+require "json"
+require "net/http"
+
+json = ARGV.delete("--json")
+sql = ARGV.join(" ").strip
+sql = $stdin.read.strip if sql.empty? && !$stdin.tty?
+abort "uso: bin/prod-sql \"SELECT ...\"" if sql.empty?
+token = ENV["READONLY_SQL_TOKEN"].to_s
+abort "falta READONLY_SQL_TOKEN (ver coco-hq/docs/prod-solo-lectura.md)" if token.empty?
+
+uri = URI("#{ENV.fetch('COCO_URL', 'https://coco-production-d79a.up.railway.app')}/admin/sql")
+request = Net::HTTP::Post.new(uri, "Authorization" => "Bearer #{token}")
+request.set_form_data(sql: sql)
+response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", read_timeout: 30) { |http| http.request(request) }
+abort "404: token equivocado, o falta READONLY_SQL_TOKEN en Railway" if response.code == "404"
+body = JSON.parse(response.body) rescue abort("#{response.code}: #{response.body[0, 500]}")
+abort "error: #{body['error']}" if body["error"]
+if json
+  puts response.body
+  exit
+end
+
+cells = ->(row) { row.map { |v| v.is_a?(String) ? v : v.to_json }.map { |v| v.gsub(/\s+/, " ") } }
+rows = [ body["columns"], *body["rows"].map(&cells) ]
+widths = body["columns"].each_index.map { |i| [ rows.map { |r| r[i].to_s.size }.max, 80 ].min }
+rows.each_with_index do |row, n|
+  puts row.each_with_index.map { |v, i| v.to_s[0, widths[i]].ljust(widths[i]) }.join(" | ").rstrip
+  puts widths.map { |w| "-" * w }.join("-+-") if n.zero?
+end
+puts "(#{body['row_count']} filas#{body['truncated'] ? ", se muestran #{body['rows'].size}" : ''})"

@@ -17,22 +17,35 @@ class SearchStreamsController < ApplicationController
       user_language: current_language, native_language: native_language,
       params: { word_or_phrase: word, context_sentence: params[:context].to_s.strip,
                 mode_hint: params[:mode].presence || "meaning" }
-    ).call { |head| write(answer(render_to_string(partial: "searches/head", formats: :html, locals: { head: head, searched: word, no_context: params[:context].blank? }))) }
-    write(helpers.turbo_stream_action_tag(:visit, url: term_path(result.term, buscado: word, sin_oracion: (1 if params[:context].blank?))))
+    ).call do |head|
+      # la página entera, con el esqueleto de la del término: al llegar esa, la cabeza no se mueve
+      write(helpers.turbo_stream.update("search-page", render_to_string(partial: "searches/head", formats: :html, locals: { head: head, searched: word, no_context: params[:context].blank? })))
+      @head_shown = true
+    end
+    # de_una: la respuesta llegó entera, sin cabeza antes (acepción reusada o reciclada); la página
+    # la muestra igual en capas (terms/show)
+    write(helpers.turbo_stream_action_tag(:visit, url: term_path(result.term, buscado: word, sin_oracion: (1 if params[:context].blank?),
+                                                                 de_una: (1 unless @head_shown))))
   rescue AiDictionary::Error => e
     Rails.logger.error("AiDictionary error: #{e.message}")
     Rails.error.report(e, handled: true)
-    write(answer(helpers.tag.p(t("searches.create.failed"), class: "aidict-notice")))
+    show_failure
   rescue StandardError => e
     # Un error inesperado con el stream ya abierto Rails solo lo deja en el log: se reporta aquí
     # (Sentry) y el usuario ve el aviso de error en vez de una búsqueda colgada.
     Rails.error.report(e, handled: false)
-    write(answer(helpers.tag.p(t("searches.create.failed"), class: "aidict-notice")))
+    show_failure
   ensure
     response.stream.close
   end
 
   private
+
+  def show_failure
+    # con la cabeza ya en pantalla el buscador está plegado: se vuelve a abrir para avisar ahí
+    write(helpers.turbo_stream.replace("search-page", render_to_string(template: "searches/new", formats: :html, layout: false))) if @head_shown
+    write(answer(helpers.tag.p(t("searches.create.failed"), class: "aidict-notice")))
+  end
 
   def answer(html)
     helpers.turbo_stream.update("search-answer", html)

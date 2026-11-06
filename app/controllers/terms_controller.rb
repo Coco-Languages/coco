@@ -42,7 +42,7 @@ class TermsController < ApplicationController
     return redirect_to(term_path(@term)) if result.nil?
 
     searched = result.term.ai_responses.max_by(&:created_at)&.meta.to_h["searched_term"]
-    redirect_to term_path(result.term, buscado: searched.presence || result.term.term)
+    redirect_to term_path(result.term, buscado: searched.presence || result.term.term, de_una: 1)
   rescue AiDictionary::Error => e
     Rails.logger.error("AiDictionary error: #{e.message}")
     Rails.error.report(e, handled: true)

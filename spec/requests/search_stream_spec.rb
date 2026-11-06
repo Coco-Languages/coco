@@ -16,9 +16,49 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     expect(response.media_type).to eq("text/vnd.turbo-stream.html")
     term = CapturedTerm.last
     head, visit = response.body.split("</turbo-stream>").first(2)
-    expect(head).to include('action="update"', 'target="search-answer"', "test gloss for llevar", "Gap in your map")
+    expect(head).to include('action="update"', 'target="search-page"', "test gloss for llevar", "Gap in your map")
     expect(head).not_to include("significado de prueba") # el matiz no va en la cabeza
     expect(visit).to include('action="visit"', "url=\"#{term_path(term, buscado: 'llevar')}\"")
+  end
+
+  it "una respuesta que llega entera (sin cabeza antes) igual se muestra en capas" do
+    post "/buscar/vivo", params: { word: "llevar", context: "Llevo dos horas esperando.", mode: "meaning" }
+    term = CapturedTerm.last
+    post "/buscar/vivo", params: { word: "llevar", context: "Llevo dos horas esperando.", mode: "meaning" } # reciclada
+    expect(response.body).not_to include('target="search-page"') # sin cabeza
+    expect(response.body).to include("url=\"#{ERB::Util.h(term_path(term, buscado: 'llevar', de_una: 1))}\"")
+
+    get term_path(term, buscado: "llevar", de_una: 1)
+    expect(Nokogiri::HTML(response.body).at_css(".aidict-result")["data-controller"]).to eq("langview layered")
+    expect(Nokogiri::HTML(response.body).at_css(".aidict-layered-wait[hidden]").text).to eq("The nuance is on its way…") # lo muestra el JS
+    get term_path(term, buscado: "llevar") # con cabeza antes: solo el fundido corto
+    expect(Nokogiri::HTML(response.body).at_css(".aidict-result")["data-controller"]).to eq("langview")
+  end
+
+  it "la cabeza ya trae el esqueleto de la página del término, así al llegar esa nada brinca" do
+    post "/buscar/vivo", params: { word: "llevar", context: "Llevo dos horas esperando.", mode: "meaning" }
+    head = Nokogiri::HTML(response.body.split("</turbo-stream>").first)
+    expect(head.at_css("details.aidict-newsearch:not([open]) form")).to be_present # el buscador, ya plegado
+    expect(head.css(".aidict-result .aidict-result-top")).to be_present
+
+    get term_path(CapturedTerm.last, buscado: "llevar")
+    page = Nokogiri::HTML(response.body)
+    expect(page.at_css("#search-page > details.aidict-newsearch + .aidict-result.aidict-result--arrived")).to be_present
+    get term_path(CapturedTerm.last) # desde la lista no hay nada que animar
+    expect(response.body).not_to include("aidict-result--arrived")
+  end
+
+  it "si la IA falla después de la cabeza, vuelve el buscador abierto con el aviso" do
+    allow_any_instance_of(CaptureSearch).to receive(:call) do |_, &block|
+      block.call(AiDictionary.test_data("llevar"))
+      raise AiDictionary::Error, "boom"
+    end
+    post "/buscar/vivo", params: { word: "llevar" }
+    head, reopen, notice = response.body.split("</turbo-stream>")
+    expect(head).to include('target="search-page"')
+    expect(reopen).to include('action="replace"', 'target="search-page"', "aidict-btn-search")
+    expect(reopen).not_to include("aidict-newsearch")
+    expect(notice).to include('target="search-answer"', "The search failed")
   end
 
   it "sin oración avisa que el sentido puede no ser el buscado, en la cabeza y en la página" do
@@ -58,14 +98,14 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     expect(response.body).to include("⚠ Vulgar")
   end
 
-  it "la página va en capas: los botones antes de la definición, que se pliega al llegar de una búsqueda" do
+  it "la página va en capas: los botones antes de la definición, que se ve siempre y sin pliegue" do
     post "/buscar/vivo", params: { word: "llevar", context: "Llevo dos horas esperando.", mode: "meaning" }
     term = CapturedTerm.last
 
     get term_path(term, buscado: "llevar")
     html = Nokogiri::HTML(response.body)
-    more = html.at_css("details.aidict-more")
-    expect(more["open"]).to be_nil
+    expect(html.at_css("div.aidict-more")).to be_present
+    expect(html.at_css(".aidict-more-toggle")).to be_nil # sin "Ocultar definición"
     expect(response.body.index("aidict-actions")).to be < response.body.index("aidict-more")
     expect(html.at_css("details.aidict-newsearch")).to be_present # el buscador, plegado en una barra
     expect(response.body).not_to include("aidict-chip--commonality") # la banda ya dice qué tan común es
@@ -73,8 +113,8 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     expect(html.at_css(".aidict-chip--verdict")["data-tip"]).to eq("Basic for your level: a gap in your map")
     expect(html.css(".aidict-level-note").map(&:text)).not_to include("Basic for your level: a gap in your map")
 
-    get term_path(term) # desde la lista vienes a ver la definición: abierta
-    expect(Nokogiri::HTML(response.body).at_css("details.aidict-more")["open"]).not_to be_nil
+    get term_path(term) # desde la lista, igual
+    expect(Nokogiri::HTML(response.body).at_css("div.aidict-more")).to be_present
   end
 
   it "cuántos nativos lo entienden va junto a las etiquetas, con la región; no en \"¿cómo digo?\"" do
