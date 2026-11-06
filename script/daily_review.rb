@@ -50,15 +50,23 @@ flagged = rows.filter_map do |row|
 end
 
 puts "# Revisión de calidad — últimas #{HOURS} h (#{Time.current.utc.strftime('%Y-%m-%d %H:%M')} UTC)\n\n"
-puts "#{rows.size} búsquedas, #{flagged.size} con marcas; #{reports.size} reportes sin revisar.\n\n"
-puts "## Reportes sin revisar\n\n"
-puts "(ninguno)\n\n" if reports.empty?
-reports.each do |r|
+# Solo los reportes nuevos van con detalle: los viejos sin revisar ya los vio una corrida anterior
+# (y tienen su PR o línea en BACKLOG); se listan aparte para que Michael los marque "Revisado".
+since = HOURS.hours.ago
+fresh, old = reports.partition { |r| Time.zone.parse(r["created_at"]) > since }
+puts "#{rows.size} búsquedas, #{flagged.size} con marcas; #{fresh.size} reportes nuevos, #{old.size} viejos sin revisar.\n\n"
+puts "## Reportes nuevos\n\n"
+puts "(ninguno)\n\n" if fresh.empty?
+fresh.each do |r|
   snap = json(r["snapshot"])
   card = snap["front"] ? " · carta #{snap['card_type']}: #{snap['front']} → #{snap['back']}#{" (#{snap.dig('extra', 'hint')})" if snap.dig('extra', 'hint')}" : ""
   puts "- ##{r['id']} #{r['created_at'][0, 16]} user #{r['user_id']} (#{r['source']}): **#{r['note'] || 'sin nota'}** — " \
        "#{snap['term']}#{" (#{snap['form']})" if snap['form']} · #{[ snap['disambiguator'], snap['gloss'] ].compact.join(' · ')}" \
        "#{" · “#{snap['context']}”" if snap['context'].present?}#{card} · entrada #{r['captured_term_id']}"
+end
+if old.any?
+  puts "\n## Ya vistos, todavía sin \"Revisado\" (no volver a tratarlos)\n\n"
+  puts old.map { |r| "##{r['id']} (#{r['created_at'][0, 10]})" }.join(", ")
 end
 puts "\n## Búsquedas con marcas\n\n"
 puts "(ninguna)\n" if flagged.empty?
