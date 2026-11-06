@@ -32,6 +32,7 @@
 - { word: con, sentence: "The whole deal was a con from the start.", target: en, native: es }
 - { word: pan, sentence: "I need a bigger pan for the paella.", target: es, native: en, case: native_language }
 - { word: sin, sentence: "Me fui sin decir nada.", target: en, native: es, case: native_language }
+- { word: threads, sentence: "Sick threads you've got on!", target: es, native: en, case: native_language, options: [ropa] }
 # la definición no usa la palabra (definition-self-use-20261030-1413)
 - { word: llevó, sentence: "Mi hermano me llevó al aeropuerto a las seis.", target: es, native: en, lemma: [llevar] }
 - { word: corre, sentence: "El agua corre por debajo del puente.", target: es, native: en, lemma: [correr] }

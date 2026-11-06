@@ -231,13 +231,15 @@ class AiDictionary
          right next to it, and repeating it reads badly.
        - Do NOT use arrows or "=>" to separate the parts: they are two separate JSON
          fields, not one text.
+       If detected_case is native_language, both parts are empty strings: the learner
+       knows their own word, and the options (point 3) are shown instead.
        a) disambiguator: a very short monolingual hint IN THE TERM'S LANGUAGE that
           tells this sense apart from the others. At most 8 words, without an opener
           like "when you..." (e.g. "transportar a otro lugar", not "cuando se
           transporta algo a otro lugar")
        b) translation: ONLY the equivalent in the other language: term in target =>
-          its very short translation into native; term in native => the best way to
-          say it in target; third language / unrecognizable => a very short note.
+          its very short translation into native; third language / unrecognizable =>
+          a very short note.
           For a target term, translate the LEMMA, not the searched form: "fui" =>
           "go" (not "went"), "dámelo" => "give" (not "give me it"). What the form
           adds (tense, person, attached pronouns) belongs in contextual_meaning.
