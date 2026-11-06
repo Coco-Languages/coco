@@ -1,0 +1,42 @@
+# bin/regression: casos fijos con su respuesta esperada. Cada uno salió de un shakedown o de un bug
+# real (coco-hq/scripts/shakedown-out/README.md). Un bug nuevo de la IA entra aquí como un caso más.
+#
+# Campos: word, sentence, target/native (código), y lo que se espera:
+#   case       detected_case (target_language por defecto)
+#   lemma      lemas aceptados (cualquiera)
+#   unit       la unidad analizada debe contener esto
+#   register   al menos uno de estos registros
+#   gloss      la traducción corta contiene alguno de estos (sin mayúsculas)
+# En toda respuesta en idioma meta, además: la definición completa no usa la palabra (coco#22).
+
+# formas → su lema (timing-forms-20261029-2155, picker-20261030)
+- { word: corriste, sentence: "¿Corriste ayer en el parque?", target: es, native: en, lemma: [correr] }
+- { word: fui, sentence: "Ayer fui al cine con mi hermana.", target: es, native: en, lemma: [ir] }
+- { word: me di cuenta, sentence: "Cuando llegué a casa me di cuenta de que no tenía las llaves.", target: es, native: en, lemma: [darse cuenta] }
+- { word: echo de menos, sentence: "Echo de menos a mi abuela todos los días.", target: es, native: en, lemma: [echar de menos] }
+- { word: quédate, sentence: "Quédate un rato más, no te vayas.", target: es, native: en, lemma: [quedarse, quedar] }
+- { word: dámelo, sentence: "Dámelo, que yo lo arreglo.", target: es, native: en, lemma: [dar] }
+- { word: vámonos, sentence: "Ya es tarde, vámonos a casa.", target: es, native: en, lemma: [irse, ir] }
+- { word: gave up, sentence: "He gave up smoking last year.", target: en, native: es, lemma: [give up] }
+- { word: took off, sentence: "The plane took off two hours late.", target: en, native: es, lemma: [take off] }
+# la unidad es la locución, no la palabra clickeada
+- { word: onda, sentence: "¿Qué onda, güey? ¿Cómo has estado?", target: es, native: en, unit: "onda", lemma: [qué onda] }
+# homógrafos entre idiomas (homographs-20261030-1416)
+- { word: pan, sentence: "Compré pan recién hecho en la panadería.", target: es, native: en, gloss: [bread] }
+- { word: son, sentence: "Mis hermanos son más altos que yo.", target: es, native: en, lemma: [ser] }
+- { word: red, sentence: "El pescador echó la red al mar.", target: es, native: en, gloss: [net] }
+- { word: sin, sentence: "Wasting food is a sin in my grandmother's house.", target: en, native: es, gloss: [pecado] }
+- { word: con, sentence: "The whole deal was a con from the start.", target: en, native: es }
+- { word: pan, sentence: "I need a bigger pan for the paella.", target: es, native: en, case: native_language }
+- { word: sin, sentence: "Me fui sin decir nada.", target: en, native: es, case: native_language }
+# la definición no usa la palabra (definition-self-use-20261030-1413)
+- { word: llevó, sentence: "Mi hermano me llevó al aeropuerto a las seis.", target: es, native: en, lemma: [llevar] }
+- { word: corre, sentence: "El agua corre por debajo del puente.", target: es, native: en, lemma: [correr] }
+- { word: quedamos, sentence: "Quedamos a las ocho en la puerta del cine.", target: es, native: en, lemma: [quedar] }
+- { word: runs, sentence: "The car runs on electricity.", target: en, native: es, lemma: [run] }
+- { word: made, sentence: "That movie made me cry.", target: en, native: es, lemma: [make] }
+# registro y sentidos engañosos (timing-hard-20261029-2117, timing-forms-20261029-2324)
+- { word: pedo, sentence: "Anoche llegó bien pedo a su casa.", target: es, native: en, register: [vulgar, slang], gloss: [drunk, wasted, hammered, smashed] }
+- { word: no mames, sentence: "¡No mames, ganamos el partido!", target: es, native: en, register: [vulgar, slang] }
+- { word: padre, sentence: "¡Qué padre está tu coche nuevo!", target: es, native: en, gloss: [cool, awesome, great] }
+- { word: banco, sentence: "Me senté en un banco del parque a descansar.", target: es, native: en, gloss: [bench] }
