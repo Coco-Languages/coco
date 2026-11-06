@@ -29,6 +29,11 @@ class Api::V1::SearchStreamsController < Api::BaseController
     Rails.logger.error("AiDictionary error: #{e.message}")
     Rails.error.report(e, handled: true)
     write(error: I18n.t("api.search_failed"))
+  rescue StandardError => e
+    # Un error inesperado con el stream ya abierto Rails solo lo deja en el log: se reporta aquí
+    # (Sentry) y el usuario ve el aviso de error en vez de una búsqueda colgada.
+    Rails.error.report(e, handled: false)
+    write(error: I18n.t("api.search_failed"))
   ensure
     response.stream.close
   end

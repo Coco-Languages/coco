@@ -23,6 +23,11 @@ class SearchStreamsController < ApplicationController
     Rails.logger.error("AiDictionary error: #{e.message}")
     Rails.error.report(e, handled: true)
     write(answer(helpers.tag.p(t("searches.create.failed"), class: "aidict-notice")))
+  rescue StandardError => e
+    # Un error inesperado con el stream ya abierto Rails solo lo deja en el log: se reporta aquí
+    # (Sentry) y el usuario ve el aviso de error en vez de una búsqueda colgada.
+    Rails.error.report(e, handled: false)
+    write(answer(helpers.tag.p(t("searches.create.failed"), class: "aidict-notice")))
   ensure
     response.stream.close
   end
