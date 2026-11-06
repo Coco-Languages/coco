@@ -58,6 +58,7 @@ def check_options(spec, data)
     problems << "opción sin oración en el idioma meta"
   end
   problems << "trae significado (caso «¿qué quiere decir?»)" if data["meaning"].present?
+  problems << "trae seña o traducción en la cabeza" if data["short_gloss"].to_h.values.any?(&:present?)
   problems
 end
 
