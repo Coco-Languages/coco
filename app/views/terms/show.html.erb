@@ -24,6 +24,9 @@
     <%# recién buscado: la forma de esta búsqueda ("correr (corre)"); en la lista, la de la entrada %>
     <% form = params[:buscado] ? (searched unless unit.present? || searched.casecmp?(@summary["term"].to_s)) : @summary["form"] %>
     <%= render "dictionary/term_head", summary: @summary, response: @response, form: form, form_translation: @form_translation %>
+    <%# durante la pausa de la respuesta entera, el mismo aviso que en el flujo en dos tiempos (lo
+        muestra layered_controller.js: sin JS no aparece) %>
+    <% if layered %><p class="aidict-notice aidict-nuance-coming aidict-layered-wait" data-layered-target="wait" hidden><%= t("searches.form.nuance_coming") %></p><% end %>
 
     <% if @term.context.present? && !params[:buscado] %>
       <p class="aidict-context-line">“<%= @term.context %>”</p>
