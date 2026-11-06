@@ -89,6 +89,11 @@ class AiDictionary
        option give: the phrase in target, its translation/gloss back into native (so
        the learner can check the nuance), and a short usage note in BOTH languages
        (when it's used, register, nuances).
+       Give every option a native speaker would naturally use in this context, and
+       only those: sometimes that is one, sometimes many. Include common colloquial,
+       slang or regional ones that fit (name the region in the note), ordered by how
+       well they fit, after the more neutral ones. Never pad the list with options
+       that are too general or only half fit.
 
     4. If it is in the TARGET language, give the MEANING of the sense used in this
        sentence, in the fields below. Each one is written twice: in
