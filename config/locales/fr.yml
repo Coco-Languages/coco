@@ -160,7 +160,7 @@ fr:
       both: Les deux
     result:
       ways_to_say_it: Façons de le dire
-      open_option: "Voir ce mot"
+      open_option: "Voir l’entrée"
       other_language: Ça semble être une autre langue
       unrecognizable: Ce terme n'a pas pu être reconnu. Vérifie l'orthographe ou donne plus de contexte.
       meaning: Sens

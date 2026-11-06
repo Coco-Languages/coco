@@ -117,7 +117,7 @@ RSpec.describe "App web", type: :request do
     get "/terminos/#{term.id}"
 
     body = response.body
-    expect(body).to include("See this word", "España", "aidict-chip--warning")
+    expect(body).to include("See entry", "España", "aidict-chip--warning")
     expect(body.scan("aidict-chip--level").size).to eq(2) # una por opción, ninguna en la cabeza
     expect(body).to include("word=revelar", "context=Revel%C3%B3+la+respuesta", "go=1")
     expect(body).to include("/?go=1&amp;mode=meaning&amp;word=soplar") # sin oración, sin context
