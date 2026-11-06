@@ -7,6 +7,9 @@
 #   unit       la unidad analizada debe contener esto
 #   register   al menos uno de estos registros
 #   gloss      la traducción corta contiene alguno de estos (sin mayúsculas)
+#   options     ("¿cómo digo?") alguna opción contiene alguno de estos
+#   not_options ("¿cómo digo?") ninguna opción contiene estos: no encajan en la oración
+# En "¿cómo digo?", además: cada opción trae banda y tu oración en el idioma meta, y no hay significado.
 # En toda respuesta en idioma meta, además: la definición completa no usa la palabra (coco#22).
 
 # formas → su lema (timing-forms-20261029-2155, picker-20261030)
@@ -40,3 +43,8 @@
 - { word: no mames, sentence: "¡No mames, ganamos el partido!", target: es, native: en, register: [vulgar, slang] }
 - { word: padre, sentence: "¡Qué padre está tu coche nuevo!", target: es, native: en, gloss: [cool, awesome, great] }
 - { word: banco, sentence: "Me senté en un banco del parque a descansar.", target: es, native: en, gloss: [bench] }
+# "¿cómo digo?": todas las opciones que encajan y ninguna que no (coco#31, coco#41; "delatar" con una respuesta)
+- { word: give away, sentence: "He gave away the answer before I could guess myself.", target: es, native: en, case: native_language, options: [revelar, soplar, soltar, chivar], not_options: [delatar, regalar] }
+- { word: miss, sentence: "I really miss my grandmother.", target: es, native: en, case: native_language, options: [extrañar, echar de menos], not_options: [perder, fallar] }
+- { word: hang out, sentence: "We usually hang out at the park after school.", target: es, native: en, case: native_language, options: [pasar el rato, juntarse, quedar, salir], not_options: [colgar] }
+- { word: estoy harto, sentence: "Estoy harto de este tráfico.", target: en, native: es, case: native_language, options: [fed up, sick of, sick and tired] }

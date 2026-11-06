@@ -19,7 +19,11 @@ def check(spec, data, word)
   problems = []
   expected_case = spec["case"] || "target_language"
   problems << "caso #{data['detected_case']}" if data["detected_case"] != expected_case
+  return problems + check_options(spec, data) if expected_case == "native_language"
   return problems if expected_case != "target_language"
+
+  # una respuesta en idioma meta no trae opciones de "¿cómo digo?" (que no se mezclen los dos casos)
+  problems << "trae opciones de «¿cómo digo?»" if Array(data["translation_options"]).any?
 
   lemma = data["lemma"].to_s.downcase
   problems << "lema #{lemma.inspect}" if spec["lemma"] && spec["lemma"].none? { |l| l.casecmp?(lemma) }
@@ -34,6 +38,26 @@ def check(spec, data, word)
     definition.match?(/(?<![[:alpha:]])#{Regexp.escape(w)}(?![[:alpha:]])/i)
   end
   problems << "la definición usa #{used.inspect}" if used
+  problems
+end
+
+# "¿Cómo digo?" (coco#41): las opciones esperadas, las que no encajan, cada una con su banda y tu
+# oración en el idioma meta, y nada del caso "¿qué quiere decir?" (que no se mezclen los dos casos).
+def check_options(spec, data)
+  problems = []
+  options = Array(data["translation_options"])
+  phrases = options.map { |op| op["target_phrase"].to_s.downcase }
+  problems << "sin opciones" if options.empty?
+  if spec["options"] && spec["options"].none? { |o| phrases.any? { |p| p.include?(o.downcase) } }
+    problems << "opciones #{phrases.inspect}"
+  end
+  bad = Array(spec["not_options"]).select { |o| phrases.any? { |p| p.include?(o.downcase) } }
+  problems << "no encaja: #{bad.inspect}" if bad.any?
+  problems << "opción sin banda" if options.any? { |op| op["frequency_level"].nil? }
+  if spec["sentence"].present? && options.any? { |op| op["sentence_in_target"].blank? }
+    problems << "opción sin oración en el idioma meta"
+  end
+  problems << "trae significado (caso «¿qué quiere decir?»)" if data["meaning"].present?
   problems
 end
 
