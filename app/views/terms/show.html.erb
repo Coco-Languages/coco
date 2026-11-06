@@ -14,11 +14,7 @@
 
   <%# Tu oración va fuera de la tarjeta, con la búsqueda: es lo que escribiste tú (puede tener
       errores), no parte de la entrada (Michael, 2026-11-06) %>
-  <% if @context.present? %>
-    <p class="aidict-your-sentence" data-search-stale>
-      <span class="aidict-your-sentence-label"><%= t(".your_sentence") %></span> “<%= @context %>”
-    </p>
-  <% end %>
+  <%= render "terms/your_sentence", sentence: @context %>
 
   <%# data-search-stale: una búsqueda nueva desde aquí la esconde mientras llega la respuesta %>
   <%# --arrived: lo que no estaba en la cabeza aparece suave debajo de ella (aidict.css). layered: la
