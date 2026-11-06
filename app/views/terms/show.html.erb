@@ -49,10 +49,10 @@
                     form: { data: { turbo_submits_with: t("dictionary.sense.searching_other_sense") } } %>
     <% end %>
 
-    <%# "¿Cómo digo?": lo que se aprende son las opciones (cada una se agrega desde su propia entrada,
+    <%# "¿Cómo digo?": lo que se aprende son las opciones (cada fila tiene su "+ Carta",
         dictionary/_result). Aquí no hay "al mazo": tomaba solo la primera. Las entradas viejas que ya
         estaban en la lista conservan sus botones. %>
-    <% options_only = @response&.dig("detected_case") == "native_language" && !(@term.state_on_list? || @term.state_learned?) %>
+    <% options_only = @response&.dig("detected_case") == "native_language" && !@term.state_on_list? %>
     <div class="aidict-actions">
       <% if capturable?(@summary) && !options_only %>
         <% if @term.state_learned? %>
@@ -78,7 +78,7 @@
         (render.js). %>
     <div class="aidict-more">
       <%= render "dictionary/lang_toggle" %>
-      <%= render "dictionary/result", response: @response %>
+      <%= render "dictionary/result", response: @response, term: @term %>
       <%= render "dictionary/sense", sense: @sense, term: @term %>
     </div>
 

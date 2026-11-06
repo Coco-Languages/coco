@@ -6,16 +6,25 @@
   <div class="aidict-section">
     <h3 class="aidict-section-title"><%= t(".ways_to_say_it") %></h3>
     <ol class="aidict-options">
-      <%# Cada opción es su propia palabra: su fila con su banda y sus advertencias, y a un toque su
-          entrada normal (la búsqueda de siempre, con tu oración en el idioma meta). Ahí se agrega a la
-          lista o al mazo, con lema, acepción y pistas. Igual en la extensión (render.js). %>
-      <% Array(response["translation_options"]).each do |op| %>
+      <%# Cada opción es su propia fila, con su banda y sus advertencias. "+ Carta" la manda directo al
+          mazo como traducción (frente: su traducción; dorso: la opción), sin otra llamada a la IA:
+          lo que querías es cómo decirlo. "Ver entrada", más abajo y más discreto, la abre como búsqueda
+          normal (lema, acepción, pistas) para profundizar. Solo en la página del término (`term`).
+          Igual en la extensión (render.js). %>
+      <% term = local_assigns[:term] %>
+      <% in_deck = term ? term.flashcards.pluck(:back) : [] %>
+      <% Array(response["translation_options"]).each_with_index do |op, index| %>
         <li class="aidict-option">
-          <%= link_to root_path(word: op["target_phrase"], context: op["sentence_in_target"].presence, mode: "meaning", go: 1),
-                      class: "aidict-option-link" do %>
+          <div class="aidict-option-head">
             <span class="aidict-option-phrase"><%= op["target_phrase"] %></span>
-            <span class="aidict-option-open"><%= t(".open_option") %> →</span>
-          <% end %>
+            <% if term && op["target_phrase"].present? %>
+              <% if in_deck.include?(op["target_phrase"]) %>
+                <span class="aidict-option-card aidict-option-card--done"><%= t(".option_in_deck") %></span>
+              <% else %>
+                <%= button_to t(".add_option_card"), term_option_card_path(term, index), class: "aidict-option-card", form_class: "aidict-option-card-form" %>
+              <% end %>
+            <% end %>
+          </div>
           <div class="aidict-option-translation"><%= op["native_translation"] %></div>
           <% if op["frequency_level"] || Array(op["registers"]).any? || op["region"].present? %>
             <div class="aidict-option-chips">
@@ -28,6 +37,8 @@
           <% end %>
           <p class="aidict-option-note lv-target"><%= op["usage_note_target_lang"] %></p>
           <p class="aidict-option-note aidict-option-note--native lv-native"><%= op["usage_note_native_lang"] %></p>
+          <%= link_to "#{t(".open_option")} →", root_path(word: op["target_phrase"], context: op["sentence_in_target"].presence, mode: "meaning", go: 1),
+                      class: "aidict-option-open" %>
         </li>
       <% end %>
     </ol>

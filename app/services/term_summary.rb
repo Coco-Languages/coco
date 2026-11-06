@@ -67,5 +67,14 @@ class TermSummary
                 "region" => tagged["region"], "form_translation" => initial["form_translation"],
                 "fluency_level" => @user_language.fluency_level, "recommendation" => verdict.as_json.stringify_keys)
          .merge(TermSummary.registers_json(tagged["register"]))
+         .merge(options_in_deck)
+  end
+
+  # "¿Cómo digo?": qué opciones ya son carta (su target_phrase es el dorso), para que la extensión
+  # marque su "+ Carta" como hecho. Solo en esas entradas: la lista no paga una query por término.
+  def options_in_deck
+    return {} unless initial["detected_case"] == "native_language"
+
+    { "options_in_deck" => @term.flashcards.pluck(:back) }
   end
 end

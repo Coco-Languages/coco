@@ -26,6 +26,22 @@ class CardsController < ApplicationController
     end
   end
 
+  # POST /terminos/:term_id/carta/opcion/:index: el "+ Carta" de una fila de "¿cómo digo?". La carta
+  # sale directo de esa opción (FlashcardCandidates, cero IA), sin pasar por su entrada. Se vuelve a
+  # la misma página, para agregar otra opción si quieres.
+  def option
+    term = current_language.captured_terms.includes(:ai_responses).find(params[:term_id])
+    candidate = FlashcardCandidates.for(term)[params[:index].to_i] if term.ai_responses.min_by(&:created_at)&.response_json&.dig("detected_case") == "native_language"
+    return head :not_found if candidate.nil?
+
+    unless term.flashcards.exists?(back: candidate[:back])
+      current_language.flashcards.create!(captured_term: term, **candidate)
+      term.update!(state: :learned)
+    end
+    flash[:study_link] = true
+    redirect_to term_path(term), notice: t("cards.create.notice", back: candidate[:back])
+  end
+
   # GET /cartas/:id/editar: desde la sesión de estudio, donde te das cuenta de que está mal redactada.
   def edit
     @card = current_language.flashcards.find(params[:id])

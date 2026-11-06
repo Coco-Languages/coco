@@ -91,22 +91,22 @@ RSpec.describe 'FlashcardsController', type: :request do
       expect(json[:candidates].last[:front]).to eq('A muffled noise.')
     end
 
-    it 'en dirección nativa propone la opción mejor rankeada (translation_options viene ordenado)' do
+    it 'en dirección nativa propone una carta por opción, en orden, con la traducción de la opción al frente' do
       data = {
         'detected_case' => 'native_language',
         'translation_options' => [
-          { 'target_phrase' => 'echar de menos', 'usage_note_native_lang' => 'most common in Spain' },
-          { 'target_phrase' => 'extrañar', 'usage_note_native_lang' => 'Latin America' }
+          { 'target_phrase' => 'echar de menos', 'native_translation' => 'to miss (someone)', 'usage_note_native_lang' => 'most common in Spain' },
+          { 'target_phrase' => 'extrañar', 'native_translation' => '', 'usage_note_native_lang' => 'Latin America' }
         ]
       }
 
       get "/api/v1/captured_terms/#{captured_with(data, term: 'to miss').id}/flashcard_candidates",
           headers: headers
 
-      expect(json[:candidates].size).to eq(1)
-      expect(json[:candidates][0][:card_type]).to eq('term_translation')
-      expect(json[:candidates][0][:front]).to eq('to miss')
-      expect(json[:candidates][0][:back]).to eq('echar de menos')
+      expect(json[:candidates].map { |c| c.values_at(:card_type, :front, :back) }).to eq(
+        [ [ 'term_translation', 'to miss (someone)', 'echar de menos' ], [ 'term_translation', 'to miss', 'extrañar' ] ]
+      )
+      expect(json[:candidates][0][:extra]).to eq(hint: 'most common in Spain')
     end
 
     it 'no propone nada si el término no se reconoció' do

@@ -61,18 +61,22 @@ class FlashcardCandidates
     cards
   end
 
-  # El término está en idioma nativo ("¿cómo digo X?"): la mejor opción es la primera,
-  # porque translation_options viene ORDENADO de más a menos recomendada.
+  # El término está en idioma nativo ("¿cómo digo X?"): una carta por opción, en el orden de
+  # translation_options (de más a menos recomendada), y el índice es el de la opción: el "+ Carta"
+  # de cada fila (CardsController#option, toDeck en la extensión) toma la suya.
+  # Frente: la traducción de ESA opción ("to play fight"), no lo que buscaste ("roughhouse"): con
+  # sinónimos, es lo que dice cuál de todas es. La nota de uso va de pista bajo el frente.
   def self.from_native(captured_term, data)
-    best = (data['translation_options'] || []).first
-    return [] if best.blank? || best['target_phrase'].blank?
+    Array(data['translation_options']).filter_map do |option|
+      next if option['target_phrase'].blank?
 
-    [{
-      card_type: 'term_translation',
-      front: captured_term.term,
-      back: best['target_phrase'],
-      extra: { 'hint' => best['usage_note_native_lang'] }.compact
-    }]
+      {
+        card_type: 'term_translation',
+        front: option['native_translation'].presence || captured_term.term,
+        back: option['target_phrase'],
+        extra: { 'hint' => option['usage_note_native_lang'].presence }.compact
+      }
+    end
   end
 
   # La frase más SIMPLE disponible, y "simple" se aproxima por "corta" — sin pedirle nada más
