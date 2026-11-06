@@ -10,6 +10,7 @@ class Api::BaseController < ActionController::API
   # El día de estudio en la zona del usuario (la guardó la web; ver ApplicationController).
   around_action do |_, action|
     user = ApiToken.user_for(request.headers["Authorization"])
+    Sentry.set_user(id: user.id) if user # Sentry: quién tuvo el error (solo el id)
     Time.use_zone(user&.study_time_zone || Time.zone_default, &action)
   end
 

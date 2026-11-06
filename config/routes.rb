@@ -44,6 +44,7 @@ Rails.application.routes.draw do
       get "/my_languages" => "ai_dictionary#languages"
       put "/my_languages/:id" => "ai_dictionary#update_language"
       post "/reports" => "reports#create" # "Algo raro" desde el popover
+      post "/client_errors" => "client_errors#create" # errores de JS de la extensión → Sentry
       post "/ai_dictionary/search" => "ai_dictionary#search"
       post "/ai_dictionary/search_stream" => "search_streams#create" # en dos tiempos (NDJSON)
       get "/captured_terms" => "ai_dictionary#list"

@@ -31,6 +31,10 @@ gem "jwt"
 gem "bcrypt", "~> 3.1.7"
 gem "httparty"
 
+# Errores de producción a Sentry (solo si hay SENTRY_DSN; ver config/initializers/sentry.rb)
+gem "sentry-ruby"
+gem "sentry-rails"
+
 # Deploy this application anywhere as a Docker container [https://kamal-deploy.org]
 gem "kamal", require: false
 

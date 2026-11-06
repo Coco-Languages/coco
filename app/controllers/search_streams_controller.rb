@@ -28,14 +28,24 @@ class SearchStreamsController < ApplicationController
                                                                  de_una: (1 unless @head_shown))))
   rescue AiDictionary::Error => e
     Rails.logger.error("AiDictionary error: #{e.message}")
-    # con la cabeza ya en pantalla el buscador está plegado: se vuelve a abrir para avisar ahí
-    write(helpers.turbo_stream.replace("search-page", render_to_string(template: "searches/new", formats: :html, layout: false))) if @head_shown
-    write(answer(helpers.tag.p(t("searches.create.failed"), class: "aidict-notice")))
+    Rails.error.report(e, handled: true)
+    show_failure
+  rescue StandardError => e
+    # Un error inesperado con el stream ya abierto Rails solo lo deja en el log: se reporta aquí
+    # (Sentry) y el usuario ve el aviso de error en vez de una búsqueda colgada.
+    Rails.error.report(e, handled: false)
+    show_failure
   ensure
     response.stream.close
   end
 
   private
+
+  def show_failure
+    # con la cabeza ya en pantalla el buscador está plegado: se vuelve a abrir para avisar ahí
+    write(helpers.turbo_stream.replace("search-page", render_to_string(template: "searches/new", formats: :html, layout: false))) if @head_shown
+    write(answer(helpers.tag.p(t("searches.create.failed"), class: "aidict-notice")))
+  end
 
   def answer(html)
     helpers.turbo_stream.update("search-answer", html)

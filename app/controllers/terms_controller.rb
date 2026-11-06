@@ -49,6 +49,7 @@ class TermsController < ApplicationController
     redirect_to term_path(result.term, buscado: searched.presence || result.term.term, de_una: 1)
   rescue AiDictionary::Error => e
     Rails.logger.error("AiDictionary error: #{e.message}")
+    Rails.error.report(e, handled: true)
     redirect_to term_path(@term), alert: t("searches.create.failed")
   end
 

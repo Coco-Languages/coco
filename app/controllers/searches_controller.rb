@@ -17,6 +17,7 @@ class SearchesController < ApplicationController
     redirect_to term_path(result.term, buscado: params[:word].strip, sin_oracion: (1 if params[:context].blank?), de_una: 1)
   rescue AiDictionary::Error => e
     Rails.logger.error("AiDictionary error: #{e.message}")
+    Rails.error.report(e, handled: true)
     redirect_to root_path(word: params[:word], context: params[:context], mode: params[:mode]),
                 alert: t(".failed")
   end
