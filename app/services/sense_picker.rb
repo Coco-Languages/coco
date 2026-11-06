@@ -115,6 +115,7 @@ class SensePicker
       (note if sense && note["form"]) ]
   rescue StandardError => e
     Rails.logger.warn("SensePicker falló, se sigue con la llamada completa: #{e.class}: #{e.message}")
+    Rails.error.report(e, handled: true)
     [ nil, { "picker_error" => e.message.truncate(200) }, nil ]
   end
 

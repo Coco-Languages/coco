@@ -140,6 +140,13 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     post "/buscar/vivo", params: { word: "llevar" }
     expect(response.body).to include("search-answer", "The search failed")
   end
+
+  it "un error inesperado con el stream abierto se reporta (Sentry) y se avisa en la página" do
+    allow(CaptureSearch).to receive(:new).and_raise(NoMethodError, "bug")
+    expect(Rails.error).to receive(:report).with(an_instance_of(NoMethodError), handled: false)
+    post "/buscar/vivo", params: { word: "llevar" }
+    expect(response.body).to include("search-answer", "The search failed")
+  end
 end
 
 RSpec.describe "POST /api/v1/ai_dictionary/search_stream", type: :request do
@@ -177,6 +184,13 @@ RSpec.describe "POST /api/v1/ai_dictionary/search_stream", type: :request do
 
   it "avisa el error en la última línea" do
     allow(AiDictionary).to receive(:lookup).and_raise(AiDictionary::Error, "boom")
+    post "/api/v1/ai_dictionary/search_stream", params: { word_or_phrase: "llevar" }, headers: valid_headers
+    expect(lines.last).to have_key("error")
+  end
+
+  it "un error inesperado se reporta (Sentry) y se avisa en la última línea" do
+    allow(CaptureSearch).to receive(:new).and_raise(NoMethodError, "bug")
+    expect(Rails.error).to receive(:report).with(an_instance_of(NoMethodError), handled: false)
     post "/api/v1/ai_dictionary/search_stream", params: { word_or_phrase: "llevar" }, headers: valid_headers
     expect(lines.last).to have_key("error")
   end

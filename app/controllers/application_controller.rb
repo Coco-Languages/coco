@@ -10,6 +10,7 @@ class ApplicationController < ActionController::Base
   around_action :switch_locale
   before_action :require_login
   around_action :use_time_zone
+  before_action :tag_error_reports
   helper_method :current_user, :current_language
 
   private
@@ -52,6 +53,11 @@ class ApplicationController < ActionController::Base
                         "zona guardada #{current_user.time_zone.inspect}")
     end
     Time.use_zone(current_user&.study_time_zone || Time.zone_default, &action)
+  end
+
+  # Sentry: quién tuvo el error (solo el id).
+  def tag_error_reports
+    Sentry.set_user(id: current_user.id) if current_user
   end
 
   def require_login

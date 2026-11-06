@@ -39,6 +39,7 @@ class Api::V1::AiDictionaryController < Api::BaseController
     render json: search_json(result)
   rescue AiDictionary::Error => e
     Rails.logger.error("AiDictionary error: #{e.message}")
+    Rails.error.report(e, handled: true)
     render json: { error: I18n.t("api.search_failed") }, status: :bad_gateway
   end
 
@@ -52,6 +53,7 @@ class Api::V1::AiDictionaryController < Api::BaseController
     render json: search_json(result)
   rescue AiDictionary::Error => e
     Rails.logger.error("AiDictionary error: #{e.message}")
+    Rails.error.report(e, handled: true)
     render json: { error: I18n.t("api.search_failed") }, status: :bad_gateway
   end
 

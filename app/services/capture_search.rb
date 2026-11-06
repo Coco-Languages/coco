@@ -218,6 +218,7 @@ class CaptureSearch
     sense.data_for(@params[:word_or_phrase], @native_language)
   rescue StandardError => e
     Rails.logger.warn("SenseTranslator falló, se sigue con la llamada completa: #{e.class}: #{e.message}")
+    Rails.error.report(e, handled: true)
     nil
   end
 

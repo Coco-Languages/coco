@@ -29,5 +29,6 @@ class SenseDedupeJob < ApplicationJob
   rescue StandardError => e
     # sin respuesta no se fusiona nada: un duplicado es mejor que una fusión equivocada
     Rails.logger.warn("SenseDedupeJob(#{sense_id}) falló: #{e.class}: #{e.message}")
+    Rails.error.report(e, handled: true)
   end
 end
