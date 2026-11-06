@@ -7,7 +7,7 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-24.04 # ubuntu-26.04 ya no trae ruby 3.3.6 (setup-ruby); subir .ruby-version y el Dockerfile juntos para soltarlo
+    runs-on: ubuntu-24.04 # ubuntu-latest pasó a 26.04 y setup-ruby no tiene 3.3.6 ahí
 
     services:
       postgres:
