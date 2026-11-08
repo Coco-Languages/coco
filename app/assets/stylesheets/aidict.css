@@ -1384,6 +1384,7 @@
 /* English · Español · Français, al pie de la lista y del login */
 .aidict-locale-switch { display: flex; justify-content: center; gap: 14px; margin: 28px 0 8px; font-size: 13px; color: #9aa4b2; }
 .aidict-locale-switch a { color: #5f9dff; text-decoration: none; }
+.aidict-locale-switch-current { color: #e6edf3; font-weight: 600; border-bottom: 2px solid #5f9dff; }
 
 /* /admin/busquedas: una tarjeta por búsqueda, densa (es para depurar, no para aprender) */
 .admin-searches {
