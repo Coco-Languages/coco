@@ -1332,6 +1332,12 @@
   color: #ff8787;
 }
 
+/* región: resalta en verde azulado, distinto del rojo de vulgar */
+.aidict-chip--region {
+  background: rgba(32, 201, 151, 0.16);
+  color: #63e6be;
+}
+
 /* El diccionario por acepciones: otros ejemplos reales y "¿No es este sentido?" */
 .aidict-sense-examples ul {
   margin: 0;

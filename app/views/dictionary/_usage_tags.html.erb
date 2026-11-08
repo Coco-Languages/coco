@@ -11,7 +11,10 @@
     <% registers.each do |register| %>
       <span class="aidict-chip aidict-chip--usage <%= "aidict-chip--warning" if DictionaryHelper::WARNING_REGISTERS.include?(register) %>"><%= t(register, scope: "dictionary.registers") %></span>
     <% end %>
-    <% if show_region %><span class="aidict-chip aidict-chip--usage"><%= region %></span><% end %>
+    <%# la región resalta: es una advertencia (fuera de ahí puede no usarse), no una etiqueta neutra.
+        📍 y no bandera: no siempre es un país ("Latinoamérica") y en Windows la bandera sale como "MX"
+        (Michael, 2026-11-08). Igual en la extensión. %>
+    <% if show_region %><span class="aidict-chip aidict-chip--usage aidict-chip--region">📍 <%= region %></span><% end %>
     <% if understood %><span class="aidict-chip aidict-chip--understood aidict-chip--understood-<%= local_assigns[:understood_value] %>"><%= understood %></span><% end %>
   </span>
 <% end %>
