@@ -202,6 +202,18 @@ RSpec.describe "App web", type: :request do
     expect(response.body).to include("⚠ Vulgar", "Slang", "México", "in México, most understand it, not all", "significado de prueba")
   end
 
+  it "?focus=context (Atajo de iOS) pre-llena la palabra y pone el cursor en la oración, sin buscar" do
+    get "/", params: { word: "give up", focus: "context" }
+    form = Nokogiri::HTML(response.body)
+    expect(form.at_css("input[name=word]")["value"]).to eq("give up")
+    expect(form.at_css("input[name=word]")["autofocus"]).to be_nil
+    expect(form.at_css("textarea[name=context]")["autofocus"]).to eq("autofocus")
+    expect(form.at_css("form[data-search-go-value]")["data-search-go-value"]).to eq("false")
+
+    get "/", params: { word: "give up" }
+    expect(Nokogiri::HTML(response.body).at_css("textarea[name=context]")["autofocus"]).to be_nil
+  end
+
   it "una búsqueda fallida vuelve al formulario con lo escrito" do
     allow(AiDictionary).to receive(:lookup).and_raise(AiDictionary::Error, "boom")
     post "/buscar", params: { word: "llevar", context: "", mode: "meaning" }

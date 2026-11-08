@@ -1,6 +1,9 @@
 <%# Las pestañas son señal (mode_hint), no ruteo: la plantilla la decide la respuesta. %>
 <% tabs = %w[meaning expression].index_with { |key| t("searches.form.#{key}") } %>
 <% mode = tabs.key?(params[:mode]) ? params[:mode] : "meaning" %>
+<%# ?focus=context (el Atajo con 1-3 palabras): el cursor va a la oración, para pegarla antes de buscar. %>
+<% autofocus = local_assigns.fetch(:autofocus, true) %>
+<% focus_context = autofocus && params[:focus] == "context" %>
 <%= form_with url: search_path, class: "aidict-form", data: { controller: "search", action: "submit->search#submit", search_go_value: params[:go].present? && params[:word].present?,
                   search_stream_url_value: search_stream_path, search_submitting_value: t(".submitting") } do |f| %>
   <div class="aidict-tabs">
@@ -12,10 +15,10 @@
     <% end %>
   </div>
   <%= f.text_field :word, value: params[:word], class: "aidict-input aidict-input--word", placeholder: tabs[mode][:word],
-                   autofocus: local_assigns.fetch(:autofocus, true), autocomplete: "off", autocapitalize: "off", enterkeyhint: "search",
+                   autofocus: autofocus && !focus_context, autocomplete: "off", autocapitalize: "off", enterkeyhint: "search",
                    data: { search_target: "word" } %>
   <%= f.text_area :context, value: params[:context], class: "aidict-input aidict-input--context", rows: 2,
-                  placeholder: tabs[mode][:context], data: { search_target: "context" } %>
+                  placeholder: tabs[mode][:context], autofocus: focus_context, data: { search_target: "context" } %>
   <%= f.submit t(".submit"), class: "aidict-btn-search", data: { turbo_submits_with: t(".submitting") } %>
 <% end %>
 <%# Aquí aparece la respuesta en dos tiempos mientras llega (SearchStreamsController). %>
