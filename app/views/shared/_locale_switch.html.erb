@@ -1,6 +1,12 @@
-<%# El idioma de la interfaz. Por defecto es tu idioma nativo; esto lo cambia (queda en una cookie). %>
+<%# El idioma de la interfaz. Por defecto es tu idioma nativo; esto lo cambia (queda en una cookie).
+    Con etiqueta y el actual marcado: tres nombres sueltos no decían qué cambiaban (Michael, 2026-11-08). %>
 <nav class="aidict-locale-switch" aria-label="<%= t("nav.ui_language") %>">
+  <span class="aidict-locale-switch-label"><%= t("nav.ui_language") %>:</span>
   <% { en: "English", es: "Español", fr: "Français" }.each do |locale, label| %>
-    <%= link_to_unless I18n.locale == locale, label, url_for(locale: locale) %>
+    <% if I18n.locale == locale %>
+      <span class="aidict-locale-switch-current" aria-current="true"><%= label %></span>
+    <% else %>
+      <%= link_to label, url_for(locale: locale) %>
+    <% end %>
   <% end %>
 </nav>

@@ -251,6 +251,8 @@ RSpec.describe "App web", type: :request do
     it "?locale= la cambia y se queda en una cookie" do
       get "/lista", params: { locale: "es" }
       expect(response.body).to include("Términos capturados")
+      # el selector dice qué cambia y marca el actual
+      expect(response.body).to include("Idioma de la app:", '<span class="aidict-locale-switch-current" aria-current="true">Español</span>')
       get "/estudiar"
       expect(response.body).to include("Terminaste por hoy")
     end
