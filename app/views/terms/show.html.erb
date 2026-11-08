@@ -66,8 +66,10 @@
           <% end %>
         <% end %>
       <% end %>
-      <% unless @term.state_discarded? || @term.state_learned? %>
-        <%= button_to(@term.state_on_list? ? t(".discard_from_list") : t(".discard"), discard_term_path(@term), method: :patch, class: "aidict-btn-discard") %>
+      <%# "Quitar de la lista" solo en una entrada de la lista: en una búsqueda nueva "Descartar" no hacía
+          nada visible (lo que no añades no entra a la lista) y era un tercer botón (Michael, 2026-11-08) %>
+      <% if @term.state_on_list? %>
+        <%= button_to t(".discard_from_list"), discard_term_path(@term), method: :patch, class: "aidict-btn-discard" %>
       <% end %>
     </div>
 

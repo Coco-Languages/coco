@@ -77,7 +77,6 @@ es:
       on_list: "✓ En tu lista"
       add_to_list: "+ Agregar a mi lista"
       discard_from_list: Descartar de la lista
-      discard: Descartar
     add_to_list:
       notice: En tu lista.
     note:
