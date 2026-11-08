@@ -4,7 +4,7 @@
 <% names = { "target" => local_assigns[:target]&.endonym, "native" => local_assigns[:native]&.endonym } %>
 <div class="aidict-langtoggle">
   <% %w[target native both].each do |key| %>
-    <button type="button" class="aidict-langtoggle-btn <%= "aidict-langtoggle-btn--active" if key == "target" %>"
+    <button type="button" class="aidict-langtoggle-btn <%= "aidict-langtoggle-btn--active" if key == "both" %>"
             data-langview-target="button" data-view="<%= key %>" data-action="langview#show"><%= names[key] || t(key, scope: "dictionary.lang_toggle") %></button>
   <% end %>
 </div>
