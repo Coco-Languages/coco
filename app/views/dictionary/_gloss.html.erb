@@ -1,15 +1,14 @@
-<%# El gloss en dos líneas. En la cabeza del término (`sense_first`): arriba la seña monolingüe,
-    para pensar en el idioma, y abajo el equivalente en tu idioma; las dos bien visibles
-    (Michael, 2026-11-04). En las filas de la lista sigue "traducción · seña". Mismo orden en la
-    extensión (render.js). `translation` del CapturedTerm las trae pegadas (heredado). %>
-<% sense_first = local_assigns.fetch(:sense_first, false) %>
+<%# El gloss en dos líneas: arriba el equivalente en tu idioma (entender de un vistazo), abajo la
+    seña monolingüe (Michael, 2026-11-08; del 4/11 al 8/11 iba la seña primero, pero tardaba más
+    en leerse y la definición, en "Ambos", ya la repite casi igual). En las filas de la lista, en una
+    línea: "traducción · seña". Mismo orden en la extensión (render.js). `translation` del
+    CapturedTerm las trae pegadas (heredado). %>
 <% css_class = local_assigns.fetch(:css_class, "aidict-gloss") %>
 <% if gloss.present? && (gloss["disambiguator"].present? || gloss["translation"].present?) %>
   <span class="<%= css_class %>">
     <% translation = strip_echoed_term(gloss["translation"], term) %>
-    <% if sense_first && gloss["disambiguator"].present? %><span class="aidict-gloss-sense"><%= gloss["disambiguator"] %></span><% end %>
     <% if translation.present? %><span class="aidict-gloss-translation"><%= translation %></span><% end %>
-    <% if !sense_first && gloss["disambiguator"].present? %><span class="aidict-gloss-sense"><%= gloss["disambiguator"] %></span><% end %>
+    <% if gloss["disambiguator"].present? %><span class="aidict-gloss-sense"><%= gloss["disambiguator"] %></span><% end %>
   </span>
 <% elsif local_assigns[:fallback].present? %>
   <span class="<%= css_class %>"><%= fallback %></span>

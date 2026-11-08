@@ -65,6 +65,7 @@ RSpec.describe "App web", type: :request do
     expect(response.body).to include("test gloss for llevar", "significado de prueba", "Gap in your map")
     expect(response.body).to include("Your sentence:") # la oración que escribiste, fuera de la tarjeta
     expect(response.body).to include("“Llevo dos horas esperando.”")
+    expect(response.body).not_to include("Remove from the list") # búsqueda nueva: sin descartar
     expect(response.body).to include(">English</button>") # el selector dice el nombre de cada idioma
 
     # otra búsqueda de la misma entrada con otra oración: sale la de esta búsqueda
@@ -79,6 +80,8 @@ RSpec.describe "App web", type: :request do
     expect(term.reload).to be_state_on_list
     get "/lista"
     expect(response.body).to include("llevar", "Most important now")
+    get "/terminos/#{term.id}"
+    expect(response.body).to include("Remove from the list") # en la lista sí se puede quitar
 
     get "/terminos/#{term.id}/carta"
     expect(response.body).to include("Definition", "Translation", "Phrase")
@@ -125,7 +128,7 @@ RSpec.describe "App web", type: :request do
     expect(body).to include("/?go=1&amp;mode=meaning&amp;word=soplar") # sin oración, sin context
     expect(body).not_to include("Add to my list", "+ Add a note")
     expect(body.scan("Add to deck").size).to eq(2) # el de cada fila, ninguno arriba
-    expect(body).to include("Discard")
+    expect(body).not_to include("Discard", "Remove from the list") # búsqueda nueva: sin descartar
 
     # "+ Card" en la segunda fila: carta directa de esa opción, sin IA, y de vuelta a la misma página
     expect { post "/terminos/#{term.id}/carta/opcion/1" }.to change(Flashcard, :count).by(1)
