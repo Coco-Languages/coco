@@ -8,8 +8,11 @@ module SearchJson
 
   # `sense` (puede ser null): la acepción del diccionario de Coco, sus otros ejemplos reales y si
   # se puede rechazar ("¿No es este sentido?"). Campo nuevo: la extensión vieja lo ignora.
+  # `language_names`: cada idioma en su propio idioma, para el selector de la definición
+  # ("Español · English"). Campo nuevo: la extensión vieja lo ignora.
   def search_json(result)
     { captured_term: TermSummary.for(result.term, @user_language), response: result.data,
-      sense: Sense.summary_for(result.term.reload, current_user) }
+      sense: Sense.summary_for(result.term.reload, current_user),
+      language_names: { target: result.term.language.endonym, native: current_user.native_language&.endonym } }
   end
 end

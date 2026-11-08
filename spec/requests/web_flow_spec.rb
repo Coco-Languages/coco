@@ -65,6 +65,7 @@ RSpec.describe "App web", type: :request do
     expect(response.body).to include("test gloss for llevar", "significado de prueba", "Gap in your map")
     expect(response.body).to include("Your sentence:") # la oración que escribiste, fuera de la tarjeta
     expect(response.body).to include("“Llevo dos horas esperando.”")
+    expect(response.body).to include(">English</button>") # el selector dice el nombre de cada idioma
 
     # otra búsqueda de la misma entrada con otra oración: sale la de esta búsqueda
     post "/buscar", params: { word: "llevar", context: "Me llevé el libro.", mode: "meaning" }

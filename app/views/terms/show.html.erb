@@ -21,7 +21,7 @@
       respuesta llegó entera (de_una, sin cabeza antes): la cabeza ya está y el resto entra un instante
       después, para que igual se lea en capas (Michael, 2026-11-04; layered_controller.js) %>
   <% layered = params[:buscado] && params[:de_una] %>
-  <div class="aidict-result <%= "aidict-result--arrived" if params[:buscado] && !layered %>" data-controller="langview<%= " layered" if layered %>" data-lang-view="target" data-search-stale>
+  <div class="aidict-result <%= "aidict-result--arrived" if params[:buscado] && !layered %>" data-controller="langview<%= " layered" if layered %>" data-lang-view="both" data-search-stale>
     <%# Clickeaste una palabra suelta y la unidad de significado es otra ("onda" en "¿qué onda?"),
         o era un error de escritura. Decírselo es la parte pedagógica del momento. %>
     <% searched = CaptureSearch.normalized_term(params[:buscado]); unit = @response&.dig("analyzed_unit").to_s.strip %>
@@ -77,7 +77,7 @@
         quien solo quiere el vistazo se queda arriba (Michael, 2026-11-04). Igual en la extensión
         (render.js). %>
     <div class="aidict-more">
-      <%= render "dictionary/lang_toggle" %>
+      <%= render "dictionary/lang_toggle", target: @term.language, native: current_user.native_language %>
       <%= render "dictionary/result", response: @response, term: @term %>
       <%= render "dictionary/sense", sense: @sense, term: @term %>
     </div>
