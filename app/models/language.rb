@@ -11,6 +11,15 @@ class Language < ApplicationRecord
     I18n.t(code, scope: :languages, default: name)
   end
 
+  # Cada idioma en su propio idioma ("Español", "English"): en el selector de la definición, así
+  # el botón ya avisa en qué idioma vas a leer (Michael, 2026-11-08). Uno sin entrada usa display_name.
+  ENDONYMS = { "es" => "Español", "en" => "English", "fr" => "Français", "pt" => "Português",
+               "it" => "Italiano", "de" => "Deutsch" }.freeze
+
+  def endonym
+    ENDONYMS[code] || display_name
+  end
+
   def self.for_code!(code)
     find_by(code: code) || create!(code: code, name: OFFERED.fetch(code))
   end

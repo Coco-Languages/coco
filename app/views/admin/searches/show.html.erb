@@ -7,7 +7,7 @@
     · <%= t(".searched", searched: @searched) %>
   </p>
 
-  <div class="aidict-result" data-controller="langview" data-lang-view="target">
+  <div class="aidict-result" data-controller="langview" data-lang-view="both">
     <% searched = CaptureSearch.normalized_term(@searched); unit = @response&.dig("analyzed_unit").to_s.strip %>
     <% form = searched unless unit.present? || searched.casecmp?(@summary["term"].to_s) %>
     <%= render "dictionary/term_head", summary: @summary, response: @response, form: form, form_translation: @response&.dig("form_translation") %>
@@ -25,7 +25,7 @@
 
     <%# como en terms/show: la definición completa siempre a la vista, sin pliegue %>
     <div class="aidict-more">
-      <%= render "dictionary/lang_toggle" %>
+      <%= render "dictionary/lang_toggle", target: @term.language, native: @term.user.native_language %>
       <%= render "dictionary/result", response: @response %>
       <%= render "dictionary/sense", sense: @sense, term: @term %>
     </div>

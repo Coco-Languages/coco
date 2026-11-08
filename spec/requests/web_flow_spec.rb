@@ -66,6 +66,7 @@ RSpec.describe "App web", type: :request do
     expect(response.body).to include("Your sentence:") # la oración que escribiste, fuera de la tarjeta
     expect(response.body).to include("“Llevo dos horas esperando.”")
     expect(response.body).not_to include("Remove from the list") # búsqueda nueva: sin descartar
+    expect(response.body).to include(">English</button>") # el selector dice el nombre de cada idioma
 
     # otra búsqueda de la misma entrada con otra oración: sale la de esta búsqueda
     post "/buscar", params: { word: "llevar", context: "Me llevé el libro.", mode: "meaning" }
@@ -203,6 +204,18 @@ RSpec.describe "App web", type: :request do
 
     get "/cartas/#{Flashcard.last.id}/fuente"
     expect(response.body).to include("⚠ Vulgar", "Slang", "México", "in México, most understand it, not all", "significado de prueba")
+  end
+
+  it "?focus=context (Atajo de iOS) pre-llena la palabra y pone el cursor en la oración, sin buscar" do
+    get "/", params: { word: "give up", focus: "context" }
+    form = Nokogiri::HTML(response.body)
+    expect(form.at_css("input[name=word]")["value"]).to eq("give up")
+    expect(form.at_css("input[name=word]")["autofocus"]).to be_nil
+    expect(form.at_css("textarea[name=context]")["autofocus"]).to eq("autofocus")
+    expect(form.at_css("form[data-search-go-value]")["data-search-go-value"]).to eq("false")
+
+    get "/", params: { word: "give up" }
+    expect(Nokogiri::HTML(response.body).at_css("textarea[name=context]")["autofocus"]).to be_nil
   end
 
   it "una búsqueda fallida vuelve al formulario con lo escrito" do

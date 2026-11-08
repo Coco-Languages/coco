@@ -6,7 +6,7 @@ export default class extends Controller {
   static targets = ["button"]
 
   connect() {
-    this.apply(this.saved() || "target")
+    this.apply(this.saved() || "both") // sin elección guardada, Ambos (Michael, 2026-11-08)
   }
 
   show(event) {
