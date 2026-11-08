@@ -9,7 +9,7 @@
     <% detected = (response || {})["detected_case"] || summary["detected_case"] %>
     <%# en "¿cómo digo?" no hay seña ni traducción: es tu palabra, y las opciones (dictionary/_result)
         ya dicen cómo se dice, cada una con sus advertencias (Michael, 2026-11-06) %>
-    <%= render "dictionary/gloss", gloss: (response || {})["short_gloss"] || summary["short_gloss"], term: summary["term"], fallback: summary["translation"], sense_first: true unless detected == "native_language" %>
+    <%= render "dictionary/gloss", gloss: (response || {})["short_gloss"] || summary["short_gloss"], term: summary["term"], fallback: summary["translation"] unless detected == "native_language" %>
     <% meaning = (response || {})["meaning"].is_a?(Hash) ? response["meaning"] : {} %>
     <% commonality = meaning.dig("target_language_version", "commonality") || meaning.dig("native_language_version", "commonality") %>
     <%# en "¿cómo digo?" la cabeza es una palabra de tu idioma: ahí no va. La región, la misma del chip
