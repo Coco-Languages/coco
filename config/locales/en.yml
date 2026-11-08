@@ -162,6 +162,7 @@ en:
     result:
       ways_to_say_it: Ways to say it
       open_option: "See entry"
+      option_in_deck: "✓ In deck"
       other_language: This looks like another language
       unrecognizable: This term couldn't be recognized. Check the spelling or give it more context.
       meaning: Meaning

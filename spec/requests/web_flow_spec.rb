@@ -122,8 +122,22 @@ RSpec.describe "App web", type: :request do
     expect(body).not_to include("to reveal a secret", "revelar, soplar") # sin seña ni traducción en la cabeza
     expect(body).to include("word=revelar", "context=Revel%C3%B3+la+respuesta", "go=1")
     expect(body).to include("/?go=1&amp;mode=meaning&amp;word=soplar") # sin oración, sin context
-    expect(body).not_to include("Add to deck", "Add to my list", "+ Add a note")
+    expect(body).not_to include("Add to my list", "+ Add a note")
+    expect(body.scan("Add to deck").size).to eq(2) # el de cada fila, ninguno arriba
     expect(body).to include("Discard")
+
+    # "+ Card" en la segunda fila: carta directa de esa opción, sin IA, y de vuelta a la misma página
+    expect { post "/terminos/#{term.id}/carta/opcion/1" }.to change(Flashcard, :count).by(1)
+    expect(response).to redirect_to("/terminos/#{term.id}")
+    card = Flashcard.last
+    expect([ card.card_type, card.front, card.back, card.extra ]).to eq([ "term_translation", "to tip off", "soplar", { "hint" => "colloquial" } ])
+    expect(term.reload).to be_state_learned
+    expect { post "/terminos/#{term.id}/carta/opcion/1" }.not_to change(Flashcard, :count) # dos toques, una carta
+    get "/terminos/#{term.id}"
+    expect(response.body).to include("✓ In deck", "Add to deck") # soplar hecha, revelar todavía no
+    expect(response.body).not_to include("Already in your deck")
+    post "/terminos/#{term.id}/carta/opcion/9"
+    expect(response).to have_http_status(:not_found)
 
     term.update!(state: :on_list) # las viejas que ya estaban en la lista guardan sus botones
     get "/terminos/#{term.id}"

@@ -344,16 +344,42 @@
   color: #aeb6bf;
 }
 
-.aidict-option-link {
+.aidict-option-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
-  text-decoration: none;
+}
+
+.aidict-option-card-form {
+  margin-left: auto;
+}
+
+/* "+ Carta": la acción de la fila (al mazo directo); "Ver entrada" es el enlace discreto de abajo */
+.aidict-option-card {
+  padding: 5px 12px;
+  border: none;
+  border-radius: 999px;
+  background: #267dff;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.aidict-option-card--done {
+  margin-left: auto;
+  background: rgba(48, 209, 88, 0.15);
+  color: #30d158;
+  cursor: default;
 }
 
 .aidict-option-open {
+  display: inline-block;
+  margin-top: 6px;
   color: #4f8cff;
-  font-size: 14px;
+  font-size: 13px;
+  text-decoration: none;
 }
 
 .aidict-option-chips {
