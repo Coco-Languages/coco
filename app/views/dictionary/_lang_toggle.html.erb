@@ -1,7 +1,10 @@
-<%# Idioma de lectura: meta, nativo o ambos. Todo viene en la página; solo cambia qué se ve. %>
+<%# Idioma de lectura: meta, nativo o ambos. Todo viene en la página; solo cambia qué se ve.
+    Los botones dicen el nombre de cada idioma en ese idioma ("Español · English · Both"); sin
+    idiomas (no debería pasar) quedan "Meta / Nativo". Igual en la extensión (render.js). %>
+<% names = { "target" => local_assigns[:target]&.endonym, "native" => local_assigns[:native]&.endonym } %>
 <div class="aidict-langtoggle">
   <% %w[target native both].each do |key| %>
     <button type="button" class="aidict-langtoggle-btn <%= "aidict-langtoggle-btn--active" if key == "target" %>"
-            data-langview-target="button" data-view="<%= key %>" data-action="langview#show"><%= t(key, scope: "dictionary.lang_toggle") %></button>
+            data-langview-target="button" data-view="<%= key %>" data-action="langview#show"><%= names[key] || t(key, scope: "dictionary.lang_toggle") %></button>
   <% end %>
 </div>
