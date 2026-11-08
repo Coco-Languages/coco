@@ -21,7 +21,7 @@
               <% if in_deck.include?(op["target_phrase"]) %>
                 <span class="aidict-option-card aidict-option-card--done"><%= t(".option_in_deck") %></span>
               <% else %>
-                <%= button_to t(".add_option_card"), term_option_card_path(term, index), class: "aidict-option-card", form_class: "aidict-option-card-form" %>
+                <%= button_to t("terms.show.add_to_deck"), term_option_card_path(term, index), class: "aidict-option-card", form_class: "aidict-option-card-form" %>
               <% end %>
             <% end %>
           </div>
