@@ -40,6 +40,7 @@ RSpec.describe 'AiDictionaryController', type: :request do
       expect(json[:captured_term][:registers]).to eq(['neutral']) # todas; `register` es la primera
       # el selector de la definición: cada idioma en el suyo (zh no tiene endónimo: su display_name)
       expect(json[:language_names]).to eq({ target: 'Mandarín', native: 'English' })
+      expect(json[:language_codes]).to eq({ target: 'zh', native: 'en' }) # "¿cómo digo?" abre en el meta si la interfaz está en él
       expect(json[:captured_term]).to have_key(:region)
     end
 
