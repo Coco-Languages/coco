@@ -44,7 +44,11 @@ class TermSummary
     [ @term.ai_responses.to_a.count { |r| r.question.nil? }, 1 ].max
   end
 
+  # Ya es carta (learned): "Hueco en tu mapa" / "Para después" ya no dicen nada, el chip se va
+  # y la banda queda con su color, como sin veredicto.
   def verdict
+    return CaptureVerdict::Result.new(verdict: nil, reason: nil) if @term.state_learned?
+
     CaptureVerdict.for(frequency_level: @term.frequency_level,
                        fluency_level: @user_language.fluency_level, times_seen: times_seen)
   end

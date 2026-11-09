@@ -56,6 +56,17 @@ RSpec.describe 'AiDictionaryController', type: :request do
       expect(json[:language_roles].first[:name]).to eq('Mandarín') # sin traducción: el nombre guardado
     end
 
+    it 'si ya es carta (learned), no hay veredicto: ni "Hueco en tu mapa" ni "Para después"' do
+      language_role.update!(fluency_level: 4)
+      post '/api/v1/ai_dictionary/search', params: { word_or_phrase: 'llevar' }, headers: headers
+      expect(json.dig(:captured_term, :recommendation, :kind)).to eq('gap')
+
+      CapturedTerm.find(json.dig(:captured_term, :id)).update!(state: :learned)
+      post '/api/v1/ai_dictionary/search', params: { word_or_phrase: 'llevar' }, headers: headers
+      expect(json.dig(:captured_term, :state)).to eq('learned')
+      expect(json.dig(:captured_term, :recommendation)).to eq({ verdict: nil, reason: nil, kind: nil })
+    end
+
     it 'cuando la unidad de significado difiere de lo buscado, guarda la locución en la lista' do
       data = AiDictionary.test_data('onda').merge('analyzed_unit' => 'qué onda', 'lemma' => 'qué onda')
       allow(AiDictionary).to receive(:lookup)
