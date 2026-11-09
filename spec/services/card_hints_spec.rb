@@ -137,6 +137,27 @@ RSpec.describe CardHints do
     expect(described_class.for(loose)).to eq([])
   end
 
+  it "'¿cómo digo?' con tu oración: la nota de uso (con la opción tapada) y la traducción de la opción; sin oraciones" do
+    data = { "detected_case" => "native_language", "translation_options" => [
+      { "target_phrase" => "de un día para otro", "native_translation" => "overnight", "usage_note_native_lang" => "Means suddenly." },
+      { "target_phrase" => "cualquier día de estos", "native_translation" => "any of these days",
+        "usage_note_native_lang" => "Colloquial; Cualquier día de estos is the closest." }
+    ] }
+    entry = CapturedTerm.create!(user: user, language: es, term: "any day now", context: "It should arrive any day now.", state: :learned)
+    entry.ai_responses.create!(question: nil, response_json: data, meta: {})
+    card = Flashcard.create!(user: user, language: es, captured_term: entry, card_type: :phrase_translation,
+                             front: "It should arrive any day now.", back: "Debería llegar cualquier día de estos.",
+                             extra: { "hint" => "Colloquial; Cualquier día de estos is the closest.", "option" => "cualquier día de estos" })
+    expect(described_class.for(card)).to eq([ { "kind" => "usage", "text" => "Colloquial; ___ ___ ___ ___ is the closest." },
+                                              { "kind" => "translation", "text" => "any of these days" } ])
+    expect(described_class.grade(card, "easy", 1)).to eq([ "good", 1 ]) # con pista, sin Fácil
+
+    # una carta vieja de una opción (dorso = la opción): solo la nota, que antes iba a la vista
+    old = Flashcard.create!(user: user, language: es, captured_term: entry, card_type: :term_translation,
+                            front: "overnight", back: "de un día para otro", extra: { "hint" => "Means suddenly." })
+    expect(texts(old)).to eq([ "Means suddenly." ])
+  end
+
   describe ".grade" do
     let(:card) { card_for(:definition) }
 

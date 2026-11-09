@@ -34,7 +34,7 @@ class CardsController < ApplicationController
     candidate = FlashcardCandidates.for(term)[params[:index].to_i] if term.ai_responses.min_by(&:created_at)&.response_json&.dig("detected_case") == "native_language"
     return head :not_found if candidate.nil?
 
-    unless term.flashcards.exists?(back: candidate[:back])
+    unless TermSummary.option_phrases(term).include?(candidate[:extra]["option"])
       current_language.flashcards.create!(captured_term: term, **candidate)
       term.update!(state: :learned)
     end

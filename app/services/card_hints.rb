@@ -47,6 +47,7 @@ class CardHints
 
   # [{ "kind" => "short" | "meaning" | "translation" | "sentence", "text" => ... }]
   def hints
+    return native_hints if @data.is_a?(Hash) && @data["detected_case"] == "native_language"
     return [] unless @data.is_a?(Hash) && @data["detected_case"] == "target_language"
 
     steps = case @card.card_type
@@ -59,6 +60,30 @@ class CardHints
   end
 
   private
+
+  # "¿Cómo digo?" (Michael, 2026-11-09): la nota de uso de la opción en tu idioma (antes iba siempre
+  # a la vista bajo el frente) y su traducción corta, que dice cuál de las opciones es si agregaste
+  # varias con la misma oración. Si la nota nombra la opción, se tapa. Sin oraciones: el dorso ya es
+  # tu oración.
+  def native_hints
+    option = Array(@data["translation_options"]).find do |op|
+      op["target_phrase"].present? && [ @card.extra.to_h["option"], @card.back ].include?(op["target_phrase"])
+    end
+    note = option&.dig("usage_note_native_lang").presence || @card.extra.to_h["hint"]
+    steps = [ { "kind" => "usage", "text" => note } ]
+    steps << { "kind" => "translation", "text" => option["native_translation"] } if @card.type_phrase_translation? && option
+    phrase = option&.dig("target_phrase") || @card.extra.to_h["option"]
+    steps.reject { |hint| hint["text"].blank? || same?(hint["text"], @card.front) }
+         .map { |hint| hint.merge("text" => blank_phrase(hint["text"], phrase)) }
+  end
+
+  def blank_phrase(text, phrase)
+    return text if phrase.blank?
+
+    text.unicode_normalize(:nfc).gsub(/(?<!\p{L})#{Regexp.escape(phrase.unicode_normalize(:nfc))}(?!\p{L})/i) do |match|
+      match.gsub(/\p{L}+/, BLANK)
+    end
+  end
 
   def short
     { "kind" => "short", "text" => blank_definition(@data.dig("short_gloss", "disambiguator")) }

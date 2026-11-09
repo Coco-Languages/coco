@@ -70,11 +70,17 @@ class TermSummary
          .merge(options_in_deck)
   end
 
-  # "¿Cómo digo?": qué opciones ya son carta (su target_phrase es el dorso), para que la extensión
-  # marque su "+ Carta" como hecho. Solo en esas entradas: la lista no paga una query por término.
+  # "¿Cómo digo?": qué opciones ya son carta, para que la extensión marque su "+ Carta" como hecho.
+  # Solo en esas entradas: la lista no paga una query por término.
   def options_in_deck
     return {} unless initial["detected_case"] == "native_language"
 
-    { "options_in_deck" => @term.flashcards.pluck(:back) }
+    { "options_in_deck" => TermSummary.option_phrases(@term) }
+  end
+
+  # Las opciones de "¿cómo digo?" que ya son carta: extra["option"] (la carta con tu oración tiene
+  # la oración de dorso) o, en cartas de antes del 2026-11-09, el dorso mismo.
+  def self.option_phrases(term)
+    term.flashcards.pluck(:back, :extra).flat_map { |back, extra| [ back, extra.to_h["option"] ] }.compact.uniq
   end
 end

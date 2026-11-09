@@ -64,18 +64,24 @@ class FlashcardCandidates
   # El término está en idioma nativo ("¿cómo digo X?"): una carta por opción, en el orden de
   # translation_options (de más a menos recomendada), y el índice es el de la opción: el "+ Carta"
   # de cada fila (CardsController#option, toDeck en la extensión) toma la suya.
-  # Frente: la traducción de ESA opción ("to play fight"), no lo que buscaste ("roughhouse"): con
-  # sinónimos, es lo que dice cuál de todas es. La nota de uso va de pista bajo el frente.
+  # Con oración (Michael, 2026-11-09): frente = tu oración tal cual la escribiste, dorso = la misma
+  # oración en el idioma meta con ESTA opción (sentence_in_target, ya viene en la respuesta). La
+  # oración lleva el matiz; es aprender en contexto. Sin oración: frente = la traducción de ESA
+  # opción ("to play fight"), no lo que buscaste: con sinónimos, es lo que dice cuál de todas es.
+  # La nota de uso y la traducción de la opción NO se ven en el frente: son pistas (CardHints).
+  # extra["option"] = la opción, para marcar la fila como hecha (TermSummary.option_phrases).
   def self.from_native(captured_term, data)
+    sentence = initial_record(captured_term)&.meta.to_h['context_sentence'].presence || captured_term.context.presence
     Array(data['translation_options']).filter_map do |option|
       next if option['target_phrase'].blank?
 
-      {
-        card_type: 'term_translation',
-        front: option['native_translation'].presence || captured_term.term,
-        back: option['target_phrase'],
-        extra: { 'hint' => option['usage_note_native_lang'].presence }.compact
-      }
+      extra = { 'hint' => option['usage_note_native_lang'].presence, 'option' => option['target_phrase'] }.compact
+      if sentence && option['sentence_in_target'].present?
+        { card_type: 'phrase_translation', front: sentence.strip, back: option['sentence_in_target'], extra: extra }
+      else
+        { card_type: 'term_translation', front: option['native_translation'].presence || captured_term.term,
+          back: option['target_phrase'], extra: extra }
+      end
     end
   end
 
@@ -94,8 +100,12 @@ class FlashcardCandidates
 
   # la definición inicial (question: nil); los follow-ups del botón "?" no generan cartas
   def self.initial_response(captured_term)
-    captured_term.ai_responses.sort_by(&:created_at).first&.response_json
+    initial_record(captured_term)&.response_json
   end
 
-  private_class_method :from_target, :from_native, :pick_example, :initial_response
+  def self.initial_record(captured_term)
+    captured_term.ai_responses.min_by(&:created_at)
+  end
+
+  private_class_method :from_target, :from_native, :pick_example, :initial_response, :initial_record
 end

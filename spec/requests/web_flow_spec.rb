@@ -134,7 +134,7 @@ RSpec.describe "App web", type: :request do
     expect { post "/terminos/#{term.id}/carta/opcion/1" }.to change(Flashcard, :count).by(1)
     expect(response).to redirect_to("/terminos/#{term.id}")
     card = Flashcard.last
-    expect([ card.card_type, card.front, card.back, card.extra ]).to eq([ "term_translation", "to tip off", "soplar", { "hint" => "colloquial" } ])
+    expect([ card.card_type, card.front, card.back, card.extra ]).to eq([ "term_translation", "to tip off", "soplar", { "hint" => "colloquial", "option" => "soplar" } ])
     expect(term.reload).to be_state_learned
     expect { post "/terminos/#{term.id}/carta/opcion/1" }.not_to change(Flashcard, :count) # dos toques, una carta
     get "/terminos/#{term.id}"
@@ -142,6 +142,18 @@ RSpec.describe "App web", type: :request do
     expect(response.body).not_to include("Already in your deck")
     post "/terminos/#{term.id}/carta/opcion/9"
     expect(response).to have_http_status(:not_found)
+
+    # con tu oración: frente = tu oración, dorso = tu oración en meta con esa opción; la nota es pista
+    term.ai_responses.first.update!(meta: { "context_sentence" => "He gave away the answer before I could guess." })
+    expect { post "/terminos/#{term.id}/carta/opcion/0" }.to change(Flashcard, :count).by(1)
+    card = Flashcard.last
+    expect([ card.card_type, card.front, card.back ]).to eq([ "phrase_translation", "He gave away the answer before I could guess.",
+                                                             "Reveló la respuesta antes de que pudiera adivinar." ])
+    get "/terminos/#{term.id}"
+    expect(response.body.scan("✓ In deck").size).to eq(2)
+    # idioma de lectura: interfaz en inglés, meta español → las opciones en tu idioma; tu oración en meta se ve igual
+    expect(response.body).to include('data-lang-view="native"', 'data-langview-key-value="langViewOptions"')
+    expect(response.body).not_to include('aidict-option-sentence lv-target')
 
     term.update!(state: :on_list) # las viejas que ya estaban en la lista guardan sus botones
     get "/terminos/#{term.id}"
