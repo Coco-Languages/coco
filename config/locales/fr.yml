@@ -126,6 +126,7 @@ fr:
       hint_notice_meaning: "Avec un indice, ce n'était pas facile."
       hint_notice_sentence: "La phrase t’a donné le mot : seulement « Oublié » ou « Réussi de justesse »."
     hints:
+      usage: "Comment on l'emploie"
       short: "Sens court"
       meaning: "Sens complet"
       translation: "Le mot dans ta langue"

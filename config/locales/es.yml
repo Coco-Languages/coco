@@ -127,6 +127,7 @@ es:
       hint_notice_meaning: "Con pista, no fue fácil."
       hint_notice_sentence: "La oración te dio la palabra: solo «Lo olvidé» o «Apenas acerté»."
     hints:
+      usage: "Cómo se usa"
       short: "Significado corto"
       meaning: "Significado completo"
       translation: "La palabra en tu idioma"

@@ -106,7 +106,28 @@ RSpec.describe 'FlashcardsController', type: :request do
       expect(json[:candidates].map { |c| c.values_at(:card_type, :front, :back) }).to eq(
         [ [ 'term_translation', 'to miss (someone)', 'echar de menos' ], [ 'term_translation', 'to miss', 'extrañar' ] ]
       )
-      expect(json[:candidates][0][:extra]).to eq(hint: 'most common in Spain')
+      expect(json[:candidates][0][:extra]).to eq(hint: 'most common in Spain', option: 'echar de menos')
+    end
+
+    it 'en dirección nativa con oración: frente = tu oración, dorso = la misma en meta con esa opción' do
+      data = {
+        'detected_case' => 'native_language',
+        'translation_options' => [
+          { 'target_phrase' => 'cualquier día de estos', 'native_translation' => 'any of these days',
+            'usage_note_native_lang' => 'Colloquial', 'sentence_in_target' => 'Debería llegar cualquier día de estos.' },
+          { 'target_phrase' => 'pronto', 'native_translation' => 'soon', 'usage_note_native_lang' => '', 'sentence_in_target' => '' }
+        ]
+      }
+      ct = captured_with(data, term: 'any day now')
+      ct.ai_responses.first.update!(meta: { 'context_sentence' => 'It should arrive any day now. ' })
+
+      get "/api/v1/captured_terms/#{ct.id}/flashcard_candidates", headers: headers
+
+      expect(json[:candidates].map { |c| c.values_at(:card_type, :front, :back, :extra) }).to eq(
+        [ [ 'phrase_translation', 'It should arrive any day now.', 'Debería llegar cualquier día de estos.',
+            { hint: 'Colloquial', option: 'cualquier día de estos' } ],
+          [ 'term_translation', 'soon', 'pronto', { option: 'pronto' } ] ] # sin oración en meta, la de antes
+      )
     end
 
     it 'no propone nada si el término no se reconoció' do

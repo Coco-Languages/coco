@@ -12,7 +12,7 @@
           normal (lema, acepción, pistas) para profundizar. Solo en la página del término (`term`).
           Igual en la extensión (render.js). %>
       <% term = local_assigns[:term] %>
-      <% in_deck = term ? term.flashcards.pluck(:back) : [] %>
+      <% in_deck = term ? TermSummary.option_phrases(term) : [] %>
       <% Array(response["translation_options"]).each_with_index do |op, index| %>
         <li class="aidict-option">
           <div class="aidict-option-head">
@@ -33,7 +33,8 @@
             </div>
           <% end %>
           <% if op["sentence_in_target"].present? %>
-            <p class="aidict-option-sentence lv-target">“<%= op["sentence_in_target"] %>”</p>
+            <%# tu oración en el idioma meta se ve en cualquier idioma de lectura: es lo que buscabas %>
+            <p class="aidict-option-sentence">“<%= op["sentence_in_target"] %>”</p>
           <% end %>
           <p class="aidict-option-note lv-target"><%= op["usage_note_target_lang"] %></p>
           <p class="aidict-option-note aidict-option-note--native lv-native"><%= op["usage_note_native_lang"] %></p>

@@ -25,8 +25,7 @@
     <%# Escribes, revelas y TÚ decides: lo tuyo y la respuesta, en neutro, sin rojo ni verde. %>
     <div class="aidict-card" data-controller="reveal hints" data-hints-more-value="<%= t(".hint_more") %>">
       <p class="aidict-card-front"><%= @card.front %></p>
-      <%# la nota de uso de "¿cómo digo?"; en la Definición la traducción vieja de extra ya es pista %>
-      <% if @card.extra["hint"].present? && !@card.type_definition? %><p class="aidict-card-hint">(<%= @card.extra["hint"] %>)</p><% end %>
+      <%# la nota de uso de "¿cómo digo?" ya no va a la vista: es la primera pista (CardHints, 2026-11-09) %>
 
       <%# Pistas (CardHints): una por toque. Cada una dice qué notas quedan después de verla. %>
       <% if @hints.any? %>
