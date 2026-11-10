@@ -7,9 +7,7 @@ class SessionsController < ApplicationController
   def create
     user = User.find_by(email: params[:email].to_s.strip.downcase)
     if user&.authenticate(params[:password].to_s)
-      reset_session
-      session[:user_id] = user.id
-      redirect_to root_path
+      redirect_to start_session(user)
     else
       flash.now[:alert] = t(".invalid")
       render :new, status: :unprocessable_content

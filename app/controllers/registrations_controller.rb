@@ -23,9 +23,7 @@ class RegistrationsController < ApplicationController
       user.user_languages.create!(language: Language.for_code!(params[:learning]), active: true,
                                   fluency_level: params[:fluency_level].presence)
     end
-    reset_session
-    session[:user_id] = user.id
-    redirect_to root_path
+    redirect_to start_session(user)
   rescue ActiveRecord::RecordInvalid, KeyError
     flash.now[:alert] = user&.errors&.any? ? user.errors.full_messages.to_sentence : t(".check_data")
     render :new, status: :unprocessable_content

@@ -61,6 +61,19 @@ class ApplicationController < ActionController::Base
   end
 
   def require_login
-    redirect_to login_path unless current_user
+    return if current_user
+
+    # El Atajo de iOS abre /?word=...&context=...: tras entrar, volver ahí con los parámetros.
+    session[:return_to] = request.fullpath if request.get? && request.format.html?
+    redirect_to login_path
+  end
+
+  # Inicia sesión y devuelve adónde ir: la página que pidió antes de entrar, o la búsqueda.
+  # Solo rutas locales ("/..."), nunca "//otro-sitio".
+  def start_session(user)
+    return_to = session[:return_to].to_s
+    reset_session
+    session[:user_id] = user.id
+    return_to.start_with?("/") && !return_to.start_with?("//") ? return_to : root_path
   end
 end
