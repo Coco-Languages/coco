@@ -14,7 +14,7 @@ es:
     study: Estudiar
     study_now: Estudiar ahora
     close: Cerrar
-    ui_language: Idioma de la app
+    ui_language: Idioma de la interfaz
   sessions:
     new:
       email: correo

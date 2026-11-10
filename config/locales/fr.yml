@@ -13,7 +13,7 @@ fr:
     study: Étudier
     study_now: Étudier maintenant
     close: Fermer
-    ui_language: "Langue de l'app"
+    ui_language: "Langue d'affichage"
   sessions:
     new:
       email: e-mail
