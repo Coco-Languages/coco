@@ -267,6 +267,10 @@ RSpec.describe "App web", type: :request do
       expect(response.body).to include("Idioma de la interfaz:", '<span class="aidict-locale-switch-current" aria-current="true">Español</span>')
       get "/estudiar"
       expect(response.body).to include("Terminaste por hoy")
+      # el selector está al pie de todas las páginas, no solo en la lista
+      expect(response.body).to include("Idioma de la interfaz:")
+      get "/"
+      expect(response.body).to include("Idioma de la interfaz:")
     end
 
     it "sin sesión usa el idioma del navegador" do

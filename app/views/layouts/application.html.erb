@@ -36,6 +36,8 @@
       <% end %>
       <% if flash[:alert] %><p class="aidict-error"><%= flash[:alert] %></p><% end %>
       <%= yield %>
+      <%# al pie de todas las páginas (Paco, 2026-11-09: antes solo en la lista); solo en GET: el link repite la URL actual %>
+      <%= render "shared/locale_switch" if request.get? %>
     </main>
 
     <% if current_user %>
