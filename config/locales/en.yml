@@ -14,7 +14,7 @@ en:
     study: Study
     study_now: Study now
     close: Close
-    ui_language: App language
+    ui_language: Display language
   sessions:
     new:
       email: email

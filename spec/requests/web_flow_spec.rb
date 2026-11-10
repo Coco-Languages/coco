@@ -264,7 +264,7 @@ RSpec.describe "App web", type: :request do
       get "/lista", params: { locale: "es" }
       expect(response.body).to include("Términos capturados")
       # el selector dice qué cambia y marca el actual
-      expect(response.body).to include("Idioma de la app:", '<span class="aidict-locale-switch-current" aria-current="true">Español</span>')
+      expect(response.body).to include("Idioma de la interfaz:", '<span class="aidict-locale-switch-current" aria-current="true">Español</span>')
       get "/estudiar"
       expect(response.body).to include("Terminaste por hoy")
     end
