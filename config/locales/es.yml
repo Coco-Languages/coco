@@ -106,6 +106,10 @@ es:
       help: Cambiar el texto no toca su calendario de repaso.
       submit: Guardar
       note_label: "Nota (opcional)"
+      delete: "Borrar carta"
+      delete_confirm: "¿Borrar esta carta? Se pierde su historial de repasos. Si era la única de la palabra, la palabra vuelve a tu lista."
+    destroy:
+      notice: "Carta borrada de tu mazo: “%{back}”"
     create:
       notice: "“%{back}” añadido a tu mazo."
     blank: El frente y el dorso no pueden quedar vacíos.

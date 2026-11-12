@@ -13,4 +13,6 @@
     <% end %>
     <%= f.submit t(".submit"), class: "aidict-btn-search" %>
   <% end %>
+  <%= button_to t(".delete"), card_path(@card), method: :delete, class: "aidict-btn-discard aidict-btn-delete-card",
+                form: { data: { turbo_confirm: t(".delete_confirm") } } %>
 </div>

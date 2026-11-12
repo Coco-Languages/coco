@@ -106,6 +106,10 @@ en:
       help: Changing the text doesn't touch its review schedule.
       submit: Save
       note_label: "Note (optional)"
+      delete: "Delete card"
+      delete_confirm: "Delete this card? Its review history is lost. If it was the word's only card, the word goes back to your list."
+    destroy:
+      notice: "Card deleted from your deck: “%{back}”"
     create:
       notice: "“%{back}” added to your deck."
     blank: The front and back can't be empty.

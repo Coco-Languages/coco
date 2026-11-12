@@ -322,4 +322,27 @@ RSpec.describe "App web", type: :request do
       .not_to(change { card.reload.next_action_date })
     expect(card.front).to eq("nuevo")
   end
+
+  it "borrar una carta (desde Editar carta): se va con sus repasos; la última de su entrada la devuelve a la lista" do
+    term = role.captured_terms.create!(term: "llevar", state: :learned)
+    first = role.flashcards.create!(card_type: :definition, front: "a", back: "llevar", captured_term: term)
+    second = role.flashcards.create!(card_type: :term_translation, front: "to carry", back: "llevar", captured_term: term)
+    first.repetitions.create!(quality: 3)
+
+    get "/cartas/#{first.id}/editar"
+    expect(response.body).to include("Delete card", "Delete this card?")
+
+    expect { delete "/cartas/#{first.id}" }.to change(Flashcard, :count).by(-1).and change(FlashcardRepetition, :count).by(-1)
+    expect(response).to redirect_to("/estudiar")
+    expect(flash[:notice]).to eq("Card deleted from your deck: “llevar”")
+    expect(term.reload).to be_state_learned # le queda otra carta
+
+    delete "/cartas/#{second.id}"
+    expect(term.reload).to be_state_on_list # era la última: vuelve a la lista
+
+    other = create(:user_language, :student).flashcards.create!(card_type: :definition, front: "x", back: "y")
+    delete "/cartas/#{other.id}"
+    expect(response).to have_http_status(:not_found) # solo las tuyas
+    expect(other.reload).to be_present
+  end
 end

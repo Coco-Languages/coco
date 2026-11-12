@@ -24,6 +24,7 @@ class Flashcard < ApplicationRecord
   validates :front, :back, presence: true
 
   before_create :set_srs_defaults
+  after_destroy :return_term_to_list
 
   # La cola del día. EL HORIZONTE ES EL FIN DEL DÍA DE ESTUDIO (las 4 am de mañana, en la zona
   # del usuario: Fsrs.day_start), NO "AHORA" — mismo criterio que el mazo
@@ -176,5 +177,13 @@ class Flashcard < ApplicationRecord
     self.step ||= 0 if srs_learning? || srs_relearning?
     self.interval ||= 0
     self.repetition_streak ||= 0
+  end
+
+  # Borraste la última carta de una entrada: vuelve a tu lista (no se pierde la captura; si no la
+  # quieres, se descarta desde ahí). Si le quedan otras cartas, sigue `learned`.
+  def return_term_to_list
+    return unless captured_term&.state_learned? && captured_term.flashcards.none?
+
+    captured_term.update!(state: :on_list)
   end
 end

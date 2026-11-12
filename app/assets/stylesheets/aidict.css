@@ -1824,3 +1824,8 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+/* "Borrar carta" en Editar carta: abajo, separado de Guardar */
+.aidict-btn-delete-card {
+  margin-top: 28px;
+}
