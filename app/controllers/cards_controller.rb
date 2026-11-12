@@ -64,4 +64,12 @@ class CardsController < ApplicationController
     @response = card.captured_term&.ai_responses&.order(:created_at)&.first&.response_json
     render layout: false
   end
+
+  # DELETE /cartas/:id: borrar la carta y su historial de repasos (no se puede deshacer; pide
+  # confirmación). Si era la última de su entrada, la entrada vuelve a la lista (Flashcard#return_term_to_list).
+  def destroy
+    card = current_language.flashcards.find(params[:id])
+    card.destroy!
+    redirect_to study_path, notice: t(".notice", back: card.back)
+  end
 end

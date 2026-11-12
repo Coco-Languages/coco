@@ -24,7 +24,7 @@ Rails.application.routes.draw do
     resource :card, path: "carta", only: %i[new create], path_names: { new: "" }
     post "carta/opcion/:index" => "cards#option", as: :option_card # "+ Carta" de una fila de "¿cómo digo?"
   end
-  resources :cards, path: "cartas", only: %i[edit update], path_names: { edit: "editar" } do
+  resources :cards, path: "cartas", only: %i[edit update destroy], path_names: { edit: "editar" } do
     get :source, path: "fuente", on: :member
   end
   get "/estudiar" => "study#show", as: :study

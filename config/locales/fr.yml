@@ -105,6 +105,10 @@ fr:
       help: Changer le texte ne touche pas à son calendrier de révision.
       submit: Enregistrer
       note_label: "Note (facultative)"
+      delete: "Supprimer la carte"
+      delete_confirm: "Supprimer cette carte ? Son historique de révisions sera perdu. Si c'était la seule carte du mot, le mot revient dans ta liste."
+    destroy:
+      notice: "Carte supprimée de ton paquet : « %{back} »"
     create:
       notice: "« %{back} » ajouté à ton paquet."
     blank: Le recto et le verso ne peuvent pas être vides.

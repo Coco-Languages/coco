@@ -554,15 +554,17 @@ RSpec.describe 'FlashcardsController', type: :request do
   end
 
   describe 'DELETE /api/v1/flashcards/:id' do
-    it 'borra la carta pero no la entrada de la lista' do
+    it 'borra la carta pero no la entrada: sin cartas, vuelve a la lista' do
       ct = captured_with(target_data)
       card = language_role.flashcards.create!(card_type: 'definition', front: 'a', back: 'b',
                                               captured_term: ct)
+      ct.update!(state: :learned) # como la deja crear una carta
 
       delete "/api/v1/flashcards/#{card.id}", headers: headers
 
       expect(Flashcard.count).to eq(0)
       expect(CapturedTerm.find_by(id: ct.id)).to be_present
+      expect(ct.reload).to be_state_on_list # sin cartas, vuelve a la lista
     end
   end
 end
