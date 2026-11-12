@@ -77,6 +77,10 @@
         </span>
       <% end %>
       <p class="aidict-card-front"><%= @card.front %></p>
+      <%# la región va en el frente: dice cuál de las variantes hay que producir (Flashcard#region) %>
+      <% if (region = @card.region) %>
+        <p class="aidict-card-region"><span class="aidict-chip aidict-chip--usage aidict-chip--region">📍 <%= region %></span></p>
+      <% end %>
       <%# la nota de uso de "¿cómo digo?" ya no va a la vista: es la primera pista (CardHints, 2026-11-09) %>
 
       <%# Pistas (CardHints): una por toque. Cada una dice qué notas quedan después de verla. %>

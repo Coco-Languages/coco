@@ -27,6 +27,26 @@ RSpec.describe "App web", type: :request do
     expect(Rails.logger).to have_received(:warn).with(/\[tz\] user #{user.id}: cookie tz nil/)
   end
 
+  it "la carta muestra en el frente la región de lo que hay que producir (la de ESA opción en ¿cómo digo?)" do
+    term = role.captured_terms.create!(term: "peanut butter", state: :learned)
+    term.ai_responses.create!(question: nil, meta: {}, response_json: {
+      "detected_case" => "native_language",
+      "translation_options" => [
+        { "target_phrase" => "crema de cacahuate", "native_translation" => "peanut butter", "region" => "México" },
+        { "target_phrase" => "mantequilla de maní", "native_translation" => "peanut butter", "region" => "" }
+      ]
+    })
+    mexico = role.flashcards.create!(captured_term: term, card_type: "term_translation", front: "peanut butter",
+                                     back: "crema de cacahuate", extra: { "option" => "crema de cacahuate" })
+    get "/estudiar"
+    expect(response.body).to include("aidict-card-region", "📍 México")
+
+    mexico.destroy!
+    role.flashcards.create!(captured_term: term, card_type: "term_translation", front: "peanut butter", back: "mantequilla de maní")
+    get "/estudiar"
+    expect(response.body).not_to include("aidict-card-region") # sin región: se usa en todo el idioma
+  end
+
   it "el día de estudio corre en la zona del usuario y empieza a las 4 am" do
     user.update!(time_zone: "America/New_York")
     card = role.flashcards.create!(card_type: "definition", front: "de madrugada", back: "b")

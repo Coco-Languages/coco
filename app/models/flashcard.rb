@@ -121,6 +121,22 @@ class Flashcard < ApplicationRecord
     repetitions.size
   end
 
+  # La región de lo que hay que producir, para el FRENTE (Michael, 2026-11-12): "peanut butter" es
+  # crema de cacahuate en México y mantequilla de maní en otros lados; sin región no sabes cuál se
+  # pide. Sale de la respuesta con la que se hizo la carta (cero IA, vale para cartas viejas): en
+  # "¿cómo digo?", la región de ESA opción; si no, la de la acepción. nil si se usa en todo el idioma.
+  def region
+    data = captured_term&.ai_responses&.select { |response| response.question.nil? }&.min_by(&:created_at)&.response_json
+    return nil unless data.is_a?(Hash)
+
+    if data["detected_case"] == "native_language"
+      option = Array(data["translation_options"]).find { |op| op["target_phrase"].present? && [ extra.to_h["option"], back ].include?(op["target_phrase"]) }
+      option&.dig("region").presence
+    elsif data["detected_case"] == "target_language"
+      data["region"].presence
+    end
+  end
+
   private
 
   # Cuándo vuelve una graduada: el día menos cargado del rango del fuzz (Fsrs.balanced_days),
