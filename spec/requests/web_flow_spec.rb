@@ -103,6 +103,40 @@ RSpec.describe "App web", type: :request do
     expect(response.body).to include("significado de prueba")
   end
 
+  it "el contador: total de hoy, medio paso en la barra, +1 al terminar una y puntitos en las que aprenden" do
+    nueva = role.flashcards.create!(card_type: "definition", front: "nueva", back: "a")
+    repaso = role.flashcards.create!(card_type: "definition", front: "de repaso", back: "b", state: :review,
+                                     stability: 5, difficulty: 5, last_action_date: 5.days.ago,
+                                     next_action_date: 1.minute.from_now)
+
+    get "/estudiar"
+    expect(response.body).to include("2 cards today", "nueva", 'aria-label="0 of 2 right answers"')
+    assert_select "[data-row=unseen] .aidict-progress-n", "2"
+    assert_select ".aidict-progress-plus", 0
+
+    patch "/estudiar/#{nueva.id}", params: { quality: "good" } # paso 1: le falta un acierto, vuelve en 10 min
+    follow_redirect!
+    expect(response.body).to include("2 cards today", "de repaso") # nada terminado todavía: sin "0 de 2"
+    assert_select "[data-row=one_left] .aidict-progress-n", "1"
+    assert_select ".aidict-progress-fill[style*='width: 25.0%']" # media carta de 2
+    assert_select ".aidict-progress-fill[style*='--from: 0.0%']" # crece desde donde estaba
+    assert_select ".aidict-pips", 0 # la de repaso no lleva puntitos
+    assert_select ".aidict-progress-plus", 0
+
+    patch "/estudiar/#{repaso.id}", params: { quality: "good" } # sale de hoy
+    follow_redirect!
+    expect(response.body).to include("1 of 2 done", "+1", 'aria-label="1 of 2 right answers"')
+    assert_select ".aidict-progress-fill[style*='width: 75.0%']"
+
+    patch "/estudiar/#{nueva.id}", params: { quality: "easy" } # la última: fin del día, con fiesta
+    follow_redirect!
+    expect(response.body).to include("2 of 2 done", "+1")
+    assert_select ".aidict-done--celebrate .aidict-confetti i", 14
+
+    get "/estudiar" # volver a abrirla ya terminada: sin fiesta
+    assert_select ".aidict-done--celebrate", 0
+  end
+
   it "¿cómo digo?: cada opción es su fila, con su banda y su enlace a la búsqueda normal; sin «al mazo»" do
     term = role.captured_terms.create!(term: "give away")
     term.ai_responses.create!(question: nil, meta: {}, response_json: {
