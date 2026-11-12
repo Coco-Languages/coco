@@ -12,7 +12,8 @@
         solo dice el total de hoy y las terminadas, con un +1 al terminar una. A un toque, de qué está
         hecha la barra (Flashcard.day_progress). %>
     <% p = @progress %>
-    <% pct = ->(n) { p[:total].zero? ? 0 : (n * 100.0 / p[:total]).round(1) } %>
+    <% fill, seen = Flashcard.bar_widths(p) %>
+    <% from_fill, from_seen = flash[:bar_from] || [fill, seen] %>
     <details class="aidict-progress">
       <summary>
         <span class="aidict-header">
@@ -23,8 +24,9 @@
           </span>
         </span>
         <span class="aidict-progress-bar">
-          <span class="aidict-progress-fill" style="width: <%= pct.(p[:done] + p[:one_left] * 0.5) %>%"></span>
-          <span class="aidict-progress-seen" style="width: <%= pct.(p[:one_left] * 0.5 + p[:two_left]) %>%"></span>
+          <%# --from = el ancho antes de la respuesta: la animación crece de ahí al nuevo %>
+          <span class="aidict-progress-fill" style="--from: <%= from_fill %>%; width: <%= fill %>%"></span>
+          <span class="aidict-progress-seen" style="--from: <%= from_seen %>%; width: <%= seen %>%"></span>
         </span>
       </summary>
       <ul class="aidict-progress-detail">

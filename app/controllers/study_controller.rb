@@ -18,6 +18,8 @@ class StudyController < ApplicationController
   def grade
     card = current_language.flashcards.find(params[:id])
     if CardHints::QUALITIES.include?(params[:quality])
+      # la barra de la página siguiente arranca desde aquí y crece (cada respuesta recarga la página)
+      flash[:bar_from] = Flashcard.bar_widths(current_language.flashcards.day_progress)
       quality, hints_used = CardHints.grade(card, params[:quality], params[:hints_used])
       card.study(quality, hints_used: hints_used)
       # salió de hoy: la página siguiente anima el "+1" junto al contador

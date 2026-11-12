@@ -58,6 +58,16 @@ class Flashcard < ApplicationRecord
     progress
   end
 
+  # Los anchos de la barra, en %: [fuerte, claro]. Fuerte = listas + media carta por cada una a la
+  # que le falta un acierto; claro = el resto de lo ya visto hoy.
+  def self.bar_widths(progress)
+    total = progress[:total].to_f
+    return [0, 0] if total.zero?
+
+    [(progress[:done] + progress[:one_left] * 0.5), (progress[:one_left] * 0.5 + progress[:two_left])]
+      .map { |n| (n * 100 / total).round(1) }
+  end
+
   # Los puntitos de la carta: cuántos aciertos seguidos pide mientras aprende (nueva: 2, olvidada
   # en repaso: 1) y cuántos le faltan. Una carta de repaso no lleva puntitos (steps_total 0).
   def steps_total

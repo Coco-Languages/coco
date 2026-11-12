@@ -119,6 +119,7 @@ RSpec.describe "App web", type: :request do
     expect(response.body).to include("2 cards today", "de repaso") # nada terminado todavía: sin "0 de 2"
     assert_select "[data-row=one_left] .aidict-progress-n", "1"
     assert_select ".aidict-progress-fill[style*='width: 25.0%']" # media carta de 2
+    assert_select ".aidict-progress-fill[style*='--from: 0.0%']" # crece desde donde estaba
     assert_select ".aidict-pips", 0 # la de repaso no lleva puntitos
     assert_select ".aidict-progress-plus", 0
 
