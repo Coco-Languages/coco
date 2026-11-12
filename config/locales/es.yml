@@ -111,6 +111,24 @@ es:
     blank: El frente y el dorso no pueden quedar vacíos.
   study:
     show:
+      progress_total:
+        one: "%{count} carta hoy"
+        other: "%{count} cartas hoy"
+      progress_done: "%{done} de %{total} listas"
+      progress_detail:
+        done: "Listas por hoy"
+        one_left: "Vuelven hoy: les falta 1 acierto"
+        one_left_hint: "Cada una cuenta como media carta en la barra."
+        two_left: "Vuelven hoy: les faltan 2 aciertos"
+        two_left_hint: "Ya las viste. Regresan en unos minutos."
+        unseen: "Por ver"
+      pips_label: "%{done} de %{total} aciertos"
+      pips_info:
+        one: "Una carta nueva se termina el primer día con %{total} aciertos seguidos. Te falta 1. Si la olvidas, vuelve a empezar."
+        other: "Una carta nueva se termina el primer día con %{total} aciertos seguidos. Te faltan %{count}. Si la olvidas, vuelve a empezar."
+      pips_info_relearning:
+        one: "Olvidaste esta carta hoy. Acierta 1 vez y la terminas por hoy."
+        other: "Olvidaste esta carta hoy. Acierta %{count} veces seguidas y la terminas por hoy."
       done: Terminaste por hoy
       empty: No tienes cartas por estudiar. Añade alguna desde tu lista.
       reviewed:
@@ -155,6 +173,7 @@ es:
       examples: Otros ejemplos reales
       other_sense: "¿No es este sentido?"
       searching_other_sense: Buscando otro sentido…
+      only_sense: "No encontramos otro sentido de esta palabra que encaje en esta oración."
     lang_toggle:
       target: Meta
       native: Nativo

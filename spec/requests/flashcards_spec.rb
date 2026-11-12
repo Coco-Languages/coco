@@ -63,6 +63,17 @@ RSpec.describe 'FlashcardsController', type: :request do
       expect(json[:candidates][2][:back]).to eq('Se oían voces amortiguadas.')
     end
 
+    it 'una oración entera (lemma null) da solo la carta de traducción, nunca la nota de la IA de frente' do
+      data = target_data.merge('lemma' => nil,
+                               'short_gloss' => { 'disambiguator' => 'a full sentence, not a dictionary entry',
+                                                  'translation' => 'No vine preparado.' })
+
+      get "/api/v1/captured_terms/#{captured_with(data, term: 'I didn’t come prepared').id}/flashcard_candidates", headers: headers
+
+      expect(json[:candidates]).to eq([ { card_type: 'phrase_translation', front: 'No vine preparado.',
+                                          back: 'I didn’t come prepared', extra: {} } ])
+    end
+
     it 'prefiere un ejemplo que contenga el término' do
       data = target_data.deep_dup
       data['meaning']['target_language_version']['example_sentences'] = [
@@ -242,6 +253,17 @@ RSpec.describe 'FlashcardsController', type: :request do
 
       expect(json[:remaining]).to eq(1)
       expect(json[:finished_today]).to eq(1)
+    end
+
+    it 'devuelve el progreso del día, como la barra de /estudiar, y los puntitos de cada carta' do
+      card = language_role.flashcards.create!(card_type: 'definition', front: 'a', back: 'b')
+      language_role.flashcards.create!(card_type: 'definition', front: 'c', back: 'd')
+      put "/api/v1/flashcards/#{card.id}/study", params: { quality: 'good' }, headers: headers
+
+      get '/api/v1/flashcards/due', headers: headers
+
+      expect(json[:progress]).to eq(total: 2, done: 0, one_left: 1, two_left: 0, unseen: 1)
+      expect(json[:flashcards].map { |f| [f[:front], f[:steps_left]] }).to contain_exactly(['a', 1], ['c', 2])
     end
 
     it 'devuelve la cola vacía cuando no hay nada por estudiar' do

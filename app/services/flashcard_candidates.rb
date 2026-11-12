@@ -22,6 +22,8 @@ class FlashcardCandidates
   def self.from_target(captured_term, data)
     gloss = data['short_gloss'] || {}
     term = captured_term.term
+    return sentence_card(term, gloss) if sentence?(data)
+
     cards = []
 
     # 1. definition — frente: la seña monolingüe en meta. La traducción ya no va debajo: es la
@@ -85,6 +87,22 @@ class FlashcardCandidates
     end
   end
 
+  # Una oración entera (o un trozo libre de oración) no es entrada de diccionario: la IA deja lemma
+  # en null y su disambiguator es una nota ("a full sentence, not a dictionary entry"), no material
+  # de frente (Paco, 2026-11-10: la carta de "I didn't come prepared" salió con esa nota de frente).
+  # Una sola carta de traducción: frente = la oración en tu idioma, dorso = la oración que buscaste.
+  def self.sentence_card(term, gloss)
+    return [] if gloss['translation'].blank?
+
+    [ { card_type: 'phrase_translation', front: gloss['translation'], back: term, extra: {} } ]
+  end
+
+  # lemma null en una búsqueda en idioma meta = oración o trozo libre. Las respuestas de antes de
+  # que existiera el campo no traen la clave: esas no cuentan como oración.
+  def self.sentence?(data)
+    data['detected_case'] == 'target_language' && data.key?('lemma') && data['lemma'].nil?
+  end
+
   # La frase más SIMPLE disponible, y "simple" se aproxima por "corta" — sin pedirle nada más
   # a la IA. Una carta de producción con una oración larga mide varias cosas a la vez y se falla
   # por cualquiera de ellas; la corta mide el término.
@@ -107,5 +125,5 @@ class FlashcardCandidates
     captured_term.ai_responses.min_by(&:created_at)
   end
 
-  private_class_method :from_target, :from_native, :pick_example, :initial_response, :initial_record
+  private_class_method :from_target, :from_native, :sentence_card, :pick_example, :initial_response, :initial_record
 end

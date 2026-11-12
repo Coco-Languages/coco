@@ -111,6 +111,24 @@ en:
     blank: The front and back can't be empty.
   study:
     show:
+      progress_total:
+        one: "%{count} card today"
+        other: "%{count} cards today"
+      progress_done: "%{done} of %{total} done"
+      progress_detail:
+        done: "Done for today"
+        one_left: "Back today: 1 more right answer"
+        one_left_hint: "Each one counts as half a card on the bar."
+        two_left: "Back today: 2 more right answers"
+        two_left_hint: "You've seen them. They come back in a few minutes."
+        unseen: "Not seen yet"
+      pips_label: "%{done} of %{total} right answers"
+      pips_info:
+        one: "A new card is done for its first day after %{total} right answers in a row. 1 to go. If you forget it, it starts over."
+        other: "A new card is done for its first day after %{total} right answers in a row. %{count} to go. If you forget it, it starts over."
+      pips_info_relearning:
+        one: "You forgot this card today. Get it right once and it's done for today."
+        other: "You forgot this card today. Get it right %{count} times in a row and it's done for today."
       done: You're done for today
       empty: You have no cards to study. Add some from your list.
       reviewed:
@@ -155,6 +173,7 @@ en:
       examples: Other real examples
       other_sense: Not this meaning?
       searching_other_sense: Looking for another meaning…
+      only_sense: "We found no other meaning of this word that fits this sentence."
     lang_toggle:
       target: Target
       native: Native
