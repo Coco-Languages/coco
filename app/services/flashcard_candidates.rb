@@ -63,28 +63,34 @@ class FlashcardCandidates
     cards
   end
 
-  # El término está en idioma nativo ("¿cómo digo X?"): una carta por opción, en el orden de
-  # translation_options (de más a menos recomendada), y el índice es el de la opción: el "+ Carta"
-  # de cada fila (CardsController#option, toDeck en la extensión) toma la suya.
-  # Con oración (Michael, 2026-11-09): frente = tu oración tal cual la escribiste, dorso = la misma
-  # oración en el idioma meta con ESTA opción (sentence_in_target, ya viene en la respuesta). La
-  # oración lleva el matiz; es aprender en contexto. Sin oración: frente = la traducción de ESA
-  # opción ("to play fight"), no lo que buscaste: con sinónimos, es lo que dice cuál de todas es.
+  # El término está en idioma nativo ("¿cómo digo?"): las candidatas de cada opción, que eliges
+  # antes de crear (Michael, 2026-11-12: ver y pensar la carta también enseña; reemplaza el "+ Carta"
+  # de un toque del 9/11). `option` = el índice de la opción en translation_options.
+  #   - Con tu oración: frente = tu oración tal cual, dorso = la misma en el idioma meta con ESTA
+  #     opción (sentence_in_target). La oración lleva el matiz.
+  #   - Solo la frase: frente = la traducción de ESA opción ("to play fight"), dorso = la opción. Para
+  #     cuando tu oración es larga y la carta mediría todo menos la frase.
+  # ORDEN (contrato con la extensión): primero una por opción, la de siempre (con oración si la hay),
+  # en el orden de translation_options; después las alternativas. Así candidates[i] sigue siendo la
+  # carta de la opción i para la extensión vieja (0.4.11), que la crea de un toque.
   # La nota de uso y la traducción de la opción NO se ven en el frente: son pistas (CardHints).
   # extra["option"] = la opción, para marcar la fila como hecha (TermSummary.option_phrases).
   def self.from_native(captured_term, data)
     sentence = initial_record(captured_term)&.meta.to_h['context_sentence'].presence || captured_term.context.presence
-    Array(data['translation_options']).filter_map do |option|
+    per_option = Array(data['translation_options']).each_with_index.filter_map do |option, index|
       next if option['target_phrase'].blank?
 
       extra = { 'hint' => option['usage_note_native_lang'].presence, 'option' => option['target_phrase'] }.compact
+      phrase = { card_type: 'term_translation', front: option['native_translation'].presence || captured_term.term,
+                 back: option['target_phrase'], extra: extra, option: index }
       if sentence && option['sentence_in_target'].present?
-        { card_type: 'phrase_translation', front: sentence.strip, back: option['sentence_in_target'], extra: extra }
+        [ { card_type: 'phrase_translation', front: sentence.strip, back: option['sentence_in_target'], extra: extra, option: index },
+          phrase ]
       else
-        { card_type: 'term_translation', front: option['native_translation'].presence || captured_term.term,
-          back: option['target_phrase'], extra: extra }
+        [ phrase ]
       end
     end
+    per_option.map(&:first) + per_option.flat_map { |cards| cards.drop(1) }
   end
 
   # Una oración entera (o un trozo libre de oración) no es entrada de diccionario: la IA deja lemma

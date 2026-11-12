@@ -89,10 +89,14 @@ en:
       definition: Definition
       term_translation: Translation
       phrase_translation: Phrase
+      with_sentence: "With your sentence"
+      just_phrase: "Just the phrase"
     help:
       definition: You read the definition and produce the word.
       term_translation: You read the translation and produce the word.
       phrase_translation: You read the phrase in your language and translate all of it.
+      with_sentence: "You read your sentence and say it in the target language."
+      just_phrase: "You read the translation and produce the phrase."
     new:
       title: Add to deck
       no_material: There's nothing to make a card from for this term.
@@ -111,7 +115,7 @@ en:
     destroy:
       notice: "Card deleted from your deck: “%{back}”"
     create:
-      notice: "“%{back}” added to your deck."
+      notice: "Card added to your deck: “%{front}” → “%{back}”"
     blank: The front and back can't be empty.
   study:
     show:

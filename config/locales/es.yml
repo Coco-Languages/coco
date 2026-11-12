@@ -89,10 +89,14 @@ es:
       definition: Definición
       term_translation: Traducción
       phrase_translation: Frase
+      with_sentence: "Con tu oración"
+      just_phrase: "Solo la frase"
     help:
       definition: Lees la definición y produces la palabra.
       term_translation: Lees la traducción y produces la palabra.
       phrase_translation: Lees la frase en tu idioma y la traduces entera.
+      with_sentence: "Lees tu oración y la dices en el idioma meta."
+      just_phrase: "Lees la traducción y produces la frase."
     new:
       title: Añadir al mazo
       no_material: No hay material para hacer una carta de este término.
@@ -111,7 +115,7 @@ es:
     destroy:
       notice: "Carta borrada de tu mazo: “%{back}”"
     create:
-      notice: "“%{back}” añadido a tu mazo."
+      notice: "Carta añadida a tu mazo: “%{front}” → “%{back}”"
     blank: El frente y el dorso no pueden quedar vacíos.
   study:
     show:

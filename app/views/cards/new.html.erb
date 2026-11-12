@@ -17,7 +17,9 @@
         <% @candidates.each do |card| %>
           <%= form_with url: term_card_path(@term), class: "aidict-cardopt", data: { action: "submit->note-copy#copy" } do |f| %>
             <%= hidden_field_tag :note, @term.note, id: nil %>
-            <span class="aidict-cardopt-label"><%= t(card[:card_type], scope: "cards.types") %></span>
+            <%# "¿cómo digo?" (candidatas con option): se dice por lo que lleva, como en la extensión %>
+            <% kind = card[:option] ? (card[:card_type] == "phrase_translation" ? "with_sentence" : "just_phrase") : card[:card_type] %>
+            <span class="aidict-cardopt-label"><%= t(kind, scope: "cards.types") %></span>
             <span class="aidict-cardopt-card">
               <span class="aidict-cardopt-face">
                 <%= f.text_area :front, value: card[:front], class: "aidict-cardopt-input", rows: 2 %>
@@ -27,7 +29,7 @@
                 <%= f.text_area :back, value: card[:back], class: "aidict-cardopt-input aidict-cardopt-input--back", rows: 1 %>
               </span>
             </span>
-            <span class="aidict-cardopt-help"><%= t(card[:card_type], scope: "cards.help") %></span>
+            <span class="aidict-cardopt-help"><%= t(kind, scope: "cards.help") %></span>
             <%= f.hidden_field :card_type, value: card[:card_type] %>
             <% card[:extra].each do |key, value| %><%= hidden_field_tag "extra[#{key}]", value %><% end %>
             <%= f.submit t(".submit"), class: "aidict-btn-primary", data: { turbo_submits_with: t(".submitting") } %>

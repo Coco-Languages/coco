@@ -3,9 +3,12 @@
 class CardsController < ApplicationController
   # GET /terminos/:term_id/carta: las candidatas (FlashcardCandidates, cero llamadas a la IA).
   # Cada una se puede editar antes de crearla.
+  # ?opcion=N: el "+ Carta" de una fila de "¿cómo digo?": solo las candidatas de esa opción (con tu
+  # oración y solo la frase). Se elige antes de crear (Michael, 2026-11-12).
   def new
     @term = current_language.captured_terms.includes(:ai_responses).find(params[:term_id])
     @candidates = FlashcardCandidates.for(@term)
+    @candidates = @candidates.select { |card| card[:option] == params[:opcion].to_i } if params[:opcion].present?
   end
 
   # POST /terminos/:term_id/carta. Crear la carta marca la entrada como `learned`: sale de la lista.
@@ -20,26 +23,12 @@ class CardsController < ApplicationController
       changes[:note] = params[:note].to_s.strip.presence if params.key?(:note)
       term.update!(changes)
       flash[:study_link] = true
-      redirect_to terms_path, notice: t(".notice", back: card.back)
+      # una opción de "¿cómo digo?": de vuelta al término, para agregar otra opción si quieres
+      back_to = card.extra.to_h["option"] ? term_path(term) : terms_path
+      redirect_to back_to, notice: t(".notice", front: card.front, back: card.back)
     else
       redirect_to new_term_card_path(term), alert: t("cards.blank")
     end
-  end
-
-  # POST /terminos/:term_id/carta/opcion/:index: el "+ Carta" de una fila de "¿cómo digo?". La carta
-  # sale directo de esa opción (FlashcardCandidates, cero IA), sin pasar por su entrada. Se vuelve a
-  # la misma página, para agregar otra opción si quieres.
-  def option
-    term = current_language.captured_terms.includes(:ai_responses).find(params[:term_id])
-    candidate = FlashcardCandidates.for(term)[params[:index].to_i] if term.ai_responses.min_by(&:created_at)&.response_json&.dig("detected_case") == "native_language"
-    return head :not_found if candidate.nil?
-
-    unless TermSummary.option_phrases(term).include?(candidate[:extra]["option"])
-      current_language.flashcards.create!(captured_term: term, **candidate)
-      term.update!(state: :learned)
-    end
-    flash[:study_link] = true
-    redirect_to term_path(term), notice: t("cards.create.notice", back: candidate[:back])
   end
 
   # GET /cartas/:id/editar: desde la sesión de estudio, donde te das cuenta de que está mal redactada.

@@ -88,10 +88,14 @@ fr:
       definition: Définition
       term_translation: Traduction
       phrase_translation: Phrase
+      with_sentence: "Avec ta phrase"
+      just_phrase: "Juste l'expression"
     help:
       definition: Tu lis la définition et tu produis le mot.
       term_translation: Tu lis la traduction et tu produis le mot.
       phrase_translation: Tu lis la phrase dans ta langue et tu la traduis en entier.
+      with_sentence: "Tu lis ta phrase et tu la dis dans la langue cible."
+      just_phrase: "Tu lis la traduction et tu produis l'expression."
     new:
       title: Ajouter au paquet
       no_material: Il n'y a pas de quoi faire une carte avec ce terme.
@@ -110,7 +114,7 @@ fr:
     destroy:
       notice: "Carte supprimée de ton paquet : « %{back} »"
     create:
-      notice: "« %{back} » ajouté à ton paquet."
+      notice: "Carte ajoutée à ton paquet : « %{front} » → « %{back} »"
     blank: Le recto et le verso ne peuvent pas être vides.
   study:
     show:
