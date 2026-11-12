@@ -63,6 +63,17 @@ RSpec.describe 'FlashcardsController', type: :request do
       expect(json[:candidates][2][:back]).to eq('Se oían voces amortiguadas.')
     end
 
+    it 'una oración entera (lemma null) da solo la carta de traducción, nunca la nota de la IA de frente' do
+      data = target_data.merge('lemma' => nil,
+                               'short_gloss' => { 'disambiguator' => 'a full sentence, not a dictionary entry',
+                                                  'translation' => 'No vine preparado.' })
+
+      get "/api/v1/captured_terms/#{captured_with(data, term: 'I didn’t come prepared').id}/flashcard_candidates", headers: headers
+
+      expect(json[:candidates]).to eq([ { card_type: 'phrase_translation', front: 'No vine preparado.',
+                                          back: 'I didn’t come prepared', extra: {} } ])
+    end
+
     it 'prefiere un ejemplo que contenga el término' do
       data = target_data.deep_dup
       data['meaning']['target_language_version']['example_sentences'] = [
