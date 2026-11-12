@@ -49,7 +49,6 @@ class CaptureSearch
       native_language: @native_language&.name,
       known_language_hint: @params[:known_language_hint],
       mode_hint: @params[:mode_hint],
-      rejected_sense: rejected_sense&.description,
       &(on_head && ->(head) { on_head.call(with_saved_band(head, picker_meta)) })
     )
 
@@ -61,7 +60,10 @@ class CaptureSearch
     # encuentro nuevo en el mundo real (times_seen) y la respuesta explica ESTA oración.
     meta = result.meta.merge(encounter_meta(key)).merge(picker_meta || {})
     meta["sense_id"] = sense.id if sense
-    meta["only_sense"] = true if sense && sense == rejected_sense
+    if sense && sense == rejected_sense
+      meta["only_sense"] = true
+      data = keep_rejected(sense, data)
+    end
     meta["lemma_key"] = lemma_key(lemma.key) if lemma && lemma_recyclable?
     add_encounter(term, sense, data, meta).tap do
       # al final, con la entrada y el ejemplo ya guardados: si el job fusiona antes, los movería a
@@ -181,9 +183,13 @@ class CaptureSearch
       return [ picked, picker_meta ]
     end
     if @params[:force_new_sense]
-      # "¿No es este sentido?" y la IA dice que no hay otro que encaje: es la misma acepción, no nace
-      # un duplicado (antes nacía y SenseDedupeJob la fusionaba: "workload", Paco 2026-11-10)
-      return [ rejected_sense, picker_meta ] if data["only_sense"] && rejected_sense&.lemma_id == lemma.id
+      # "¿No es este sentido?": la llamada completa lee la oración sin saber qué rechazaste (una
+      # segunda opinión sin sesgo). Si vuelve con la misma acepción, el selector tenía razón: se queda
+      # la original y se avisa, sin duplicado ni etiquetas que saltan ("workload", Paco 2026-11-10)
+      if same_as_rejected?(data, lemma)
+        rejected_sense.translate!(@native_language, Sense.native_part(data))
+        return [ rejected_sense, picker_meta ]
+      end
 
       return [ record_sense(data, lemma), picker_meta ]
     end
@@ -210,13 +216,31 @@ class CaptureSearch
   end
 
   # La acepción rechazada ("¿No es este sentido?"), viva: si ya se fusionó, aquella en la que quedó.
-  # Va a la llamada completa (rejected_sense) para que no la repita.
   def rejected_sense
     return @rejected_sense if defined?(@rejected_sense)
 
     sense = Sense.find_by(id: @params[:rejected_sense_id]) if @params[:rejected_sense_id]
     sense = sense.merged_into while sense&.merged_into_id
     @rejected_sense = sense
+  end
+
+  def same_as_rejected?(data, lemma)
+    return false unless rejected_sense&.lemma_id == lemma.id
+
+    SensePicker.same_sense?(Sense.new(lemma: lemma, data: Sense.target_part(data)), rejected_sense,
+                            sentence: @params[:context_sentence])
+  end
+
+  # La respuesta de la acepción original (sus etiquetas, no las de la llamada nueva), con lo que la
+  # llamada nueva dijo de ESTA oración. Sin traducción a tu nativo, la respuesta nueva tal cual.
+  def keep_rejected(sense, data)
+    original = sense.data_for(@params[:word_or_phrase], @native_language) or return data
+    %w[target_language_version native_language_version].each do |version|
+      note = data.dig("meaning", version, "contextual_meaning")
+      original["meaning"][version]["contextual_meaning"] = note if note && original.dig("meaning", version)
+    end
+    original["form_translation"] = data["form_translation"]
+    original
   end
 
   def same_text(text)

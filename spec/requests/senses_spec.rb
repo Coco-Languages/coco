@@ -300,23 +300,25 @@ RSpec.describe "Diccionario por acepciones", type: :request do
       expect(response).to have_http_status(:ok)
     end
 
-    it "le dice a la IA qué acepción rechazaste, para que no la repita" do
+    it "la llamada completa no sabe qué rechazaste: es una segunda opinión sin sesgo" do
       search("banco", "Fui al banco a sacar dinero.")
-      rejected = Sense.last
-      expect(AiDictionary).to receive(:lookup).with(hash_including(rejected_sense: rejected.description)).and_call_original
+      expect(AiDictionary).to receive(:lookup).with(hash_excluding(:rejected_sense)).and_call_original
 
       post "/api/v1/captured_terms/#{CapturedTerm.last.id}/other_sense", headers: headers
       expect(response).to have_http_status(:ok)
     end
 
-    it "si la IA dice que no hay otra que encaje, es la misma acepción: no nace un duplicado y se avisa" do
+    it "si vuelve con la misma acepción, se queda la original con sus etiquetas, sin duplicado, y se avisa" do
       search("banco", "Fui al banco a sacar dinero.")
       term = CapturedTerm.last
-      allow(AiDictionary).to receive(:test_data).and_wrap_original { |original, *args| original.call(*args).merge("only_sense" => true) }
+      original = term.sense
+      original.update!(data: original.data.merge("understood_by" => "few", "frequency_level" => 8))
+      expect(SensePicker).to receive(:same_sense?).with(an_instance_of(Sense), original, sentence: "Fui al banco a sacar dinero.").and_return(true)
 
       expect { post "/api/v1/captured_terms/#{term.id}/other_sense", headers: headers }.not_to change(Sense, :count)
 
       expect(json[:captured_term][:id]).to eq(term.id)
+      expect(json[:response]).to include(understood_by: "few", frequency_level: 8) # no las de la llamada nueva (almost_all, 4)
       expect(json[:sense]).to include(only_sense: true, rejectable: false)
 
       post "/entrar", params: { email: user.email, password: "12345678" }
