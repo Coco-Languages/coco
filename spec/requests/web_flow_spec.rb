@@ -135,6 +135,7 @@ RSpec.describe "App web", type: :request do
     expect(response).to redirect_to("/terminos/#{term.id}")
     card = Flashcard.last
     expect([ card.card_type, card.front, card.back, card.extra ]).to eq([ "term_translation", "to tip off", "soplar", { "hint" => "colloquial", "option" => "soplar" } ])
+    expect(flash[:notice]).to eq("Card added to your deck: “to tip off” → “soplar”") # se ve qué carta se creó
     expect(term.reload).to be_state_learned
     expect { post "/terminos/#{term.id}/carta/opcion/1" }.not_to change(Flashcard, :count) # dos toques, una carta
     get "/terminos/#{term.id}"

@@ -106,7 +106,7 @@ fr:
       submit: Enregistrer
       note_label: "Note (facultative)"
     create:
-      notice: "« %{back} » ajouté à ton paquet."
+      notice: "Carte ajoutée à ton paquet : « %{front} » → « %{back} »"
     blank: Le recto et le verso ne peuvent pas être vides.
   study:
     show:

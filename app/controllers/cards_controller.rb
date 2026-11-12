@@ -20,7 +20,7 @@ class CardsController < ApplicationController
       changes[:note] = params[:note].to_s.strip.presence if params.key?(:note)
       term.update!(changes)
       flash[:study_link] = true
-      redirect_to terms_path, notice: t(".notice", back: card.back)
+      redirect_to terms_path, notice: t(".notice", front: card.front, back: card.back)
     else
       redirect_to new_term_card_path(term), alert: t("cards.blank")
     end
@@ -39,7 +39,7 @@ class CardsController < ApplicationController
       term.update!(state: :learned)
     end
     flash[:study_link] = true
-    redirect_to term_path(term), notice: t("cards.create.notice", back: candidate[:back])
+    redirect_to term_path(term), notice: t("cards.create.notice", front: candidate[:front], back: candidate[:back])
   end
 
   # GET /cartas/:id/editar: desde la sesión de estudio, donde te das cuenta de que está mal redactada.

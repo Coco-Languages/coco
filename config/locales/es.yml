@@ -107,7 +107,7 @@ es:
       submit: Guardar
       note_label: "Nota (opcional)"
     create:
-      notice: "“%{back}” añadido a tu mazo."
+      notice: "Carta añadida a tu mazo: “%{front}” → “%{back}”"
     blank: El frente y el dorso no pueden quedar vacíos.
   study:
     show:

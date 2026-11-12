@@ -107,7 +107,7 @@ en:
       submit: Save
       note_label: "Note (optional)"
     create:
-      notice: "“%{back}” added to your deck."
+      notice: "Card added to your deck: “%{front}” → “%{back}”"
     blank: The front and back can't be empty.
   study:
     show:
