@@ -755,8 +755,19 @@
 .aidict-progress > summary { list-style: none; cursor: pointer; }
 .aidict-progress > summary::-webkit-details-marker { display: none; }
 .aidict-progress > summary .aidict-header { margin-bottom: 14px; }
-.aidict-progress-count::after { content: " ▾"; font-size: 11px; }
-.aidict-progress[open] .aidict-progress-count::after { content: " ▴"; }
+/* la flecha dice "aquí hay más": del tamaño del texto, no un adorno */
+.aidict-progress-count::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 3px 3px 9px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.2s ease;
+}
+.aidict-progress[open] .aidict-progress-count::after { transform: translateY(4px) rotate(-135deg); }
 
 .aidict-progress-bar {
   display: flex;
