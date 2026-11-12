@@ -40,6 +40,13 @@ RSpec.describe CardHints do
     expect(card_for(:term_translation, front: "transportar algo").then { kinds(_1) }).to eq(%w[meaning sentence sentence])
   end
 
+  it "Oración entera (lemma null): sin la nota de la IA como seña" do
+    data = answer(lemma: nil, disambiguator: "a full sentence, not a dictionary entry", translation: "No vine preparado.",
+                  meaning: "Said when you weren't ready.", examples: [])
+    card = card_for(:phrase_translation, data: data, term: "I didn’t come prepared", front: "No vine preparado.")
+    expect(kinds(card)).to eq([])
+  end
+
   it "Frase: la palabra, su seña y oraciones, sin la del dorso ni tu propia oración" do
     card = card_for(:phrase_translation, front: "Always carries an umbrella.", back: "Siempre lleva paraguas.",
                                          data: answer(examples: [ "Siempre lleva paraguas.", "Mi hermano me llevó al aeropuerto.", "Lo llevaba en la mano." ]))

@@ -85,7 +85,10 @@ class CardHints
     end
   end
 
+ # En una oración entera (lemma null) el disambiguator es una nota de la IA, no una seña.
   def short
+    return if FlashcardCandidates.sentence?(@data)
+
     { "kind" => "short", "text" => blank_definition(@data.dig("short_gloss", "disambiguator")) }
   end
 
