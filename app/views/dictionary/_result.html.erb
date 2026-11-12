@@ -6,9 +6,8 @@
   <div class="aidict-section">
     <h3 class="aidict-section-title"><%= t(".ways_to_say_it") %></h3>
     <ol class="aidict-options">
-      <%# Cada opción es su propia fila, con su banda y sus advertencias. "+ Carta" la manda directo al
-          mazo como traducción (frente: su traducción; dorso: la opción), sin otra llamada a la IA:
-          lo que querías es cómo decirlo. "Ver entrada", más abajo y más discreto, la abre como búsqueda
+      <%# Cada opción es su propia fila, con su banda y sus advertencias. "+ Carta" abre sus cartas
+          posibles (con tu oración / solo la frase) para elegir una, sin otra llamada a la IA. "Ver entrada", más abajo y más discreto, la abre como búsqueda
           normal (lema, acepción, pistas) para profundizar. Solo en la página del término (`term`).
           Igual en la extensión (render.js). %>
       <% term = local_assigns[:term] %>
@@ -21,7 +20,7 @@
               <% if in_deck.include?(op["target_phrase"]) %>
                 <span class="aidict-option-card aidict-option-card--done"><%= t(".option_in_deck") %></span>
               <% else %>
-                <%= button_to t("terms.show.add_to_deck"), term_option_card_path(term, index), class: "aidict-option-card", form_class: "aidict-option-card-form" %>
+                <%= link_to t("terms.show.add_to_deck"), new_term_card_path(term, opcion: index), class: "aidict-option-card" %>
               <% end %>
             <% end %>
           </div>

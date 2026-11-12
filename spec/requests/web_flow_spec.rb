@@ -164,26 +164,32 @@ RSpec.describe "App web", type: :request do
     expect(body.scan("Add to deck").size).to eq(2) # el de cada fila, ninguno arriba
     expect(body).not_to include("Discard", "Remove from the list") # búsqueda nueva: sin descartar
 
-    # "+ Card" en la segunda fila: carta directa de esa opción, sin IA, y de vuelta a la misma página
-    expect { post "/terminos/#{term.id}/carta/opcion/1" }.to change(Flashcard, :count).by(1)
-    expect(response).to redirect_to("/terminos/#{term.id}")
+    # "+ Card" en la segunda fila (sin oración): abre su única carta para elegirla, sin IA
+    get "/terminos/#{term.id}/carta?opcion=1"
+    expect(response.body).to include("to tip off", "soplar")
+    expect(response.body).not_to include("to reveal")
+    post "/terminos/#{term.id}/carta", params: { card_type: "term_translation", front: "to tip off", back: "soplar",
+                                                extra: { hint: "colloquial", option: "soplar" } }
+    expect(response).to redirect_to("/terminos/#{term.id}") # de vuelta a la misma página
     card = Flashcard.last
     expect([ card.card_type, card.front, card.back, card.extra ]).to eq([ "term_translation", "to tip off", "soplar", { "hint" => "colloquial", "option" => "soplar" } ])
     expect(flash[:notice]).to eq("Card added to your deck: “to tip off” → “soplar”") # se ve qué carta se creó
     expect(term.reload).to be_state_learned
-    expect { post "/terminos/#{term.id}/carta/opcion/1" }.not_to change(Flashcard, :count) # dos toques, una carta
     get "/terminos/#{term.id}"
     expect(response.body).to include("✓ In deck", "Add to deck") # soplar hecha, revelar todavía no
     expect(response.body).not_to include("Already in your deck")
-    post "/terminos/#{term.id}/carta/opcion/9"
-    expect(response).to have_http_status(:not_found)
 
-    # con tu oración: frente = tu oración, dorso = tu oración en meta con esa opción; la nota es pista
+    # con tu oración: dos cartas para elegir, con tu oración (frente = tu oración, dorso = en meta con
+    # esa opción) o solo la frase
     term.ai_responses.first.update!(meta: { "context_sentence" => "He gave away the answer before I could guess." })
-    expect { post "/terminos/#{term.id}/carta/opcion/0" }.to change(Flashcard, :count).by(1)
-    card = Flashcard.last
-    expect([ card.card_type, card.front, card.back ]).to eq([ "phrase_translation", "He gave away the answer before I could guess.",
-                                                             "Reveló la respuesta antes de que pudiera adivinar." ])
+    candidates = FlashcardCandidates.for(term.reload).select { |c| c[:option] == 0 }
+    expect(candidates.map { |c| [ c[:card_type], c[:front], c[:back] ] }).to eq([
+      [ "phrase_translation", "He gave away the answer before I could guess.", "Reveló la respuesta antes de que pudiera adivinar." ],
+      [ "term_translation", "to reveal", "revelar" ]
+    ])
+    get "/terminos/#{term.id}/carta?opcion=0"
+    expect(response.body).to include("He gave away the answer before I could guess.", "to reveal")
+    post "/terminos/#{term.id}/carta", params: candidates.first.slice(:card_type, :front, :back, :extra)
     get "/terminos/#{term.id}"
     expect(response.body.scan("✓ In deck").size).to eq(2)
     # idioma de lectura: interfaz en inglés, meta español → las opciones en tu idioma; tu oración en meta se ve igual
