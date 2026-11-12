@@ -60,6 +60,8 @@ class CaptureSearch
     # encuentro nuevo en el mundo real (times_seen) y la respuesta explica ESTA oración.
     meta = result.meta.merge(encounter_meta(key)).merge(picker_meta || {})
     meta["sense_id"] = sense.id if sense
+    # "¿No es este sentido?": la búsqueda rechazada se borra, así que el rechazo queda anotado aquí
+    meta["rejected_sense_id"] = rejected_sense.id if rejected_sense
     if sense && sense == rejected_sense
       meta["only_sense"] = true
       data = keep_rejected(sense, data)

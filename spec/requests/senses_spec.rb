@@ -320,6 +320,7 @@ RSpec.describe "Diccionario por acepciones", type: :request do
       expect(json[:captured_term][:id]).to eq(term.id)
       expect(json[:response]).to include(understood_by: "few", frequency_level: 8) # no las de la llamada nueva (almost_all, 4)
       expect(json[:sense]).to include(only_sense: true, rejectable: false)
+      expect(term.ai_responses.reload.max_by(&:created_at).meta).to include("rejected_sense_id" => original.id, "only_sense" => true)
 
       post "/entrar", params: { email: user.email, password: "12345678" }
       get "/terminos/#{term.id}"
