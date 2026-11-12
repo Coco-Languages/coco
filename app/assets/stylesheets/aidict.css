@@ -750,18 +750,118 @@
   font-size: 14px;
 }
 
+/* El contador de /estudiar: un <details>; el resumen es el título, el número y la barra */
+.aidict-progress { margin-bottom: 22px; }
+.aidict-progress > summary { list-style: none; cursor: pointer; }
+.aidict-progress > summary::-webkit-details-marker { display: none; }
+.aidict-progress > summary .aidict-header { margin-bottom: 14px; }
+.aidict-progress-count::after { content: " ▾"; font-size: 11px; }
+.aidict-progress[open] .aidict-progress-count::after { content: " ▴"; }
+
 .aidict-progress-bar {
+  display: flex;
   height: 6px;
   background: #1b2734;
   border-radius: 3px;
   overflow: hidden;
-  margin-bottom: 22px;
 }
 
+/* tono fuerte: terminadas (y media carta por cada una a la que le falta un acierto) */
 .aidict-progress-fill {
   height: 100%;
   background: linear-gradient(90deg, #ff5562, #fd9d5d);
   transition: width 0.25s ease;
+}
+
+/* tono claro: ya vistas hoy, vuelven en unos minutos */
+.aidict-progress-seen {
+  height: 100%;
+  background: rgba(253, 157, 93, 0.38);
+}
+
+.aidict-progress-plus {
+  display: inline-block;
+  margin-right: 6px;
+  color: #4ac48a;
+  font-weight: 600;
+  opacity: 0;
+  animation: aidict-plus 1.6s ease-out;
+}
+
+@keyframes aidict-plus {
+  0% { opacity: 0; transform: translateY(6px); }
+  20% { opacity: 1; transform: none; }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aidict-progress-plus { animation: none; opacity: 1; }
+  .aidict-progress-fill { transition: none; }
+}
+
+.aidict-progress-detail {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  background: #1b2734;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.aidict-progress-detail li {
+  display: grid;
+  grid-template-columns: 12px 1fr auto;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.aidict-progress-detail small {
+  display: block;
+  color: #898d92;
+  font-size: 12.5px;
+}
+
+.aidict-progress-dot { width: 10px; height: 10px; border-radius: 50%; align-self: center; }
+.aidict-progress-dot--done { background: linear-gradient(90deg, #ff5562, #fd9d5d); }
+.aidict-progress-dot--half { background: linear-gradient(90deg, #ff5562 50%, rgba(253, 157, 93, 0.38) 50%); }
+.aidict-progress-dot--seen { background: rgba(253, 157, 93, 0.38); }
+.aidict-progress-dot--unseen { border: 1px solid #2e3f52; }
+.aidict-progress-n { font-variant-numeric: tabular-nums; }
+
+/* Los puntitos de la carta: arriba a la derecha; su ⓘ abre hacia la izquierda (no se sale en iPhone) */
+.aidict-pips {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  margin: -16px -8px 8px 0;
+  font-size: 13px;
+  color: #898d92;
+}
+
+.aidict-pips-dots { display: flex; gap: 5px; }
+
+.aidict-pips-dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid #fd9d5d;
+}
+
+.aidict-pips-dots i.on {
+  background: linear-gradient(90deg, #ff5562, #fd9d5d);
+  border-color: transparent;
+}
+
+.aidict-pips .aidict-info:hover::after,
+.aidict-pips .aidict-info:focus::after {
+  left: auto;
+  right: 0;
 }
 
 .aidict-card {

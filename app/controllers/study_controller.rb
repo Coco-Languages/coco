@@ -7,10 +7,9 @@
 class StudyController < ApplicationController
   # GET /estudiar
   def show
-    due = current_language.flashcards.due
-    @remaining = due.count
-    @finished = current_language.flashcards.finished_today.count
-    @card = due.includes(:captured_term).first
+    @progress = current_language.flashcards.day_progress
+    @finished = @progress[:done]
+    @card = current_language.flashcards.due.includes(:captured_term).first
     @hints = @card ? CardHints.for(@card) : []
   end
 
@@ -21,6 +20,8 @@ class StudyController < ApplicationController
     if CardHints::QUALITIES.include?(params[:quality])
       quality, hints_used = CardHints.grade(card, params[:quality], params[:hints_used])
       card.study(quality, hints_used: hints_used)
+      # salió de hoy: la página siguiente anima el "+1" junto al contador
+      flash[:card_done] = true if card.next_action_date >= Fsrs.day_start + 1.day
     end
     redirect_to study_path
   end

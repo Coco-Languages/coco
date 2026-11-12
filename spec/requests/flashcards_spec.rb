@@ -244,6 +244,17 @@ RSpec.describe 'FlashcardsController', type: :request do
       expect(json[:finished_today]).to eq(1)
     end
 
+    it 'devuelve el progreso del día, como la barra de /estudiar, y los puntitos de cada carta' do
+      card = language_role.flashcards.create!(card_type: 'definition', front: 'a', back: 'b')
+      language_role.flashcards.create!(card_type: 'definition', front: 'c', back: 'd')
+      put "/api/v1/flashcards/#{card.id}/study", params: { quality: 'good' }, headers: headers
+
+      get '/api/v1/flashcards/due', headers: headers
+
+      expect(json[:progress]).to eq(total: 2, done: 0, one_left: 1, two_left: 0, unseen: 1)
+      expect(json[:flashcards].map { |f| [f[:front], f[:steps_left]] }).to contain_exactly(['a', 1], ['c', 2])
+    end
+
     it 'devuelve la cola vacía cuando no hay nada por estudiar' do
       language_role.flashcards.create!(card_type: 'definition', front: 'graduada', back: 'b',
                                        state: :review, next_action_date: 2.days.from_now)

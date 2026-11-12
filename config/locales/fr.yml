@@ -110,6 +110,21 @@ fr:
     blank: Le recto et le verso ne peuvent pas être vides.
   study:
     show:
+      progress_total:
+        one: "%{count} carte aujourd'hui"
+        other: "%{count} cartes aujourd'hui"
+      progress_done: "%{done} sur %{total} terminées"
+      progress_detail:
+        done: "Terminées pour aujourd'hui"
+        one_left: "Reviennent aujourd'hui : encore 1 bonne réponse"
+        one_left_hint: "Chacune compte pour une demi-carte dans la barre."
+        two_left: "Reviennent aujourd'hui : encore 2 bonnes réponses"
+        two_left_hint: "Tu les as déjà vues. Elles reviennent dans quelques minutes."
+        unseen: "Pas encore vues"
+      pips_label: "%{done} sur %{total} bonnes réponses"
+      pips_info:
+        one: "Encore 1 bonne réponse pour la terminer aujourd'hui. Si tu l'oublies, elle recommence."
+        other: "Encore %{count} bonnes réponses d'affilée pour la terminer aujourd'hui. Si tu l'oublies, elle recommence."
       done: Tu as fini pour aujourd'hui
       empty: Tu n'as pas de cartes à étudier. Ajoutes-en depuis ta liste.
       reviewed:

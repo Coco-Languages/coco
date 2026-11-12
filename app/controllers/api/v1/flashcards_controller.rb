@@ -54,7 +54,9 @@ class Api::V1::FlashcardsController < Api::BaseController
     render json: {
       flashcards: cards.map { |f| flashcard_json(f) },
       remaining: cards.size,
-      finished_today: @user_language.flashcards.finished_today.count
+      finished_today: @user_language.flashcards.finished_today.count,
+      # lo mismo que la barra de /estudiar (Flashcard.day_progress)
+      progress: @user_language.flashcards.day_progress
     }
   end
 
@@ -137,6 +139,8 @@ class Api::V1::FlashcardsController < Api::BaseController
                # tu nota sobre la entrada: va en el dorso, debajo de la respuesta
                'note' => card.captured_term&.note,
                # los cuatro botones y a cuánto empuja cada uno
-               'study_buttons' => card.study_buttons)
+               'study_buttons' => card.study_buttons,
+               # los puntitos de la carta (0 = de repaso, sin puntitos)
+               'steps_total' => card.steps_total, 'steps_left' => card.steps_left)
   end
 end

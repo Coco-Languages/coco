@@ -111,6 +111,21 @@ en:
     blank: The front and back can't be empty.
   study:
     show:
+      progress_total:
+        one: "%{count} card today"
+        other: "%{count} cards today"
+      progress_done: "%{done} of %{total} done"
+      progress_detail:
+        done: "Done for today"
+        one_left: "Back today: 1 more right answer"
+        one_left_hint: "Each one counts as half a card on the bar."
+        two_left: "Back today: 2 more right answers"
+        two_left_hint: "You've seen them. They come back in a few minutes."
+        unseen: "Not seen yet"
+      pips_label: "%{done} of %{total} right answers"
+      pips_info:
+        one: "Get it right 1 more time to finish it for today. If you forget it, it starts over."
+        other: "Get it right %{count} times in a row to finish it for today. If you forget it, it starts over."
       done: You're done for today
       empty: You have no cards to study. Add some from your list.
       reviewed:

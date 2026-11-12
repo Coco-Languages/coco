@@ -8,14 +8,37 @@
       <%= link_to t(".back_to_list"), terms_path, class: "aidict-link-list" %>
     </div>
   <% else %>
-    <% total = @remaining + @finished %>
-    <div class="aidict-header">
-      <h1 class="aidict-title"><%= t(".title") %></h1>
-      <span class="aidict-progress-count"><%= @finished %>/<%= total %></span>
-    </div>
-    <div class="aidict-progress-bar">
-      <div class="aidict-progress-fill" style="width: <%= total.zero? ? 0 : (@finished * 100.0 / total).round %>%"></div>
-    </div>
+    <%# El contador (2026-11-12): la barra de dos tonos se mueve casi con cada respuesta; el número
+        solo dice el total de hoy y las terminadas, con un +1 al terminar una. A un toque, de qué está
+        hecha la barra (Flashcard.day_progress). %>
+    <% p = @progress %>
+    <% pct = ->(n) { p[:total].zero? ? 0 : (n * 100.0 / p[:total]).round(1) } %>
+    <details class="aidict-progress">
+      <summary>
+        <span class="aidict-header">
+          <h1 class="aidict-title"><%= t(".title") %></h1>
+          <span class="aidict-progress-count">
+            <% if flash[:card_done] %><span class="aidict-progress-plus" aria-hidden="true">+1</span><% end %>
+            <%= p[:done].zero? ? t(".progress_total", count: p[:total]) : t(".progress_done", done: p[:done], total: p[:total]) %>
+          </span>
+        </span>
+        <span class="aidict-progress-bar">
+          <span class="aidict-progress-fill" style="width: <%= pct.(p[:done] + p[:one_left] * 0.5) %>%"></span>
+          <span class="aidict-progress-seen" style="width: <%= pct.(p[:one_left] * 0.5 + p[:two_left]) %>%"></span>
+        </span>
+      </summary>
+      <ul class="aidict-progress-detail">
+        <% [[:done, "done"], [:one_left, "half"], [:two_left, "seen"], [:unseen, "unseen"]].each do |key, dot| %>
+          <li data-row="<%= key %>">
+            <span class="aidict-progress-dot aidict-progress-dot--<%= dot %>"></span>
+            <span><%= t(key, scope: "study.show.progress_detail") %>
+              <% if key.in?([:one_left, :two_left]) %><small><%= t("#{key}_hint", scope: "study.show.progress_detail") %></small><% end %>
+            </span>
+            <b class="aidict-progress-n"><%= p[key] %></b>
+          </li>
+        <% end %>
+      </ul>
+    </details>
 
     <div class="aidict-card-toolbar">
       <%= render "reports/form", card_id: @card.id %>
@@ -24,6 +47,16 @@
 
     <%# Escribes, revelas y TÚ decides: lo tuyo y la respuesta, en neutro, sin rojo ni verde. %>
     <div class="aidict-card" data-controller="reveal hints" data-hints-more-value="<%= t(".hint_more") %>">
+      <%# Los puntitos: aciertos seguidos que pide mientras aprende (solo nuevas u olvidadas hoy) %>
+      <% if @card.steps_total.positive? %>
+        <% got = @card.steps_total - @card.steps_left %>
+        <span class="aidict-pips">
+          <span class="aidict-pips-dots" role="img" aria-label="<%= t(".pips_label", done: got, total: @card.steps_total) %>">
+            <% @card.steps_total.times do |i| %><i class="<%= "on" if i < got %>"></i><% end %>
+          </span>
+          <span class="aidict-info" tabindex="0" role="note" data-tip="<%= t(".pips_info", count: @card.steps_left) %>">ⓘ</span>
+        </span>
+      <% end %>
       <p class="aidict-card-front"><%= @card.front %></p>
       <%# la nota de uso de "¿cómo digo?" ya no va a la vista: es la primera pista (CardHints, 2026-11-09) %>
 

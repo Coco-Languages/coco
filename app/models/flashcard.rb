@@ -39,6 +39,40 @@ class Flashcard < ApplicationRecord
     where('last_action_date >= ? AND next_action_date >= ?', Fsrs.day_start, Fsrs.day_start + 1.day)
   }
 
+  # El progreso del día para la barra de /estudiar (Paco y Michael, 2026-11-12; maqueta en
+  # coco-hq NOW.md). Llámalo sobre las cartas de un mazo: `user_language.flashcards.day_progress`.
+  #   done      = terminadas por hoy (finished_today)
+  #   one_left  = en la cola, vistas hoy, les falta 1 acierto: media carta fuerte en la barra
+  #   two_left  = en la cola, vistas hoy, les faltan 2 (nuevas que fallaste o que acabas de ver)
+  #   unseen    = en la cola, aún no vistas hoy
+  # total = done + la cola: no se mueve mientras estudias (solo si añades cartas).
+  def self.day_progress
+    day = Fsrs.day_start
+    queue = due.unscope(:order).pluck(:state, :step, :last_action_date)
+    progress = { total: finished_today.count + queue.size, done: finished_today.count, one_left: 0, two_left: 0, unseen: 0 }
+    queue.each do |state, step, last|
+      next progress[:unseen] += 1 if last.nil? || last < day
+
+      progress[new(state: state, step: step).steps_left > 1 ? :two_left : :one_left] += 1
+    end
+    progress
+  end
+
+  # Los puntitos de la carta: cuántos aciertos seguidos pide mientras aprende (nueva: 2, olvidada
+  # en repaso: 1) y cuántos le faltan. Una carta de repaso no lleva puntitos (steps_total 0).
+  def steps_total
+    if srs_learning? then Fsrs::LEARNING_STEPS.size
+    elsif srs_relearning? then Fsrs::RELEARNING_STEPS.size
+    else 0
+    end
+  end
+
+  def steps_left
+    return 1 if steps_total.zero?
+
+    (steps_total - step.to_i).clamp(1, steps_total)
+  end
+
   # quality: wrong | hard | good | easy. hints_used: cuántas pistas viste (CardHints.grade ya
   # bajó la nota si hacía falta).
   def study(quality, hints_used: 0)
