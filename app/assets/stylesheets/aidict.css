@@ -788,20 +788,29 @@
   from { width: var(--from); }
 }
 
+/* +1 al doble del contador, flotando a su izquierda (absoluto: no empuja el texto al crecer) */
+.aidict-progress-count { position: relative; }
+
 .aidict-progress-plus {
-  display: inline-block;
-  margin-right: 6px;
+  position: absolute;
+  right: calc(100% + 8px);
+  top: 50%;
+  margin-top: -0.6em;
+  font-size: 28px;
+  line-height: 1.2;
   color: #4ac48a;
-  font-weight: 600;
+  font-weight: 700;
+  white-space: nowrap;
   opacity: 0;
   animation: aidict-plus 1.6s ease-out;
 }
 
 @keyframes aidict-plus {
-  0% { opacity: 0; transform: translateY(6px); }
-  20% { opacity: 1; transform: none; }
+  0% { opacity: 0; transform: translateY(8px) scale(0.5); }
+  20% { opacity: 1; transform: scale(1.15); }
+  35% { transform: none; }
   75% { opacity: 1; }
-  100% { opacity: 0; transform: translateY(-6px); }
+  100% { opacity: 0; transform: translateY(-10px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
