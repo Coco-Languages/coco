@@ -186,10 +186,7 @@ class CaptureSearch
       # "¿No es este sentido?": la llamada completa lee la oración sin saber qué rechazaste (una
       # segunda opinión sin sesgo). Si vuelve con la misma acepción, el selector tenía razón: se queda
       # la original y se avisa, sin duplicado ni etiquetas que saltan ("workload", Paco 2026-11-10)
-      if same_as_rejected?(data, lemma)
-        rejected_sense.translate!(@native_language, Sense.native_part(data))
-        return [ rejected_sense, picker_meta ]
-      end
+      return [ rejected_sense, picker_meta ] if same_as_rejected?(data, lemma)
 
       return [ record_sense(data, lemma), picker_meta ]
     end
