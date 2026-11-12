@@ -189,6 +189,7 @@ RSpec.describe "App web", type: :request do
     ])
     get "/terminos/#{term.id}/carta?opcion=0"
     expect(response.body).to include("He gave away the answer before I could guess.", "to reveal")
+    expect(response.body).to include("With your sentence", "Just the phrase")
     post "/terminos/#{term.id}/carta", params: candidates.first.slice(:card_type, :front, :back, :extra)
     get "/terminos/#{term.id}"
     expect(response.body.scan("✓ In deck").size).to eq(2)
