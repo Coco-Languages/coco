@@ -132,14 +132,27 @@ class SensePicker
   # Devuelve el índice (1..n) de la guardada que es la misma acepción que `sense`, o 0. Lanza si
   # la API falla: el job decide (sin respuesta, no se fusiona nada).
   # rejected: { sense:, sentence: } si la nueva salió de un "¿No es este sentido?" sobre esa guardada.
-  def self.find_duplicate(sense, candidates, rejected: nil)
+  # "¿No es este sentido?": ¿la acepción que escribió la llamada completa es la misma que rechazaste?
+  # Mismo prompt que la fusión, pero mientras el usuario espera: sin thinking. Ante la duda o un
+  # error, false (nace la acepción nueva y SenseDedupeJob la revisa después con calma).
+  def self.same_sense?(sense, rejected, sentence:)
+    return false if Rails.env.test? || AiDictionary.api_key.blank?
+
+    find_duplicate(sense, [ rejected ], rejected: { sense: rejected, sentence: sentence }, think: false) == 1
+  rescue StandardError => e
+    Rails.logger.warn("SensePicker.same_sense? falló: #{e.class}: #{e.message}")
+    Rails.error.report(e, handled: true)
+    false
+  end
+
+  def self.find_duplicate(sense, candidates, rejected: nil, think: true)
     list = numbered(candidates)
     if rejected
       n = candidates.index(rejected[:sense]) + 1
       list = list.sub(/^#{n}\. .*$/) { |line| "#{line}\n   REJECTED for the sentence: «#{rejected[:sentence]}»" }
     end
     output, = choose(DEDUPE_PROMPT, "New: #{sense.description}\n\nStored:\n#{list}", candidates.size,
-                     model_name: dedupe_model, think: true)
+                     model_name: dedupe_model, think: think)
     output["choice"].to_i
   end
 
