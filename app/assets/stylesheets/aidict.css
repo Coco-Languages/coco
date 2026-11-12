@@ -864,14 +864,18 @@
 }
 
 .aidict-pips-dots i.on {
-  background: linear-gradient(90deg, #ff5562, #fd9d5d);
-  border-color: transparent;
+  background: #fd9d5d;
 }
 
+/* la burbuja va sobre la carta, que es del mismo color que la burbuja de siempre: más oscura y con
+   borde claro para que se lea como una capa encima y no como texto encimado */
 .aidict-pips .aidict-info:hover::after,
 .aidict-pips .aidict-info:focus::after {
   left: auto;
   right: 0;
+  background: #0b1622;
+  border-color: #3a4d63;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
 }
 
 .aidict-card {

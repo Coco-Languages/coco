@@ -56,7 +56,7 @@
           <span class="aidict-pips-dots" role="img" aria-label="<%= t(".pips_label", done: got, total: @card.steps_total) %>">
             <% @card.steps_total.times do |i| %><i class="<%= "on" if i < got %>"></i><% end %>
           </span>
-          <span class="aidict-info" tabindex="0" role="note" data-tip="<%= t(".pips_info", count: @card.steps_left) %>">ⓘ</span>
+          <span class="aidict-info" tabindex="0" role="note" data-tip="<%= t(@card.srs_relearning? ? ".pips_info_relearning" : ".pips_info", count: @card.steps_left, total: @card.steps_total) %>">ⓘ</span>
         </span>
       <% end %>
       <p class="aidict-card-front"><%= @card.front %></p>

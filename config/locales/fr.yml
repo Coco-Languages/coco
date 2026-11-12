@@ -123,8 +123,11 @@ fr:
         unseen: "Pas encore vues"
       pips_label: "%{done} sur %{total} bonnes réponses"
       pips_info:
-        one: "Encore 1 bonne réponse pour la terminer aujourd'hui. Si tu l'oublies, elle recommence."
-        other: "Encore %{count} bonnes réponses d'affilée pour la terminer aujourd'hui. Si tu l'oublies, elle recommence."
+        one: "Une nouvelle carte est terminée pour son premier jour après %{total} bonnes réponses d'affilée. Encore 1. Si tu l'oublies, elle recommence."
+        other: "Une nouvelle carte est terminée pour son premier jour après %{total} bonnes réponses d'affilée. Encore %{count}. Si tu l'oublies, elle recommence."
+      pips_info_relearning:
+        one: "Tu as oublié cette carte aujourd'hui. Une bonne réponse et elle est terminée pour aujourd'hui."
+        other: "Tu as oublié cette carte aujourd'hui. %{count} bonnes réponses d'affilée et elle est terminée pour aujourd'hui."
       done: Tu as fini pour aujourd'hui
       empty: Tu n'as pas de cartes à étudier. Ajoutes-en depuis ta liste.
       reviewed:

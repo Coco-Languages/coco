@@ -124,8 +124,11 @@ en:
         unseen: "Not seen yet"
       pips_label: "%{done} of %{total} right answers"
       pips_info:
-        one: "Get it right 1 more time to finish it for today. If you forget it, it starts over."
-        other: "Get it right %{count} times in a row to finish it for today. If you forget it, it starts over."
+        one: "A new card is done for its first day after %{total} right answers in a row. 1 to go. If you forget it, it starts over."
+        other: "A new card is done for its first day after %{total} right answers in a row. %{count} to go. If you forget it, it starts over."
+      pips_info_relearning:
+        one: "You forgot this card today. Get it right once and it's done for today."
+        other: "You forgot this card today. Get it right %{count} times in a row and it's done for today."
       done: You're done for today
       empty: You have no cards to study. Add some from your list.
       reviewed:

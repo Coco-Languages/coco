@@ -124,8 +124,11 @@ es:
         unseen: "Por ver"
       pips_label: "%{done} de %{total} aciertos"
       pips_info:
-        one: "Te falta 1 acierto para terminarla hoy. Si la olvidas, vuelve a empezar."
-        other: "Te faltan %{count} aciertos seguidos para terminarla hoy. Si la olvidas, vuelve a empezar."
+        one: "Una carta nueva se termina el primer día con %{total} aciertos seguidos. Te falta 1. Si la olvidas, vuelve a empezar."
+        other: "Una carta nueva se termina el primer día con %{total} aciertos seguidos. Te faltan %{count}. Si la olvidas, vuelve a empezar."
+      pips_info_relearning:
+        one: "Olvidaste esta carta hoy. Acierta 1 vez y la terminas por hoy."
+        other: "Olvidaste esta carta hoy. Acierta %{count} veces seguidas y la terminas por hoy."
       done: Terminaste por hoy
       empty: No tienes cartas por estudiar. Añade alguna desde tu lista.
       reviewed:
