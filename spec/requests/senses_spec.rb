@@ -300,6 +300,30 @@ RSpec.describe "Diccionario por acepciones", type: :request do
       expect(response).to have_http_status(:ok)
     end
 
+    it "le dice a la IA qué acepción rechazaste, para que no la repita" do
+      search("banco", "Fui al banco a sacar dinero.")
+      rejected = Sense.last
+      expect(AiDictionary).to receive(:lookup).with(hash_including(rejected_sense: rejected.description)).and_call_original
+
+      post "/api/v1/captured_terms/#{CapturedTerm.last.id}/other_sense", headers: headers
+      expect(response).to have_http_status(:ok)
+    end
+
+    it "si la IA dice que no hay otra que encaje, es la misma acepción: no nace un duplicado y se avisa" do
+      search("banco", "Fui al banco a sacar dinero.")
+      term = CapturedTerm.last
+      allow(AiDictionary).to receive(:test_data).and_wrap_original { |original, *args| original.call(*args).merge("only_sense" => true) }
+
+      expect { post "/api/v1/captured_terms/#{term.id}/other_sense", headers: headers }.not_to change(Sense, :count)
+
+      expect(json[:captured_term][:id]).to eq(term.id)
+      expect(json[:sense]).to include(only_sense: true, rejectable: false)
+
+      post "/entrar", params: { email: user.email, password: "12345678" }
+      get "/terminos/#{term.id}"
+      expect(response.body).to include("We found no other meaning of this word that fits this sentence.")
+    end
+
     it "API: 422 si la respuesta no salió de reusar una acepción" do
       post "/api/v1/captured_terms/#{CapturedTerm.first.id}/other_sense", headers: headers
       expect(response).to have_http_status(:unprocessable_content)

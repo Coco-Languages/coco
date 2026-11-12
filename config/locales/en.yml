@@ -155,6 +155,7 @@ en:
       examples: Other real examples
       other_sense: Not this meaning?
       searching_other_sense: Looking for another meaning…
+      only_sense: "We found no other meaning of this word that fits this sentence."
     lang_toggle:
       target: Target
       native: Native

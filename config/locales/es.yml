@@ -155,6 +155,7 @@ es:
       examples: Otros ejemplos reales
       other_sense: "¿No es este sentido?"
       searching_other_sense: Buscando otro sentido…
+      only_sense: "No encontramos otro sentido de esta palabra que encaje en esta oración."
     lang_toggle:
       target: Meta
       native: Nativo

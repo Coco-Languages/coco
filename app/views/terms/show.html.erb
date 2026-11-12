@@ -50,6 +50,10 @@
       <%= render "dictionary/no_context_note" %>
     <% end %>
 
+    <% if @sense&.dig("only_sense") %>
+      <p class="aidict-notice"><%= t("dictionary.sense.only_sense") %></p>
+    <% end %>
+
     <% if @sense&.dig("rejectable") %>
       <%= button_to t("dictionary.sense.other_sense"), other_sense_term_path(@term), method: :patch, class: "aidict-btn-other-sense",
                     form: { data: { turbo_submits_with: t("dictionary.sense.searching_other_sense") } } %>

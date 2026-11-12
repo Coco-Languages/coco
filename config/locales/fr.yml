@@ -154,6 +154,7 @@ fr:
       examples: Autres exemples réels
       other_sense: Ce n'est pas ce sens ?
       searching_other_sense: Recherche d'un autre sens…
+      only_sense: "Nous n'avons trouvé aucun autre sens de ce mot qui convienne à cette phrase."
     lang_toggle:
       target: Cible
       native: Natif

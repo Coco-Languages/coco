@@ -49,6 +49,7 @@ class CaptureSearch
       native_language: @native_language&.name,
       known_language_hint: @params[:known_language_hint],
       mode_hint: @params[:mode_hint],
+      rejected_sense: rejected_sense&.description,
       &(on_head && ->(head) { on_head.call(with_saved_band(head, picker_meta)) })
     )
 
@@ -60,6 +61,7 @@ class CaptureSearch
     # encuentro nuevo en el mundo real (times_seen) y la respuesta explica ESTA oración.
     meta = result.meta.merge(encounter_meta(key)).merge(picker_meta || {})
     meta["sense_id"] = sense.id if sense
+    meta["only_sense"] = true if sense && sense == rejected_sense
     meta["lemma_key"] = lemma_key(lemma.key) if lemma && lemma_recyclable?
     add_encounter(term, sense, data, meta).tap do
       # al final, con la entrada y el ejemplo ya guardados: si el job fusiona antes, los movería a
@@ -178,7 +180,13 @@ class CaptureSearch
       picked.translate!(@native_language, Sense.native_part(data))
       return [ picked, picker_meta ]
     end
-    return [ record_sense(data, lemma), picker_meta ] if @params[:force_new_sense]
+    if @params[:force_new_sense]
+      # "¿No es este sentido?" y la IA dice que no hay otro que encaje: es la misma acepción, no nace
+      # un duplicado (antes nacía y SenseDedupeJob la fusionaba: "workload", Paco 2026-11-10)
+      return [ rejected_sense, picker_meta ] if data["only_sense"] && rejected_sense&.lemma_id == lemma.id
+
+      return [ record_sense(data, lemma), picker_meta ]
+    end
 
     picker_meta = picker_meta.to_h
     known_new = picker_meta["picker_choice"] == 0 || picker_meta["picker_candidates"] == []
@@ -199,6 +207,16 @@ class CaptureSearch
     return [ nil, picker_meta.presence ] unless known_new
 
     [ record_sense(data, lemma), picker_meta.presence ]
+  end
+
+  # La acepción rechazada ("¿No es este sentido?"), viva: si ya se fusionó, aquella en la que quedó.
+  # Va a la llamada completa (rejected_sense) para que no la repita.
+  def rejected_sense
+    return @rejected_sense if defined?(@rejected_sense)
+
+    sense = Sense.find_by(id: @params[:rejected_sense_id]) if @params[:rejected_sense_id]
+    sense = sense.merged_into while sense&.merged_into_id
+    @rejected_sense = sense
   end
 
   def same_text(text)

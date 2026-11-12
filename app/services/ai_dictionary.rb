@@ -41,7 +41,7 @@ class AiDictionary
     message with these fields: word_or_phrase (the searched text), context_sentence
     (the sentence it appears in; may be empty), target_language (the language the
     learner is learning), native_language (the learner's native language), and
-    optionally known_language_hint and mode_hint.
+    optionally known_language_hint, mode_hint and rejected_sense.
 
     Your task:
 
@@ -296,6 +296,15 @@ class AiDictionary
         If detected_case is other_language or unrecognizable: register an empty list,
         region and understood_by null.
 
+    REJECTED SENSE. If the message has rejected_sense, the learner already got that
+    sense for this word in this sentence and said it is not the one meant. Answer
+    with a DIFFERENT sense of the word that fits the sentence, and set only_sense
+    false. Do not give the rejected sense again in other words. If the word has no
+    other sense that fits this sentence (the rejected one was right, or the word
+    has only one sense), answer with that same sense and set only_sense true: the
+    app tells the learner there is no other sense. Without rejected_sense,
+    only_sense is false.
+
     TEXT IN THE JSON. Write every letter as itself (á, ñ, é), never as a \\u
     escape. To quote words inside a text field, use single quotes ('se me escapó'),
     never double quotes.
@@ -443,11 +452,14 @@ class AiDictionary
           },
           { type: 'null' }
         ]
-      }
+      },
       # grammar: desactivado — ver nota en GRAMMAR_VERSION_SCHEMA arriba
+      # "¿No es este sentido?" (rejected_sense en el mensaje): true = la palabra no tiene otra
+      # acepción que encaje, la respuesta es la misma acepción rechazada. Boolean sin null: ver UNION_LIMIT
+      only_sense: { type: 'boolean' }
     },
     required: %w[detected_case analyzed_unit lemma form_translation short_gloss frequency_level register region understood_by other_language_name
-                 translation_options brief_meaning meaning]
+                 translation_options brief_meaning meaning only_sense]
   }.freeze
 
   # Lo primero que escribe el modelo: lo que se muestra antes del matiz.
@@ -472,7 +484,7 @@ class AiDictionary
   # Con bloque, la respuesta llega en streaming y el bloque recibe la cabeza (HEAD_KEYS: unidad,
   # gloss, banda, etiquetas) en cuanto el modelo la termina de escribir, antes del matiz.
   def self.lookup(word_or_phrase:, context_sentence: nil, target_language:, native_language:,
-                  known_language_hint: nil, mode_hint: nil, &on_head)
+                  known_language_hint: nil, mode_hint: nil, rejected_sense: nil, &on_head)
     # en desarrollo sin ANTHROPIC_API_KEY, la respuesta enlatada: se puede probar la app sin gastar
     if Rails.env.test? || (Rails.env.development? && api_key.blank?)
       return test_response(word_or_phrase).tap { |result| on_head&.call(result.data.slice(*HEAD_KEYS)) }
@@ -484,7 +496,8 @@ class AiDictionary
       target_language: target_language,
       native_language: native_language,
       known_language_hint: known_language_hint,
-      mode_hint: mode_hint
+      mode_hint: mode_hint,
+      rejected_sense: rejected_sense
     }.compact.map { |k, v| "#{k}: #{v}" }.join("\n")
 
     body = {
@@ -631,6 +644,7 @@ class AiDictionary
       'other_language_name' => nil,
       'translation_options' => nil,
       'brief_meaning' => nil,
+      'only_sense' => false,
       'meaning' => {
         'target_language_version' => {
           'primary_meaning' => 'significado de prueba', 'contextual_meaning' => nil,
