@@ -127,6 +127,14 @@ RSpec.describe "App web", type: :request do
     follow_redirect!
     expect(response.body).to include("1 of 2 done", "+1", 'aria-label="1 of 2 right answers"')
     assert_select ".aidict-progress-fill[style*='width: 75.0%']"
+
+    patch "/estudiar/#{nueva.id}", params: { quality: "easy" } # la última: fin del día, con fiesta
+    follow_redirect!
+    expect(response.body).to include("2 of 2 done", "+1")
+    assert_select ".aidict-done--celebrate .aidict-confetti i", 14
+
+    get "/estudiar" # volver a abrirla ya terminada: sin fiesta
+    assert_select ".aidict-done--celebrate", 0
   end
 
   it "¿cómo digo?: cada opción es su fila, con su banda y su enlace a la búsqueda normal; sin «al mazo»" do

@@ -1127,6 +1127,49 @@
   margin: 10px 0 20px;
 }
 
+/* El final del día: la barra termina de llenarse (0.6 s), y luego el título salta y estalla el
+   confeti, CSS puro. */
+.aidict-progress-bar--done { margin-bottom: 22px; }
+
+.aidict-done--celebrate { position: relative; }
+.aidict-done--celebrate .aidict-title { animation: aidict-done-pop 0.5s 0.55s ease-out backwards; }
+
+@keyframes aidict-done-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  70% { transform: scale(1.08); opacity: 1; }
+  100% { transform: none; }
+}
+
+.aidict-confetti {
+  position: absolute;
+  top: 58px;
+  left: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.aidict-confetti i {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--c);
+  opacity: 0;
+  animation: aidict-confetti 1.1s 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+
+@keyframes aidict-confetti {
+  0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(0.6); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--d) * -1)) rotate(200deg) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aidict-done--celebrate .aidict-title,
+  .aidict-confetti i { animation: none; }
+}
+
 @media (max-width: 560px) {
   /* en móvil también en UNA fila, como Anki: de izquierda a derecha es la escala (olvidé → fácil)
      y las flechitas se leen en orden. Más compactos; la etiqueta larga parte en dos líneas. */
