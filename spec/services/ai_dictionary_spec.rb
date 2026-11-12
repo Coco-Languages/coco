@@ -43,4 +43,27 @@ RSpec.describe AiDictionary do
       expect(versions[:native_language_version][:required]).not_to include("example_sentences")
     end
   end
+
+  describe ".rank_options (¿cómo digo?)" do
+    def op(phrase, fit) = { "target_phrase" => phrase, "fit" => fit }
+
+    it "ordena por fit (estable) y quita las loose" do
+      data = { "detected_case" => "native_language", "translation_options" => [
+        op("de un día para otro", "loose"), op("en cualquier momento", "close"), op("cualquier día de estos", "exact"),
+        op("de un momento a otro", "close")
+      ] }
+      ranked, dropped = described_class.rank_options(data)
+      expect(ranked["translation_options"].map { |o| o["target_phrase"] })
+        .to eq([ "cualquier día de estos", "en cualquier momento", "de un momento a otro" ])
+      expect(dropped).to eq([ "de un día para otro" ])
+    end
+
+    it "si todas son loose las deja (mejor algo que nada); sin fit (respuestas viejas) no toca nada" do
+      all_loose = { "translation_options" => [ op("a", "loose"), op("b", "loose") ] }
+      expect(described_class.rank_options(all_loose)).to eq([ all_loose, [] ])
+      old = { "translation_options" => [ { "target_phrase" => "b" }, { "target_phrase" => "a" } ] }
+      expect(described_class.rank_options(old)).to eq([ old, [] ])
+      expect(described_class.rank_options({ "detected_case" => "target_language" })).to eq([ { "detected_case" => "target_language" }, [] ])
+    end
+  end
 end

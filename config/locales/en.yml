@@ -351,6 +351,7 @@ en:
           uses_word: definition uses the word
           slow_head: slow gloss (> 5 s)
           repaired_text: "escaped text repaired (cut off?)"
+          dropped_options: "hid loose «how do I say» options"
           garbled_text: "user sees escapes (\\u00f3)"
           duplicate_entry: duplicate entry
         steps:

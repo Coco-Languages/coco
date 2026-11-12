@@ -351,6 +351,7 @@ es:
           uses_word: la definición usa la palabra
           slow_head: gloss lento (> 5 s)
           repaired_text: "texto con escapes arreglado (¿cortado?)"
+          dropped_options: "ocultó opciones de «¿cómo digo?» que no encajaban"
           garbled_text: "el usuario ve escapes (\\u00f3)"
           duplicate_entry: entrada duplicada
         steps:

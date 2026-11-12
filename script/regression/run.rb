@@ -51,6 +51,10 @@ def check_options(spec, data)
   if spec["options"] && spec["options"].none? { |o| phrases.any? { |p| p.include?(o.downcase) } }
     problems << "opciones #{phrases.inspect}"
   end
+  if spec["first"] && spec["first"].none? { |o| phrases.first.to_s.include?(o.downcase) }
+    problems << "primera opción #{phrases.first.inspect}"
+  end
+  problems << "opción sin fit" if options.any? { |op| op["fit"].blank? }
   bad = Array(spec["not_options"]).select { |o| phrases.any? { |p| p.include?(o.downcase) } }
   problems << "no encaja: #{bad.inspect}" if bad.any?
   problems << "opción sin banda" if options.any? { |op| op["frequency_level"].nil? }

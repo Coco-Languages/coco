@@ -64,6 +64,7 @@ class SearchTrace
   #   repaired_text   el modelo escapó dos veces ("opci\u00f3n", AiText) y se arregló al leer; "…" = había un corte
   #   garbled_text    la respuesta guardada TODAVÍA tiene escapes: el usuario los ve (vieja, sin ai_text:repair, o un
   #                   escape que AiText no cubre)
+  #   dropped_options "¿cómo digo?" ocultó opciones loose (AiDictionary.rank_options): ver si de verdad no encajaban
   #   duplicate_entry dos entradas para lo mismo (las entradas estrictas, coco#19, no deberían dejarlo)
   def flags(duplicate: false)
     list = []
@@ -74,6 +75,7 @@ class SearchTrace
     if AiText.garbled?(answer) then list << :garbled_text
     elsif meta["repaired_text"] then list << :repaired_text
     end
+    list << :dropped_options if meta["dropped_options"].present?
     list << :duplicate_entry if duplicate
     list
   end
