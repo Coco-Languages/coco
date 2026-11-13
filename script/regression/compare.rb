@@ -16,7 +16,7 @@
 # - Precios por millón de tokens en PRICES; los de OpenAI salen de agregadores (nov 2026) y pueden
 #   estar mal: PRICES_OVERRIDE="gpt-6.1-sol=2/10" los corrige.
 # - Más de MAX_CALLS llamadas (~$1) pide CONFIRM=1: es un gasto que Michael aprueba.
-# Salida: tabla en pantalla + tmp/regression/compare-<fecha>.md.
+# Salida: tabla en pantalla + coco-hq/scripts/shakedown-out/compare-<fecha>.md (+ -entradas.md y .json).
 require "yaml"
 require_relative "checks"
 require_relative "openai_dictionary"
@@ -171,7 +171,10 @@ out = "# Comparación — #{Time.now.strftime('%Y-%m-%d %H:%M')}\n\n" \
       "✅ bien · ❌ inventa (respondió seguro, y mal) · 🤷 no sabe (dijo que no la reconoce) · 💥 error. " \
       "Cabeza = lo primero que ve el usuario (streaming); total = la respuesta entera. En cada celda: cabeza/total en segundos y costo de esa llamada.\n\n" \
       "#{summary}\n## Para revisar a mano (los modelos no coinciden)\n\n#{review}\n## Detalle\n\n#{detail}"
-dir = Rails.root.join("tmp/regression")
+# como los shakedowns: a coco-hq/scripts/shakedown-out/ (se sube con git y cualquier hilo lo lee;
+# la conclusión va en su README). Sin coco-hq al lado, a tmp/regression/.
+hq = Rails.root.join("../coco-hq/scripts/shakedown-out")
+dir = hq.directory? ? hq.realpath : Rails.root.join("tmp/regression")
 FileUtils.mkdir_p(dir)
 path = dir.join("compare-#{Time.now.strftime('%Y%m%d-%H%M')}.md")
 File.write(path, out)
