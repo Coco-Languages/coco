@@ -77,5 +77,6 @@ flagged.each do |response, flags|
        "#{[ gloss['disambiguator'], gloss['translation'] ].compact.join(' · ')}" \
        "#{" · “#{meta['context_sentence']}”" if meta['context_sentence'].present?}" \
        "#{" · picker_error: #{meta['picker_error']}" if meta['picker_error']}" \
-       "#{" · gloss en #{meta['head_seconds']} s" if flags.include?(:slow_head)}"
+       "#{" · gloss en #{meta['head_seconds']} s" if flags.include?(:slow_head)}" \
+       "#{" · opciones ocultas (loose): #{Array(meta['dropped_options']).join(' / ')}" if flags.include?(:dropped_options)}"
 end
