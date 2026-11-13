@@ -497,6 +497,13 @@ class AiDictionary
   # Devuelve un Result. Lanza AiDictionary::Error si la llamada o el parseo fallan.
   # Con bloque, la respuesta llega en streaming y el bloque recibe la cabeza (HEAD_KEYS: unidad,
   # gloss, banda, etiquetas) en cuanto el modelo la termina de escribir, antes del matiz.
+  # AI_DICTIONARY_PROMPT_FILE: solo para bin/compare (otro prompt de prueba, script/regression/prompts/);
+  # la app no lo pone y usa SYSTEM_PROMPT
+  def self.system_prompt
+    file = ENV['AI_DICTIONARY_PROMPT_FILE'].presence
+    file ? File.read(file) : SYSTEM_PROMPT
+  end
+
   def self.lookup(word_or_phrase:, context_sentence: nil, target_language:, native_language:,
                   known_language_hint: nil, mode_hint: nil, &on_head)
     # en desarrollo sin ANTHROPIC_API_KEY, la respuesta enlatada: se puede probar la app sin gastar
@@ -519,7 +526,7 @@ class AiDictionary
       max_tokens: MAX_TOKENS,
       # AI_DICTIONARY_EFFORT: solo para bin/compare (Claude pensando, a ese esfuerzo); la app no lo pone
       thinking: effort ? { type: 'adaptive' } : thinking_config(model), # nil => .compact lo saca del body
-      system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
+      system: [{ type: 'text', text: system_prompt, cache_control: { type: 'ephemeral' } }],
       output_config: { format: { type: 'json_schema', schema: OUTPUT_SCHEMA }, effort: effort }.compact,
       messages: [{ role: 'user', content: user_message }]
     }.compact

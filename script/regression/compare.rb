@@ -7,6 +7,9 @@
 #   thinking); "claude-sonnet-5-5:low" lo hace pensar a ese esfuerzo (low, medium, high).
 #   Cualquier otro va por OpenAiDictionary (necesita OPENAI_API_KEY); ":esfuerzo" al final fija el
 #   razonamiento de OpenAI (none, minimal, low, medium, high: según el modelo).
+# - "@nombre" al final prueba otro prompt: script/regression/prompts/<nombre>.txt en vez del de la
+#   app ("claude-sonnet-5-5@lean", "claude-sonnet-5-5:medium@lean"). prompts/main-20261113.txt es el
+#   de main antes de coco#72, para medir un cambio de prompt contra el anterior en la misma corrida.
 # - REPEAT=3 corre cada caso 3 veces (para ver si un acierto es suerte): la tabla dice cuántas
 #   palabras salieron bien 3 de 3, 2 de 3, 1 de 3 y 0 de 3.
 # - ONLY=fristalero,chamba corre solo esos casos; SET=dificiles, los marcados así en cases.yml.
@@ -52,7 +55,7 @@ def lookup(model, spec)
   if claude?(model)
     AiDictionary.lookup(**args) { |_head| } # con bloque va en streaming: meta trae head_seconds
   else
-    name, effort = model.split(":")
+    name, effort = model.split("@").first.split(":")
     OpenAiDictionary.lookup(model: name, effort: effort, **args)
   end
 end
@@ -60,7 +63,7 @@ end
 # dólares de una llamada, con caché: Anthropic cobra la escritura a 1,25x y la lectura a 0,1x;
 # OpenAI cuenta lo cacheado dentro de input_tokens y lo cobra a ~0,1x
 def cost(model, usage)
-  price_in, price_out = PRICES[model.split(":").first]
+  price_in, price_out = PRICES[model.split("@").first.split(":").first]
   return nil unless price_in
 
   usage = usage.to_h
@@ -92,8 +95,14 @@ end
 ICON = { "ok" => "✅", "unknown" => "🤷", "wrong" => "❌", "error" => "💥" }.freeze
 # results[model][key] = { outcome:, problems:, gloss:, seconds:, head_seconds:, reasoning:, cost: }
 results = MODELS.to_h do |model|
-  if claude?(model) # AiDictionary los lee en cada llamada
-    name, effort = model.split(":")
+  # "modelo[:esfuerzo][@prompt]": @prompt = script/regression/prompts/<prompt>.txt en vez del
+  # SYSTEM_PROMPT de la app (AiDictionary los lee en cada llamada, también OpenAiDictionary)
+  base, prompt = model.split("@")
+  ENV["AI_DICTIONARY_PROMPT_FILE"] = prompt && Rails.root.join("script/regression/prompts/#{prompt}.txt").to_s.tap do |f|
+    abort "No existe #{f}" unless File.exist?(f)
+  end
+  if claude?(model)
+    name, effort = base.split(":")
     ENV["AI_DICTIONARY_MODEL"] = name
     ENV["AI_DICTIONARY_EFFORT"] = effort
   end

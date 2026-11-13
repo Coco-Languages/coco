@@ -1,4 +1,4 @@
-# El mismo AI Dictionary (SYSTEM_PROMPT + OUTPUT_SCHEMA de AiDictionary) contra un modelo de OpenAI,
+# El mismo AI Dictionary (AiDictionary.system_prompt + OUTPUT_SCHEMA) contra un modelo de OpenAI,
 # solo para comparar en script/regression/compare.rb. La app no lo usa.
 # API Responses de OpenAI con structured outputs (strict) y streaming, como la app con Claude:
 # head_seconds = cuándo está completa la cabeza (AiDictionary.parse_head, el mismo criterio).
@@ -33,7 +33,7 @@ module OpenAiDictionary
 
     body = {
       model: model,
-      instructions: AiDictionary::SYSTEM_PROMPT,
+      instructions: AiDictionary.system_prompt,
       input: user_message,
       stream: true,
       reasoning: (effort ? { effort: effort } : nil),
