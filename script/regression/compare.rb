@@ -148,7 +148,10 @@ results.each do |model, rows|
              "#{costs.any? ? format('%.3f', costs.sum) : '?'} |\n"
 end
 
-cell = ->(r) { "#{ICON[r['outcome']]} #{r['gloss']}#{r['problems'].empty? ? '' : " (#{r['problems'].join('; ')})"}".gsub("|", "/") }
+cell = lambda do |r|
+  stats = r["seconds"] ? " · #{r['head_seconds'] || '–'}/#{r['seconds']} s · $#{format('%.4f', r['cost'] || 0)}" : ""
+  "#{ICON[r['outcome']]} #{r['gloss']}#{r['problems'].empty? ? '' : " (#{r['problems'].join('; ')})"}#{stats}".gsub("|", "/")
+end
 detail = +"| Caso | #{MODELS.join(' | ')} |\n|---|#{'---|' * MODELS.size}\n"
 cases.each do |spec|
   detail << "| #{spec['word']} (#{spec['target']})#{REPEAT > 1 ? " ##{spec['run']}" : ''} | #{MODELS.map { |m| cell.(results[m][key.(spec)]) }.join(' | ')} |\n"
@@ -166,10 +169,11 @@ end.join("\n") + "\n"
 
 out = "# Comparación — #{Time.now.strftime('%Y-%m-%d %H:%M')}\n\n" \
       "✅ bien · ❌ inventa (respondió seguro, y mal) · 🤷 no sabe (dijo que no la reconoce) · 💥 error. " \
-      "Cabeza = lo primero que ve el usuario (streaming); total = la respuesta entera.\n\n" \
+      "Cabeza = lo primero que ve el usuario (streaming); total = la respuesta entera. En cada celda: cabeza/total en segundos y costo de esa llamada.\n\n" \
       "#{summary}\n## Para revisar a mano (los modelos no coinciden)\n\n#{review}\n## Detalle\n\n#{detail}"
 dir = Rails.root.join("tmp/regression")
 FileUtils.mkdir_p(dir)
 path = dir.join("compare-#{Time.now.strftime('%Y%m%d-%H%M')}.md")
 File.write(path, out)
+File.write(path.sub_ext(".json"), JSON.pretty_generate(results)) # todo en crudo: segundos, costo y razonamiento de cada llamada
 puts "\n#{summary}\nDetalle: #{path}"
