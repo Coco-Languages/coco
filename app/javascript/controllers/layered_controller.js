@@ -8,7 +8,11 @@ export default class extends Controller {
   static targets = ["wait"]
 
   connect() {
-    this.element.classList.remove("aidict-result--shown")
+    // de vuelta con Atrás (la copia en caché ya se había mostrado): sin pausa otra vez
+    if (this.element.classList.contains("aidict-result--shown")) {
+      if (this.hasWaitTarget) this.waitTarget.hidden = true
+      return
+    }
     if (this.hasWaitTarget) this.waitTarget.hidden = false // "Llega el matiz…" mientras dura la pausa
     this.element.classList.add("aidict-result--layered")
     // dos frames: el primero se pinta con la cabeza sola; desde ahí, 1 s (+ 0,4 s de fundido = 1,4 s;
