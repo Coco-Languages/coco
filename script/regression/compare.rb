@@ -111,7 +111,7 @@ results = MODELS.to_h do |model|
           verdict = outcome(spec, result.data, problems)
           rows[key.(spec)] = { "outcome" => verdict, "problems" => problems, "seconds" => result.meta["seconds"],
                                "head_seconds" => result.meta["head_seconds"], "reasoning" => reasoning_tokens(result.meta["usage"]),
-                               "cost" => cost(model, result.meta["usage"]),
+                               "cost" => cost(model, result.meta["usage"]), "data" => result.data,
                                "gloss" => [ gloss["disambiguator"], gloss["translation"] ].compact_blank.join(" · ") }
           puts "  #{ICON[verdict]} #{spec['word']} (#{result.meta['head_seconds']} / #{result.meta['seconds']} s)#{problems.empty? ? '' : " #{problems.join('; ')}"}"
         rescue StandardError => e
@@ -175,5 +175,34 @@ dir = Rails.root.join("tmp/regression")
 FileUtils.mkdir_p(dir)
 path = dir.join("compare-#{Time.now.strftime('%Y%m%d-%H%M')}.md")
 File.write(path, out)
-File.write(path.sub_ext(".json"), JSON.pretty_generate(results)) # todo en crudo: segundos, costo y razonamiento de cada llamada
+File.write(path.sub_ext(".json"), JSON.pretty_generate(results)) # todo en crudo: segundos, costo, razonamiento y la respuesta entera
+
+# las entradas enteras, palabra por palabra y modelo por modelo, para juzgar la calidad a mano
+# (el chequeo automático solo mira lema, unidad, caso, registro y gloss)
+entry = lambda do |d|
+  return "  _(sin respuesta)_\n" unless d
+
+  t = d.dig("meaning", "target_language_version").to_h
+  n = d.dig("meaning", "native_language_version").to_h
+  g = d["short_gloss"].to_h
+  tags = [ d["frequency_level"] && "banda #{d['frequency_level']}", Array(d["register"]).join("/").presence,
+           d["region"], d["understood_by"], t["commonality"] ].compact_blank.join(" · ")
+  lines = [ "**#{d['lemma'] || d['analyzed_unit']}** (#{d['detected_case']}) — #{[ g['disambiguator'], g['translation'] ].compact_blank.join(' · ')}",
+            tags.presence && "Etiquetas: #{tags}",
+            d["brief_meaning"].presence && "Breve: #{d['brief_meaning']}",
+            t["primary_meaning"].presence && "Significado: #{t['primary_meaning']}",
+            n["primary_meaning"].presence && "En tu idioma: #{n['primary_meaning']}",
+            t["contextual_meaning"].presence && "En esta oración: #{t['contextual_meaning']}",
+            t["base_meaning"].presence && "Viene de: #{t['base_meaning']}#{t['base_connection'].present? ? " (#{t['base_connection']})" : ''}",
+            Array(t["example_sentences"]).first.then { |e| e && "Ejemplo: #{e.is_a?(Hash) ? e.values.compact.join(' — ') : e}" },
+            Array(d["translation_options"]).empty? ? nil : "Opciones: #{d['translation_options'].map { |o| "#{o['target_phrase']} (#{o['fit']})" }.join(', ')}" ]
+  lines.compact_blank.map { |l| "  - #{l}" }.join("\n") + "\n"
+end
+entries = +"# Entradas completas — #{Time.now.strftime('%Y-%m-%d %H:%M')}\n\nPrimera corrida de cada palabra. Todas las corridas, en el .json.\n"
+cases.select { |c| c["run"] == 1 }.each do |spec|
+  entries << "\n## #{spec['word']} (#{spec['target']}) «#{spec['sentence']}»\n\n"
+  MODELS.each { |m| r = results[m][key.(spec)]; entries << "- #{ICON[r['outcome']]} **#{m}**\n#{entry.(r['data'])}" }
+end
+File.write(path.sub(".md", "-entradas.md"), entries)
+puts "Entradas completas: #{path.sub('.md', '-entradas.md')}"
 puts "\n#{summary}\nDetalle: #{path}"
