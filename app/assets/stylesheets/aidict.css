@@ -1396,6 +1396,7 @@
 .aidict-info:hover::after,
 .aidict-info:focus::after {
   content: attr(data-tip);
+  pointer-events: none; /* no se come el toque de los botones de abajo (reporte del 12/11, extensión) */
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
@@ -1705,6 +1706,7 @@
 .aidict-chip--verdict[data-tip]:hover::after,
 .aidict-chip--verdict[data-tip]:focus::after {
   content: attr(data-tip);
+  pointer-events: none; /* no se come el toque de los botones de abajo (reporte del 12/11, extensión) */
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
