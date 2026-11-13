@@ -7,8 +7,12 @@
 #   thinking); "claude-sonnet-5-5:low" lo hace pensar a ese esfuerzo (low, medium, high).
 #   Cualquier otro va por OpenAiDictionary (necesita OPENAI_API_KEY); ":esfuerzo" al final fija el
 #   razonamiento de OpenAI (none, minimal, low, medium, high: según el modelo).
-# - REPEAT=3 corre cada caso 3 veces (para ver si un acierto es suerte).
-# - ONLY=fristalero,chamba corre solo esos casos.
+# - REPEAT=3 corre cada caso 3 veces (para ver si un acierto es suerte): la tabla dice cuántas
+#   palabras salieron bien 3 de 3, 2 de 3, 1 de 3 y 0 de 3.
+# - ONLY=fristalero,chamba corre solo esos casos; SET=dificiles, los marcados así en cases.yml.
+# - Cada fallo es "inventa" (respondió segura algo que no es) o "no sabe" (dijo que no la reconoce,
+#   unrecognizable): lo segundo es honesto, lo primero es el error caro.
+# - Cabeza = segundos hasta tener unidad, lema, gloss y banda (streaming, como la app); total = todo.
 # - Precios por millón de tokens en PRICES; los de OpenAI salen de agregadores (nov 2026) y pueden
 #   estar mal: PRICES_OVERRIDE="gpt-6.1-sol=2/10" los corrige.
 # - Más de MAX_CALLS llamadas (~$1) pide CONFIRM=1: es un gasto que Michael aprueba.
@@ -32,6 +36,7 @@ THREADS = 4
 
 cases = YAML.load_file(Rails.root.join("script/regression/cases.yml"))
 cases = cases.select { |c| ONLY.include?(c["word"]) } if ONLY.any?
+cases = cases.select { |c| c["set"] == ENV["SET"] } if ENV["SET"].present?
 REPEAT = ENV.fetch("REPEAT", "1").to_i.clamp(1, 5)
 cases = cases.flat_map { |c| (1..REPEAT).map { |i| c.merge("run" => i) } }
 calls = cases.size * MODELS.size
@@ -45,7 +50,7 @@ def lookup(model, spec)
   args = { word_or_phrase: spec["word"], context_sentence: spec["sentence"],
            target_language: Language::OFFERED.fetch(spec["target"]), native_language: Language::OFFERED.fetch(spec["native"]) }
   if claude?(model)
-    AiDictionary.lookup(**args)
+    AiDictionary.lookup(**args) { |_head| } # con bloque va en streaming: meta trae head_seconds
   else
     name, effort = model.split(":")
     OpenAiDictionary.lookup(model: name, effort: effort, **args)
@@ -68,8 +73,24 @@ def cost(model, usage)
   (input * price_in + usage["output_tokens"].to_i * price_out) / 1_000_000.0
 end
 
-key = ->(spec) { "#{spec['target']}|#{spec['word']}|#{spec['sentence']}|#{spec['run']}" }
-# results[model][key] = { problems:, gloss:, seconds:, cost: }
+word_key = ->(spec) { "#{spec['target']}|#{spec['word']}|#{spec['sentence']}" }
+key = ->(spec) { "#{word_key.(spec)}|#{spec['run']}" }
+
+# ok / unknown (dijo que no la reconoce) / wrong (respondió seguro, y mal)
+def outcome(spec, data, problems)
+  return "ok" if problems.empty?
+
+  data["detected_case"] == "unrecognizable" && (spec["case"] || "target_language") != "unrecognizable" ? "unknown" : "wrong"
+end
+
+# tokens de razonamiento (ya incluidos en output_tokens y en el costo): prueba que el esfuerzo se aplicó
+def reasoning_tokens(usage)
+  usage = usage.to_h
+  (usage.dig("output_tokens_details", "thinking_tokens") || usage.dig("output_tokens_details", "reasoning_tokens")).to_i
+end
+
+ICON = { "ok" => "✅", "unknown" => "🤷", "wrong" => "❌", "error" => "💥" }.freeze
+# results[model][key] = { outcome:, problems:, gloss:, seconds:, head_seconds:, reasoning:, cost: }
 results = MODELS.to_h do |model|
   if claude?(model) # AiDictionary los lee en cada llamada
     name, effort = model.split(":")
@@ -87,11 +108,14 @@ results = MODELS.to_h do |model|
           result = lookup(model, spec)
           problems = check(spec, result.data, spec["word"])
           gloss = result.data["short_gloss"].to_h
-          rows[key.(spec)] = { "problems" => problems, "seconds" => result.meta["seconds"], "cost" => cost(model, result.meta["usage"]),
+          verdict = outcome(spec, result.data, problems)
+          rows[key.(spec)] = { "outcome" => verdict, "problems" => problems, "seconds" => result.meta["seconds"],
+                               "head_seconds" => result.meta["head_seconds"], "reasoning" => reasoning_tokens(result.meta["usage"]),
+                               "cost" => cost(model, result.meta["usage"]),
                                "gloss" => [ gloss["disambiguator"], gloss["translation"] ].compact_blank.join(" · ") }
-          puts "  #{problems.empty? ? '✅' : '❌'} #{spec['word']} (#{result.meta['seconds']} s)#{problems.empty? ? '' : " #{problems.join('; ')}"}"
+          puts "  #{ICON[verdict]} #{spec['word']} (#{result.meta['head_seconds']} / #{result.meta['seconds']} s)#{problems.empty? ? '' : " #{problems.join('; ')}"}"
         rescue StandardError => e
-          rows[key.(spec)] = { "problems" => [ "ERROR #{e.message.truncate(120)}" ], "seconds" => nil, "cost" => nil, "gloss" => "" }
+          rows[key.(spec)] = { "outcome" => "error", "problems" => [ "ERROR #{e.message.truncate(120)}" ], "gloss" => "" }
           puts "  💥 #{spec['word']}: #{e.message.truncate(120)}"
         end
       end
@@ -105,26 +129,45 @@ def percentile(values, pct)
   sorted.empty? ? nil : sorted[((sorted.size - 1) * pct).round]
 end
 
-summary = +"| Modelo | Bien | Segundos (mediana / p90) | $ por búsqueda | $ total |\n|---|---|---|---|---|\n"
+pair = ->(values) { "#{percentile(values, 0.5) || '–'} / #{percentile(values, 0.9) || '–'}" }
+summary = +"| Modelo | Bien | Inventa | No sabe | Error | Palabras bien #{(0..REPEAT).to_a.reverse.map { |n| "#{n}/#{REPEAT}" }.join(" · ")} | Cabeza s (mediana / p90) | Total s (mediana / p90) | Razonamiento (tokens, prom.) | $ por búsqueda | $ total |\n" \
+                "|---|---|---|---|---|---|---|---|---|---|---|\n"
 results.each do |model, rows|
-  ok = rows.values.count { |r| r["problems"].empty? }
-  seconds = rows.values.map { |r| r["seconds"] }
+  count = ->(o) { rows.values.count { |r| r["outcome"] == o } }
+  by_word = cases.group_by { |c| word_key.(c) }.transform_values { |specs| specs.count { |c| rows[key.(c)]["outcome"] == "ok" } }
+  consistency = if REPEAT > 1
+                  REPEAT.downto(0).map { |n| by_word.values.count(n) }.join(" · ")
+                else
+                  "–"
+                end
   costs = rows.values.map { |r| r["cost"] }.compact
-  per = costs.any? ? format("%.4f", costs.sum / costs.size) : "?"
-  total = costs.any? ? format("%.3f", costs.sum) : "?"
-  summary << "| #{model} | #{ok} de #{rows.size} | #{percentile(seconds, 0.5)} / #{percentile(seconds, 0.9)} | #{per} | #{total} |\n"
+  reasoning = rows.values.map { |r| r["reasoning"] }.compact
+  summary << "| #{model} | #{count.("ok")} de #{rows.size} | #{count.("wrong")} | #{count.("unknown")} | #{count.("error")} | #{consistency} | " \
+             "#{pair.(rows.values.map { |r| r["head_seconds"] })} | #{pair.(rows.values.map { |r| r["seconds"] })} | " \
+             "#{reasoning.any? ? reasoning.sum / reasoning.size : '–'} | #{costs.any? ? format('%.4f', costs.sum / costs.size) : '?'} | " \
+             "#{costs.any? ? format('%.3f', costs.sum) : '?'} |\n"
 end
 
+cell = ->(r) { "#{ICON[r['outcome']]} #{r['gloss']}#{r['problems'].empty? ? '' : " (#{r['problems'].join('; ')})"}".gsub("|", "/") }
 detail = +"| Caso | #{MODELS.join(' | ')} |\n|---|#{'---|' * MODELS.size}\n"
 cases.each do |spec|
-  cells = MODELS.map do |model|
-    r = results[model][key.(spec)]
-    "#{r['problems'].empty? ? '✅' : '❌'} #{r['gloss']}#{r['problems'].empty? ? '' : " (#{r['problems'].join('; ')})"}".gsub("|", "/")
-  end
-  detail << "| #{spec['word']} (#{spec['target']})#{REPEAT > 1 ? " ##{spec['run']}" : ''} | #{cells.join(' | ')} |\n"
+  detail << "| #{spec['word']} (#{spec['target']})#{REPEAT > 1 ? " ##{spec['run']}" : ''} | #{MODELS.map { |m| cell.(results[m][key.(spec)]) }.join(' | ')} |\n"
 end
 
-out = "# Comparación — #{Time.now.strftime('%Y-%m-%d %H:%M')}\n\nSegundos = respuesta completa sin streaming (en la app la cabeza sale antes).\n\n#{summary}\n#{detail}"
+# para revisar a mano: las palabras donde los modelos no sacan lo mismo (el chequeo automático solo
+# mira el gloss; un humano decide quién tiene razón)
+split = cases.group_by { |c| word_key.(c) }.select do |_, specs|
+  MODELS.map { |m| specs.count { |c| results[m][key.(c)]["outcome"] == "ok" } }.uniq.size > 1
+end
+review = split.empty? ? "Ninguna: todos los modelos sacaron lo mismo en cada palabra.\n" : split.map do |_, specs|
+  "- **#{specs.first['word']}** («#{specs.first['sentence']}»)\n" +
+    MODELS.map { |m| "  - #{m}: #{specs.map { |c| cell.(results[m][key.(c)]) }.join(' / ')}" }.join("\n")
+end.join("\n") + "\n"
+
+out = "# Comparación — #{Time.now.strftime('%Y-%m-%d %H:%M')}\n\n" \
+      "✅ bien · ❌ inventa (respondió seguro, y mal) · 🤷 no sabe (dijo que no la reconoce) · 💥 error. " \
+      "Cabeza = lo primero que ve el usuario (streaming); total = la respuesta entera.\n\n" \
+      "#{summary}\n## Para revisar a mano (los modelos no coinciden)\n\n#{review}\n## Detalle\n\n#{detail}"
 dir = Rails.root.join("tmp/regression")
 FileUtils.mkdir_p(dir)
 path = dir.join("compare-#{Time.now.strftime('%Y%m%d-%H%M')}.md")
