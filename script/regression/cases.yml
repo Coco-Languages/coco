@@ -9,6 +9,7 @@
 #   gloss      la traducción corta contiene alguno de estos (sin mayúsculas)
 #   options     ("¿cómo digo?") alguna opción contiene alguno de estos
 #   not_options ("¿cómo digo?") ninguna opción contiene estos: no encajan en la oración
+#   first       ("¿cómo digo?") la primera opción contiene alguno de estos
 # En "¿cómo digo?", además: cada opción trae banda y tu oración en el idioma meta, y no hay significado.
 # En toda respuesta en idioma meta, además: la definición completa no usa la palabra (coco#22).
 
@@ -49,3 +50,5 @@
 - { word: miss, sentence: "I really miss my grandmother.", target: es, native: en, case: native_language, options: [extrañar, echar de menos], not_options: [perder, fallar] }
 - { word: hang out, sentence: "We usually hang out at the park after school.", target: es, native: en, case: native_language, options: [pasar el rato, juntarse, quedar, salir], not_options: [colgar] }
 - { word: estoy harto, sentence: "Estoy harto de este tráfico.", target: en, native: es, case: native_language, options: [fed up, sick of, sick and tired] }
+# la primera opción encaja; "de un día para otro" (de ordinario "overnight") no va primera (2026-11-09, ai_responses 59)
+- { word: any day now, sentence: "I should be getting the results back any day now...", target: es, native: en, case: native_language, first: [cualquier día, en cualquier momento, de un momento a otro] }

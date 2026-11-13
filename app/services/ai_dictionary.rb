@@ -89,6 +89,17 @@ class AiDictionary
        option give: the phrase in target, its translation/gloss back into native (so
        the learner can check the nuance), and a short usage note in BOTH languages
        (when it's used, register, nuances).
+       native_translation is what the option means ON ITS OWN, as a native reads it
+       out of context: its most common meaning, in plain words. Never copy or echo
+       what the learner searched into it ("de un día para otro" → "overnight,
+       suddenly", NOT "from one day to the next / any day now"): it is how the
+       learner spots an option that does not fit.
+       fit: how well the option's MOST COMMON reading says what the learner means in
+       this sentence. exact = a native would say it here and nobody would read it
+       differently; close = fits, with a small shift in nuance, register or
+       intensity; loose = it only fits through a rare or ambiguous reading, so a
+       native would likely understand something else. Judge each option on its own.
+       The app sorts by fit and hides loose options.
        Give every option a native speaker would naturally use in this context, and
        only those: sometimes that is one, sometimes many. Include common colloquial,
        slang or regional ones that fit (name the region in the note), ordered by how
@@ -382,6 +393,9 @@ class AiDictionary
     properties: {
       target_phrase: { type: 'string' },
       native_translation: { type: 'string' },
+      # qué tan bien encaja su lectura más común (exact/close/loose): AiDictionary.rank_options ordena
+      # por esto y quita loose (Michael, 2026-11-12: "de un día para otro" salía primera para "any day now")
+      fit: { enum: %w[exact close loose] },
       usage_note_target_lang: { type: 'string' },
       usage_note_native_lang: { type: 'string' },
       # banda, registros y región de ESTA opción (como los de arriba): cada opción es su fila. Sin
@@ -393,7 +407,7 @@ class AiDictionary
       # opción como búsqueda normal (ver dictionary/_result). "" sin oración
       sentence_in_target: { type: 'string' }
     },
-    required: %w[target_phrase native_translation usage_note_target_lang usage_note_native_lang
+    required: %w[target_phrase native_translation fit usage_note_target_lang usage_note_native_lang
                  frequency_level registers region sentence_in_target]
   }.freeze
 
@@ -515,9 +529,12 @@ class AiDictionary
 
     data = JSON.parse(text_block['text'])
     garbled = AiText.garbled?(data)
+    data, dropped = rank_options(data)
     Result.new(
       AiText.repair(data),
       {
+        # "¿cómo digo?": las opciones loose que se quitaron (rank_options), para /admin/busquedas
+        'dropped_options' => dropped.presence,
         # el modelo escapó dos veces (AiText): se arregló, y /admin/busquedas lo marca
         'repaired_text' => (true if garbled),
         # el modelo lo reporta la respuesta, no la config: si algún día hay fallback, queremos el que respondió
@@ -596,6 +613,22 @@ class AiDictionary
 
   # La cabeza ya está completa cuando el modelo empieza la primera clave que no es de la cabeza:
   # lo anterior, cerrado con "}", es JSON válido. nil mientras no llegue.
+  FIT_ORDER = %w[exact close loose].freeze
+
+  # "¿Cómo digo?": las opciones ordenadas por `fit` (estable: dentro de cada grupo, el orden del modelo)
+  # y sin las loose, salvo que todas lo sean (mejor algo que nada). El modelo decide la primera antes
+  # de ver las demás; juzgar cada una por separado y ordenar en código es más fiable que pedirle el
+  # orden (Michael, 2026-11-12). Sin `fit` (respuestas viejas) no se toca nada. Devuelve [data, quitadas].
+  def self.rank_options(data)
+    options = data.is_a?(Hash) ? data['translation_options'] : nil
+    return [ data, [] ] unless options.is_a?(Array) && options.any? { |op| op.is_a?(Hash) && op['fit'] }
+
+    ranked = options.each_with_index.sort_by { |op, i| [ FIT_ORDER.index(op['fit']) || 0, i ] }.map(&:first)
+    kept, dropped = ranked.partition { |op| op['fit'] != 'loose' }
+    kept = ranked if kept.empty?
+    [ data.merge('translation_options' => kept), (dropped - kept).map { |op| op['target_phrase'] } ]
+  end
+
   def self.parse_head(text)
     cut = text =~ /,\s*"#{OUTPUT_SCHEMA[:properties].keys[HEAD_KEYS.size]}"\s*:/
     return nil if cut.nil?
