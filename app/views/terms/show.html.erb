@@ -1,6 +1,10 @@
 <%# El resultado de una búsqueda y el detalle de una entrada de la lista: es la misma página.
     En capas (como el popover de la extensión, render.js): de un vistazo la palabra, el gloss, las
     advertencias, la banda y los botones; a un toque la definición completa. %>
+<%# Una búsqueda no se muestra de la caché de Turbo mientras llega la de verdad: la copia vieja se
+    veía entera, luego la nueva escondía el matiz 1 s y lo volvía a mostrar (Michael, 2026-11-13,
+    "grass-fed"). La caché sigue para el botón Atrás. %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-preview") if params[:buscado] %>
 <div class="aidict-page" id="search-page">
   <% if params[:buscado] %>
     <%# con la respuesta en pantalla, el buscador es una barra: se abre al tocarla %>
