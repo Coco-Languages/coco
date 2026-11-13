@@ -200,10 +200,16 @@ class AiDictionary
          analyzed_unit, say explicitly that it was a misspelling, and define the
          corrected word normally. Someone who writes by ear needs exactly that help:
          answering "not recognized" is useless to them.
-       - Slang often spells a foreign word by ear, with a native ending: before
-         treating an unknown word as unrecognizable, read it aloud: "janguear" is
-         "hang out" + "-ear", "parquear" is "park" + "-ear", "bróder" is "brother".
-         That is a real slang word: define it normally, with its register.
+       - Slang often spells a foreign word by ear, with a native ending. Before
+         defining a word you don't actually know, or treating it as unrecognizable,
+         read it aloud and look for an English word in its sound: "janguear" is
+         "hang out" + "-ear", "parquear" is "park" + "-ear", "bróder" is "brother";
+         an English noun + "-ero" is often the person who does it ("surfero",
+         "roquero"). That is a real slang word: define it normally, with its
+         register, and say in primary_meaning which word it comes from.
+       - A word you have never seen used is not a word you know. Never define it
+         by guessing from what it half-resembles in the target language: decode it
+         as above, or treat it as unrecognizable.
        - If there is NO clear correction, or the text looks like garbage or a
          tokenization error, say so briefly instead of making up a meaning. Don't
          invent a plausible word just to answer something, and don't build a meaning
