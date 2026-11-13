@@ -1835,3 +1835,17 @@
 .aidict-btn-delete-card {
   margin-top: 28px;
 }
+
+/* 🔊 escuchar (dictionary/_speak, speak_controller.js): discreto, al lado de la palabra o la oración */
+.aidict-speak {
+  background: none;
+  border: 0;
+  padding: 0 4px;
+  font-size: 0.85em;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.7;
+  vertical-align: middle;
+}
+.aidict-speak:hover, .aidict-speak:focus-visible { opacity: 1; }
+.aidict-speak[hidden] { display: none; }

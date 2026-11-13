@@ -15,7 +15,7 @@
       <% Array(response["translation_options"]).each_with_index do |op, index| %>
         <li class="aidict-option">
           <div class="aidict-option-head">
-            <span class="aidict-option-phrase"><%= op["target_phrase"] %></span>
+            <span class="aidict-option-phrase"><%= op["target_phrase"] %> <%= render "dictionary/speak", text: op["target_phrase"] %></span>
             <% if term && op["target_phrase"].present? %>
               <% if in_deck.include?(op["target_phrase"]) %>
                 <span class="aidict-option-card aidict-option-card--done"><%= t(".option_in_deck") %></span>
@@ -33,7 +33,7 @@
           <% end %>
           <% if op["sentence_in_target"].present? %>
             <%# tu oración en el idioma meta se ve en cualquier idioma de lectura: es lo que buscabas %>
-            <p class="aidict-option-sentence">“<%= op["sentence_in_target"] %>”</p>
+            <p class="aidict-option-sentence">“<%= op["sentence_in_target"] %>” <%= render "dictionary/speak", text: op["sentence_in_target"] %></p>
           <% end %>
           <p class="aidict-option-note lv-target"><%= op["usage_note_target_lang"] %></p>
           <p class="aidict-option-note aidict-option-note--native lv-native"><%= op["usage_note_native_lang"] %></p>
@@ -81,7 +81,7 @@
       <ul class="aidict-examples">
         <% Array(target["example_sentences"] || native["example_sentences"]).each do |ex| %>
           <li>
-            <span class="aidict-example-sentence"><%= ex["sentence"] %></span>
+            <span class="aidict-example-sentence"><%= ex["sentence"] %> <%= render "dictionary/speak", text: ex["sentence"] %></span>
             <span class="aidict-example-translation"><%= ex["translation"] %></span>
           </li>
         <% end %>
