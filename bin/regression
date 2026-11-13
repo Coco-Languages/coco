@@ -3,4 +3,6 @@
 # Antes de mergear un cambio de prompt o modelo. ONLY=pedo,banco corre solo esos.
 set -e
 cd "$(dirname "$0")/.."
+# la app no carga .env (no usa dotenv): la API key de la Mac vive ahí
+if [ -f .env ]; then set -a; . ./.env; set +a; fi
 exec bin/rails runner script/regression/run.rb "$@"
