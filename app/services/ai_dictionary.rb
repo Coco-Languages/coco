@@ -207,9 +207,12 @@ class AiDictionary
          an English noun + "-ero" is often the person who does it ("surfero",
          "roquero"). That is a real slang word: define it normally, with its
          register, and say in primary_meaning which word it comes from.
-       - A word you have never seen used is not a word you know. Never define it
-         by guessing from what it half-resembles in the target language: decode it
-         as above, or treat it as unrecognizable.
+       - A word you have never seen used is not a word you know. Consider plausible
+         spellings, morphology and borrowing patterns, but resemblance to a familiar
+         word is not proof of meaning. If your knowledge of the language and the
+         sentence support a meaning, define it normally. If several readings are
+         plausible, do not pick one arbitrarily. If you cannot establish a reliable
+         meaning, treat it as unrecognizable rather than inventing one.
        - If there is NO clear correction, or the text looks like garbage or a
          tokenization error, say so briefly instead of making up a meaning. Don't
          invent a plausible word just to answer something, and don't build a meaning
