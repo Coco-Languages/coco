@@ -117,6 +117,7 @@ RSpec.describe "App web", type: :request do
 
     get "/estudiar"
     expect(response.body).to include("(sentido de prueba)", "Llevo dos horas esperando.", "Forgot", "Barely got it", "Got it")
+    expect(response.body).to include(%(data-speak-text-value="Llevo dos horas esperando.")) # 🔊 en la oración de captura de la carta
 
     patch "/estudiar/#{card.id}", params: { quality: "good" }
     expect(card.reload.step).to eq(1)
