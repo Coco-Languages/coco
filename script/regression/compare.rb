@@ -3,9 +3,11 @@
 #
 #   MODELS=claude-sonnet-5-5,gpt-6.1-sol,gpt-6.1-sol:low bin/compare
 #
-# - Un modelo que empieza con "claude" va por AiDictionary.lookup tal cual corre en la app (mismo
-#   thinking_config). Cualquier otro va por OpenAiDictionary (necesita OPENAI_API_KEY); ":esfuerzo"
-#   al final fija el razonamiento de OpenAI (none, minimal, low, medium, high).
+# - Un modelo que empieza con "claude" va por AiDictionary.lookup tal cual corre en la app (sin
+#   thinking); "claude-sonnet-5-5:low" lo hace pensar a ese esfuerzo (low, medium, high).
+#   Cualquier otro va por OpenAiDictionary (necesita OPENAI_API_KEY); ":esfuerzo" al final fija el
+#   razonamiento de OpenAI (none, minimal, low, medium, high: según el modelo).
+# - REPEAT=3 corre cada caso 3 veces (para ver si un acierto es suerte).
 # - ONLY=fristalero,chamba corre solo esos casos.
 # - Precios por millón de tokens en PRICES; los de OpenAI salen de agregadores (nov 2026) y pueden
 #   estar mal: PRICES_OVERRIDE="gpt-6.1-sol=2/10" los corrige.
@@ -30,6 +32,8 @@ THREADS = 4
 
 cases = YAML.load_file(Rails.root.join("script/regression/cases.yml"))
 cases = cases.select { |c| ONLY.include?(c["word"]) } if ONLY.any?
+REPEAT = ENV.fetch("REPEAT", "1").to_i.clamp(1, 5)
+cases = cases.flat_map { |c| (1..REPEAT).map { |i| c.merge("run" => i) } }
 calls = cases.size * MODELS.size
 abort "#{calls} llamadas (~$#{(calls * 0.02).round(2)} con Sonnet; más con modelos caros): correr con CONFIRM=1 si Michael dio el OK." if calls > MAX_CALLS && ENV["CONFIRM"] != "1"
 abort "Falta ANTHROPIC_API_KEY." if MODELS.any? { |m| m.start_with?("claude") } && AiDictionary.api_key.blank?
@@ -64,10 +68,14 @@ def cost(model, usage)
   (input * price_in + usage["output_tokens"].to_i * price_out) / 1_000_000.0
 end
 
-key = ->(spec) { "#{spec['target']}|#{spec['word']}|#{spec['sentence']}" }
+key = ->(spec) { "#{spec['target']}|#{spec['word']}|#{spec['sentence']}|#{spec['run']}" }
 # results[model][key] = { problems:, gloss:, seconds:, cost: }
 results = MODELS.to_h do |model|
-  ENV["AI_DICTIONARY_MODEL"] = model if claude?(model) # AiDictionary.model lo lee en cada llamada
+  if claude?(model) # AiDictionary los lee en cada llamada
+    name, effort = model.split(":")
+    ENV["AI_DICTIONARY_MODEL"] = name
+    ENV["AI_DICTIONARY_EFFORT"] = effort
+  end
   puts "\n== #{model}"
   queue = Queue.new
   cases.each { |c| queue << c }
@@ -113,7 +121,7 @@ cases.each do |spec|
     r = results[model][key.(spec)]
     "#{r['problems'].empty? ? '✅' : '❌'} #{r['gloss']}#{r['problems'].empty? ? '' : " (#{r['problems'].join('; ')})"}".gsub("|", "/")
   end
-  detail << "| #{spec['word']} (#{spec['target']}) | #{cells.join(' | ')} |\n"
+  detail << "| #{spec['word']} (#{spec['target']})#{REPEAT > 1 ? " ##{spec['run']}" : ''} | #{cells.join(' | ')} |\n"
 end
 
 out = "# Comparación — #{Time.now.strftime('%Y-%m-%d %H:%M')}\n\nSegundos = respuesta completa sin streaming (en la app la cabeza sale antes).\n\n#{summary}\n#{detail}"

@@ -513,12 +513,14 @@ class AiDictionary
       mode_hint: mode_hint
     }.compact.map { |k, v| "#{k}: #{v}" }.join("\n")
 
+    effort = ENV['AI_DICTIONARY_EFFORT'].presence
     body = {
       model: model,
       max_tokens: MAX_TOKENS,
-      thinking: thinking_config(model), # nil => .compact lo saca del body
+      # AI_DICTIONARY_EFFORT: solo para bin/compare (Claude pensando, a ese esfuerzo); la app no lo pone
+      thinking: effort ? { type: 'adaptive' } : thinking_config(model), # nil => .compact lo saca del body
       system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
-      output_config: { format: { type: 'json_schema', schema: OUTPUT_SCHEMA } },
+      output_config: { format: { type: 'json_schema', schema: OUTPUT_SCHEMA }, effort: effort }.compact,
       messages: [{ role: 'user', content: user_message }]
     }.compact
 
