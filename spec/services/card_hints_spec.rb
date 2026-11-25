@@ -165,6 +165,18 @@ RSpec.describe CardHints do
     expect(texts(old)).to eq([ "Means suddenly." ])
   end
 
+  it "'¿cómo digo?': la opción se encuentra aunque la carta salga de otra búsqueda de la misma frase" do
+    entry = CapturedTerm.create!(user: user, language: es, term: "esperar con ansias", context: "Espero con ansias esa semana", state: :learned)
+    entry.ai_responses.create!(question: nil, meta: {}, response_json: { "detected_case" => "native_language", "translation_options" => [
+      { "target_phrase" => "I'm really looking forward to", "native_translation" => "tengo muchas ganas de" } ] })
+    entry.ai_responses.create!(question: nil, meta: {}, created_at: 1.second.from_now, response_json: { "detected_case" => "native_language", "translation_options" => [
+      { "target_phrase" => "I can't wait for", "native_translation" => "no puedo esperar a que llegue", "usage_note_native_lang" => "Informal." } ] })
+    card = Flashcard.create!(user: user, language: es, captured_term: entry, card_type: :phrase_translation,
+                             front: "Espero con ansias esa semana", back: "I can't wait for that week.",
+                             extra: { "hint" => "Informal.", "option" => "I can't wait for" })
+    expect(texts(card)).to eq([ "Informal.", "no puedo esperar a que llegue" ])
+  end
+
   describe ".grade" do
     let(:card) { card_for(:definition) }
 

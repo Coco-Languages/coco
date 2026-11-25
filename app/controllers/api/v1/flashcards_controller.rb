@@ -5,9 +5,10 @@ class Api::V1::FlashcardsController < Api::BaseController
 
   # GET /api/v1/captured_terms/:id/flashcard_candidates
   # Las cartas que se pueden sacar de esta entrada. No crea nada.
+  # response_id (opcional): la respuesta que la extensión está mostrando (search_json); sin él, la primera.
   def candidates
     term = find_term || return
-    render json: { candidates: FlashcardCandidates.for(term) }
+    render json: { candidates: FlashcardCandidates.for(term, response_id: params[:response_id]) }
   end
 
   # POST /api/v1/flashcards

@@ -13,7 +13,10 @@
 #      SenseDedupeJob revisa en segundo plano que no sea un duplicado.
 # Diseño: coco-hq/docs/diccionario-por-acepciones.md.
 class CaptureSearch
-  Result = Struct.new(:term, :data)
+  # response = la AiResponse de lo que se muestra: las cartas salen de ESA (FlashcardCandidates), no
+  # de otra búsqueda de la misma entrada (Paco, 24/11: dos búsquedas de "esperar con ansias" dieron
+  # opciones distintas y "Añadir al mazo" de la 2.ª armaba la carta con la 2.ª opción de la 1.ª).
+  Result = Struct.new(:term, :data, :response)
 
   # params: word_or_phrase (requerido), context_sentence, context_url, mode_hint
   #         ('meaning' | 'expression'), known_language_hint
@@ -280,7 +283,7 @@ class CaptureSearch
     response = term.ai_responses.create!(question: nil, response_json: data, meta: meta)
     sense&.add_example!(user: term.user, sentence: @params[:context_sentence], context_url: @params[:context_url],
                         ai_response: response, native_language: @native_language)
-    Result.new(term, data)
+    Result.new(term, data, response)
   end
 
   # Reciclaje: misma palabra + mismo contexto (+ mismos idiomas, pistas, modelo y prompt) ⇒ la
@@ -300,7 +303,8 @@ class CaptureSearch
     data = cached.response_json
     sense = Sense.find_by(id: cached.meta["sense_id"])
     term = find_or_capture(data, sense)
-    return Result.new(term, data) if term.ai_responses.any? { |r| r.meta.is_a?(Hash) && r.meta["lookup_key"] == key }
+    own = term.ai_responses.find { |r| r.meta.is_a?(Hash) && r.meta["lookup_key"] == key }
+    return Result.new(term, data, own) if own
 
     meta = encounter_meta(key).merge("recycled_from" => cached.id, "model" => cached.meta["model"])
     meta["sense_id"] = sense.id if sense
@@ -370,7 +374,8 @@ class CaptureSearch
     restore_context(data, cached)
     term = find_or_capture(data, sense)
     # tu re-clic en la misma oración: ni otro encuentro ni otro ejemplo
-    return Result.new(term, data) if term.ai_responses.any? { |r| r.meta.is_a?(Hash) && r.meta["sentence_key"] == key }
+    own = term.ai_responses.find { |r| r.meta.is_a?(Hash) && r.meta["sentence_key"] == key }
+    return Result.new(term, data, own) if own
 
     add_encounter(term, sense, data, encounter_meta(lookup_key).merge(meta).merge("sense_id" => sense.id, "reused_sense" => true))
   end
