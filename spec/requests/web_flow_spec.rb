@@ -182,6 +182,8 @@ RSpec.describe "App web", type: :request do
     expect(body).to include("/?go=1&amp;mode=meaning&amp;word=soplar") # sin oración, sin context
     expect(body).not_to include("Add to my list", "+ Add a note")
     expect(body.scan("Add to deck").size).to eq(2) # el de cada fila, ninguno arriba
+    # cada "Añadir al mazo" dice de qué respuesta sale la carta (Michael, 24/11: sin ambigüedad)
+    expect(body).to include("opcion=1&amp;respuesta=#{term.ai_responses.first.id}")
     expect(body).not_to include("Discard", "Remove from the list") # búsqueda nueva: sin descartar
 
     # "+ Card" en la segunda fila (sin oración): abre su única carta para elegirla, sin IA

@@ -11,7 +11,9 @@ class TermsController < ApplicationController
   def show
     @summary = TermSummary.for(@term, current_language)
     initial = @term.ai_responses.select { |r| r.question.nil? }
-    @response = initial.min_by(&:created_at)&.response_json
+    # la respuesta que se ve; su id viaja en "Añadir al mazo" para que las cartas salgan de ESTA
+    @response_record = initial.min_by(&:created_at)
+    @response = @response_record&.response_json
     latest = initial.max_by(&:created_at)
     # recién buscado: la traducción de la forma de ESTA búsqueda ("fui" → "I went"), que es la última
     @form_translation = params[:buscado] ? latest&.response_json&.dig("form_translation") : @summary["form_translation"]
