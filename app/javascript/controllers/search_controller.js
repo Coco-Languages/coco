@@ -10,7 +10,7 @@ import { Turbo } from "@hotwired/turbo-rails"
 // de empezar, cae al POST normal.
 export default class extends Controller {
   static targets = ["tab", "word", "context"]
-  static values = { go: Boolean, streamUrl: String, submitting: String }
+  static values = { go: Boolean, streamUrl: String, submitting: String, inProgress: String }
 
   connect() {
     if (this.goValue) this.element.requestSubmit()
@@ -24,12 +24,20 @@ export default class extends Controller {
   }
 
   async submit(event) {
+    // Enter otra vez mientras la búsqueda espera a la IA (Paco, 24/11): no se repite, se avisa.
+    // El botón no se deshabilita (aria-disabled) porque deshabilitado el Enter no avisaría nada.
+    if (this.busy) {
+      event.preventDefault()
+      return this.notice(this.inProgressValue)
+    }
     if (!this.streamUrlValue || !window.ReadableStream || !this.wordTarget.value.trim()) return
     event.preventDefault()
 
     const button = this.element.querySelector("[type=submit]")
     const label = button.value
-    button.disabled = true
+    this.busy = true
+    button.setAttribute("aria-disabled", "true")
+    button.classList.add("aidict-btn-search--waiting")
     button.value = this.submittingValue
     button.classList.add("aidict-btn-search--busy") // late hasta que llega la cabeza
     document.querySelectorAll("[data-search-stale]").forEach((el) => (el.hidden = true))
@@ -68,8 +76,22 @@ export default class extends Controller {
       // sin nada pintado, el POST de siempre (form.submit() no vuelve a pasar por aquí)
       if (!started) return this.element.submit()
     }
-    button.classList.remove("aidict-btn-search--busy")
-    button.disabled = false
+    this.busy = false
+    button.classList.remove("aidict-btn-search--busy", "aidict-btn-search--waiting")
+    button.removeAttribute("aria-disabled")
     button.value = label
+  }
+
+  notice(text) {
+    let note = this.element.querySelector(".aidict-search-notice")
+    if (!note) {
+      note = document.createElement("div")
+      note.className = "aidict-notice aidict-search-notice"
+      note.setAttribute("role", "status")
+      this.element.append(note)
+    }
+    note.textContent = text
+    clearTimeout(this.noticeTimer)
+    this.noticeTimer = setTimeout(() => note.remove(), 3000)
   }
 }

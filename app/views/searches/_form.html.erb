@@ -5,7 +5,7 @@
 <% autofocus = local_assigns.fetch(:autofocus, true) %>
 <% focus_context = autofocus && params[:focus] == "context" %>
 <%= form_with url: search_path, class: "aidict-form", data: { controller: "search", action: "submit->search#submit", search_go_value: params[:go].present? && params[:word].present?,
-                  search_stream_url_value: search_stream_path, search_submitting_value: t(".submitting") } do |f| %>
+                  search_stream_url_value: search_stream_path, search_submitting_value: t(".submitting"), search_in_progress_value: t(".in_progress") } do |f| %>
   <div class="aidict-tabs">
     <% tabs.each do |key, tab| %>
       <label class="aidict-tab <%= "aidict-tab--active" if key == mode %>" data-search-target="tab">

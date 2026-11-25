@@ -116,13 +116,14 @@
   cursor: pointer;
 }
 
-.aidict-btn-search:disabled {
+.aidict-btn-search:disabled,
+.aidict-btn-search--waiting {
   opacity: 0.55;
   cursor: default;
 }
 
 /* "Buscando…" late como "Llega el matiz…" hasta que llega la cabeza (search_controller.js) */
-.aidict-btn-search--busy:disabled {
+.aidict-btn-search--busy {
   opacity: 1;
   animation: aidict-pulse 1.2s ease-in-out infinite;
 }
@@ -537,6 +538,12 @@
 
 .aidict-notice {
   color: #898d92;
+}
+
+/* "Ya se está buscando" al repetir la búsqueda mientras corre (search_controller.js) */
+.aidict-search-notice {
+  align-self: flex-end;
+  font-size: 14px;
 }
 
 .aidict-unit-notice {
