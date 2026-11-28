@@ -15,6 +15,7 @@ es:
     study_now: Estudiar ahora
     close: Cerrar
     ui_language: Idioma de la interfaz
+    admin: Admin
   sessions:
     new:
       email: correo
@@ -330,6 +331,20 @@ es:
         tokens: "%{input} entrada · %{output} salida · %{cached} en caché"
         newer: "← Más nuevas"
         older: "Más viejas →"
+        stats:
+          title: "Reúso"
+          periods:
+            week: "7 días"
+            month: "30 días"
+            all: "Todo"
+          rows:
+            total: "Búsquedas"
+            full: "Respuesta nueva de la IA"
+            reused: "Acepción reusada"
+            recycled: "Respuesta reciclada (gratis)"
+            saved: "Sin llamada completa a la IA"
+            users: "Usuarios que buscaron"
+          senses: "%{live} acepciones vivas · %{searched_twice} con 2+ búsquedas · %{shared} compartidas por 2+ usuarios"
         paths:
           recycled: reciclada
           reused: acepción reusada

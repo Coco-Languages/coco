@@ -15,6 +15,7 @@ en:
     study_now: Study now
     close: Close
     ui_language: Display language
+    admin: Admin
   sessions:
     new:
       email: email
@@ -330,6 +331,20 @@ en:
         tokens: "%{input} in · %{output} out · %{cached} cached"
         newer: "← Newer"
         older: "Older →"
+        stats:
+          title: "Reuse"
+          periods:
+            week: "7 days"
+            month: "30 days"
+            all: "All"
+          rows:
+            total: "Searches"
+            full: "New AI answer"
+            reused: "Reused sense"
+            recycled: "Recycled answer (free)"
+            saved: "Without a full AI call"
+            users: "Users searching"
+          senses: "%{live} live senses · %{searched_twice} reached by 2+ searches · %{shared} shared by 2+ users"
         paths:
           recycled: recycled
           reused: reused sense

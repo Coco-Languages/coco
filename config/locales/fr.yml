@@ -14,6 +14,7 @@ fr:
     study_now: Étudier maintenant
     close: Fermer
     ui_language: "Langue d'affichage"
+    admin: Admin
   sessions:
     new:
       email: e-mail
@@ -328,6 +329,20 @@ fr:
         tokens: "%{input} entrée · %{output} sortie · %{cached} en cache"
         newer: "← Plus récentes"
         older: "Plus anciennes →"
+        stats:
+          title: "Réutilisation"
+          periods:
+            week: "7 jours"
+            month: "30 jours"
+            all: "Tout"
+          rows:
+            total: "Recherches"
+            full: "Nouvelle réponse de l’IA"
+            reused: "Sens réutilisé"
+            recycled: "Réponse recyclée (gratuite)"
+            saved: "Sans appel complet à l’IA"
+            users: "Utilisateurs qui ont cherché"
+          senses: "%{live} sens actifs · %{searched_twice} atteints par 2+ recherches · %{shared} partagés par 2+ utilisateurs"
         paths:
           recycled: recyclée
           reused: sens réutilisé
