@@ -25,8 +25,10 @@
             <% end %>
           </div>
           <div class="aidict-option-translation"><%= op["native_translation"] %></div>
-          <% if op["frequency_level"] || Array(op["registers"]).any? || op["region"].present? %>
+          <% if op["frequency_level"] || Array(op["registers"]).any? || op["region"].present? || op["fit"] == "loose" %>
             <div class="aidict-option-chips">
+              <%# su lectura más común no es lo que quieres decir: va al final (AiDictionary.rank_options) %>
+              <% if op["fit"] == "loose" %><span class="aidict-chip aidict-chip--usage aidict-chip--warning"><%= t(".loose_fit") %></span><% end %>
               <%= render "dictionary/level_badge", summary: { "frequency_level" => op["frequency_level"] }, compact: true %>
               <%= render "dictionary/usage_tags", summary: { "registers" => Array(op["registers"]) - %w[neutral], "region" => op["region"].presence } %>
             </div>

@@ -78,5 +78,5 @@ flagged.each do |response, flags|
        "#{" · “#{meta['context_sentence']}”" if meta['context_sentence'].present?}" \
        "#{" · picker_error: #{meta['picker_error']}" if meta['picker_error']}" \
        "#{" · gloss en #{meta['head_seconds']} s" if flags.include?(:slow_head)}" \
-       "#{" · opciones ocultas (loose): #{Array(meta['dropped_options']).join(' / ')}" if flags.include?(:dropped_options)}"
+       "#{" · opciones loose (⚠️): #{Array(meta['loose_options'] || meta['dropped_options']).join(' / ')}" if flags.include?(:loose_options)}"
 end
