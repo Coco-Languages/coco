@@ -168,7 +168,7 @@ RSpec.describe 'FlashcardsController', type: :request do
         get "/api/v1/captured_terms/#{ct.id}/flashcard_candidates?response_id=#{second.id}", headers: headers
 
         option = json[:candidates].find { |c| c[:option] == 1 }
-        expect(option.values_at(:front, :back)).to eq([ 'no puedo esperar a que llegue', "I can't wait for" ])
+        expect(option.values_at(:front, :back)).to eq([ 'esperar con ansias', "I can't wait for" ]) # frente = lo buscado (#79)
       end
 
       it 'sin response_id (o uno ajeno), de la primera, como antes' do
