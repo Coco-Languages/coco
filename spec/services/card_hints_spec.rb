@@ -163,6 +163,11 @@ RSpec.describe CardHints do
     old = Flashcard.create!(user: user, language: es, captured_term: entry, card_type: :term_translation,
                             front: "overnight", back: "de un día para otro", extra: { "hint" => "Means suddenly." })
     expect(texts(old)).to eq([ "Means suddenly." ])
+
+    # "Solo la frase" desde 2026-11-30: frente = lo que buscaste; la traducción de la opción es pista
+    phrase = Flashcard.create!(user: user, language: es, captured_term: entry, card_type: :term_translation,
+                               front: "any day now", back: "de un día para otro", extra: { "option" => "de un día para otro" })
+    expect(texts(phrase)).to eq([ "Means suddenly.", "overnight" ])
   end
 
   it "'¿cómo digo?': la opción se encuentra aunque la carta salga de otra búsqueda de la misma frase" do

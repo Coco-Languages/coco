@@ -188,8 +188,8 @@ RSpec.describe "App web", type: :request do
 
     # "+ Card" en la segunda fila (sin oración): abre su única carta para elegirla, sin IA
     get "/terminos/#{term.id}/carta?opcion=1"
-    expect(response.body).to include("to tip off", "soplar")
-    expect(response.body).not_to include("to reveal")
+    expect(response.body).to include("give away", "soplar") # frente = lo que buscaste
+    expect(response.body).not_to include("to reveal", "to tip off") # la traducción de vuelta queda de pista
     post "/terminos/#{term.id}/carta", params: { card_type: "term_translation", front: "to tip off", back: "soplar",
                                                 extra: { hint: "colloquial", option: "soplar" } }
     expect(response).to redirect_to("/terminos/#{term.id}") # de vuelta a la misma página
@@ -207,10 +207,10 @@ RSpec.describe "App web", type: :request do
     candidates = FlashcardCandidates.for(term.reload).select { |c| c[:option] == 0 }
     expect(candidates.map { |c| [ c[:card_type], c[:front], c[:back] ] }).to eq([
       [ "phrase_translation", "He gave away the answer before I could guess.", "Reveló la respuesta antes de que pudiera adivinar." ],
-      [ "term_translation", "to reveal", "revelar" ]
+      [ "term_translation", "give away", "revelar" ]
     ])
     get "/terminos/#{term.id}/carta?opcion=0"
-    expect(response.body).to include("He gave away the answer before I could guess.", "to reveal")
+    expect(response.body).to include("He gave away the answer before I could guess.", "give away")
     expect(response.body).to include("With your sentence", "Just the phrase")
     post "/terminos/#{term.id}/carta", params: candidates.first.slice(:card_type, :front, :back, :extra)
     get "/terminos/#{term.id}"

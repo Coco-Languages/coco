@@ -115,7 +115,7 @@ RSpec.describe 'FlashcardsController', type: :request do
           headers: headers
 
       expect(json[:candidates].map { |c| c.values_at(:card_type, :front, :back) }).to eq(
-        [ [ 'term_translation', 'to miss (someone)', 'echar de menos' ], [ 'term_translation', 'to miss', 'extrañar' ] ]
+        [ [ 'term_translation', 'to miss', 'echar de menos' ], [ 'term_translation', 'to miss', 'extrañar' ] ] # frente = lo buscado, no la traducción de vuelta
       )
       expect(json[:candidates][0][:extra]).to eq(hint: 'most common in Spain', option: 'echar de menos')
     end
@@ -137,9 +137,9 @@ RSpec.describe 'FlashcardsController', type: :request do
       expect(json[:candidates].map { |c| c.values_at(:card_type, :front, :back, :extra, :option) }).to eq(
         [ [ 'phrase_translation', 'It should arrive any day now.', 'Debería llegar cualquier día de estos.',
             { hint: 'Colloquial', option: 'cualquier día de estos' }, 0 ],
-          [ 'term_translation', 'soon', 'pronto', { option: 'pronto' }, 1 ], # sin oración en meta, la de antes
+          [ 'term_translation', 'any day now', 'pronto', { option: 'pronto' }, 1 ], # sin oración en meta, la de antes
           # la alternativa, al final: la extensión vieja crea candidates[i] para la opción i
-          [ 'term_translation', 'any of these days', 'cualquier día de estos',
+          [ 'term_translation', 'any day now', 'cualquier día de estos',
             { hint: 'Colloquial', option: 'cualquier día de estos' }, 0 ] ]
       )
     end

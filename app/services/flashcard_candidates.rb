@@ -71,8 +71,10 @@ class FlashcardCandidates
   # de un toque del 9/11). `option` = el índice de la opción en translation_options.
   #   - Con tu oración: frente = tu oración tal cual, dorso = la misma en el idioma meta con ESTA
   #     opción (sentence_in_target). La oración lleva el matiz.
-  #   - Solo la frase: frente = la traducción de ESA opción ("to play fight"), dorso = la opción. Para
-  #     cuando tu oración es larga y la carta mediría todo menos la frase.
+  #   - Solo la frase: frente = lo que buscaste ("file a claim"), dorso = la opción. Para cuando tu
+  #     oración es larga y la carta mediría todo menos la frase. Antes el frente era la traducción de
+  #     vuelta de la opción ("to submit an application"), que no es lo que buscaste (Michael,
+  #     2026-11-30); ahora esa traducción es una pista, la que dice cuál de las opciones es.
   # ORDEN (contrato con la extensión): primero una por opción, la de siempre (con oración si la hay),
   # en el orden de translation_options; después las alternativas. Así candidates[i] sigue siendo la
   # carta de la opción i para la extensión vieja (0.4.11), que la crea de un toque.
@@ -84,7 +86,7 @@ class FlashcardCandidates
       next if option['target_phrase'].blank?
 
       extra = { 'hint' => option['usage_note_native_lang'].presence, 'option' => option['target_phrase'] }.compact
-      phrase = { card_type: 'term_translation', front: option['native_translation'].presence || captured_term.term,
+      phrase = { card_type: 'term_translation', front: captured_term.term,
                  back: option['target_phrase'], extra: extra, option: index }
       if sentence && option['sentence_in_target'].present?
         [ { card_type: 'phrase_translation', front: sentence.strip, back: option['sentence_in_target'], extra: extra, option: index },
