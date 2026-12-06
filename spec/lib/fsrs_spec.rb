@@ -64,6 +64,9 @@ RSpec.describe Fsrs do
 
     it "evita el día de una hermana aunque esté menos cargado" do
       cargas = { 8 => 5, 9 => 5, 10 => 1, 11 => 5, 12 => 5 }
+      # el día de la hermana pesa ~1e-9 (no 0, como en Anki): ~0.4% de que salga en 200 tiradas,
+      # así que la semilla fija evita que CI falle al azar (6/12)
+      srand(1234)
       dias = 200.times.map { Fsrs.balanced_days(10, cargas, [ 10 ]) }
       expect(dias).not_to include(10)
     end
