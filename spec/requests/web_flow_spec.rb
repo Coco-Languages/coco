@@ -157,6 +157,25 @@ RSpec.describe "App web", type: :request do
     assert_select ".aidict-done--celebrate", 0
   end
 
+  it "una carta fallada no sale dos veces seguidas si queda otra (aunque las demás esperen sus 10 min)" do
+    fallada = role.flashcards.create!(card_type: "definition", front: "la fallada", back: "a")
+    otra = role.flashcards.create!(card_type: "definition", front: "la que espera", back: "b",
+                                   step: 1, last_action_date: 1.minute.ago, next_action_date: 9.minutes.from_now)
+
+    patch "/estudiar/#{fallada.id}", params: { quality: "wrong" } # +1 min: antes que la de +10 min
+    follow_redirect!
+    expect(response.body).to include("la que espera")
+
+    patch "/estudiar/#{otra.id}", params: { quality: "wrong" }
+    follow_redirect!
+    expect(response.body).to include("la fallada") # se turnan
+
+    otra.destroy
+    patch "/estudiar/#{fallada.id}", params: { quality: "wrong" }
+    follow_redirect!
+    expect(response.body).to include("la fallada") # sola en la cola: vuelve ella
+  end
+
   it "¿cómo digo?: cada opción es su fila, con su banda y su enlace a la búsqueda normal; sin «al mazo»" do
     term = role.captured_terms.create!(term: "give away")
     term.ai_responses.create!(question: nil, meta: {}, response_json: {
