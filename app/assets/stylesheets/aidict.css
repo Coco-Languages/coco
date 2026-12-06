@@ -912,6 +912,12 @@
   margin: 0 0 4px;
 }
 
+/* El frente y el dorso se pueden editar en varias líneas: se respetan los saltos (el texto va escapado, sin HTML) */
+.aidict-card-front,
+.aidict-card-back {
+  white-space: pre-line;
+}
+
 .aidict-card-region {
   margin: 0 0 8px;
 }
