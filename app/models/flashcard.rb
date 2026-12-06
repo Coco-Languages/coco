@@ -36,8 +36,8 @@ class Flashcard < ApplicationRecord
   # La carta que toca ahora: la primera de `due`, salvo que sea la que acabas de contestar y
   # quede otra en la cola. Sin esto, al final de la sesión una carta fallada (+1 min) siempre
   # va antes que las que esperan su paso de +10 min, y sale una y otra vez seguida (Michael,
-  # 2026-12-06). Anki la mostraría igual (adelanta la de vencimiento más cercano); aquí se
-  # intercala otra, y la fallada vuelve justo después. Llámalo sobre las cartas de un mazo.
+  # 2026-12-06). Igual que Anki (rslib queue/learning.rs, requeue_learning_entry: si saldría
+  # otra vez enseguida, la pone detrás de la siguiente). Llámalo sobre las cartas de un mazo.
   def self.next_due
     first, second = due.limit(2).to_a
     return first if second.nil? || first.last_action_date.nil?
