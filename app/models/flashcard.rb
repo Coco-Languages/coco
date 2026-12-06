@@ -40,8 +40,12 @@ class Flashcard < ApplicationRecord
   # otra vez enseguida, la pone detrás de la siguiente). Llámalo sobre las cartas de un mazo.
   def self.next_due
     first, second = due.limit(2).to_a
+    # nil = nunca contestada (nueva): no puede ser la recién contestada. También evita que en un
+    # mazo sin estudiar `nil == maximum (nil)` la salte por error.
     return first if second.nil? || first.last_action_date.nil?
 
+    # ¿Es la primera la última que contestaste? maximum mira TODO el mazo (no solo la cola): si tu
+    # última respuesta sacó otra carta de hoy, el máximo es de esa, y la primera sale normal.
     first.last_action_date == maximum(:last_action_date) ? second : first
   end
 
