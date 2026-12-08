@@ -1,0 +1,59 @@
+<%# Una definición compartida (SharedDefinition): pública, en el idioma de quien la recibe. La misma
+    tarjeta que la página del término (dictionary/*), sin botones de lista ni mazo: son de quien
+    buscó. Abajo, la invitación a Coco (el link es la invitación: RegistrationsController). %>
+<% content_for :title, "#{@shared.term} · Coco" %>
+<% content_for :head do %>
+  <%# solo con el link: fuera de los buscadores %>
+  <meta name="robots" content="noindex, nofollow">
+  <%# la vista previa de WhatsApp / iMessage %>
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Coco">
+  <meta property="og:title" content="<%= @shared.term %>">
+  <meta property="og:description" content="<%= @shared.preview_text %>">
+  <meta property="og:url" content="<%= shared_definition_url(@shared.token) %>">
+  <meta property="og:image" content="<%= request.base_url %>/icon.png">
+<% end %>
+<div class="aidict-page aidict-shared">
+  <% if @sharer %>
+    <%# quien compartió: el botón abre la hoja de compartir del teléfono (WhatsApp...); sin ella, copia el link %>
+    <div class="aidict-share-bar" data-controller="share" data-share-url-value="<%= shared_definition_url(@shared.token) %>"
+         data-share-title-value="<%= @shared.term %>" data-share-copied-value="<%= t(".copied") %>">
+      <p class="aidict-notice"><%= t(".sharer_note", language: @shared.native_language.display_name) %></p>
+      <button type="button" class="aidict-btn-primary" data-action="share#share" data-share-target="button"><%= t(".share") %></button>
+      <input class="aidict-input aidict-share-url" value="<%= shared_definition_url(@shared.token) %>" readonly data-action="click->share#select">
+    </div>
+  <% elsif @shared.sharer_first_name.present? %>
+    <p class="aidict-shared-from"><%= t(".from", name: @shared.sharer_first_name) %></p>
+  <% end %>
+
+  <%= render "terms/your_sentence", sentence: @shared.context, label: t(".sentence") %>
+
+  <% response = @shared.response_json %>
+  <% options_view = response["detected_case"] == "native_language" %>
+  <% lang_view = options_view ? "native" : "both" %>
+  <div class="aidict-result" data-controller="langview" data-lang-view="<%= lang_view %>"
+       data-langview-default-value="<%= lang_view %>" data-langview-key-value="<%= options_view ? "langViewOptions" : "langView" %>">
+    <% unit = response["analyzed_unit"].to_s.strip %>
+    <% searched = CaptureSearch.normalized_term(@shared.word) %>
+    <% form = searched unless unit.present? || searched.casecmp?(@shared.term.to_s) %>
+    <%= render "dictionary/term_head", summary: @shared.summary, response: response, form: form, public: true %>
+    <div class="aidict-more">
+      <%= render "dictionary/lang_toggle", target: @shared.language, native: @shared.native_language, active: lang_view %>
+      <%= render "dictionary/result", response: response %>
+    </div>
+  </div>
+
+  <%# quien compartió no necesita la invitación %>
+  <% unless @sharer %>
+    <div class="aidict-shared-cta">
+    <% if current_user %>
+      <%= link_to t(".search_in_coco"), root_path(word: @shared.word, context: @shared.context), class: "aidict-btn-primary" %>
+    <% else %>
+      <p><strong><%= t(".cta_title") %></strong></p>
+      <p><%= t(".cta_body") %></p>
+      <%= link_to t(".cta_signup"), signup_path(d: @shared.token), class: "aidict-btn-primary" %>
+      <%= link_to t(".cta_login"), login_path, class: "aidict-btn-link" %>
+    <% end %>
+  </div>
+<% end %>
+</div>

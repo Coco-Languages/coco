@@ -1,6 +1,7 @@
-<%# Tu oración, fuera de la tarjeta (terms/show y la cabeza en vivo, searches/_head, para que nada brinque) %>
+<%# Tu oración, fuera de la tarjeta (terms/show y la cabeza en vivo, searches/_head, para que nada brinque).
+    label: otra etiqueta (en una definición compartida no es "tu" oración) %>
 <% if sentence.present? %>
   <p class="aidict-your-sentence" data-search-stale>
-    <span class="aidict-your-sentence-label"><%= t("terms.show.your_sentence") %></span> “<%= sentence %>”
+    <span class="aidict-your-sentence-label"><%= local_assigns[:label] || t("terms.show.your_sentence") %></span> “<%= sentence %>”
   </p>
 <% end %>

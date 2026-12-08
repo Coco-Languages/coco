@@ -1843,3 +1843,40 @@
 .aidict-btn-delete-card {
   margin-top: 28px;
 }
+
+/* Compartir una definición (shared_definitions/show) */
+.aidict-btn-share {
+  margin-top: 16px;
+}
+
+.aidict-share-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.aidict-share-url {
+  font-size: 13px;
+  color: #898d92;
+}
+
+.aidict-shared-from {
+  color: #898d92;
+  margin-bottom: 12px;
+}
+
+.aidict-shared-cta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 24px;
+  padding: 18px;
+  border-radius: 14px;
+  background: rgba(38, 125, 255, 0.08);
+}
+
+.aidict-shared-cta p {
+  margin: 0;
+}

@@ -6,14 +6,19 @@
     <%= f.password_field :password, class: "aidict-input", placeholder: t(".password"), autocomplete: "new-password", minlength: 8, required: true %>
     <% options = Language::OFFERED.keys.map { |code| [ t(code, scope: :languages), code ] } %>
     <label class="aidict-level-picker"><span><%= t(".native") %></span>
-      <%= f.select :native, options_for_select(options, params[:native] || "en") %></label>
+      <%= f.select :native, options_for_select(options, params[:native] || @shared&.native_language&.code || "en") %></label>
     <label class="aidict-level-picker"><span><%= t(".learning") %></span>
-      <%= f.select :learning, options_for_select(options, params[:learning] || "es") %></label>
+      <%= f.select :learning, options_for_select(options, params[:learning] || @shared&.language&.code || "es") %></label>
     <label class="aidict-level-picker"><span><%= t(".level") %></span>
       <%= f.select :fluency_level,
                    options_for_select(level_options, params[:fluency_level]),
                    { include_blank: t(".level_unknown") } %></label>
-    <%= f.text_field :invite_code, class: "aidict-input", placeholder: t(".invite_code"), autocapitalize: "off", required: true %>
+    <%# llegó desde una definición compartida: ese link es la invitación %>
+    <% if @shared %>
+      <%= hidden_field_tag :d, @shared.token %>
+    <% else %>
+      <%= f.text_field :invite_code, class: "aidict-input", placeholder: t(".invite_code"), autocapitalize: "off", required: true %>
+    <% end %>
     <%= f.submit t(".submit"), class: "aidict-btn-search", data: { turbo_submits_with: t(".submitting") } %>
     <%= link_to t(".have_account"), login_path, class: "aidict-link-list" %>
   <% end %>

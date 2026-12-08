@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_30_000006) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -186,6 +186,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_30_000006) do
     t.index ["merged_into_id"], name: "index_senses_on_merged_into_id"
   end
 
+  create_table "shared_definitions", comment: "Una definición compartida con un link público (/d/:token), p. ej. buscada para un amigo. Copia congelada: las acepciones se fusionan y las respuestas cambian, el link no", force: :cascade do |t|
+    t.bigint "user_id", null: false, comment: "Quien la compartió"
+    t.bigint "captured_term_id", comment: "La entrada de quien compartió de donde salió; nil si se borró"
+    t.string "token", null: false, comment: "La parte secreta del link /d/:token (has_secure_token): sin él la página no se encuentra"
+    t.bigint "language_id", null: false, comment: "El idioma de la palabra (el meta de la búsqueda)"
+    t.bigint "native_language_id", null: false, comment: "El idioma en que se explica: el de quien la recibe. La página pública sale en ese idioma si la interfaz lo tiene"
+    t.string "word", null: false, comment: "Lo que se buscó, tal cual"
+    t.text "context", comment: "La oración que se pegó con la búsqueda; se muestra en la página pública"
+    t.jsonb "summary", default: {}, null: false, comment: "La cabeza como la pinta dictionary/_term_head (TermSummary, sin veredicto: no sabemos el nivel de quien la recibe)"
+    t.jsonb "response_json", default: {}, null: false, comment: "La respuesta completa (forma de AiDictionary) al compartir"
+    t.integer "views_count", default: 0, null: false, comment: "Cuántas veces se abrió el link sin ser quien lo compartió"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["captured_term_id"], name: "index_shared_definitions_on_captured_term_id"
+    t.index ["language_id"], name: "index_shared_definitions_on_language_id"
+    t.index ["native_language_id"], name: "index_shared_definitions_on_native_language_id"
+    t.index ["token"], name: "index_shared_definitions_on_token", unique: true
+    t.index ["user_id"], name: "index_shared_definitions_on_user_id"
+  end
+
   create_table "user_languages", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "language_id", null: false
@@ -233,6 +253,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_30_000006) do
   add_foreign_key "senses", "languages"
   add_foreign_key "senses", "lemmas"
   add_foreign_key "senses", "senses", column: "merged_into_id"
+  add_foreign_key "shared_definitions", "captured_terms", on_delete: :nullify
+  add_foreign_key "shared_definitions", "languages"
+  add_foreign_key "shared_definitions", "languages", column: "native_language_id"
+  add_foreign_key "shared_definitions", "users"
   add_foreign_key "user_languages", "languages"
   add_foreign_key "user_languages", "users"
 end

@@ -66,6 +66,7 @@ fr:
       top: Le plus important maintenant
       rest: Tout le reste
     show:
+      share: "Partager ↗"
       back: "← Retour à la liste"
       new_search: "Chercher un autre mot…"
       your_sentence: "Ta phrase :"
@@ -365,6 +366,20 @@ fr:
           translator: traducteur
           full: appel complet
           late_picker: sélecteur tardif
+  shared_definitions:
+    show:
+      sentence: "Dans :"
+      copied: "Lien copié"
+      sharer_note: "Prête à envoyer. Ton ami la voit expliquée en %{language}."
+      share: "Partager"
+      from: "%{name} a partagé ceci avec toi"
+      search_in_coco: "Cherche-la dans ton Coco"
+      cta_title: "Apprends les langues avec la vraie vie, avec Coco"
+      cta_body: "Cherche ce que tu lis et entends, garde-le et révise-le quelques minutes par jour."
+      cta_signup: "Crée ton compte gratuit"
+      cta_login: "J'ai déjà un compte"
+    search:
+      same_language: "Choisis deux langues différentes."
   reports:
     form:
       open: "Quelque chose cloche ?"

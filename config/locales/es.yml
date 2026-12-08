@@ -67,6 +67,7 @@ es:
       top: Lo más importante ahora
       rest: Todo lo demás
     show:
+      share: "Compartir ↗"
       back: "← Volver a la lista"
       new_search: "Buscar otra palabra…"
       your_sentence: "Tu oración:"
@@ -367,6 +368,20 @@ es:
           translator: traductor
           full: completa
           late_picker: selector tardío
+  shared_definitions:
+    show:
+      sentence: "En:"
+      copied: "Link copiado"
+      sharer_note: "Lista para mandar. Tu amigo la ve explicada en %{language}."
+      share: "Compartir"
+      from: "%{name} te compartió esto"
+      search_in_coco: "Búscala en tu Coco"
+      cta_title: "Aprende idiomas con la vida real, con Coco"
+      cta_body: "Busca lo que lees y oyes, guárdalo y repásalo unos minutos al día."
+      cta_signup: "Crea tu cuenta gratis"
+      cta_login: "Ya tengo cuenta"
+    search:
+      same_language: "Elige dos idiomas distintos."
   reports:
     form:
       open: "¿Algo raro?"

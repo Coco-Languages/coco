@@ -26,6 +26,10 @@ Rails.application.routes.draw do
   resources :cards, path: "cartas", only: %i[edit update destroy], path_names: { edit: "editar" } do
     get :source, path: "fuente", on: :member
   end
+  # Compartir una definición (SharedDefinition): /d/:token es pública, el link sirve de invitación
+  get "/d/:token" => "shared_definitions#show", as: :shared_definition
+  post "/compartir" => "shared_definitions#create", as: :share # desde tu página del término
+  post "/buscar/para-otro" => "shared_definitions#search", as: :share_search # otro par de idiomas (para un amigo)
   get "/estudiar" => "study#show", as: :study
   patch "/estudiar/:id" => "study#grade", as: :grade
   patch "/nivel" => "levels#update", as: :level

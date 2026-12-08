@@ -23,4 +23,4 @@
 </div>
 <%# en "¿cómo digo?" cada opción lleva su banda (dictionary/_result): una sola aquí sería la de la
     primera opción, como si fuera la de todas %>
-<%= render "dictionary/level_badge", summary: summary unless detected == "native_language" %>
+<%= render "dictionary/level_badge", summary: summary, public: local_assigns[:public] unless detected == "native_language" %>

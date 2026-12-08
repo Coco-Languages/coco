@@ -67,6 +67,7 @@ en:
       top: Most important now
       rest: Everything else
     show:
+      share: "Share ↗"
       back: "← Back to the list"
       new_search: "Search another word…"
       your_sentence: "Your sentence:"
@@ -367,6 +368,20 @@ en:
           translator: translator
           full: full call
           late_picker: late picker
+  shared_definitions:
+    show:
+      sentence: "In:"
+      copied: "Link copied"
+      sharer_note: "Ready to send. Your friend sees it explained in %{language}."
+      share: "Share"
+      from: "%{name} shared this with you"
+      search_in_coco: "Look it up in your Coco"
+      cta_title: "Learn languages from real life with Coco"
+      cta_body: "Look up what you read and hear, save it, and review it a few minutes a day."
+      cta_signup: "Create your free account"
+      cta_login: "I already have an account"
+    search:
+      same_language: "Pick two different languages."
   reports:
     form:
       open: "Something off?"
