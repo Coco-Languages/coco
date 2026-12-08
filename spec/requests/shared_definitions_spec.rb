@@ -108,3 +108,29 @@ RSpec.describe "Definiciones compartidas", type: :request do
     end
   end
 end
+
+RSpec.describe "API: compartir una entrada", type: :request do
+  let!(:spanish) { create(:language, :español) }
+  let!(:english) { create(:language, :inglés) }
+  let!(:user) { create(:user) }
+
+  before do
+    user.user_languages.create!(native: true, language: english)
+    user.user_languages.create!(active: true, language: spanish)
+  end
+
+  it "devuelve el link público de la última respuesta de la entrada" do
+    post "/api/v1/ai_dictionary/search", params: { word_or_phrase: "banco", context_sentence: "Me senté en el banco" }, headers: valid_headers
+    term_id = json[:captured_term][:id]
+
+    post "/api/v1/captured_terms/#{term_id}/share", headers: valid_headers
+    shared = SharedDefinition.last
+    expect(json[:url]).to eq("http://www.example.com/d/#{shared.token}")
+    expect(shared).to have_attributes(word: "banco", context: "Me senté en el banco", native_language: english)
+  end
+
+  it "404 con una entrada que no es tuya" do
+    post "/api/v1/captured_terms/0/share", headers: valid_headers
+    expect(response).to have_http_status(:not_found)
+  end
+end

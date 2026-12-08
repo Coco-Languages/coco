@@ -57,6 +57,7 @@ Rails.application.routes.draw do
       put "/captured_terms/:id/discard" => "ai_dictionary#discard"
       post "/captured_terms/:id/other_sense" => "ai_dictionary#other_sense"
       put "/captured_terms/:id/note" => "ai_dictionary#note"
+      post "/captured_terms/:id/share" => "ai_dictionary#share" # link público (SharedDefinition)
       get "/captured_terms/:id/flashcard_candidates" => "flashcards#candidates"
       get "/flashcards/due" => "flashcards#due" # antes de /:id para que "due" no se lea como id
       get "/flashcards" => "flashcards#index"

@@ -21,6 +21,18 @@ class SharedDefinition < ApplicationRecord
             native_language: native_language, response_json: data, summary: summary_for(data, word))
   end
 
+  # Compartir una entrada tuya (página del término o popover de la extensión): su última respuesta,
+  # con la oración de esa búsqueda. nil si la entrada no tiene respuesta.
+  def self.from_term!(user:, term:, word: nil, native_language:)
+    latest = term.ai_responses.select { |r| r.question.nil? }.max_by(&:created_at) or return nil
+    meta = latest.meta.is_a?(Hash) ? latest.meta : {}
+    snapshot!(user: user, term: term, data: latest.response_json,
+              word: word.presence || meta["searched_term"].presence || term.term, context: meta["context_sentence"],
+              language: term.language,
+              # la respuesta está en el nativo con que se buscó (una búsqueda para otro puede caer en tu entrada)
+              native_language: Language.find_by(id: meta["native_language_id"]) || native_language)
+  end
+
   # La cabeza (dictionary/_term_head) sin veredicto ni "cuántas veces": son de quien buscó, y no
   # sabemos el nivel de quien la recibe.
   def self.summary_for(data, word)

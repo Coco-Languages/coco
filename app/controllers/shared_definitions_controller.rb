@@ -19,15 +19,9 @@ class SharedDefinitionsController < ApplicationController
   # POST /compartir (term_id): lo que dice tu página del término, con la oración de esta búsqueda.
   def create
     term = current_language.captured_terms.includes(:ai_responses).find(params[:term_id])
-    latest = term.ai_responses.select { |r| r.question.nil? }.max_by(&:created_at)
-    return redirect_to(term_path(term)) unless latest
+    shared = SharedDefinition.from_term!(user: current_user, term: term, word: params[:buscado], native_language: native_language)
+    return redirect_to(term_path(term)) unless shared
 
-    shared = SharedDefinition.snapshot!(user: current_user, term: term, data: latest.response_json,
-                                        word: params[:buscado].presence || latest.meta&.dig("searched_term").presence || term.term,
-                                        context: latest.meta&.dig("context_sentence"),
-                                        language: term.language,
-                                        # la respuesta está en el nativo con que se buscó (una búsqueda para otro puede caer en tu entrada)
-                                        native_language: Language.find_by(id: latest.meta&.dig("native_language_id")) || native_language)
     redirect_to shared_definition_path(shared.token, nuevo: 1)
   end
 
