@@ -12,8 +12,12 @@ module SearchJson
   # ("Español · English"). Campo nuevo: la extensión vieja lo ignora.
   # `language_codes`: el código de cada uno, para que la extensión abra "¿cómo digo?" en el idioma
   # meta si su interfaz está en él (como terms/show). Campo nuevo.
+  # `response_id`: la AiResponse que se muestra. La extensión la devuelve al pedir las cartas
+  # (flashcard_candidates), para que salgan de ESTA respuesta y no de otra búsqueda de la misma
+  # entrada. Campo nuevo: la extensión vieja lo ignora.
   def search_json(result)
     { captured_term: TermSummary.for(result.term, @user_language), response: result.data,
+      response_id: result.response&.id,
       sense: Sense.summary_for(result.term.reload, current_user),
       language_names: { target: result.term.language.endonym, native: current_user.native_language&.endonym },
       language_codes: { target: result.term.language.code, native: current_user.native_language&.code } }

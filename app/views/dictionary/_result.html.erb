@@ -20,7 +20,7 @@
               <% if in_deck.include?(op["target_phrase"]) %>
                 <span class="aidict-option-card aidict-option-card--done"><%= t(".option_in_deck") %></span>
               <% else %>
-                <%= link_to t("terms.show.add_to_deck"), new_term_card_path(term, opcion: index), class: "aidict-option-card" %>
+                <%= link_to t("terms.show.add_to_deck"), new_term_card_path(term, opcion: index, respuesta: local_assigns[:response_id]), class: "aidict-option-card" %>
               <% end %>
             <% end %>
           </div>
