@@ -570,4 +570,21 @@ RSpec.describe 'FlashcardsController', type: :request do
       expect(ct.reload).to be_state_on_list # sin cartas, vuelve a la lista
     end
   end
+  describe "carta propia (la extensión)" do
+    it "POST /api/v1/flashcards/review devuelve la revisión de Coco; crear es POST /flashcards con card_type custom" do
+      post "/api/v1/flashcards/review", params: { front: "I'm hungry", back: "Tengo hambre", hint: "", note: "" }, headers: headers
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body)).to include("ok" => true, "card" => include("back" => "Tengo hambre", "hint" => nil))
+
+      post "/api/v1/flashcards", params: { card_type: "custom", front: "I'm hungry", back: "Tengo hambre",
+                                          extra: { hint: "tener", note: "de un chat" } }, headers: headers
+      card = JSON.parse(response.body)["flashcard"]
+      expect(card).to include("card_type" => "custom", "captured_term_id" => nil, "note" => "de un chat")
+    end
+
+    it "sin dorso, la revisión no corre" do
+      post "/api/v1/flashcards/review", params: { front: "I'm hungry" }, headers: headers
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+  end
 end

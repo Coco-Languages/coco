@@ -47,6 +47,7 @@ class CardHints
 
   # [{ "kind" => "short" | "meaning" | "translation" | "sentence", "text" => ... }]
   def hints
+    return custom_hints if @card.type_custom?
     return native_hints if @data.is_a?(Hash) && @data["detected_case"] == "native_language"
     return [] unless @data.is_a?(Hash) && @data["detected_case"] == "target_language"
 
@@ -60,6 +61,12 @@ class CardHints
   end
 
   private
+
+  # Carta propia: solo la pista que escribiste (cuenta como pista de significado: quita "Acerté fácil").
+  def custom_hints
+    text = @card.extra.to_h["hint"].presence
+    text ? [ { "kind" => "own", "text" => text } ] : []
+  end
 
   # "¿Cómo digo?" (Michael, 2026-11-09): la nota de uso de la opción en tu idioma (antes iba siempre
   # a la vista bajo el frente) y su traducción corta, que dice cuál de las opciones es si agregaste

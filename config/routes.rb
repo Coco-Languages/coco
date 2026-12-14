@@ -23,6 +23,9 @@ Rails.application.routes.draw do
     end
     resource :card, path: "carta", only: %i[new create], path_names: { new: "" }
   end
+  # carta propia (el "+" de abajo a la derecha): antes que resources :cards
+  get "/cartas/nueva" => "custom_cards#new", as: :new_custom_card
+  post "/cartas/nueva" => "custom_cards#create", as: :custom_cards
   resources :cards, path: "cartas", only: %i[edit update destroy], path_names: { edit: "editar" } do
     get :source, path: "fuente", on: :member
   end
@@ -57,6 +60,7 @@ Rails.application.routes.draw do
       get "/flashcards/due" => "flashcards#due" # antes de /:id para que "due" no se lea como id
       get "/flashcards" => "flashcards#index"
       post "/flashcards" => "flashcards#create"
+      post "/flashcards/review" => "flashcards#review" # carta propia: la revisión de Coco (CardReview)
       get "/flashcards/:id/source" => "flashcards#source"
       put "/flashcards/:id/study" => "flashcards#study"
       put "/flashcards/:id" => "flashcards#update"

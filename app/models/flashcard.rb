@@ -16,7 +16,9 @@ class Flashcard < ApplicationRecord
   # definition         => frente: definición en meta (la traducción es pista, CardHints); dorso: el término
   # term_translation   => frente: la traducción al nativo ("muffled, dull"); dorso: el término
   # phrase_translation => frente: frase en nativo; dorso: la misma frase en meta
-  enum :card_type, { definition: 0, term_translation: 1, phrase_translation: 2 }, prefix: :type
+  # custom             => carta propia: la escribe el estudiante (CustomCardsController); pista y
+  #                       nota en extra["hint"] / extra["note"], la revisión de Coco en extra["review"]
+  enum :card_type, { definition: 0, term_translation: 1, phrase_translation: 2, custom: 3 }, prefix: :type
 
   # El estado FSRS (lib/fsrs.rb). Una carta nueva es learning, step 0, sin stability.
   enum :state, { learning: 1, review: 2, relearning: 3 }, prefix: :srs
@@ -131,6 +133,11 @@ class Flashcard < ApplicationRecord
     Fsrs::RATINGS.to_h do |quality, rating|
       [quality.to_sym, human_interval(Fsrs.review(fsrs_card, rating, now, fuzz: false).interval)]
     end
+  end
+
+  # La nota del dorso: la de la entrada (la comparten todas sus cartas) o, en una carta propia, la suya.
+  def note
+    captured_term ? captured_term.note : extra.to_h["note"].presence
   end
 
   def times_studied

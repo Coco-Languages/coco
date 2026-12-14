@@ -1,0 +1,17 @@
+<%# Los cuatro campos de una carta propia. card: hash con front/back/hint/note. %>
+<label class="aidict-note-label">
+  <%= t("custom_cards.fields.front") %>
+  <%= text_area_tag :front, card["front"], id: nil, class: "aidict-input", rows: 2, required: true, placeholder: t("custom_cards.fields.front_placeholder") %>
+</label>
+<label class="aidict-note-label">
+  <%= t("custom_cards.fields.back") %>
+  <%= text_area_tag :back, card["back"], id: nil, class: "aidict-input", rows: 2, required: true, placeholder: t("custom_cards.fields.back_placeholder") %>
+</label>
+<label class="aidict-note-label">
+  <%= t("custom_cards.fields.hint") %>
+  <%= text_field_tag :hint, card["hint"], id: nil, class: "aidict-input", placeholder: t("custom_cards.fields.hint_placeholder") %>
+</label>
+<label class="aidict-note-label">
+  <%= t("custom_cards.fields.note") %>
+  <%= text_area_tag :note, card["note"], id: nil, class: "aidict-input", rows: 2, placeholder: t("custom_cards.fields.note_placeholder") %>
+</label>

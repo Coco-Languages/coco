@@ -35,6 +35,17 @@ class Api::V1::FlashcardsController < Api::BaseController
     render json: { error: e.message }, status: :unprocessable_content
   end
 
+  # POST /api/v1/flashcards/review — carta propia: la revisión opcional de Coco antes de crearla.
+  # params: front, back, hint, note. Devuelve { ok, reason, card: {front, back, hint, note}, meta };
+  # nunca falla por la IA (CardReview: cualquier error = ok). Crear sigue siendo POST /flashcards
+  # con card_type custom y extra { hint, note, review }.
+  def review
+    card = CardReview::FIELDS.to_h { |field| [ field, params[field] ] }
+    return render json: { error: I18n.t("cards.blank") }, status: :unprocessable_content if card["front"].blank? || card["back"].blank?
+
+    render json: CardReview.review(card, target_language: @user_language.language, native_language: @native_language)
+  end
+
   # GET /api/v1/flashcards — el mazo completo
   def index
     cards = @user_language.flashcards.includes(:captured_term).order(created_at: :desc)
@@ -137,7 +148,7 @@ class Api::V1::FlashcardsController < Api::BaseController
                # lo pesado (response_json completo) sigue siendo bajo demanda.
                'context' => card.captured_term&.context,
                # tu nota sobre la entrada: va en el dorso, debajo de la respuesta
-               'note' => card.captured_term&.note,
+               'note' => card.note,
                # los cuatro botones y a cuánto empuja cada uno
                'study_buttons' => card.study_buttons,
                # los puntitos de la carta (0 = de repaso, sin puntitos)

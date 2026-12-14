@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_30_000006) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -68,10 +68,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_30_000006) do
     t.bigint "user_id", null: false
     t.bigint "language_id", null: false
     t.bigint "captured_term_id"
-    t.integer "card_type", null: false, comment: "0 definition, 1 term_translation, 2 phrase_translation"
+    t.integer "card_type", null: false, comment: "0 definition, 1 term_translation, 2 phrase_translation, 3 custom (carta propia: la escribe el estudiante, sin entrada)"
     t.text "front", null: false, comment: "Texto propio de la carta: no cambia si la acepción se fusiona o reescribe"
     t.text "back", null: false, comment: "Texto propio de la carta: no cambia si la acepción se fusiona o reescribe"
-    t.jsonb "extra", default: {}, null: false, comment: "Pista opcional ('hint') en el idioma nativo"
+    t.jsonb "extra", default: {}, null: false, comment: "Pista opcional ('hint'). En una carta propia también 'note' (la nota del dorso) y 'review' (la revisión de Coco: ok, reason, suggested, chosen tuya|coco, meta con modelo y segundos; nil si no se pidió)"
     t.datetime "next_action_date"
     t.datetime "last_action_date"
     t.integer "repetition_streak"

@@ -13,6 +13,7 @@ es:
     list: Lista
     study: Estudiar
     study_now: Estudiar ahora
+    new_card: "Nueva carta"
     close: Cerrar
     ui_language: Idioma de la interfaz
   sessions:
@@ -89,6 +90,7 @@ es:
       definition: Definición
       term_translation: Traducción
       phrase_translation: Frase
+      custom: "Carta propia"
       with_sentence: "Con tu oración"
       just_phrase: "Solo la frase"
     help:
@@ -117,6 +119,31 @@ es:
     create:
       notice: "Carta añadida a tu mazo: “%{front}” → “%{back}”"
     blank: El frente y el dorso no pueden quedar vacíos.
+  custom_cards:
+    new:
+      title: "Tu carta"
+      help: "¿Ya sabes qué carta quieres? Escríbela tú: en el frente lo que vas a ver, en el dorso lo que vas a decir."
+      review: "Que Coco la revise antes de guardarla"
+      submit: "Agregar al mazo"
+      submitting: "Guardando…"
+    create:
+      notice: "Carta añadida a tu mazo: “%{front}” → “%{back}”"
+      notice_reviewed: "Coco la revisó y no encontró nada que cambiar. Carta añadida: “%{front}” → “%{back}”"
+    review:
+      title: "Coco sugiere un cambio"
+      tuya: "La tuya"
+      coco: "La de Coco"
+      use_tuya: "Usar la mía"
+      use_coco: "Usar la de Coco"
+    fields:
+      front: "Frente"
+      front_placeholder: "Lo que vas a ver: en tu idioma, o una pista"
+      back: "Dorso"
+      back_placeholder: "Lo que vas a decir, en el idioma que aprendes"
+      hint: "Pista (opcional)"
+      hint_placeholder: "Te ayuda si te atoras"
+      note: "Nota (opcional)"
+      note_placeholder: "De dónde salió, cuándo se usa"
   study:
     show:
       progress_total:
@@ -158,6 +185,7 @@ es:
       meaning: "Significado completo"
       translation: "La palabra en tu idioma"
       sentence: "En otra oración"
+      own: "Tu pista"
     grades:
       wrong: "Lo olvidé"
       hard: "Apenas acerté"

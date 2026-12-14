@@ -1,0 +1,109 @@
+# La revisión opcional de una carta propia (coco-hq/docs/carta-propia.md › "Qué revisa la IA").
+# El estudiante escribe frente, dorso, pista y nota; si marca "Que Coco la revise", un modelo
+# barato la mira antes de guardarla. Si ve un problema, devuelve la carta corregida y la razón en
+# una frase; el estudiante elige la suya o la de Coco (la carta es suya: ninguna va marcada).
+#
+# Regla de oro: solo habla si algo de la lista falla; en la duda, la carta está bien. Si sugiere en
+# casi todas, la gente deja de leerla.
+#
+# NUNCA lanza: cualquier error (API caída, timeout, respuesta rara) = la carta está bien y se guarda
+# tal cual, con el error en meta.
+class CardReview
+  # "un modelo de IA barato" (Michael, 2026-12-13). Sonnet si Haiku corrige oraciones correctas.
+  MODEL_DEFAULT = "claude-haiku-5-5".freeze
+  TIMEOUT = 10
+  MAX_TOKENS = 1_000
+  FIELDS = %w[front back hint note].freeze
+
+  SYSTEM_PROMPT = <<~PROMPT.freeze
+    You review a flashcard that a language learner wrote themselves. The card has:
+    - front: what the learner will see (usually in their native language, or a clue).
+    - back: what the learner must produce, in the target language.
+    - hint (optional): an extra clue the learner can open while studying.
+    - note (optional): shown with the back (where it came from, when it's used).
+
+    Check ONLY these things, in this order (the first ones are the expensive errors):
+    1. The back is correct in the target language: spelling, grammar, and natural for a native
+       speaker. Memorizing a mistake for months is the worst outcome.
+    2. Front and back mean the same thing, in the same register.
+    3. Neither the front nor the hint gives away the answer. If the card is backwards (the front
+       is the target-language answer and the back is the translation), flip it. A front in the
+       target language is fine if it's a definition or clue that doesn't contain the answer.
+    4. The front has only one good answer. If several answers would be right and the learner
+       clearly means one, add a short clarifier in parentheses to the front.
+    5. Usage warnings (vulgar, slang, regional, old-fashioned) are not errors: don't change the
+       card for them; add one short line about it to the note.
+
+    Golden rule: only flag a problem if one of these checks fails. When in doubt, the card is fine.
+    Never comment on style, capitalization or punctuation. Change the minimum and keep the
+    learner's own words everywhere else.
+
+    Output:
+    - ok: true if nothing needs changing.
+    - reason: null if ok; otherwise ONE short sentence in the learner's native language, in plain
+      words, saying what you changed and why.
+    - front, back, hint, note: the full card as you suggest it (when ok, copy the learner's card
+      exactly; null for an empty hint or note).
+  PROMPT
+
+  NULLABLE = { anyOf: [ { type: "string" }, { type: "null" } ] }.freeze
+  OUTPUT_SCHEMA = {
+    type: "object", additionalProperties: false,
+    properties: { ok: { type: "boolean" }, reason: NULLABLE, front: { type: "string" }, back: { type: "string" },
+                  hint: NULLABLE, note: NULLABLE },
+    required: %w[ok reason front back hint note]
+  }.freeze
+
+  def self.model
+    ENV["CARD_REVIEW_MODEL"] || MODEL_DEFAULT
+  end
+
+  # card: { "front" =>, "back" =>, "hint" =>, "note" => }. target/native: Language.
+  # Devuelve { "ok" =>, "reason" =>, "card" => {front, back, hint, note}, "meta" => {...} }.
+  def self.review(card, target_language:, native_language:)
+    card = card.to_h.stringify_keys.slice(*FIELDS).transform_values { |value| value.to_s.strip.presence }
+    return ok(card, "model" => "test") if Rails.env.test? || AiDictionary.api_key.blank?
+
+    started_at = Time.current
+    output, usage = call_api(card, target_language, native_language)
+    meta = { "model" => model, "seconds" => (Time.current - started_at).round(2), "usage" => usage }
+    suggested = output.slice(*FIELDS).transform_values { |value| value.to_s.strip.presence }
+    # "ok: false" con la misma carta (o sin dorso) no es una sugerencia: no hay nada que elegir
+    return ok(card, meta) if output["ok"] || suggested == card || suggested["front"].blank? || suggested["back"].blank?
+
+    { "ok" => false, "reason" => output["reason"].to_s.strip.presence, "card" => suggested, "meta" => meta }
+  rescue StandardError => e
+    Rails.logger.warn("[card_review] #{e.class}: #{e.message.truncate(300)}")
+    Rails.error.report(e, handled: true)
+    ok(card, "model" => model, "error" => "#{e.class}: #{e.message.truncate(200)}")
+  end
+
+  def self.ok(card, meta)
+    { "ok" => true, "reason" => nil, "card" => card, "meta" => meta }
+  end
+
+  def self.call_api(card, target_language, native_language)
+    content = { target_language: target_language&.name, native_language: native_language&.name || "English" }
+              .merge(card.compact).to_json
+    response = HTTParty.post(
+      AiDictionary::API_URL,
+      timeout: TIMEOUT,
+      headers: { "x-api-key" => AiDictionary.api_key, "anthropic-version" => AiDictionary::ANTHROPIC_VERSION,
+                 "content-type" => "application/json" },
+      body: {
+        model: model, max_tokens: MAX_TOKENS,
+        thinking: AiDictionary.thinking_config(model), # revisar una carta no necesita pensar: velocidad
+        system: SYSTEM_PROMPT,
+        output_config: { format: { type: "json_schema", schema: OUTPUT_SCHEMA } },
+        messages: [ { role: "user", content: content } ]
+      }.compact.to_json
+    )
+    raise "Anthropic API error #{response.code}: #{response.body.to_s.truncate(300)}" unless response.code == 200
+
+    parsed = JSON.parse(response.body)
+    text = (parsed["content"] || []).find { |block| block["type"] == "text" }&.dig("text")
+    [ AiText.repair(JSON.parse(text.to_s)), parsed["usage"] ]
+  end
+
+  private_class_method :ok, :call_api
+end

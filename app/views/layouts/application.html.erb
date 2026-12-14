@@ -41,6 +41,8 @@
     </main>
 
     <% if current_user %>
+      <%# carta propia: el "+" de abajo a la derecha (Michael, 2026-12-14; provisional hasta el diseño de Paco) %>
+      <%= link_to "+", new_custom_card_path, class: "fab", title: t("nav.new_card"), aria: { label: t("nav.new_card") } unless controller_name == "custom_cards" %>
       <nav class="tabbar">
         <%= link_to t("nav.search"), root_path, class: ["tabbar-item", ("tabbar-item--active" if controller_name == "searches" || params[:buscado])] %>
         <%= link_to t("nav.list"), terms_path, class: ["tabbar-item", ("tabbar-item--active" if controller_name.in?(%w[terms cards]) && !params[:buscado])] %>

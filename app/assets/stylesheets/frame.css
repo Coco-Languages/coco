@@ -14,7 +14,7 @@ html, body {
 .frame {
   max-width: 700px;
   margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 76px);
+  padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 140px);
 }
 
 .tabbar {
@@ -69,4 +69,39 @@ html, body {
   .aidict-row { flex-wrap: wrap; row-gap: 6px; }
   .aidict-row-gloss { flex: 1 1 50%; min-width: 0; }
   .aidict-row .aidict-level--compact { flex-basis: 100%; }
+}
+
+/* Carta propia: el "+" de abajo a la derecha, encima de la barra de pestañas (provisional hasta el
+   diseño de Paco). */
+.fab {
+  position: fixed;
+  right: 18px;
+  bottom: calc(env(safe-area-inset-bottom) + 66px);
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #fd9d5d;
+  color: #0b1622;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 52px;
+  text-align: center;
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  z-index: 10;
+}
+
+.aidict-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #c9ced4;
+  font-size: 14px;
+  margin: 0 0 16px;
+}
+
+.aidict-custom-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
