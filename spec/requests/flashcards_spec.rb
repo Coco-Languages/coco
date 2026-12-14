@@ -144,6 +144,42 @@ RSpec.describe 'FlashcardsController', type: :request do
       )
     end
 
+    # Paco, 24/11: dos búsquedas de "esperar con ansias" dieron opciones distintas; la extensión
+    # mostraba la 2.ª y "Añadir al mazo" en su opción 2 armaba la carta con la opción 2 de la 1.ª.
+    context 'con dos búsquedas de la misma frase' do
+      let(:first_answer) do
+        { 'detected_case' => 'native_language',
+          'translation_options' => [
+            { 'target_phrase' => 'I look forward to', 'native_translation' => 'espero con ilusión' },
+            { 'target_phrase' => "I'm really looking forward to", 'native_translation' => 'tengo muchas ganas de' }
+          ] }
+      end
+      let(:second_answer) do
+        { 'detected_case' => 'native_language',
+          'translation_options' => [
+            { 'target_phrase' => "I'm looking forward to", 'native_translation' => 'tengo muchas ganas de que llegue' },
+            { 'target_phrase' => "I can't wait for", 'native_translation' => 'no puedo esperar a que llegue' }
+          ] }
+      end
+      let!(:ct) { captured_with(first_answer, term: 'esperar con ansias') }
+      let!(:second) { ct.ai_responses.create!(question: nil, response_json: second_answer, meta: {}, created_at: 1.second.from_now) }
+
+      it 'con response_id, las cartas salen de la respuesta que se ve' do
+        get "/api/v1/captured_terms/#{ct.id}/flashcard_candidates?response_id=#{second.id}", headers: headers
+
+        option = json[:candidates].find { |c| c[:option] == 1 }
+        expect(option.values_at(:front, :back)).to eq([ 'esperar con ansias', "I can't wait for" ]) # frente = lo buscado (#79)
+      end
+
+      it 'sin response_id (o uno ajeno), de la primera, como antes' do
+        ajena = captured_with(second_answer, term: 'otra').ai_responses.first
+
+        get "/api/v1/captured_terms/#{ct.id}/flashcard_candidates?response_id=#{ajena.id}", headers: headers
+
+        expect(json[:candidates].find { |c| c[:option] == 1 }[:back]).to eq("I'm really looking forward to")
+      end
+    end
+
     it 'no propone nada si el término no se reconoció' do
       ct = captured_with({ 'detected_case' => 'unrecognizable' }, term: 'ndo la')
 

@@ -4,6 +4,11 @@ class User < ApplicationRecord
   has_many :user_languages, dependent: :destroy
   has_many :captured_terms, dependent: :destroy
   has_many :flashcards, dependent: :destroy
+
+  # Quien puede abrir /admin: los correos de ADMIN_EMAILS (separados por comas); sin ella, nadie.
+  def admin?
+    ENV["ADMIN_EMAILS"].to_s.split(",").map { |e| e.strip.downcase }.include?(email.to_s.downcase)
+  end
   has_many :reports, dependent: :destroy
 
   normalizes :email, with: ->(email) { email.strip.downcase }

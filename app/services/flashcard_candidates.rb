@@ -7,13 +7,16 @@
 # El usuario elige UNA de las candidatas en el modal (ver coco-hq/archive/VERSION1_TASKS.md sección 4).
 class FlashcardCandidates
   # Devuelve un array de hashes {card_type, front, back, extra} — listos para crear una Flashcard.
-  def self.for(captured_term)
-    data = initial_response(captured_term)
+  # response_id: la AiResponse que el usuario está viendo (la extensión muestra la de SU búsqueda,
+  # que puede no ser la primera de la entrada). Sin él, o si no es de esta entrada, la primera.
+  def self.for(captured_term, response_id: nil)
+    record = shown_record(captured_term, response_id)
+    data = record&.response_json
     return [] if data.blank?
 
     case data['detected_case']
     when 'target_language' then from_target(captured_term, data)
-    when 'native_language' then from_native(captured_term, data)
+    when 'native_language' then from_native(captured_term, data, record)
     else [] # other_language / unrecognizable: no hay material para una carta
     end
   end
@@ -77,8 +80,8 @@ class FlashcardCandidates
   # carta de la opción i para la extensión vieja (0.4.11), que la crea de un toque.
   # La nota de uso y la traducción de la opción NO se ven en el frente: son pistas (CardHints).
   # extra["option"] = la opción, para marcar la fila como hecha (TermSummary.option_phrases).
-  def self.from_native(captured_term, data)
-    sentence = initial_record(captured_term)&.meta.to_h['context_sentence'].presence || captured_term.context.presence
+  def self.from_native(captured_term, data, record)
+    sentence = record&.meta.to_h['context_sentence'].presence || captured_term.context.presence
     per_option = Array(data['translation_options']).each_with_index.filter_map do |option, index|
       next if option['target_phrase'].blank?
 
@@ -125,13 +128,10 @@ class FlashcardCandidates
   end
 
   # la definición inicial (question: nil); los follow-ups del botón "?" no generan cartas
-  def self.initial_response(captured_term)
-    initial_record(captured_term)&.response_json
+  def self.shown_record(captured_term, response_id)
+    initial = captured_term.ai_responses.select { |r| r.question.nil? }
+    (response_id.present? && initial.find { |r| r.id == response_id.to_i }) || initial.min_by(&:created_at)
   end
 
-  def self.initial_record(captured_term)
-    captured_term.ai_responses.min_by(&:created_at)
-  end
-
-  private_class_method :from_target, :from_native, :sentence_card, :pick_example, :initial_response, :initial_record
+  private_class_method :from_target, :from_native, :sentence_card, :pick_example, :shown_record
 end

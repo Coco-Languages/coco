@@ -20,13 +20,15 @@
               <% if in_deck.include?(op["target_phrase"]) %>
                 <span class="aidict-option-card aidict-option-card--done"><%= t(".option_in_deck") %></span>
               <% else %>
-                <%= link_to t("terms.show.add_to_deck"), new_term_card_path(term, opcion: index), class: "aidict-option-card" %>
+                <%= link_to t("terms.show.add_to_deck"), new_term_card_path(term, opcion: index, respuesta: local_assigns[:response_id]), class: "aidict-option-card" %>
               <% end %>
             <% end %>
           </div>
           <div class="aidict-option-translation"><%= op["native_translation"] %></div>
-          <% if op["frequency_level"] || Array(op["registers"]).any? || op["region"].present? %>
+          <% if op["frequency_level"] || Array(op["registers"]).any? || op["region"].present? || op["fit"] == "loose" %>
             <div class="aidict-option-chips">
+              <%# su lectura más común no es lo que quieres decir: va al final (AiDictionary.rank_options) %>
+              <% if op["fit"] == "loose" %><span class="aidict-chip aidict-chip--usage aidict-chip--warning"><%= t(".loose_fit") %></span><% end %>
               <%= render "dictionary/level_badge", summary: { "frequency_level" => op["frequency_level"] }, compact: true %>
               <%= render "dictionary/usage_tags", summary: { "registers" => Array(op["registers"]) - %w[neutral], "region" => op["region"].presence } %>
             </div>

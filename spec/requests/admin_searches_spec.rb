@@ -50,6 +50,20 @@ RSpec.describe "Admin: búsquedas", type: :request do
     expect(response.body).not_to include("paco@example.com")
   end
 
+  it "muestra las cifras de reúso arriba, y el link de admin al pie solo a un admin" do
+    with_admins("michael@example.com")
+    get "/admin/busquedas"
+    expect(response.body).to include("admin-stats")
+    expect(SearchStats.searches[:all]).to include(total: 1, full: 1, reused: 0, recycled: 0, users: 1)
+    expect(SearchStats.searches(now: 8.days.from_now)[:week][:total]).to eq(0)
+
+    get "/lista"
+    expect(response.body).to include('href="/admin/busquedas"')
+    with_admins("otra@example.com")
+    get "/lista"
+    expect(response.body).not_to include('href="/admin/busquedas"')
+  end
+
   it "no existe para quien no es admin, ni sin ADMIN_EMAILS" do
     with_admins(nil)
     get "/admin/busquedas"

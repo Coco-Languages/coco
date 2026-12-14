@@ -7,7 +7,8 @@ class CardsController < ApplicationController
   # oración y solo la frase). Se elige antes de crear (Michael, 2026-11-12).
   def new
     @term = current_language.captured_terms.includes(:ai_responses).find(params[:term_id])
-    @candidates = FlashcardCandidates.for(@term)
+    # ?respuesta=ID: la respuesta que se estaba viendo (sin él, la primera de la entrada)
+    @candidates = FlashcardCandidates.for(@term, response_id: params[:respuesta])
     @candidates = @candidates.select { |card| card[:option] == params[:opcion].to_i } if params[:opcion].present?
   end
 

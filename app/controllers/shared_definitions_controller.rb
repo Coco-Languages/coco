@@ -51,6 +51,7 @@ class SharedDefinitionsController < ApplicationController
   # la entrada (user_id + language_id, como user_language.captured_terms).
   OtherLanguage = Struct.new(:user, :language) do
     def language_id = language.id
+    def user_id = user.id
     def fluency_level = nil
     def captured_terms = CapturedTerm.where(user_id: user.id, language_id: language.id)
   end
