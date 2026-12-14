@@ -32,6 +32,14 @@ class CaptureSearch
   # (AiDictionary::HEAD_KEYS) en cuanto llega, antes del matiz; si se recicla o se reusa una
   # acepción, la respuesta completa ya está y no hay cabeza que adelantar.
   def call(&on_head)
+    return search(&on_head) if @params[:force_new_sense]
+
+    SearchInFlight.run([ @user_language.user_id, lookup_key ]) { search(&on_head) }.first
+  end
+
+  private
+
+  def search(&on_head)
     key = lookup_key
     unless @params[:force_new_sense]
       recycled = recycle_sense || recycle(key) || recycle_lemma

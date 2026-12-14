@@ -175,6 +175,19 @@ RSpec.describe 'AiDictionaryController', type: :request do
         expect(json[:response][:detected_case]).to eq('target_language')
       end
 
+      # Paco, 24/11: Enter otra vez a los 5 s, con la primera esperando a la IA. La segunda espera
+      # a la primera (SearchInFlight, por usuario + llave) y sale reciclada.
+      it 'pasa por SearchInFlight con usuario + llave, así una idéntica en curso espera a la primera' do
+        expect(SearchInFlight).to receive(:run).with([ user.id, kind_of(String) ]).twice.and_call_original
+
+        search('llevar', 'Llevo dos horas esperando.')
+        first_key = AiResponse.last.meta['lookup_key']
+        search('llevar', 'Llevo dos horas esperando.')
+
+        expect(SearchInFlight.running?([ user.id, first_key ])).to be(false) # se libera al terminar
+        expect(AiResponse.count).to eq(1)
+      end
+
       it 'contexto distinto: vuelve a preguntar (puede ser otro sentido)' do
         expect(AiDictionary).to receive(:lookup).twice.and_call_original
 
