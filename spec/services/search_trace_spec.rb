@@ -47,7 +47,8 @@ RSpec.describe SearchTrace, "#flags" do
   it "separa el texto arreglado al leer del que el usuario todavía ve con escapes" do
     term.sense_id = 1
     expect(trace({ "repaired_text" => true }, target).flags).to eq([ :repaired_text ])
-    expect(trace({ "dropped_options" => [ "de un día para otro" ] }, target).flags).to eq([ :dropped_options ])
+    expect(trace({ "loose_options" => [ "de un día para otro" ] }, target).flags).to eq([ :loose_options ])
+    expect(trace({ "dropped_options" => [ "de un día para otro" ] }, target).flags).to eq([ :loose_options ]) # las de antes
     expect(trace({}, target('la opci\\u00f3n')).flags).to eq([ :garbled_text ])
     expect(trace({ "repaired_text" => true }, target('la opci\\u00f3n')).flags).to eq([ :garbled_text ])
   end

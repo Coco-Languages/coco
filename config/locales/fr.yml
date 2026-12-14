@@ -189,6 +189,7 @@ fr:
       ways_to_say_it: Façons de le dire
       open_option: "Voir l’entrée"
       option_in_deck: "✓ Dans le paquet"
+      loose_fit: "⚠️ Peut être mal compris"
       other_language: Ça semble être une autre langue
       unrecognizable: Ce terme n'a pas pu être reconnu. Vérifie l'orthographe ou donne plus de contexte.
       meaning: Sens
@@ -357,7 +358,7 @@ fr:
           uses_word: la définition utilise le mot
           slow_head: gloss lent (> 5 s)
           repaired_text: "texte échappé réparé (coupé ?)"
-          dropped_options: "options « comment dire ? » mal ajustées masquées"
+          loose_options: "options « comment dire ? » peut-être mal ajustées (⚠️)"
           garbled_text: "l'utilisateur voit des échappements (\\u00f3)"
           duplicate_entry: entrée en double
         steps:

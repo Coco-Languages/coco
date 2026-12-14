@@ -186,7 +186,7 @@ RSpec.describe "App web", type: :request do
           "usage_note_native_lang" => "neutral", "frequency_level" => 3, "registers" => [ "neutral" ], "region" => "",
           "sentence_in_target" => "Reveló la respuesta antes de que pudiera adivinar." },
         { "target_phrase" => "soplar", "native_translation" => "to tip off", "usage_note_target_lang" => "coloquial",
-          "usage_note_native_lang" => "colloquial", "frequency_level" => 5, "registers" => [ "vulgar" ], "region" => "España",
+          "usage_note_native_lang" => "colloquial", "frequency_level" => 5, "registers" => [ "vulgar" ], "region" => "España", "fit" => "loose",
           "sentence_in_target" => "" }
       ]
     })
@@ -195,6 +195,7 @@ RSpec.describe "App web", type: :request do
 
     body = response.body
     expect(body).to include("See entry", "📍 España", "aidict-chip--region", "aidict-chip--warning")
+    expect(body.scan("⚠️ May be misread").size).to eq(1) # solo la loose
     expect(body.scan("aidict-chip--level").size).to eq(2) # una por opción, ninguna en la cabeza
     expect(body).not_to include("to reveal a secret", "revelar, soplar") # sin seña ni traducción en la cabeza
     expect(body).to include("word=revelar", "context=Revel%C3%B3+la+respuesta", "go=1")

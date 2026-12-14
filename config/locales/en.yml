@@ -190,6 +190,7 @@ en:
       ways_to_say_it: Ways to say it
       open_option: "See entry"
       option_in_deck: "✓ In deck"
+      loose_fit: "⚠️ May be misread"
       other_language: This looks like another language
       unrecognizable: This term couldn't be recognized. Check the spelling or give it more context.
       meaning: Meaning
@@ -359,7 +360,7 @@ en:
           uses_word: definition uses the word
           slow_head: slow gloss (> 5 s)
           repaired_text: "escaped text repaired (cut off?)"
-          dropped_options: "hid loose «how do I say» options"
+          loose_options: "showed loose «how do I say» options (⚠️)"
           garbled_text: "user sees escapes (\\u00f3)"
           duplicate_entry: duplicate entry
         steps:

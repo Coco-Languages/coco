@@ -190,6 +190,7 @@ es:
       ways_to_say_it: Maneras de decirlo
       open_option: "Ver entrada"
       option_in_deck: "✓ En el mazo"
+      loose_fit: "⚠️ Puede malinterpretarse"
       other_language: Esto parece estar en otro idioma
       unrecognizable: No se pudo reconocer este término. Revisa que esté bien escrito o dale más contexto.
       meaning: Significado
@@ -359,7 +360,7 @@ es:
           uses_word: la definición usa la palabra
           slow_head: gloss lento (> 5 s)
           repaired_text: "texto con escapes arreglado (¿cortado?)"
-          dropped_options: "ocultó opciones de «¿cómo digo?» que no encajaban"
+          loose_options: "mostró opciones de «¿cómo digo?» que quizá no encajan (⚠️)"
           garbled_text: "el usuario ve escapes (\\u00f3)"
           duplicate_entry: entrada duplicada
         steps:
