@@ -47,23 +47,22 @@ RSpec.describe AiDictionary do
   describe ".rank_options (¿cómo digo?)" do
     def op(phrase, fit) = { "target_phrase" => phrase, "fit" => fit }
 
-    it "ordena por fit (estable) y quita las loose" do
+    it "ordena por fit (estable), deja las loose al final y quita las repetidas" do
       data = { "detected_case" => "native_language", "translation_options" => [
-        op("de un día para otro", "loose"), op("en cualquier momento", "close"), op("cualquier día de estos", "exact"),
-        op("de un momento a otro", "close")
+        op("compensación", "loose"), op("equilibrio", "close"), op("disyuntiva", "exact"),
+        op("Equilibrio ", "exact"), op("compromiso", "loose")
       ] }
-      ranked, dropped = described_class.rank_options(data)
-      expect(ranked["translation_options"].map { |o| o["target_phrase"] })
-        .to eq([ "cualquier día de estos", "en cualquier momento", "de un momento a otro" ])
-      expect(dropped).to eq([ "de un día para otro" ])
+      ranked, loose = described_class.rank_options(data)
+      expect(ranked["translation_options"].map { |o| [ o["target_phrase"], o["fit"] ] })
+        .to eq([ [ "disyuntiva", "exact" ], [ "Equilibrio ", "exact" ], [ "compensación", "loose" ], [ "compromiso", "loose" ] ])
+      expect(loose).to eq([ "compensación", "compromiso" ])
     end
 
-    it "si todas son loose las deja (mejor algo que nada); sin fit (respuestas viejas) no toca nada" do
-      all_loose = { "translation_options" => [ op("a", "loose"), op("b", "loose") ] }
-      expect(described_class.rank_options(all_loose)).to eq([ all_loose, [] ])
+    it "sin fit (respuestas viejas) no toca nada" do
       old = { "translation_options" => [ { "target_phrase" => "b" }, { "target_phrase" => "a" } ] }
       expect(described_class.rank_options(old)).to eq([ old, [] ])
       expect(described_class.rank_options({ "detected_case" => "target_language" })).to eq([ { "detected_case" => "target_language" }, [] ])
     end
   end
+
 end

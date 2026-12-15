@@ -77,7 +77,7 @@ module OpenAiDictionary
     raise AiDictionary::Error, "Respuesta incompleta: #{final.to_json[0, 300]}" if final&.dig("status") == "incomplete"
     raise AiDictionary::Error, "Respuesta sin texto" if text.blank?
 
-    data, _dropped = AiDictionary.rank_options(JSON.parse(text))
+    data, _loose = AiDictionary.rank_options(JSON.parse(text))
     AiDictionary::Result.new(
       AiText.repair(data),
       { "model" => final&.dig("model") || model, "seconds" => (Time.current - started_at).round(2),

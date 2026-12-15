@@ -16,6 +16,7 @@ es:
     new_card: "Nueva carta"
     close: Cerrar
     ui_language: Idioma de la interfaz
+    admin: Admin
   sessions:
     new:
       email: correo
@@ -58,6 +59,7 @@ es:
       submit: Buscar
       submitting: Buscando…
       nuance_coming: Llega el matiz…
+      in_progress: Ya se está buscando. Un momento…
     create:
       blank: Escribe una palabra o frase.
       failed: La búsqueda falló. Intenta de nuevo.
@@ -218,6 +220,7 @@ es:
       ways_to_say_it: Maneras de decirlo
       open_option: "Ver entrada"
       option_in_deck: "✓ En el mazo"
+      loose_fit: "⚠️ Puede malinterpretarse"
       other_language: Esto parece estar en otro idioma
       unrecognizable: No se pudo reconocer este término. Revisa que esté bien escrito o dale más contexto.
       meaning: Significado
@@ -358,6 +361,20 @@ es:
         tokens: "%{input} entrada · %{output} salida · %{cached} en caché"
         newer: "← Más nuevas"
         older: "Más viejas →"
+        stats:
+          title: "Reúso"
+          periods:
+            week: "7 días"
+            month: "30 días"
+            all: "Todo"
+          rows:
+            total: "Búsquedas"
+            full: "Respuesta nueva de la IA"
+            reused: "Acepción reusada"
+            recycled: "Respuesta reciclada (gratis)"
+            saved: "Sin llamada completa a la IA"
+            users: "Usuarios que buscaron"
+          senses: "%{live} acepciones vivas · %{searched_twice} con 2+ búsquedas · %{shared} compartidas por 2+ usuarios"
         paths:
           recycled: reciclada
           reused: acepción reusada
@@ -387,7 +404,7 @@ es:
           uses_word: la definición usa la palabra
           slow_head: gloss lento (> 5 s)
           repaired_text: "texto con escapes arreglado (¿cortado?)"
-          dropped_options: "ocultó opciones de «¿cómo digo?» que no encajaban"
+          loose_options: "mostró opciones de «¿cómo digo?» que quizá no encajan (⚠️)"
           garbled_text: "el usuario ve escapes (\\u00f3)"
           duplicate_entry: entrada duplicada
         steps:

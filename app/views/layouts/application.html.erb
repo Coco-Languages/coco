@@ -38,6 +38,10 @@
       <%= yield %>
       <%# al pie de todas las páginas (Paco, 2026-11-09: antes solo en la lista); solo en GET: el link repite la URL actual %>
       <%= render "shared/locale_switch" if request.get? %>
+      <%# solo para ADMIN_EMAILS: la entrada a las herramientas de admin, discreta al pie %>
+      <% if current_user&.admin? && controller_path != "admin/searches" %>
+        <p class="admin-footer-link"><%= link_to t("nav.admin"), admin_searches_path %></p>
+      <% end %>
     </main>
 
     <% if current_user %>

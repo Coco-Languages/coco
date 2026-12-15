@@ -101,6 +101,17 @@ RSpec.describe 'AiDictionaryController', type: :request do
         expect(term.ai_responses.count).to eq(2) # cada captura conserva su búsqueda
         expect(term.ai_responses.last.meta['searched_term']).to eq('Aprovechar')
         expect(json[:captured_term][:times_seen]).to eq(2)
+        # la respuesta que se muestra es la de ESTA búsqueda: las cartas salen de ella
+        expect(json[:response_id]).to eq(term.ai_responses.max_by(&:created_at).id)
+      end
+
+      it 'un re-clic en la misma búsqueda devuelve la respuesta que ya tenía' do
+        search('aprovechar', 6)
+        first_id = json[:response_id]
+        post '/api/v1/ai_dictionary/search', params: { word_or_phrase: 'aprovechar' }, headers: headers # reciclada
+
+        expect(first_id).to be_present
+        expect(json[:response_id]).to eq(first_id)
       end
 
       it 'una entrada vieja sin etiquetas de uso las gana al volver a buscarla' do
@@ -162,6 +173,19 @@ RSpec.describe 'AiDictionaryController', type: :request do
         expect(term.ai_responses.count).to eq(1)
         expect(json[:captured_term][:times_seen]).to eq(1)
         expect(json[:response][:detected_case]).to eq('target_language')
+      end
+
+      # Paco, 24/11: Enter otra vez a los 5 s, con la primera esperando a la IA. La segunda espera
+      # a la primera (SearchInFlight, por usuario + llave) y sale reciclada.
+      it 'pasa por SearchInFlight con usuario + llave, así una idéntica en curso espera a la primera' do
+        expect(SearchInFlight).to receive(:run).with([ user.id, kind_of(String) ]).twice.and_call_original
+
+        search('llevar', 'Llevo dos horas esperando.')
+        first_key = AiResponse.last.meta['lookup_key']
+        search('llevar', 'Llevo dos horas esperando.')
+
+        expect(SearchInFlight.running?([ user.id, first_key ])).to be(false) # se libera al terminar
+        expect(AiResponse.count).to eq(1)
       end
 
       it 'contexto distinto: vuelve a preguntar (puede ser otro sentido)' do

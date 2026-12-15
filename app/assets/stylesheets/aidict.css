@@ -116,13 +116,14 @@
   cursor: pointer;
 }
 
-.aidict-btn-search:disabled {
+.aidict-btn-search:disabled,
+.aidict-btn-search--waiting {
   opacity: 0.55;
   cursor: default;
 }
 
 /* "Buscando…" late como "Llega el matiz…" hasta que llega la cabeza (search_controller.js) */
-.aidict-btn-search--busy:disabled {
+.aidict-btn-search--busy {
   opacity: 1;
   animation: aidict-pulse 1.2s ease-in-out infinite;
 }
@@ -537,6 +538,12 @@
 
 .aidict-notice {
   color: #898d92;
+}
+
+/* "Ya se está buscando" al repetir la búsqueda mientras corre (search_controller.js) */
+.aidict-search-notice {
+  align-self: flex-end;
+  font-size: 14px;
 }
 
 .aidict-unit-notice {
@@ -1843,3 +1850,12 @@
 .aidict-btn-delete-card {
   margin-top: 28px;
 }
+
+/* /admin/busquedas: cifras de reúso (SearchStats) y el link de admin al pie */
+.admin-stats { width: 100%; border-collapse: collapse; font-size: 14px; margin: 4px 0 6px; }
+.admin-stats th, .admin-stats td { padding: 5px 6px; border-bottom: 1px solid #2a3340; text-align: right; }
+.admin-stats tbody th { text-align: left; font-weight: 400; color: #9aa4b2; }
+.admin-stats thead th { color: #9aa4b2; font-weight: 600; }
+.admin-stats-note { font-size: 13px; color: #9aa4b2; margin: 0 0 18px; }
+.admin-footer-link { text-align: center; font-size: 13px; margin: 0 0 8px; }
+.admin-footer-link a { color: #9aa4b2; text-decoration: none; }

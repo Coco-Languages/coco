@@ -42,7 +42,8 @@ class CardHints
   def initialize(card)
     @card = card
     @term = card.captured_term
-    @data = @term&.ai_responses&.select { |response| response.question.nil? }&.min_by(&:created_at)&.response_json
+    @initial = (@term&.ai_responses&.select { |response| response.question.nil? } || []).sort_by(&:created_at)
+    @data = @initial.first&.response_json
   end
 
   # [{ "kind" => "short" | "meaning" | "translation" | "sentence", "text" => ... }]
@@ -73,8 +74,11 @@ class CardHints
   # varias con la misma oración o con el mismo término de frente ("Solo la frase", desde 2026-11-30;
   # en las cartas viejas el frente ya es esa traducción y se salta). Si la nota nombra la opción, se tapa. Sin oraciones: el dorso ya es
   # tu oración.
+  # La opción se busca en todas las respuestas de la entrada, no solo la primera: la carta pudo salir
+  # de otra búsqueda de la misma frase (FlashcardCandidates con response_id).
   def native_hints
-    option = Array(@data["translation_options"]).find do |op|
+    options = @initial.flat_map { |response| Array(response.response_json.is_a?(Hash) ? response.response_json["translation_options"] : nil) }
+    option = options.find do |op|
       op["target_phrase"].present? && [ @card.extra.to_h["option"], @card.back ].include?(op["target_phrase"])
     end
     note = option&.dig("usage_note_native_lang").presence || @card.extra.to_h["hint"]
