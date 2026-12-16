@@ -304,6 +304,14 @@ RSpec.describe "App web", type: :request do
     expect(response.body).to include("⚠ Vulgar", "Slang", "México", "in México, most understand it, not all", "significado de prueba")
   end
 
+  it "una palabra que no está en los diccionarios lleva la etiqueta No estándar, con su región" do
+    data = AiDictionary.test_data("duelar").merge("register" => %w[non_standard], "region" => "Río de la Plata")
+    allow(AiDictionary).to receive(:test_data).and_return(data)
+    post "/buscar", params: { word: "duelando", context: "Está duelando una gran parte de su vida.", mode: "meaning" }
+    follow_redirect!
+    expect(response.body).to include("Non-standard", "📍 Río de la Plata")
+  end
+
   it "?focus=context (Atajo de iOS) pre-llena la palabra y pone el cursor en la oración, sin buscar" do
     get "/", params: { word: "give up", focus: "context" }
     form = Nokogiri::HTML(response.body)
