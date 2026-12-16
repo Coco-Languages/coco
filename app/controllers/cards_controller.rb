@@ -44,7 +44,8 @@ class CardsController < ApplicationController
     # carta propia: la pista y la nota son suyas (extra), no de una entrada
     if card.type_custom?
       extra = card.extra.to_h
-      %w[hint note].each { |field| extra[field] = params[field].to_s.strip.presence if params.key?(field) }
+      extra["hint"] = params[:hint].to_s.strip.presence if params.key?(:hint)
+      extra["note"] = params[:note].to_s.strip.presence if params.key?(:note)
       changes[:extra] = extra.compact
     end
     if card.update(changes)
