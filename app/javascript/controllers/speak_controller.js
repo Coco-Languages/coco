@@ -6,6 +6,13 @@ import { Controller } from "@hotwired/stimulus"
 // que una palabra sola: con contexto la voz acierta los homógrafos ("I read it yesterday").
 // Espejo: speakButton en coco-extension/render.js. Opciones y por qué: coco-hq BACKLOG
 // › "Escuchar la pronunciación".
+//
+// TODO (Michael, 2026-12-16: se lanza así en todos los idiomas, sabiendo que a veces falla): la voz
+// del navegador pronuncia MAL algunas palabras, sobre todo los homógrafos del inglés ("read",
+// "lead", "tear" salieron mal en el iPhone el 13/11 aun dentro de una oración), y su acento es el
+// que tenga el aparato, no el de la región de la acepción. Reemplazarla por Gemini TTS desde el
+// servidor, con cada audio guardado (coco-hq BACKLOG › "Pronunciación exacta"): aquí solo cambia
+// play(), que pediría el audio guardado y dejaría esta voz como respaldo.
 export default class extends Controller {
   static values = { text: String, lang: String }
 
