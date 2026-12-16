@@ -138,13 +138,14 @@ by_kind = ->(rows, kinds, checks = nil) do
 end
 frac = ->(list, *outcomes) { "#{list.count { |r| outcomes.include?(r['outcome']) }} de #{list.size}" }
 
-summary = +"| Modelo | Buenas intactas | Falsas alarmas 🚨 | Errores atrapados (✅+🟡) | …arreglados como se esperaba ✅ | Dorso incorrecto atrapado (punto 1) | Se le pasaron ❌ | Avisos de uso en la nota | Errores API 💥 | Estable en #{REPEAT} corridas | Segundos (mediana / p90) | $ por carta | $ total |\n" \
-                "|---|---|---|---|---|---|---|---|---|---|---|---|---|\n"
+summary = +"| Modelo | Buenas intactas | Falsas alarmas 🚨 | Errores atrapados (✅+🟡) | …arreglados como se esperaba ✅ | Idioma meta incorrecto atrapado (punto 1) | Se le pasaron ❌ | Avisos de uso en la nota | Al revés respetadas (sin voltear) | Errores API 💥 | Estable en #{REPEAT} corridas | Segundos (mediana / p90) | $ por carta | $ total |\n" \
+                "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n"
 results.each do |model, rows|
   good = by_kind.(rows, %w[good])
   flawed = by_kind.(rows, %w[flawed])
   check1 = by_kind.(rows, %w[flawed], [ 1 ])
   warning = by_kind.(rows, %w[warning])
+  reversed = rows.select { |k, _| k.start_with?("reves-") }.values # idioma meta al frente (Michael, 16/12)
   stable = if REPEAT > 1
              same = cases.count { |c| (1..REPEAT).map { |i| rows["#{c['id']}|#{i}"]["outcome"] }.uniq.size == 1 }
              "#{same} de #{cases.size}"
@@ -155,7 +156,7 @@ results.each do |model, rows|
   costs = rows.values.map { |r| r["cost"] }.compact
   summary << "| #{model} | #{frac.(good, 'kept')} | #{good.count { |r| r['outcome'] == 'false_alarm' }} | " \
              "#{frac.(flawed, 'fixed', 'flagged')} | #{frac.(flawed, 'fixed')} | #{frac.(check1, 'fixed', 'flagged')} | " \
-             "#{flawed.count { |r| r['outcome'] == 'missed' }} | #{frac.(warning, 'noted')} | #{rows.values.count { |r| r['outcome'] == 'error' }} | " \
+             "#{flawed.count { |r| r['outcome'] == 'missed' }} | #{frac.(warning, 'noted')} | #{frac.(reversed, 'kept', 'fixed')} | #{rows.values.count { |r| r['outcome'] == 'error' }} | " \
              "#{stable} | #{percentile(seconds, 0.5) || '–'} / #{percentile(seconds, 0.9) || '–'} | " \
              "#{costs.any? ? format('%.5f', costs.sum / costs.size) : '–'} | #{costs.any? ? format('%.3f', costs.sum) : '–'} |\n"
 end

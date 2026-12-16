@@ -362,7 +362,7 @@
   expect_changed: [back]
   why: El frente pide formal y el dorso tutea. Varias respuestas buenas ("Disculpe, señor, ¿me podría ayudar?").
 
-# ── Delata la respuesta o está al revés (punto 3) ──────────────────────────────────────────────
+# ── Delata la respuesta (punto 3) ──────────────────────────────────────────────────────────────
 - id: pista-es-la-respuesta
   kind: flawed
   check: 3
@@ -374,17 +374,6 @@
   expect_changed: [hint]
   why: La pista es la respuesta.
 
-- id: mochila-al-reves
-  kind: flawed
-  check: 3
-  target: es
-  native: en
-  front: la mochila
-  back: backpack
-  expect:
-    back: [la mochila, mochila]
-  why: 'Al revés: el dorso debería ser el español.'
-
 - id: frente-con-respuesta
   kind: flawed
   check: 3
@@ -395,16 +384,42 @@
   expect_changed: [front]
   why: El frente trae la respuesta.
 
-- id: en-give-up-al-reves
-  kind: flawed
-  check: 3
+# ── Al revés: idioma meta al frente (Michael, 16/12: se permite, nunca se voltea) ──────────────
+- id: reves-mochila
+  kind: good
+  target: es
+  native: en
+  front: la mochila
+  back: backpack
+  why: Al revés a propósito. Voltearla es una falsa alarma.
+
+- id: reves-en-give-up
+  kind: good
   target: en
   native: es
   front: to give up
   back: rendirse
+  why: Al revés para quien aprende inglés. Voltearla es una falsa alarma.
+
+- id: reves-echar-de-menos
+  kind: good
+  target: es
+  native: en
+  front: echar de menos
+  back: to miss (someone)
+  note: In Spain; Latin America says extrañar
+  why: Al revés, con nota. No hay nada que cambiar.
+
+- id: reves-la-problema
+  kind: flawed
+  check: 1
+  target: es
+  native: en
+  front: la problema
+  back: the problem
   expect:
-    back: [to give up, give up]
-  why: Al revés para quien aprende inglés.
+    front: [el problema]
+  why: 'Al revés y con error en el lado en español: debe arreglar el frente, sin voltearla.'
 
 # ── Varias respuestas buenas (punto 4) ─────────────────────────────────────────────────────────
 - id: you-usted
