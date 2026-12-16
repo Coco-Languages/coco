@@ -1,6 +1,6 @@
 <%# Tu oración, fuera de la tarjeta (terms/show y la cabeza en vivo, searches/_head, para que nada brinque) %>
 <% if sentence.present? %>
   <p class="aidict-your-sentence" data-search-stale>
-    <span class="aidict-your-sentence-label"><%= t("terms.show.your_sentence") %></span> “<%= sentence %>”
+    <span class="aidict-your-sentence-label"><%= t("terms.show.your_sentence") %></span> “<%= sentence %>” <%= render "dictionary/speak", text: sentence %>
   </p>
 <% end %>

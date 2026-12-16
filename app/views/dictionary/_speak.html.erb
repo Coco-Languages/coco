@@ -1,0 +1,8 @@
+<%# 🔊 escuchar con la voz del navegador (speak_controller.js). Oculto hasta que haya una voz para el
+    idioma. Espejo: speakButton en coco-extension/render.js. %>
+<% lang = local_assigns[:lang] || speak_lang %>
+<% if text.present? && lang.present? %>
+  <button type="button" class="aidict-speak" hidden data-controller="speak" data-action="speak#play"
+          data-speak-text-value="<%= text %>" data-speak-lang-value="<%= lang %>"
+          aria-label="<%= t("dictionary.speak.listen") %>" title="<%= t("dictionary.speak.listen") %>">🔊</button>
+<% end %>

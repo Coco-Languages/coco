@@ -106,6 +106,11 @@ module DictionaryHelper
     right && left.strip.casecmp?(term.to_s.strip) ? right.strip : translation.to_s
   end
 
+  # El idioma META de lo que se escucha (🔊, dictionary/_speak): el de la entrada, o el activo.
+  def speak_lang
+    (@term&.language || current_language&.language)&.code
+  end
+
   # La cabeza de una respuesta en camino (searches/_head), con la forma de TermSummary.
   def head_summary(head, searched)
     TermSummary.for_head(head, searched, current_language)
