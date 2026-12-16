@@ -15,7 +15,7 @@ module DictionaryHelper
   DECK_NOW_KINDS = %w[gap next_level].freeze
 
   # Etiquetas de uso (punto 10 del prompt): la advertencia que hace falta ANTES de usar el término.
-  REGISTERS = %w[colloquial slang vulgar offensive formal literary technical].freeze
+  REGISTERS = %w[colloquial slang vulgar offensive non_standard formal literary technical].freeze
   WARNING_REGISTERS = %w[vulgar offensive].freeze
 
   # `commonality` viene de la IA con el enum en español (AiDictionary): se traduce al pintar.
