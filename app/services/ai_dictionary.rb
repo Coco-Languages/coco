@@ -299,7 +299,8 @@ class AiDictionary
            language. null if it is used across the whole language.
            For a non_standard term, name the region where it is mainly used today, not
            where it started ("duelar" → "Río de la Plata"). Use null if it's used across
-           most of the Spanish-speaking world, even if it began in one place ("googlear").
+           most of the language's native speakers, even if it began in one place
+           ("googlear").
         c) understood_by: how many adult native speakers would understand this sense
            if they heard it, whether or not they use it themselves. This is not
            frequency: "retoño" (child) is rare but almost everyone understands it;
