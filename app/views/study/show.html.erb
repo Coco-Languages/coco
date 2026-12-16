@@ -76,10 +76,10 @@
             <span class="aidict-card-region"><span class="aidict-chip aidict-chip--usage aidict-chip--region">📍 <%= region %></span></span>
           <% end %>
           <% if @card.steps_total.positive? %>
-            <% got = @card.steps_total - @card.steps_left %>
+            <% correct_in_a_row = @card.steps_total - @card.steps_left %>
             <span class="aidict-pips">
-              <span class="aidict-pips-dots" role="img" aria-label="<%= t(".pips_label", done: got, total: @card.steps_total) %>">
-                <% @card.steps_total.times do |i| %><i class="<%= "on" if i < got %>"></i><% end %>
+              <span class="aidict-pips-dots" role="img" aria-label="<%= t(".pips_label", done: correct_in_a_row, total: @card.steps_total) %>">
+                <% @card.steps_total.times do |i| %><i class="<%= "on" if i < correct_in_a_row %>"></i><% end %>
               </span>
               <span class="aidict-info" tabindex="0" role="note" data-tip="<%= t(@card.srs_relearning? ? ".pips_info_relearning" : ".pips_info", count: @card.steps_left, total: @card.steps_total) %>">ⓘ</span>
             </span>
