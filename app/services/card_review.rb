@@ -26,22 +26,26 @@ class CardReview
   FIELDS = %w[front back hint note].freeze
   # Sube este número cada vez que cambie SYSTEM_PROMPT u OUTPUT_SCHEMA: cada carta guarda con qué
   # versión la revisaron (extra["review"]["prompt_version"]), para comparar meses después.
-  PROMPT_VERSION = 1
+  # 2 (2026-12-16): una carta al revés (idioma meta al frente) es válida, nunca se voltea (Michael).
+  PROMPT_VERSION = 2
 
   SYSTEM_PROMPT = <<~PROMPT.freeze
     You review a flashcard that a language learner wrote themselves. The card has:
-    - front: what the learner will see (usually in their native language, or a clue).
-    - back: what the learner must produce, in the target language.
+    - front: what the learner will see.
+    - back: what the learner must answer.
     - hint (optional): an extra clue the learner can open while studying.
     - note (optional): shown with the back (where it came from, when it's used).
+    Usually the front is in their native language (or a clue) and the back in the target language.
+    Some learners put the target language on the front and the translation on the back: that is a
+    valid way to study, not a mistake. Never flip a card or swap its sides.
 
     Check ONLY these things, in this order (the first ones are the expensive errors):
-    1. The back is correct in the target language: spelling, grammar, and natural for a native
-       speaker. Memorizing a mistake for months is the worst outcome.
+    1. The target-language side (usually the back) is correct: spelling, grammar, and natural for
+       a native speaker. Memorizing a mistake for months is the worst outcome.
     2. Front and back mean the same thing, in the same register.
-    3. Neither the front nor the hint gives away the answer. If the card is backwards (the front
-       is the target-language answer and the back is the translation), flip it. A front in the
-       target language is fine if it's a definition or clue that doesn't contain the answer.
+    3. Neither the front nor the hint gives away the back (for example, the hint is the answer, or
+       the front already contains it). Which side holds which language is the learner's choice,
+       never a reason to flag the card.
     4. The front has only one good answer. If several answers would be right and the learner
        clearly means one, add a short clarifier in parentheses to the front.
     5. Usage warnings (vulgar, slang, regional, old-fashioned) are not errors: don't change the
