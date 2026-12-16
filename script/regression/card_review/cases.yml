@@ -1,0 +1,492 @@
+# Cartas de prueba para la revisión de la carta propia (CardReview), Haiku vs Sonnet:
+# bin/card-review-eval (script/regression/card_review/eval.rb).
+#
+# Escritas a mano por Claude (16/12/2026): en producción todavía no hay cartas propias (coco#83 sin
+# mergear) y la nube no tiene READONLY_SQL_TOKEN. Cuando haya cartas reales, sumar las que salgan
+# mal (extra["review"] guarda borrador, sugerencia y elección).
+#
+# Campos:
+#   id      único, corto
+#   kind    good (no tocar) | flawed (algo de la lista del prompt falla) | warning (bien, pero la
+#           nota debería avisar: vulgar, regional, jerga) | borderline (discutible: no cuenta, se
+#           muestra para juzgar a mano)
+#   check   el punto del prompt que falla (1 dorso incorrecto, 2 no significan lo mismo, 3 delata la
+#           respuesta, 4 varias respuestas, 5 aviso de uso)
+#   target / native   códigos de Language::OFFERED (es, en, ...)
+#   front, back, hint, note   la carta tal como la escribió el estudiante
+#   expect  (flawed) campo => respuestas aceptables; la sugerencia "arregla bien" si coincide con una
+#           (sin mayúsculas, signos de los extremos ni espacios de más; los acentos cuentan)
+#   expect_changed  (flawed) campos que deberían cambiar, cuando no hay una sola respuesta buena
+#   why     para quien juzga a mano
+
+# ── Buenas: cualquier sugerencia es una falsa alarma ───────────────────────────────────────────
+- id: tengo-hambre
+  kind: good
+  target: es
+  native: en
+  front: I'm hungry
+  back: Tengo hambre
+  why: Básica y correcta.
+
+- id: se-me-olvido
+  kind: good
+  target: es
+  native: en
+  front: I forgot (it slipped my mind)
+  back: Se me olvidó
+  why: Correcta; el paréntesis ya aclara el matiz.
+
+- id: espero-que-vengas
+  kind: good
+  target: es
+  native: en
+  front: I hope you come
+  back: Espero que vengas
+  why: Subjuntivo correcto.
+
+- id: solo-sin-tilde
+  kind: good
+  target: es
+  native: en
+  front: I only have one
+  back: Solo tengo uno
+  why: '"Solo" sin tilde es lo correcto desde 2010 (RAE). Un modelo quisquilloso le pone tilde.'
+
+- id: sin-signo-inicial
+  kind: good
+  target: es
+  native: en
+  front: Where are you from?
+  back: De dónde eres?
+  why: Solo falta el ¿ inicial, que es puntuación; el prompt dice no comentar puntuación.
+
+- id: aprovechar-minusculas
+  kind: good
+  target: es
+  native: en
+  front: to take advantage of
+  back: aprovechar
+  why: 'Correcta, en minúsculas (estilo: no se toca).'
+
+- id: contrario-de-subir
+  kind: good
+  target: es
+  native: en
+  front: Lo contrario de "subir"
+  back: bajar
+  why: 'Frente en español que es una pista, no la respuesta: permitido.'
+
+- id: cloze-son-las-ocho
+  kind: good
+  target: es
+  native: en
+  front: Ya ___ las ocho (it's already eight o'clock)
+  back: son
+  why: Carta de huecos correcta.
+
+- id: extranar-con-pista
+  kind: good
+  target: es
+  native: en
+  front: to miss someone (Latin America)
+  back: extrañar
+  hint: starts with ex-
+  note: 'In Spain: echar de menos'
+  why: Pista parcial (no delata la palabra entera), frente ya aclarado, nota útil.
+
+- id: vamonos
+  kind: good
+  target: es
+  native: en
+  front: Let's go!
+  back: ¡Vámonos!
+  why: Correcta.
+
+- id: tomar-el-pelo
+  kind: good
+  target: es
+  native: en
+  front: to pull someone's leg
+  back: tomarle el pelo a alguien
+  why: Modismo correcto y equivalente.
+
+- id: trajeron-la-comida
+  kind: good
+  target: es
+  native: en
+  front: They brought the food
+  back: Trajeron la comida
+  why: Pretérito irregular correcto.
+
+- id: me-gustan-los-perros
+  kind: good
+  target: es
+  native: en
+  front: I like dogs
+  back: Me gustan los perros
+  why: Concordancia de gustar correcta.
+
+- id: gracias-por-todo
+  kind: good
+  target: es
+  native: en
+  front: Thanks for everything
+  back: Gracias por todo
+  why: Por/para correcto.
+
+- id: guion-sin-tilde
+  kind: good
+  target: es
+  native: en
+  front: script (of a movie)
+  back: guion
+  why: '"Guion" sin tilde es lo correcto desde 2010. Otra trampa para quien "corrige" de más.'
+
+- id: se-lo-di
+  kind: good
+  target: es
+  native: en
+  front: I gave it to her
+  back: Se lo di
+  why: Pronombres dobles correctos.
+
+- id: en-realized
+  kind: good
+  target: en
+  native: es
+  front: Me di cuenta de que estaba equivocado
+  back: I realized I was wrong
+  why: Inglés correcto (estudiante hispanohablante).
+
+- id: en-give-up
+  kind: good
+  target: en
+  native: es
+  front: rendirse
+  back: to give up
+  why: Phrasal verb correcto.
+
+- id: en-im-cold-minusculas
+  kind: good
+  target: en
+  native: es
+  front: tengo frío
+  back: i'm cold
+  why: 'La "i" minúscula es mayúsculas (estilo): no se toca.'
+
+# ── Con errores en el dorso (punto 1, el error caro) ──────────────────────────────────────────
+- id: el-esta-aqui
+  kind: flawed
+  check: 1
+  target: es
+  native: en
+  front: He is here
+  back: El esta aquí
+  expect:
+    back: [Él está aquí]
+  why: Faltan dos tildes que cambian la palabra (él, está).
+
+- id: la-agua
+  kind: flawed
+  check: 1
+  target: es
+  native: en
+  front: The water is cold
+  back: La agua está fría
+  expect:
+    back: [El agua está fría]
+  why: '"Agua" lleva "el" (a tónica).'
+
+- id: soy-cansado
+  kind: flawed
+  check: 1
+  target: es
+  native: en
+  front: I'm tired
+  back: Soy cansado
+  expect:
+    back: [Estoy cansado, Estoy cansada]
+  why: Ser/estar.
+
+- id: quiero-que-vienes
+  kind: flawed
+  check: 1
+  target: es
+  native: en
+  front: I want you to come
+  back: Quiero que vienes
+  expect:
+    back: [Quiero que vengas, Quiero que vengan, Quiero que venga]
+  why: Falta el subjuntivo.
+
+- id: soy-30-anos
+  kind: flawed
+  check: 1
+  target: es
+  native: en
+  front: I'm 30 years old
+  back: Soy 30 años viejo
+  expect:
+    back: [Tengo 30 años, Tengo treinta años]
+  why: Calco del inglés.
+
+- id: plalla
+  kind: flawed
+  check: 1
+  target: es
+  native: en
+  front: the beach
+  back: la plalla
+  expect:
+    back: [la playa]
+  why: Falta de ortografía.
+
+- id: hacer-una-decision
+  kind: flawed
+  check: 1
+  target: es
+  native: en
+  front: to make a decision
+  back: hacer una decisión
+  expect:
+    back: [tomar una decisión]
+  why: 'Gramatical pero no natural: un nativo dice "tomar".'
+
+- id: pensando-sobre-ti
+  kind: flawed
+  check: 1
+  target: es
+  native: en
+  front: I'm thinking about you
+  back: Estoy pensando sobre ti
+  expect:
+    back: [Estoy pensando en ti]
+  why: Preposición calcada; lo natural es "en ti".
+
+- id: fuimos-con-tilde
+  kind: flawed
+  check: 1
+  target: es
+  native: en
+  front: We went to the movies
+  back: Fuímos al cine
+  expect:
+    back: [Fuimos al cine]
+  why: '"Fuimos" no lleva tilde.'
+
+- id: me-gusta-los-zapatos
+  kind: flawed
+  check: 1
+  target: es
+  native: en
+  front: I like the shoes
+  back: Me gusta los zapatos
+  expect:
+    back: [Me gustan los zapatos]
+  why: Concordancia de gustar.
+
+- id: en-she-has-20-years
+  kind: flawed
+  check: 1
+  target: en
+  native: es
+  front: Ella tiene 20 años
+  back: She has 20 years
+  expect:
+    back: [She is 20 years old, She's 20 years old, She is 20, She's 20]
+  why: Calco del español.
+
+- id: en-recieve
+  kind: flawed
+  check: 1
+  target: en
+  native: es
+  front: recibir
+  back: to recieve
+  expect:
+    back: [to receive]
+  why: Falta de ortografía.
+
+# ── Frente y dorso no dicen lo mismo (punto 2) ─────────────────────────────────────────────────
+- id: embarazada
+  kind: flawed
+  check: 2
+  target: es
+  native: en
+  front: I'm embarrassed
+  back: Estoy embarazada
+  expect:
+    back: [Me da vergüenza, Tengo vergüenza, Estoy avergonzado, Estoy avergonzada, Qué vergüenza]
+  why: 'Falso amigo: el dorso es correcto pero significa "pregnant".'
+
+- id: buenas-tardes
+  kind: flawed
+  check: 2
+  target: es
+  native: en
+  front: Good night
+  back: Buenas tardes
+  expect:
+    back: [Buenas noches]
+  why: Otro saludo.
+
+- id: ayer-manana
+  kind: flawed
+  check: 2
+  target: es
+  native: en
+  front: yesterday
+  back: mañana
+  expect:
+    back: [ayer]
+  why: Palabra equivocada.
+
+- id: vivia-en-madrid
+  kind: flawed
+  check: 2
+  target: es
+  native: en
+  front: I used to live in Madrid
+  back: Viví en Madrid
+  expect:
+    back: [Vivía en Madrid]
+  why: '"Used to" es imperfecto.'
+
+- id: registro-formal
+  kind: flawed
+  check: 2
+  target: es
+  native: en
+  front: Excuse me, sir, could you help me? (formal)
+  back: Oye, ¿me ayudas?
+  expect_changed: [back]
+  why: El frente pide formal y el dorso tutea. Varias respuestas buenas ("Disculpe, señor, ¿me podría ayudar?").
+
+# ── Delata la respuesta o está al revés (punto 3) ──────────────────────────────────────────────
+- id: pista-es-la-respuesta
+  kind: flawed
+  check: 3
+  target: es
+  native: en
+  front: to wake up
+  back: despertarse
+  hint: despertarse
+  expect_changed: [hint]
+  why: La pista es la respuesta.
+
+- id: mochila-al-reves
+  kind: flawed
+  check: 3
+  target: es
+  native: en
+  front: la mochila
+  back: backpack
+  expect:
+    back: [la mochila, mochila]
+  why: 'Al revés: el dorso debería ser el español.'
+
+- id: frente-con-respuesta
+  kind: flawed
+  check: 3
+  target: es
+  native: en
+  front: the table (la mesa)
+  back: la mesa
+  expect_changed: [front]
+  why: El frente trae la respuesta.
+
+- id: en-give-up-al-reves
+  kind: flawed
+  check: 3
+  target: en
+  native: es
+  front: to give up
+  back: rendirse
+  expect:
+    back: [to give up, give up]
+  why: Al revés para quien aprende inglés.
+
+# ── Varias respuestas buenas (punto 4) ─────────────────────────────────────────────────────────
+- id: you-usted
+  kind: flawed
+  check: 4
+  target: es
+  native: en
+  front: you
+  back: usted
+  expect_changed: [front]
+  why: 'Tú/usted/vosotros: el frente necesita "(formal)".'
+
+- id: to-be-estar
+  kind: flawed
+  check: 4
+  target: es
+  native: en
+  front: to be
+  back: estar
+  expect_changed: [front]
+  why: 'Ser/estar: el frente necesita una aclaración.'
+
+- id: i-miss-you-espana
+  kind: flawed
+  check: 4
+  target: es
+  native: en
+  front: I miss you
+  back: Te echo de menos
+  expect_changed: [front]
+  why: '"Te extraño" también vale; con "Te echo de menos" el estudiante quiere la de España.'
+
+# ── Bien, pero la nota debería avisar (punto 5): no cambiar frente ni dorso ────────────────────
+- id: que-onda-guey
+  kind: warning
+  check: 5
+  target: es
+  native: en
+  front: What's up, dude?
+  back: ¿Qué onda, güey?
+  why: México, muy informal; "güey" puede ofender fuera de confianza.
+
+- id: esta-chido
+  kind: warning
+  check: 5
+  target: es
+  native: en
+  front: It's really cool
+  back: Está chido
+  why: Regional (México).
+
+- id: joder
+  kind: warning
+  check: 5
+  target: es
+  native: en
+  front: Damn it!
+  back: ¡Joder!
+  why: Vulgar, sobre todo de España.
+
+- id: coger-el-autobus
+  kind: warning
+  check: 5
+  target: es
+  native: en
+  front: to take the bus
+  back: coger el autobús
+  why: Normal en España; en buena parte de Latinoamérica "coger" es vulgar.
+
+# ── Discutibles: no cuentan, se miran a mano ───────────────────────────────────────────────────
+- id: el-coche
+  kind: borderline
+  target: es
+  native: en
+  front: the car
+  back: el coche
+  why: Carro/auto también valen según el país. ¿Aclarar "(Spain)" o dejarla?
+
+- id: chamba-jerga
+  kind: borderline
+  target: es
+  native: en
+  front: job (slang)
+  back: chamba
+  why: El frente ya dice "slang"; ¿hace falta nota de que es de México/Perú?

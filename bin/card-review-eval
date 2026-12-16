@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# La revisión de la carta propia (CardReview) contra varios modelos: errores atrapados, falsas
+# alarmas, segundos y costo. Haiku 5.5 vs Sonnet 5.5 por defecto (script/regression/card_review/eval.rb).
+set -e
+cd "$(dirname "$0")/.."
+# la app no carga .env (no usa dotenv): la API key de la Mac vive ahí
+if [ -f .env ]; then set -a; . ./.env; set +a; fi
+exec bin/rails runner script/regression/card_review/eval.rb "$@"
