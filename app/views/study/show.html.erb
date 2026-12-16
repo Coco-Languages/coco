@@ -66,21 +66,27 @@
 
     <%# Escribes, revelas y TÚ decides: lo tuyo y la respuesta, en neutro, sin rojo ni verde. %>
     <div class="aidict-card" data-controller="reveal hints" data-hints-more-value="<%= t(".hint_more") %>">
-      <%# Los puntitos: aciertos seguidos que pide mientras aprende (solo nuevas u olvidadas hoy) %>
-      <% if @card.steps_total.positive? %>
-        <% got = @card.steps_total - @card.steps_left %>
-        <span class="aidict-pips">
-          <span class="aidict-pips-dots" role="img" aria-label="<%= t(".pips_label", done: got, total: @card.steps_total) %>">
-            <% @card.steps_total.times do |i| %><i class="<%= "on" if i < got %>"></i><% end %>
-          </span>
-          <span class="aidict-info" tabindex="0" role="note" data-tip="<%= t(@card.srs_relearning? ? ".pips_info_relearning" : ".pips_info", count: @card.steps_left, total: @card.steps_total) %>">ⓘ</span>
-        </span>
+      <%# Arriba de la carta: la región a la izquierda (dice cuál de las variantes hay que producir,
+          Flashcard#region) y los puntitos a la derecha (aciertos seguidos que pide mientras aprende:
+          solo nuevas u olvidadas hoy). La región subió de debajo del frente al tope (Michael, 2026-12-15). %>
+      <% region = @card.region %>
+      <% if region || @card.steps_total.positive? %>
+        <div class="aidict-card-top">
+          <% if region %>
+            <span class="aidict-card-region"><span class="aidict-chip aidict-chip--usage aidict-chip--region">📍 <%= region %></span></span>
+          <% end %>
+          <% if @card.steps_total.positive? %>
+            <% correct_in_a_row = @card.steps_total - @card.steps_left %>
+            <span class="aidict-pips">
+              <span class="aidict-pips-dots" role="img" aria-label="<%= t(".pips_label", done: correct_in_a_row, total: @card.steps_total) %>">
+                <% @card.steps_total.times do |i| %><i class="<%= "on" if i < correct_in_a_row %>"></i><% end %>
+              </span>
+              <span class="aidict-info" tabindex="0" role="note" data-tip="<%= t(@card.srs_relearning? ? ".pips_info_relearning" : ".pips_info", count: @card.steps_left, total: @card.steps_total) %>">ⓘ</span>
+            </span>
+          <% end %>
+        </div>
       <% end %>
       <p class="aidict-card-front"><%= @card.front %></p>
-      <%# la región va en el frente: dice cuál de las variantes hay que producir (Flashcard#region) %>
-      <% if (region = @card.region) %>
-        <p class="aidict-card-region"><span class="aidict-chip aidict-chip--usage aidict-chip--region">📍 <%= region %></span></p>
-      <% end %>
       <%# la nota de uso de "¿cómo digo?" ya no va a la vista: es la primera pista (CardHints, 2026-11-09) %>
 
       <%# Pistas (CardHints): una por toque. Cada una dice qué notas quedan después de verla. %>

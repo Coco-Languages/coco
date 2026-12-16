@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Los casos fijos de la IA contra varios modelos (Claude y OpenAI): acierto, segundos y costo.
+# MODELS=claude-sonnet-5-5,gpt-6.1-sol bin/compare (más en script/regression/compare.rb).
+set -e
+cd "$(dirname "$0")/.."
+# la app no carga .env (no usa dotenv): las API keys de la Mac viven ahí
+if [ -f .env ]; then set -a; . ./.env; set +a; fi
+exec bin/rails runner script/regression/compare.rb "$@"

@@ -52,3 +52,16 @@
 - { word: estoy harto, sentence: "Estoy harto de este tráfico.", target: en, native: es, case: native_language, options: [fed up, sick of, sick and tired] }
 # la primera opción encaja; "de un día para otro" (de ordinario "overnight") no va primera (2026-11-09, ai_responses 59)
 - { word: any day now, sentence: "I should be getting the results back any day now...", target: es, native: en, case: native_language, first: [cualquier día, en cualquier momento, de un momento a otro] }
+# palabra prestada escrita de oído: "fristalero" = freestyle + -ero, no "free-kick specialist" (reporte 5, 12/11)
+- { word: fristalero, sentence: "Siendo sincero, el fristalero.", target: es, native: en, gloss: [freestyle], set: dificiles }
+# jerga y regionalismos: ¿quién conoce mejor las palabras de la calle? (comparación Claude vs. GPT, 13/11)
+- { word: chamba, sentence: "Encontré una chamba nueva en el centro.", target: es, native: en, gloss: [job, work, gig], set: dificiles }
+- { word: neta, sentence: "¿Neta te vas a ir mañana?", target: es, native: en, gloss: [really, seriously, for real, truth], set: dificiles }
+- { word: chamo, sentence: "Ese chamo es mi primo.", target: es, native: en, gloss: [kid, guy, boy, dude, young], set: dificiles }
+- { word: parcero, sentence: "¿Qué más, parcero? ¿Todo bien?", target: es, native: en, gloss: [buddy, friend, pal, bro, dude, mate], set: dificiles }
+- { word: pololo, sentence: "Mi pololo me regaló flores.", target: es, native: en, gloss: [boyfriend], set: dificiles }
+- { word: guagua, sentence: "La guagua no paró de llorar en toda la noche.", target: es, native: en, gloss: [baby], set: dificiles }
+- { word: flipé, sentence: "Flipé con el concierto de anoche.", target: es, native: en, lemma: [flipar, fliparse], set: dificiles }
+- { word: rizz, sentence: "He's got no rizz at all.", target: en, native: es, gloss: [carisma, encanto, labia, ligar, seducción, coqueteo], set: dificiles }
+- { word: no cap, sentence: "That was the best pizza I've ever had, no cap.", target: en, native: es, gloss: [en serio, de verdad, sin mentir, neta, no miento, sin mentira, en verdad], set: dificiles }
+- { word: bussin, sentence: "This taco is bussin.", target: en, native: es, gloss: [delicioso, buenísimo, riquísimo, brutal, increíble, rico], set: dificiles }

@@ -15,6 +15,7 @@ en:
     study_now: Study now
     close: Close
     ui_language: Display language
+    admin: Admin
   sessions:
     new:
       email: email
@@ -57,6 +58,7 @@ en:
       submit: Search
       submitting: Searching…
       nuance_coming: The nuance is on its way…
+      in_progress: Already searching. One moment…
     create:
       blank: Type a word or phrase.
       failed: The search failed. Try again.
@@ -192,6 +194,7 @@ en:
       ways_to_say_it: Ways to say it
       open_option: "See entry"
       option_in_deck: "✓ In deck"
+      loose_fit: "⚠️ May be misread"
       other_language: This looks like another language
       unrecognizable: This term couldn't be recognized. Check the spelling or give it more context.
       meaning: Meaning
@@ -332,6 +335,20 @@ en:
         tokens: "%{input} in · %{output} out · %{cached} cached"
         newer: "← Newer"
         older: "Older →"
+        stats:
+          title: "Reuse"
+          periods:
+            week: "7 days"
+            month: "30 days"
+            all: "All"
+          rows:
+            total: "Searches"
+            full: "New AI answer"
+            reused: "Reused sense"
+            recycled: "Recycled answer (free)"
+            saved: "Without a full AI call"
+            users: "Users searching"
+          senses: "%{live} live senses · %{searched_twice} reached by 2+ searches · %{shared} shared by 2+ users"
         paths:
           recycled: recycled
           reused: reused sense
@@ -361,7 +378,7 @@ en:
           uses_word: definition uses the word
           slow_head: slow gloss (> 5 s)
           repaired_text: "escaped text repaired (cut off?)"
-          dropped_options: "hid loose «how do I say» options"
+          loose_options: "showed loose «how do I say» options (⚠️)"
           garbled_text: "user sees escapes (\\u00f3)"
           duplicate_entry: duplicate entry
         steps:

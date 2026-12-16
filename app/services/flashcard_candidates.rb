@@ -7,13 +7,16 @@
 # El usuario elige UNA de las candidatas en el modal (ver coco-hq/archive/VERSION1_TASKS.md sección 4).
 class FlashcardCandidates
   # Devuelve un array de hashes {card_type, front, back, extra} — listos para crear una Flashcard.
-  def self.for(captured_term)
-    data = initial_response(captured_term)
+  # response_id: la AiResponse que el usuario está viendo (la extensión muestra la de SU búsqueda,
+  # que puede no ser la primera de la entrada). Sin él, o si no es de esta entrada, la primera.
+  def self.for(captured_term, response_id: nil)
+    record = shown_record(captured_term, response_id)
+    data = record&.response_json
     return [] if data.blank?
 
     case data['detected_case']
     when 'target_language' then from_target(captured_term, data)
-    when 'native_language' then from_native(captured_term, data)
+    when 'native_language' then from_native(captured_term, data, record)
     else [] # other_language / unrecognizable: no hay material para una carta
     end
   end
@@ -68,20 +71,22 @@ class FlashcardCandidates
   # de un toque del 9/11). `option` = el índice de la opción en translation_options.
   #   - Con tu oración: frente = tu oración tal cual, dorso = la misma en el idioma meta con ESTA
   #     opción (sentence_in_target). La oración lleva el matiz.
-  #   - Solo la frase: frente = la traducción de ESA opción ("to play fight"), dorso = la opción. Para
-  #     cuando tu oración es larga y la carta mediría todo menos la frase.
+  #   - Solo la frase: frente = lo que buscaste ("file a claim"), dorso = la opción. Para cuando tu
+  #     oración es larga y la carta mediría todo menos la frase. Antes el frente era la traducción de
+  #     vuelta de la opción ("to submit an application"), que no es lo que buscaste (Michael,
+  #     2026-11-30); ahora esa traducción es una pista, la que dice cuál de las opciones es.
   # ORDEN (contrato con la extensión): primero una por opción, la de siempre (con oración si la hay),
   # en el orden de translation_options; después las alternativas. Así candidates[i] sigue siendo la
   # carta de la opción i para la extensión vieja (0.4.11), que la crea de un toque.
   # La nota de uso y la traducción de la opción NO se ven en el frente: son pistas (CardHints).
   # extra["option"] = la opción, para marcar la fila como hecha (TermSummary.option_phrases).
-  def self.from_native(captured_term, data)
-    sentence = initial_record(captured_term)&.meta.to_h['context_sentence'].presence || captured_term.context.presence
+  def self.from_native(captured_term, data, record)
+    sentence = record&.meta.to_h['context_sentence'].presence || captured_term.context.presence
     per_option = Array(data['translation_options']).each_with_index.filter_map do |option, index|
       next if option['target_phrase'].blank?
 
       extra = { 'hint' => option['usage_note_native_lang'].presence, 'option' => option['target_phrase'] }.compact
-      phrase = { card_type: 'term_translation', front: option['native_translation'].presence || captured_term.term,
+      phrase = { card_type: 'term_translation', front: captured_term.term,
                  back: option['target_phrase'], extra: extra, option: index }
       if sentence && option['sentence_in_target'].present?
         [ { card_type: 'phrase_translation', front: sentence.strip, back: option['sentence_in_target'], extra: extra, option: index },
@@ -123,13 +128,10 @@ class FlashcardCandidates
   end
 
   # la definición inicial (question: nil); los follow-ups del botón "?" no generan cartas
-  def self.initial_response(captured_term)
-    initial_record(captured_term)&.response_json
+  def self.shown_record(captured_term, response_id)
+    initial = captured_term.ai_responses.select { |r| r.question.nil? }
+    (response_id.present? && initial.find { |r| r.id == response_id.to_i }) || initial.min_by(&:created_at)
   end
 
-  def self.initial_record(captured_term)
-    captured_term.ai_responses.min_by(&:created_at)
-  end
-
-  private_class_method :from_target, :from_native, :sentence_card, :pick_example, :initial_response, :initial_record
+  private_class_method :from_target, :from_native, :sentence_card, :pick_example, :shown_record
 end

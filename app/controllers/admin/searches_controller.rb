@@ -18,6 +18,8 @@ class Admin::SearchesController < ApplicationController
     @users_without_zone = User.where(time_zone: nil).order(:id).pluck(:email)
     @duplicates = duplicate_term_ids(responses.map(&:captured_term))
     @reports = Report.pending.includes(:user).order(created_at: :desc).limit(50)
+    @stats = SearchStats.searches if @page == 1
+    @sense_stats = SearchStats.senses if @page == 1
   end
 
   # GET /admin/busquedas/:id: la entrada como la vio su dueño al buscar (la página del término, sin
@@ -48,7 +50,6 @@ class Admin::SearchesController < ApplicationController
   end
 
   def require_admin
-    admins = ENV["ADMIN_EMAILS"].to_s.split(",").map { |email| email.strip.downcase }
-    raise ActionController::RoutingError, "Not Found" unless current_user && admins.include?(current_user.email.downcase)
+    raise ActionController::RoutingError, "Not Found" unless current_user&.admin?
   end
 end

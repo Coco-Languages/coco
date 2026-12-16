@@ -99,7 +99,7 @@ class AiDictionary
        differently; close = fits, with a small shift in nuance, register or
        intensity; loose = it only fits through a rare or ambiguous reading, so a
        native would likely understand something else. Judge each option on its own.
-       The app sorts by fit and hides loose options.
+       The app sorts by fit and shows loose options last, with a warning.
        Give every option a native speaker would naturally use in this context, and
        only those: sometimes that is one, sometimes many. Include common colloquial,
        slang or regional ones that fit (name the region in the note), ordered by how
@@ -394,7 +394,7 @@ class AiDictionary
       target_phrase: { type: 'string' },
       native_translation: { type: 'string' },
       # qué tan bien encaja su lectura más común (exact/close/loose): AiDictionary.rank_options ordena
-      # por esto y quita loose (Michael, 2026-11-12: "de un día para otro" salía primera para "any day now")
+      # por esto; las loose van al final con ⚠️ (antes se ocultaban; 2026-11-28) (Michael, 2026-11-12: "de un día para otro" salía primera para "any day now")
       fit: { enum: %w[exact close loose] },
       usage_note_target_lang: { type: 'string' },
       usage_note_native_lang: { type: 'string' },
@@ -485,6 +485,13 @@ class AiDictionary
   # Devuelve un Result. Lanza AiDictionary::Error si la llamada o el parseo fallan.
   # Con bloque, la respuesta llega en streaming y el bloque recibe la cabeza (HEAD_KEYS: unidad,
   # gloss, banda, etiquetas) en cuanto el modelo la termina de escribir, antes del matiz.
+  # AI_DICTIONARY_PROMPT_FILE: solo para bin/compare (otro prompt de prueba, script/regression/prompts/);
+  # la app no lo pone y usa SYSTEM_PROMPT
+  def self.system_prompt
+    file = ENV['AI_DICTIONARY_PROMPT_FILE'].presence
+    file ? File.read(file) : SYSTEM_PROMPT
+  end
+
   def self.lookup(word_or_phrase:, context_sentence: nil, target_language:, native_language:,
                   known_language_hint: nil, mode_hint: nil, &on_head)
     # en desarrollo sin ANTHROPIC_API_KEY, la respuesta enlatada: se puede probar la app sin gastar
@@ -501,12 +508,14 @@ class AiDictionary
       mode_hint: mode_hint
     }.compact.map { |k, v| "#{k}: #{v}" }.join("\n")
 
+    effort = ENV['AI_DICTIONARY_EFFORT'].presence
     body = {
       model: model,
       max_tokens: MAX_TOKENS,
-      thinking: thinking_config(model), # nil => .compact lo saca del body
-      system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
-      output_config: { format: { type: 'json_schema', schema: OUTPUT_SCHEMA } },
+      # AI_DICTIONARY_EFFORT: solo para bin/compare (Claude pensando, a ese esfuerzo); la app no lo pone
+      thinking: effort ? { type: 'adaptive' } : thinking_config(model), # nil => .compact lo saca del body
+      system: [{ type: 'text', text: system_prompt, cache_control: { type: 'ephemeral' } }],
+      output_config: { format: { type: 'json_schema', schema: OUTPUT_SCHEMA }, effort: effort }.compact,
       messages: [{ role: 'user', content: user_message }]
     }.compact
 
@@ -529,12 +538,12 @@ class AiDictionary
 
     data = JSON.parse(text_block['text'])
     garbled = AiText.garbled?(data)
-    data, dropped = rank_options(data)
+    data, loose = rank_options(data)
     Result.new(
       AiText.repair(data),
       {
-        # "¿cómo digo?": las opciones loose que se quitaron (rank_options), para /admin/busquedas
-        'dropped_options' => dropped.presence,
+        # "¿cómo digo?": las opciones loose (al final, con ⚠️; rank_options), para /admin/busquedas
+        'loose_options' => loose.presence,
         # el modelo escapó dos veces (AiText): se arregló, y /admin/busquedas lo marca
         'repaired_text' => (true if garbled),
         # el modelo lo reporta la respuesta, no la config: si algún día hay fallback, queremos el que respondió
@@ -615,18 +624,19 @@ class AiDictionary
   # lo anterior, cerrado con "}", es JSON válido. nil mientras no llegue.
   FIT_ORDER = %w[exact close loose].freeze
 
-  # "¿Cómo digo?": las opciones ordenadas por `fit` (estable: dentro de cada grupo, el orden del modelo)
-  # y sin las loose, salvo que todas lo sean (mejor algo que nada). El modelo decide la primera antes
-  # de ver las demás; juzgar cada una por separado y ordenar en código es más fiable que pedirle el
-  # orden (Michael, 2026-11-12). Sin `fit` (respuestas viejas) no se toca nada. Devuelve [data, quitadas].
+  # "¿Cómo digo?": las opciones ordenadas por `fit` (estable: dentro de cada grupo, el orden del modelo),
+  # sin repetidas (misma frase: queda la de mejor fit). El modelo decide la primera antes de ver las
+  # demás; juzgar cada una por separado y ordenar en código es más fiable que pedirle el orden (Michael,
+  # 2026-11-12). Las loose ya no se ocultan: van al final y la vista les pone ⚠️ "puede malinterpretarse"
+  # (Michael, 2026-11-28: en dos semanas, 2 de 8 ocultas eran buenas, p. ej. "compensación" para
+  # "tradeoff"). Sin `fit` (respuestas viejas) no se toca nada. Devuelve [data, frases loose].
   def self.rank_options(data)
     options = data.is_a?(Hash) ? data['translation_options'] : nil
     return [ data, [] ] unless options.is_a?(Array) && options.any? { |op| op.is_a?(Hash) && op['fit'] }
 
     ranked = options.each_with_index.sort_by { |op, i| [ FIT_ORDER.index(op['fit']) || 0, i ] }.map(&:first)
-    kept, dropped = ranked.partition { |op| op['fit'] != 'loose' }
-    kept = ranked if kept.empty?
-    [ data.merge('translation_options' => kept), (dropped - kept).map { |op| op['target_phrase'] } ]
+                    .uniq { |op| op['target_phrase'].to_s.strip.downcase }
+    [ data.merge('translation_options' => ranked), ranked.select { |op| op['fit'] == 'loose' }.map { |op| op['target_phrase'] } ]
   end
 
   def self.parse_head(text)

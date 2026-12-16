@@ -40,6 +40,8 @@ RSpec.describe "App web", type: :request do
                                      back: "crema de cacahuate", extra: { "option" => "crema de cacahuate" })
     get "/estudiar"
     expect(response.body).to include("aidict-card-region", "📍 México")
+    # la región va arriba de la carta, antes del frente
+    expect(response.body.index("aidict-card-region")).to be < response.body.index("aidict-card-front")
 
     mexico.destroy!
     role.flashcards.create!(captured_term: term, card_type: "term_translation", front: "peanut butter", back: "mantequilla de maní")
@@ -161,6 +163,25 @@ RSpec.describe "App web", type: :request do
     assert_select ".aidict-done--celebrate", 0
   end
 
+  it "una carta fallada no sale dos veces seguidas si queda otra (aunque las demás esperen sus 10 min)" do
+    fallada = role.flashcards.create!(card_type: "definition", front: "la fallada", back: "a")
+    otra = role.flashcards.create!(card_type: "definition", front: "la que espera", back: "b",
+                                   step: 1, last_action_date: 1.minute.ago, next_action_date: 9.minutes.from_now)
+
+    patch "/estudiar/#{fallada.id}", params: { quality: "wrong" } # +1 min: antes que la de +10 min
+    follow_redirect!
+    expect(response.body).to include("la que espera")
+
+    patch "/estudiar/#{otra.id}", params: { quality: "wrong" }
+    follow_redirect!
+    expect(response.body).to include("la fallada") # se turnan
+
+    otra.destroy
+    patch "/estudiar/#{fallada.id}", params: { quality: "wrong" }
+    follow_redirect!
+    expect(response.body).to include("la fallada") # sola en la cola: vuelve ella
+  end
+
   it "¿cómo digo?: cada opción es su fila, con su banda y su enlace a la búsqueda normal; sin «al mazo»" do
     term = role.captured_terms.create!(term: "give away")
     term.ai_responses.create!(question: nil, meta: {}, response_json: {
@@ -171,7 +192,7 @@ RSpec.describe "App web", type: :request do
           "usage_note_native_lang" => "neutral", "frequency_level" => 3, "registers" => [ "neutral" ], "region" => "",
           "sentence_in_target" => "Reveló la respuesta antes de que pudiera adivinar." },
         { "target_phrase" => "soplar", "native_translation" => "to tip off", "usage_note_target_lang" => "coloquial",
-          "usage_note_native_lang" => "colloquial", "frequency_level" => 5, "registers" => [ "vulgar" ], "region" => "España",
+          "usage_note_native_lang" => "colloquial", "frequency_level" => 5, "registers" => [ "vulgar" ], "region" => "España", "fit" => "loose",
           "sentence_in_target" => "" }
       ]
     })
@@ -180,6 +201,7 @@ RSpec.describe "App web", type: :request do
 
     body = response.body
     expect(body).to include("See entry", "📍 España", "aidict-chip--region", "aidict-chip--warning")
+    expect(body.scan("⚠️ May be misread").size).to eq(1) # solo la loose
     expect(body.scan("aidict-chip--level").size).to eq(2) # una por opción, ninguna en la cabeza
     expect(body).not_to include("to reveal a secret", "revelar, soplar") # sin seña ni traducción en la cabeza
     # 🔊 cada opción y su oración en el idioma meta; la cabeza no (es tu palabra)
@@ -189,12 +211,14 @@ RSpec.describe "App web", type: :request do
     expect(body).to include("/?go=1&amp;mode=meaning&amp;word=soplar") # sin oración, sin context
     expect(body).not_to include("Add to my list", "+ Add a note")
     expect(body.scan("Add to deck").size).to eq(2) # el de cada fila, ninguno arriba
+    # cada "Añadir al mazo" dice de qué respuesta sale la carta (Michael, 24/11: sin ambigüedad)
+    expect(body).to include("opcion=1&amp;respuesta=#{term.ai_responses.first.id}")
     expect(body).not_to include("Discard", "Remove from the list") # búsqueda nueva: sin descartar
 
     # "+ Card" en la segunda fila (sin oración): abre su única carta para elegirla, sin IA
     get "/terminos/#{term.id}/carta?opcion=1"
-    expect(response.body).to include("to tip off", "soplar")
-    expect(response.body).not_to include("to reveal")
+    expect(response.body).to include("give away", "soplar") # frente = lo que buscaste
+    expect(response.body).not_to include("to reveal", "to tip off") # la traducción de vuelta queda de pista
     post "/terminos/#{term.id}/carta", params: { card_type: "term_translation", front: "to tip off", back: "soplar",
                                                 extra: { hint: "colloquial", option: "soplar" } }
     expect(response).to redirect_to("/terminos/#{term.id}") # de vuelta a la misma página
@@ -212,10 +236,10 @@ RSpec.describe "App web", type: :request do
     candidates = FlashcardCandidates.for(term.reload).select { |c| c[:option] == 0 }
     expect(candidates.map { |c| [ c[:card_type], c[:front], c[:back] ] }).to eq([
       [ "phrase_translation", "He gave away the answer before I could guess.", "Reveló la respuesta antes de que pudiera adivinar." ],
-      [ "term_translation", "to reveal", "revelar" ]
+      [ "term_translation", "give away", "revelar" ]
     ])
     get "/terminos/#{term.id}/carta?opcion=0"
-    expect(response.body).to include("He gave away the answer before I could guess.", "to reveal")
+    expect(response.body).to include("He gave away the answer before I could guess.", "give away")
     expect(response.body).to include("With your sentence", "Just the phrase")
     post "/terminos/#{term.id}/carta", params: candidates.first.slice(:card_type, :front, :back, :extra)
     get "/terminos/#{term.id}"

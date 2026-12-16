@@ -8,6 +8,25 @@
     <p class="aidict-notice"><%= t(".no_time_zone", count: @users_without_zone.size, emails: @users_without_zone.join(", ")) %></p>
   <% end %>
 
+  <%# cuántas búsquedas salieron de lo ya guardado (SearchStats); solo en la primera página %>
+  <% if @stats %>
+    <h2 class="aidict-subtitle"><%= t(".stats.title") %></h2>
+    <table class="admin-stats">
+      <thead><tr><th></th><% @stats.each_key do |period| %><th><%= t(".stats.periods.#{period}") %></th><% end %></tr></thead>
+      <tbody>
+        <% %i[total full reused recycled].each do |row| %>
+          <tr><th><%= t(".stats.rows.#{row}") %></th>
+            <% @stats.each_value do |s| %><td><%= s[row] %></td><% end %></tr>
+        <% end %>
+        <tr><th><%= t(".stats.rows.saved") %></th>
+          <% @stats.each_value do |s| %><td><%= s[:total].zero? ? "—" : "#{((s[:reused] + s[:recycled]) * 100.0 / s[:total]).round}%" %></td><% end %></tr>
+        <tr><th><%= t(".stats.rows.users") %></th>
+          <% @stats.each_value do |s| %><td><%= s[:users] %></td><% end %></tr>
+      </tbody>
+    </table>
+    <p class="admin-stats-note"><%= t(".stats.senses", **@sense_stats) %></p>
+  <% end %>
+
   <%# "Algo raro" (Report): lo que Michael y Paco marcaron, sin revisar %>
   <% if @reports.any? %>
     <div class="admin-reports">

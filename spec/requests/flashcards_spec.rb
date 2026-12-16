@@ -115,7 +115,7 @@ RSpec.describe 'FlashcardsController', type: :request do
           headers: headers
 
       expect(json[:candidates].map { |c| c.values_at(:card_type, :front, :back) }).to eq(
-        [ [ 'term_translation', 'to miss (someone)', 'echar de menos' ], [ 'term_translation', 'to miss', 'extrañar' ] ]
+        [ [ 'term_translation', 'to miss', 'echar de menos' ], [ 'term_translation', 'to miss', 'extrañar' ] ] # frente = lo buscado, no la traducción de vuelta
       )
       expect(json[:candidates][0][:extra]).to eq(hint: 'most common in Spain', option: 'echar de menos')
     end
@@ -137,11 +137,47 @@ RSpec.describe 'FlashcardsController', type: :request do
       expect(json[:candidates].map { |c| c.values_at(:card_type, :front, :back, :extra, :option) }).to eq(
         [ [ 'phrase_translation', 'It should arrive any day now.', 'Debería llegar cualquier día de estos.',
             { hint: 'Colloquial', option: 'cualquier día de estos' }, 0 ],
-          [ 'term_translation', 'soon', 'pronto', { option: 'pronto' }, 1 ], # sin oración en meta, la de antes
+          [ 'term_translation', 'any day now', 'pronto', { option: 'pronto' }, 1 ], # sin oración en meta, la de antes
           # la alternativa, al final: la extensión vieja crea candidates[i] para la opción i
-          [ 'term_translation', 'any of these days', 'cualquier día de estos',
+          [ 'term_translation', 'any day now', 'cualquier día de estos',
             { hint: 'Colloquial', option: 'cualquier día de estos' }, 0 ] ]
       )
+    end
+
+    # Paco, 24/11: dos búsquedas de "esperar con ansias" dieron opciones distintas; la extensión
+    # mostraba la 2.ª y "Añadir al mazo" en su opción 2 armaba la carta con la opción 2 de la 1.ª.
+    context 'con dos búsquedas de la misma frase' do
+      let(:first_answer) do
+        { 'detected_case' => 'native_language',
+          'translation_options' => [
+            { 'target_phrase' => 'I look forward to', 'native_translation' => 'espero con ilusión' },
+            { 'target_phrase' => "I'm really looking forward to", 'native_translation' => 'tengo muchas ganas de' }
+          ] }
+      end
+      let(:second_answer) do
+        { 'detected_case' => 'native_language',
+          'translation_options' => [
+            { 'target_phrase' => "I'm looking forward to", 'native_translation' => 'tengo muchas ganas de que llegue' },
+            { 'target_phrase' => "I can't wait for", 'native_translation' => 'no puedo esperar a que llegue' }
+          ] }
+      end
+      let!(:ct) { captured_with(first_answer, term: 'esperar con ansias') }
+      let!(:second) { ct.ai_responses.create!(question: nil, response_json: second_answer, meta: {}, created_at: 1.second.from_now) }
+
+      it 'con response_id, las cartas salen de la respuesta que se ve' do
+        get "/api/v1/captured_terms/#{ct.id}/flashcard_candidates?response_id=#{second.id}", headers: headers
+
+        option = json[:candidates].find { |c| c[:option] == 1 }
+        expect(option.values_at(:front, :back)).to eq([ 'esperar con ansias', "I can't wait for" ]) # frente = lo buscado (#79)
+      end
+
+      it 'sin response_id (o uno ajeno), de la primera, como antes' do
+        ajena = captured_with(second_answer, term: 'otra').ai_responses.first
+
+        get "/api/v1/captured_terms/#{ct.id}/flashcard_candidates?response_id=#{ajena.id}", headers: headers
+
+        expect(json[:candidates].find { |c| c[:option] == 1 }[:back]).to eq("I'm really looking forward to")
+      end
     end
 
     it 'no propone nada si el término no se reconoció' do
