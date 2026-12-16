@@ -616,6 +616,22 @@ RSpec.describe 'FlashcardsController', type: :request do
                                           extra: { hint: "tener", note: "de un chat" } }, headers: headers
       card = JSON.parse(response.body)["flashcard"]
       expect(card).to include("card_type" => "custom", "captured_term_id" => nil, "note" => "de un chat")
+      expect(card["extra"]["review"]).to eq("checked" => false,
+                                            "first_saved" => { "front" => "I'm hungry", "back" => "Tengo hambre", "hint" => "tener", "note" => "de un chat" })
+    end
+
+    it "la historia de la carta: el borrador lo manda la extensión; first_saved y prompt_version, el servidor" do
+      review = { ok: false, reason: "x", suggested: { front: "I'm hungry", back: "Tengo hambre" }, chosen: "coco",
+                 draft: { front: "I'm hungry", back: "Tengo hambe" }, first_saved: { front: "falso" }, prompt_version: 99 }
+      post "/api/v1/flashcards", params: { card_type: "custom", front: "I'm hungry", back: "Tengo hambre", extra: { review: review } },
+                                 headers: headers, as: :json
+      history = Flashcard.find(JSON.parse(response.body)["flashcard"]["id"]).extra["review"]
+      expect(history).to include("chosen" => "coco", "checked" => true, "prompt_version" => CardReview::PROMPT_VERSION,
+                                 "draft" => { "front" => "I'm hungry", "back" => "Tengo hambe" },
+                                 "first_saved" => { "front" => "I'm hungry", "back" => "Tengo hambre" })
+
+      put "/api/v1/flashcards/#{Flashcard.last.id}", params: { back: "Tengo mucha hambre" }, headers: headers
+      expect(Flashcard.last.extra["review"]["first_saved"]["back"]).to eq("Tengo hambre")
     end
 
     it "sin dorso, la revisión no corre" do

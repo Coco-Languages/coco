@@ -28,7 +28,8 @@ RSpec.describe "Carta propia", type: :request do
 
     created = role.flashcards.last
     expect(created).to have_attributes(card_type: "custom", captured_term_id: nil, front: "I came unprepared", back: "No vine preparado")
-    expect(created.extra).to eq("hint" => "venir", "note" => "de la llamada con Paco")
+    expect(created.extra.except("review")).to eq("hint" => "venir", "note" => "de la llamada con Paco")
+    expect(created.extra["review"]).to eq("checked" => false, "first_saved" => card.stringify_keys)
     expect(created.note).to eq("de la llamada con Paco")
   end
 
@@ -40,7 +41,10 @@ RSpec.describe "Carta propia", type: :request do
 
   it "con revisión y nada que cambiar, se guarda y lo apunta" do
     post "/cartas/nueva", params: card.merge(revisar: "1")
-    expect(role.flashcards.last.extra["review"]).to eq("ok" => true, "meta" => { "model" => "test" })
+    expect(role.flashcards.last.extra["review"]).to eq(
+      "ok" => true, "meta" => { "model" => "test" }, "checked" => true, "prompt_version" => CardReview::PROMPT_VERSION,
+      "draft" => card.stringify_keys, "first_saved" => card.stringify_keys
+    )
     follow_redirect!
     expect(response.body).to include("Coco checked it")
   end
@@ -58,15 +62,21 @@ RSpec.describe "Carta propia", type: :request do
       post "/cartas/nueva", params: card.merge(back: "No vine preparada para", revisar: "1")
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include("Coco suggests a change", "Se dice «no vine preparado».", "No vine preparada para", "Use Coco&#39;s")
+      expect(response.body).to include("&quot;draft&quot;:{&quot;front&quot;:&quot;I came unprepared&quot;,&quot;back&quot;:&quot;No vine preparada para&quot;")
       expect(role.flashcards.count).to eq(0)
     end
 
     it "eliges una: se guarda sin otra revisión y apunta cuál elegiste" do
-      revision = { "ok" => false, "reason" => "Se dice «no vine preparado».", "suggested" => { "back" => "No vine preparado" } }.to_json
-      post "/cartas/nueva", params: card.merge(elegida: "coco", revision: revision)
+      draft = card.merge(back: "No vine preparada para").stringify_keys
+      revision = { "ok" => false, "reason" => "Se dice «no vine preparado».", "suggested" => { "back" => "No vine preparado" }, "draft" => draft }.to_json
+      # la de Coco, retocada antes de guardar: first_saved dice lo que de verdad se guardó
+      post "/cartas/nueva", params: card.merge(back: "No vine preparado, perdón", elegida: "coco", revision: revision)
       created = role.flashcards.last
-      expect(created.back).to eq("No vine preparado")
-      expect(created.extra["review"]).to include("ok" => false, "chosen" => "coco")
+      expect(created.back).to eq("No vine preparado, perdón")
+      expect(created.extra["review"]).to include(
+        "ok" => false, "chosen" => "coco", "checked" => true, "prompt_version" => CardReview::PROMPT_VERSION, "draft" => draft,
+        "first_saved" => include("back" => "No vine preparado, perdón")
+      )
       expect(CardReview).not_to have_received(:review)
     end
   end
@@ -85,6 +95,8 @@ RSpec.describe "Carta propia", type: :request do
     get "/cartas/#{created.id}/editar"
     expect(response.body).to include("venir")
     patch "/cartas/#{created.id}", params: { front: created.front, back: created.back, hint: "", note: "nueva nota" }
-    expect(created.reload.extra).to eq("note" => "nueva nota")
+    expect(created.reload.extra.except("review")).to eq("note" => "nueva nota")
+    # editar no toca la historia: first_saved sigue siendo la carta del primer día
+    expect(created.extra["review"]["first_saved"]).to eq(card.stringify_keys)
   end
 end

@@ -14,6 +14,9 @@ class CardReview
   TIMEOUT = 10
   MAX_TOKENS = 1_000
   FIELDS = %w[front back hint note].freeze
+  # Sube este número cada vez que cambie SYSTEM_PROMPT u OUTPUT_SCHEMA: cada carta guarda con qué
+  # versión la revisaron (extra["review"]["prompt_version"]), para comparar meses después.
+  PROMPT_VERSION = 1
 
   SYSTEM_PROMPT = <<~PROMPT.freeze
     You review a flashcard that a language learner wrote themselves. The card has:
@@ -53,6 +56,19 @@ class CardReview
                   hint: NULLABLE, note: NULLABLE },
     required: %w[ok reason front back hint note]
   }.freeze
+
+  # La historia de cómo nació una carta propia, para extra["review"] (Michael, 2026-12-15: poder ver
+  # meses después si se revisó y qué eligió). `review` es lo que trae el formulario o la extensión
+  # (nil si no se pidió la revisión): ok, reason, suggested, chosen, meta y draft (tu carta antes de
+  # la revisión). Aquí se añaden checked, prompt_version y first_saved (la carta tal como se guardó
+  # la primera vez), que pone el servidor. Editar la carta después no toca este hash.
+  def self.history(review, saved)
+    review = review.respond_to?(:to_unsafe_h) ? review.to_unsafe_h : review.to_h
+    review = review.stringify_keys.except("checked", "prompt_version", "first_saved")
+    review["checked"] = review.key?("ok")
+    review["prompt_version"] = PROMPT_VERSION if review["checked"]
+    review.merge("first_saved" => saved.to_h.stringify_keys.slice(*FIELDS).compact)
+  end
 
   def self.model
     ENV["CARD_REVIEW_MODEL"] || MODEL_DEFAULT

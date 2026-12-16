@@ -18,12 +18,19 @@ class Api::V1::FlashcardsController < Api::BaseController
   def create
     term = params[:captured_term_id].present? ? (find_term(params[:captured_term_id]) || return) : nil
 
+    extra = params[:extra].presence || {}
+    if params[:card_type].to_s == "custom"
+      extra = extra.respond_to?(:to_unsafe_h) ? extra.to_unsafe_h : extra.to_h
+      saved = { "front" => params[:front], "back" => params[:back], "hint" => extra["hint"], "note" => extra["note"] }
+      extra = extra.merge("review" => CardReview.history(extra["review"], saved))
+    end
+
     flashcard = @user_language.flashcards.new(
       captured_term: term,
       card_type: params[:card_type],
       front: params[:front],
       back: params[:back],
-      extra: params[:extra].presence || {}
+      extra: extra
     )
 
     return render json: { error: flashcard.errors.full_messages.to_sentence }, status: :unprocessable_content unless flashcard.save

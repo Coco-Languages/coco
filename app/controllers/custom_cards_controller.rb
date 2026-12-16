@@ -24,11 +24,12 @@ class CustomCardsController < ApplicationController
       @result = CardReview.review(@card, target_language: current_language.language, native_language: native_language)
       return render(:review, status: :unprocessable_content) unless @result["ok"]
 
-      review = { "ok" => true, "meta" => @result["meta"] }
+      review = { "ok" => true, "meta" => @result["meta"], "draft" => @card.compact }
     end
     review = review.merge("chosen" => params[:elegida]) if review && params[:elegida].in?(%w[tuya coco])
 
-    extra = { "hint" => @card["hint"], "note" => @card["note"], "review" => review }.compact
+    extra = { "hint" => @card["hint"], "note" => @card["note"] }.compact
+    extra["review"] = CardReview.history(review, @card)
     card = current_language.flashcards.create!(card_type: :custom, front: @card["front"], back: @card["back"], extra: extra)
     flash[:study_link] = true
     notice = review&.dig("ok") ? t(".notice_reviewed", front: card.front, back: card.back) : t(".notice", front: card.front, back: card.back)

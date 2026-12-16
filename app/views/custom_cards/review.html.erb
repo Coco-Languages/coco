@@ -3,7 +3,7 @@
 <div class="aidict-page">
   <h1 class="aidict-modal-title"><%= t(".title") %></h1>
   <% if @result["reason"].present? %><p class="aidict-notice"><%= @result["reason"] %></p><% end %>
-  <% revision = { "ok" => false, "reason" => @result["reason"], "suggested" => @result["card"], "meta" => @result["meta"] }.to_json %>
+  <% revision = { "ok" => false, "reason" => @result["reason"], "suggested" => @result["card"], "meta" => @result["meta"], "draft" => @card.compact }.to_json %>
   <div class="aidict-custom-choices">
     <% [ [ "tuya", @card ], [ "coco", @result["card"] ] ].each do |chosen, card| %>
       <%= form_with url: custom_cards_path, class: "aidict-form aidict-custom-card" do %>
