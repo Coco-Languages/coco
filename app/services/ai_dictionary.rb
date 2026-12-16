@@ -287,7 +287,8 @@ class AiDictionary
            - technical: from a specialized field
            - non_standard: this word, or this use of it, is not in standard dictionaries
              of the language (for Spanish, the RAE's): a recent coinage or extension
-             that natives say but a careful editor would mark (e.g. "duelar", to grieve).
+             that natives say but a careful editor would mark (e.g. "duelar" in
+             Spanish, to grieve).
              Leave it out when slang, vulgar or offensive is already in the list: those
              already tell the learner it is not standard. It says nothing about
              frequency: a non_standard word can be heard every day, so it does NOT
@@ -298,9 +299,9 @@ class AiDictionary
            "México", "España", "Río de la Plata", "UK"). Write it in the target
            language. null if it is used across the whole language.
            For a non_standard term, name the region where it is mainly used today, not
-           where it started ("duelar" → "Río de la Plata"). Use null if it's used across
-           most of the language's native speakers, even if it began in one place
-           ("googlear").
+           where it started (e.g. "duelar" in Spanish → "Río de la Plata"). Use null if
+           it's used across most of the language's native speakers, even if it began in
+           one place (e.g. "googlear" in Spanish).
         c) understood_by: how many adult native speakers would understand this sense
            if they heard it, whether or not they use it themselves. This is not
            frequency: "retoño" (child) is rare but almost everyone understands it;
