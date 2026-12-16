@@ -11,7 +11,17 @@
 class CardReview
   # "un modelo de IA barato" (Michael, 2026-12-13). Sonnet si Haiku corrige oraciones correctas.
   MODEL_DEFAULT = "claude-haiku-5-5".freeze
-  TIMEOUT = 10
+  # Quien guarda la carta espera: un reintento como mucho (Michael, 2026-12-15), solo para errores
+  # que suelen pasar solos (timeout, conexión, 408/409/429/5xx/529), nunca para una respuesta rara.
+  # Peor caso ~16,5 s (2 × 8 s + la pausa); lo normal con Haiku es 1-2 s.
+  TIMEOUT = 8
+  RETRIES = 1
+  RETRY_PAUSE = 0.5
+  RETRY_CODES = [ 408, 409, 429 ].freeze # y cualquier 5xx (529 = sobrecarga)
+  NETWORK_ERRORS = [ Net::OpenTimeout, Net::ReadTimeout, Timeout::Error, Errno::ECONNRESET, Errno::ECONNREFUSED,
+                     Errno::ETIMEDOUT, EOFError, SocketError, OpenSSL::SSL::SSLError ].freeze
+  # Un error de la API que vale la pena reintentar (ver RETRY_CODES).
+  class TransientError < StandardError; end
   MAX_TOKENS = 1_000
   FIELDS = %w[front back hint note].freeze
   # Sube este número cada vez que cambie SYSTEM_PROMPT u OUTPUT_SCHEMA: cada carta guarda con qué
@@ -81,8 +91,18 @@ class CardReview
     return ok(card, "model" => "test") if Rails.env.test? || AiDictionary.api_key.blank?
 
     started_at = Time.current
-    output, usage = call_api(card, target_language, native_language)
-    meta = { "model" => model, "seconds" => (Time.current - started_at).round(2), "usage" => usage }
+    attempts = 0
+    begin
+      attempts += 1
+      output, usage = call_api(card, target_language, native_language)
+    rescue TransientError, *NETWORK_ERRORS => e
+      raise e if attempts > RETRIES
+
+      Rails.logger.info("[card_review] reintento tras #{e.class}: #{e.message.truncate(120)}")
+      sleep RETRY_PAUSE
+      retry
+    end
+    meta = { "model" => model, "seconds" => (Time.current - started_at).round(2), "usage" => usage, "attempts" => attempts }
     suggested = output.slice(*FIELDS).transform_values { |value| value.to_s.strip.presence }
     # "ok: false" con la misma carta (o sin dorso) no es una sugerencia: no hay nada que elegir
     return ok(card, meta) if output["ok"] || suggested == card || suggested["front"].blank? || suggested["back"].blank?
@@ -91,7 +111,7 @@ class CardReview
   rescue StandardError => e
     Rails.logger.warn("[card_review] #{e.class}: #{e.message.truncate(300)}")
     Rails.error.report(e, handled: true)
-    ok(card, "model" => model, "error" => "#{e.class}: #{e.message.truncate(200)}")
+    ok(card, "model" => model, "error" => "#{e.class}: #{e.message.truncate(200)}", "attempts" => attempts.to_i)
   end
 
   def self.ok(card, meta)
@@ -114,7 +134,10 @@ class CardReview
         messages: [ { role: "user", content: content } ]
       }.compact.to_json
     )
-    raise "Anthropic API error #{response.code}: #{response.body.to_s.truncate(300)}" unless response.code == 200
+    unless response.code == 200
+      error = RETRY_CODES.include?(response.code) || response.code >= 500 ? TransientError : RuntimeError
+      raise error, "Anthropic API error #{response.code}: #{response.body.to_s.truncate(300)}"
+    end
 
     parsed = JSON.parse(response.body)
     text = (parsed["content"] || []).find { |block| block["type"] == "text" }&.dig("text")

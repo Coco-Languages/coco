@@ -41,5 +41,48 @@ RSpec.describe CardReview do
     result = review
     expect(result).to include("ok" => true, "card" => card)
     expect(result["meta"]["error"]).to include("Net::ReadTimeout")
+    expect(result["meta"]["attempts"]).to eq(2)
+  end
+
+  describe "un reintento, solo para errores pasajeros" do
+    let(:ok_body) { { "content" => [ { "type" => "text", "text" => { "ok" => true, **card }.to_json } ] }.to_json }
+
+    before do
+      allow(Rails.env).to receive(:test?).and_return(false)
+      allow(AiDictionary).to receive(:api_key).and_return("key")
+      allow(described_class).to receive(:sleep)
+    end
+
+    it "un timeout y luego bien: revisada, con 2 intentos" do
+      calls = 0
+      allow(HTTParty).to receive(:post) do
+        calls += 1
+        raise Net::ReadTimeout if calls == 1
+
+        double(code: 200, body: ok_body)
+      end
+      result = review
+      expect(result["meta"]).to include("attempts" => 2)
+      expect(result["meta"]).not_to have_key("error")
+    end
+
+    it "sobrecarga (529) dos veces: se guarda tal cual tras 2 intentos, no 3" do
+      allow(HTTParty).to receive(:post).and_return(double(code: 529, body: "overloaded"))
+      result = review
+      expect(HTTParty).to have_received(:post).twice
+      expect(result["meta"]).to include("attempts" => 2, "error" => include("529"))
+    end
+
+    it "un 400 no se reintenta" do
+      allow(HTTParty).to receive(:post).and_return(double(code: 400, body: "bad"))
+      expect(review["meta"]).to include("attempts" => 1)
+      expect(HTTParty).to have_received(:post).once
+    end
+
+    it "una respuesta rara no se reintenta" do
+      allow(HTTParty).to receive(:post).and_return(double(code: 200, body: { "content" => [ { "type" => "text", "text" => "no es json" } ] }.to_json))
+      expect(review["meta"]).to include("attempts" => 1)
+      expect(HTTParty).to have_received(:post).once
+    end
   end
 end
