@@ -40,6 +40,8 @@ RSpec.describe "App web", type: :request do
                                      back: "crema de cacahuate", extra: { "option" => "crema de cacahuate" })
     get "/estudiar"
     expect(response.body).to include("aidict-card-region", "📍 México")
+    # la región va arriba de la carta, antes del frente
+    expect(response.body.index("aidict-card-region")).to be < response.body.index("aidict-card-front")
 
     mexico.destroy!
     role.flashcards.create!(captured_term: term, card_type: "term_translation", front: "peanut butter", back: "mantequilla de maní")
