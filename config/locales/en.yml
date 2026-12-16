@@ -179,6 +179,8 @@ en:
       one: "%{count} year"
       other: "%{count} years"
   dictionary:
+    speak:
+      listen: Listen
     no_context: "Without a sentence there's no telling which sense you mean: it may not be this one. For another, search with the sentence where you saw it."
     sense:
       examples: Other real examples
@@ -237,6 +239,7 @@ en:
       slang: Slang
       vulgar: "⚠ Vulgar"
       offensive: "⚠ Offensive"
+      non_standard: Non-standard
       formal: Formal
       literary: Literary
       technical: Technical

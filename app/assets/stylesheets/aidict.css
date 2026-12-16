@@ -210,6 +210,20 @@
 .aidict-chip--understood-many { background: rgba(252, 199, 40, 0.15); color: #fcc728; }
 .aidict-chip--understood-few { background: rgba(255, 99, 99, 0.15); color: #ff7b7b; }
 
+/* 🔊 escuchar (dictionary/_speak, speak_controller.js): discreto, al lado de la palabra o la oración */
+.aidict-speak {
+  background: none;
+  border: 0;
+  padding: 0 4px;
+  font-size: 0.85em;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.7;
+  vertical-align: middle;
+}
+.aidict-speak:hover, .aidict-speak:focus-visible { opacity: 1; }
+.aidict-speak[hidden] { display: none; }
+
 /* toggle de idioma */
 .aidict-langtoggle {
   display: inline-flex;
@@ -871,6 +885,16 @@
 .aidict-progress-dot--unseen { border: 1px solid #2e3f52; }
 .aidict-progress-n { font-variant-numeric: tabular-nums; }
 
+/* La fila de arriba de la carta: la región a la izquierda, los puntitos a la derecha */
+.aidict-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: -16px -8px 12px;
+  text-align: left;
+}
+
 /* Los puntitos de la carta: arriba a la derecha; su ⓘ abre hacia la izquierda (no se sale en iPhone) */
 .aidict-pips {
   position: relative;
@@ -878,7 +902,7 @@
   justify-content: flex-end;
   align-items: center;
   gap: 6px;
-  margin: -16px -8px 8px 0;
+  margin-left: auto;
   font-size: 13px;
   color: #898d92;
 }
@@ -897,9 +921,12 @@
 }
 
 /* la burbuja va sobre la carta, que es del mismo color que la burbuja de siempre: más oscura y con
-   borde claro para que se lea como una capa encima y no como texto encimado */
+   borde claro para que se lea como una capa encima y no como texto encimado. Abre hacia ARRIBA, fuera
+   de la carta (encima de "¿Algo raro?" / "Editar carta"), para no tapar el frente (Michael, 2026-12-15) */
 .aidict-pips .aidict-info:hover::after,
 .aidict-pips .aidict-info:focus::after {
+  top: auto;
+  bottom: calc(100% + 8px);
   left: auto;
   right: 0;
   background: #0b1622;
@@ -926,7 +953,7 @@
 }
 
 .aidict-card-region {
-  margin: 0 0 8px;
+  min-width: 0;
 }
 
 
@@ -1484,6 +1511,13 @@
   cursor: help;
   opacity: 0.7;
   outline: none;
+}
+
+/* la opacidad del ⓘ también se la llevaba su burbuja (::after): se veía transparente, con el texto de
+   abajo encimado (Michael, 2026-12-15). Abierta, el ⓘ y su burbuja van opacos. */
+.aidict-info:hover,
+.aidict-info:focus {
+  opacity: 1;
 }
 
 .aidict-level-picker {

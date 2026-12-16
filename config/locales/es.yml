@@ -179,6 +179,8 @@ es:
       one: "%{count} año"
       other: "%{count} años"
   dictionary:
+    speak:
+      listen: Escuchar
     no_context: "Sin oración no se sabe qué sentido buscas: puede que no sea este. Para otro, búscalo con la oración donde lo viste."
     sense:
       examples: Otros ejemplos reales
@@ -237,6 +239,7 @@ es:
       slang: Jerga
       vulgar: "⚠ Vulgar"
       offensive: "⚠ Ofensivo"
+      non_standard: No estándar
       formal: Formal
       literary: Literario
       technical: Técnico

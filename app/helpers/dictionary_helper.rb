@@ -15,7 +15,7 @@ module DictionaryHelper
   DECK_NOW_KINDS = %w[gap next_level].freeze
 
   # Etiquetas de uso (punto 10 del prompt): la advertencia que hace falta ANTES de usar el término.
-  REGISTERS = %w[colloquial slang vulgar offensive formal literary technical].freeze
+  REGISTERS = %w[colloquial slang vulgar offensive non_standard formal literary technical].freeze
   WARNING_REGISTERS = %w[vulgar offensive].freeze
 
   # `commonality` viene de la IA con el enum en español (AiDictionary): se traduce al pintar.
@@ -104,6 +104,12 @@ module DictionaryHelper
   def strip_echoed_term(translation, term)
     left, right = translation.to_s.split("=>", 2)
     right && left.strip.casecmp?(term.to_s.strip) ? right.strip : translation.to_s
+  end
+
+  # El idioma META de lo que se escucha (🔊, dictionary/_speak): el de la entrada, o el activo.
+  def speak_lang
+    # en una definición compartida, el idioma de la palabra (no el de quien la mira)
+    (@term&.language || @shared&.language || current_language&.language)&.code
   end
 
   # La cabeza de una respuesta en camino (searches/_head), con la forma de TermSummary.

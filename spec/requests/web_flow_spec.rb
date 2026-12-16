@@ -40,6 +40,8 @@ RSpec.describe "App web", type: :request do
                                      back: "crema de cacahuate", extra: { "option" => "crema de cacahuate" })
     get "/estudiar"
     expect(response.body).to include("aidict-card-region", "📍 México")
+    # la región va arriba de la carta, antes del frente
+    expect(response.body.index("aidict-card-region")).to be < response.body.index("aidict-card-front")
 
     mexico.destroy!
     role.flashcards.create!(captured_term: term, card_type: "term_translation", front: "peanut butter", back: "mantequilla de maní")
@@ -85,6 +87,9 @@ RSpec.describe "App web", type: :request do
     expect(response.body).to include("test gloss for llevar", "significado de prueba", "Gap in your map")
     expect(response.body).to include("Your sentence:") # la oración que escribiste, fuera de la tarjeta
     expect(response.body).to include("“Llevo dos horas esperando.”")
+    # 🔊 la palabra y tu oración, con la voz del navegador en el idioma meta
+    expect(response.body).to include('data-speak-text-value="llevar"', 'data-speak-text-value="Llevo dos horas esperando."',
+                                     %(data-speak-lang-value="#{role.language.code}"))
     expect(response.body).not_to include("Remove from the list") # búsqueda nueva: sin descartar
     expect(response.body).to include(">English</button>") # el selector dice el nombre de cada idioma
 
@@ -114,6 +119,7 @@ RSpec.describe "App web", type: :request do
 
     get "/estudiar"
     expect(response.body).to include("(sentido de prueba)", "Llevo dos horas esperando.", "Forgot", "Barely got it", "Got it")
+    expect(response.body).to include(%(data-speak-text-value="Llevo dos horas esperando.")) # 🔊 en la oración de captura de la carta
 
     patch "/estudiar/#{card.id}", params: { quality: "good" }
     expect(card.reload.step).to eq(1)
@@ -198,6 +204,9 @@ RSpec.describe "App web", type: :request do
     expect(body.scan("⚠️ May be misread").size).to eq(1) # solo la loose
     expect(body.scan("aidict-chip--level").size).to eq(2) # una por opción, ninguna en la cabeza
     expect(body).not_to include("to reveal a secret", "revelar, soplar") # sin seña ni traducción en la cabeza
+    # 🔊 cada opción y su oración en el idioma meta; la cabeza no (es tu palabra)
+    expect(body).to include('data-speak-text-value="revelar"', 'data-speak-text-value="Reveló la respuesta antes de que pudiera adivinar."')
+    expect(body).not_to include('data-speak-text-value="give away"')
     expect(body).to include("word=revelar", "context=Revel%C3%B3+la+respuesta", "go=1")
     expect(body).to include("/?go=1&amp;mode=meaning&amp;word=soplar") # sin oración, sin context
     expect(body).not_to include("Add to my list", "+ Add a note")
@@ -300,6 +309,14 @@ RSpec.describe "App web", type: :request do
 
     get "/cartas/#{Flashcard.last.id}/fuente"
     expect(response.body).to include("⚠ Vulgar", "Slang", "México", "in México, most understand it, not all", "significado de prueba")
+  end
+
+  it "una palabra que no está en los diccionarios lleva la etiqueta No estándar, con su región" do
+    data = AiDictionary.test_data("duelar").merge("register" => %w[non_standard], "region" => "Río de la Plata")
+    allow(AiDictionary).to receive(:test_data).and_return(data)
+    post "/buscar", params: { word: "duelando", context: "Está duelando una gran parte de su vida.", mode: "meaning" }
+    follow_redirect!
+    expect(response.body).to include("Non-standard", "📍 Río de la Plata")
   end
 
   it "?focus=context (Atajo de iOS) pre-llena la palabra y pone el cursor en la oración, sin buscar" do

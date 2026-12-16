@@ -7,7 +7,7 @@
       <ul>
         <% sense["examples"].each do |example| %>
           <li>
-            “<%= example["sentence"] %>”
+            “<%= example["sentence"] %>” <%= render "dictionary/speak", text: example["sentence"] %>
             <% if (origin = Sense.public_origin(example["context_url"])) %>
               <%= link_to URI.parse(origin).host.delete_prefix("www."), origin, class: "aidict-sense-source", target: "_blank", rel: "noopener" %>
             <% end %>

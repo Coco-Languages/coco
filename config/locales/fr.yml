@@ -178,6 +178,8 @@ fr:
       one: "%{count} an"
       other: "%{count} ans"
   dictionary:
+    speak:
+      listen: Écouter
     no_context: "Sans phrase, impossible de savoir quel sens tu cherches : ce n'est peut-être pas celui-ci. Pour un autre, cherche avec la phrase où tu l'as vu."
     sense:
       examples: Autres exemples réels
@@ -236,6 +238,7 @@ fr:
       slang: Argot
       vulgar: "⚠ Vulgaire"
       offensive: "⚠ Offensant"
+      non_standard: Non standard
       formal: Soutenu
       literary: Littéraire
       technical: Technique

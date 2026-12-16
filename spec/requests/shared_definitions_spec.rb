@@ -78,7 +78,8 @@ RSpec.describe "Definiciones compartidas", type: :request do
       expect(response).to have_http_status(:ok)
       body = response.body
       expect(body).to include('<html lang="es">', "Michael te compartió esto", 'property="og:title" content="grass-fed"',
-                              'name="robots" content="noindex, nofollow"', "/registro?d=#{shared.token}")
+                              'name="robots" content="noindex, nofollow"', "/registro?d=#{shared.token}",
+                              'data-speak-lang-value="en"') # la voz, en el idioma de la palabra
       expect(body).not_to include("aidict-share-bar", "aidict-level-picker")
       expect(shared.reload.views_count).to eq(1)
     end
