@@ -25,7 +25,7 @@
 
     <%# como en terms/show: la definición completa siempre a la vista, sin pliegue %>
     <div class="aidict-more">
-      <%= render "dictionary/lang_toggle", target: @term.language, native: @term.user.native_language %>
+      <%= render "dictionary/lang_toggle", target: @term.language, active: "both" %>
       <%= render "dictionary/result", response: @response %>
       <%= render "dictionary/sense", sense: @sense, term: @term %>
     </div>

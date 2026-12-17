@@ -187,8 +187,7 @@ fr:
       only_sense: "Nous n'avons trouvé aucun autre sens de ce mot qui convienne à cette phrase."
     lang_toggle:
       target: Cible
-      native: Natif
-      both: Les deux
+      both: Bilingue
     result:
       ways_to_say_it: Façons de le dire
       open_option: "Voir l’entrée"

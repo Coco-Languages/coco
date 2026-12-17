@@ -188,8 +188,7 @@ es:
       only_sense: "No encontramos otro sentido de esta palabra que encaje en esta oración."
     lang_toggle:
       target: Meta
-      native: Nativo
-      both: Ambos
+      both: Bilingüe
     result:
       ways_to_say_it: Maneras de decirlo
       open_option: "Ver entrada"
