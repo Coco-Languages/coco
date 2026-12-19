@@ -85,7 +85,7 @@ RSpec.describe Fsrs do
     histories.each do |history|
       card = Fsrs.new_card
       history.each do |r|
-        result = Fsrs.review(card, r["rating"], Time.zone.parse(r["at"]), fuzz: false)
+        result = Fsrs.review(card, r["rating"], Time.zone.parse(r["at"]), fuzz: false, ordered: false)
         card = result.card
         reviews += 1
         expect([ card.state.to_s, card.step ]).to eq([ r["state"], r["step"] ])
@@ -95,6 +95,31 @@ RSpec.describe Fsrs do
       end
     end
     expect(reviews).to eq(480)
+  end
+
+  # Diferencia a propósito con py-fsrs (como Anki): cada botón al menos un día más que el anterior.
+  # El caso real: "dejar mal parado", S 1,43, D 9,1, repasada a tiempo un día después daba
+  # Regular 2 días y Bien 2 días.
+  it "ordena los botones: Regular ≤ Bien < Fácil, al menos un día de diferencia" do
+    now = Time.zone.parse("2026-12-18 20:22")
+    card = Fsrs::Card.new(state: :review, step: nil, stability: 1.4317, difficulty: 9.0963, last_review: now - 1.day)
+    sin_orden = (2..4).map { |rating| Fsrs.review(card, rating, now, fuzz: false, ordered: false).interval }
+    expect(sin_orden[0]).to eq(sin_orden[1])
+
+    hard, good, easy = (2..4).map { |rating| Fsrs.review(card, rating, now, fuzz: false).interval }
+    expect(hard).to eq(sin_orden[0])
+    expect(good).to be >= hard + 1
+    expect(easy).to be >= good + 1
+    # la memoria no cambia, solo el intervalo
+    expect(Fsrs.review(card, 3, now, fuzz: false).card.stability)
+      .to eq(Fsrs.review(card, 3, now, fuzz: false, ordered: false).card.stability)
+  end
+
+  it "no toca los pasos de aprendizaje en minutos" do
+    now = Time.current
+    con = (1..4).map { |rating| Fsrs.review(Fsrs.new_card, rating, now, fuzz: false).due }
+    sin = (1..4).map { |rating| Fsrs.review(Fsrs.new_card, rating, now, fuzz: false, ordered: false).due }
+    expect(con).to eq(sin)
   end
 
   # La única diferencia a propósito con py-fsrs: días de calendario, no de 24 h. Una carta de
