@@ -32,6 +32,9 @@ class AiDictionary
   end
 
   def self.api_key
+    # la vista previa de un PR no gasta: sin llave, el selector y el traductor no llaman
+    return nil if Coco.preview?
+
     ENV['ANTHROPIC_API_KEY'] ||
       Rails.application.credentials.dig(Rails.env.to_sym, :anthropic, :api_key)
   end
@@ -507,8 +510,9 @@ class AiDictionary
 
   def self.lookup(word_or_phrase:, context_sentence: nil, target_language:, native_language:,
                   known_language_hint: nil, mode_hint: nil, &on_head)
-    # en desarrollo sin ANTHROPIC_API_KEY, la respuesta enlatada: se puede probar la app sin gastar
-    if Rails.env.test? || (Rails.env.development? && api_key.blank?)
+    # en desarrollo sin ANTHROPIC_API_KEY, y en la vista previa de un PR, la respuesta enlatada: se
+    # puede probar la app sin gastar
+    if Rails.env.test? || Coco.preview? || (Rails.env.development? && api_key.blank?)
       return test_response(word_or_phrase).tap { |result| on_head&.call(result.data.slice(*HEAD_KEYS)) }
     end
 

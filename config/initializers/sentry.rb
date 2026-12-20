@@ -5,7 +5,7 @@
 if ENV["SENTRY_DSN"].present?
   Sentry.init do |config|
     config.dsn = ENV["SENTRY_DSN"]
-    config.environment = ENV.fetch("SENTRY_ENVIRONMENT", Rails.env)
+    config.environment = ENV.fetch("SENTRY_ENVIRONMENT") { Coco.preview? ? "preview" : Rails.env }
     config.release = ENV["RAILWAY_GIT_COMMIT_SHA"] # Railway lo pone en cada deploy
     # Lo que mandamos con Rails.error.report (errores rescatados) también va a Sentry.
     config.rails.register_error_subscriber = true
