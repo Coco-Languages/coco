@@ -513,7 +513,9 @@ class AiDictionary
     # en desarrollo sin ANTHROPIC_API_KEY, y en la vista previa de un PR, la respuesta enlatada: se
     # puede probar la app sin gastar
     if Rails.env.test? || Coco.preview? || (Rails.env.development? && api_key.blank?)
-      return test_response(word_or_phrase).tap { |result| on_head&.call(result.data.slice(*HEAD_KEYS)) }
+      # fuera de test, las palabras de db/preview_answers.json contestan con una respuesta real
+      result = (preview_answer(word_or_phrase) unless Rails.env.test?) || test_response(word_or_phrase)
+      return result.tap { |r| on_head&.call(r.data.slice(*HEAD_KEYS)) }
     end
 
     user_message = {
@@ -675,6 +677,46 @@ class AiDictionary
                  'usage' => { 'input_tokens' => 100, 'output_tokens' => 200,
                               'cache_creation_input_tokens' => 0, 'cache_read_input_tokens' => 0 }
                })
+  end
+
+  # Respuestas reales copiadas de producción (db/preview_answers.json: solo la parte de diccionario,
+  # en inglés como nativo), para que la vista previa y el desarrollo sin llave muestren contenido de
+  # verdad: líneas largas, etiquetas, región, "Viene de". Cualquier otra palabra: test_response.
+  PREVIEW_ANSWERS = Rails.root.join("db/preview_answers.json")
+
+  def self.preview_answer(word_or_phrase)
+    key = word_or_phrase.to_s.strip.unicode_normalize(:nfc).downcase
+    entry = preview_answers.find { |e| e["forms"].key?(key) } or return nil
+
+    target = entry["target"]
+    native = entry["en"]
+    t = target.dig("meaning", "target_language_version")
+    examples = Array(t["example_sentences"]).each_with_index.map do |ex, i|
+      { "sentence" => ex["sentence"], "translation" => Array(native["example_translations"])[i] }
+    end
+    version = ->(src) {
+      { "primary_meaning" => src["primary_meaning"], "contextual_meaning" => nil, "base_meaning" => src["base_meaning"],
+        "base_connection" => src["base_connection"], "commonality" => t["commonality"], "example_sentences" => examples.map(&:dup) }
+    }
+    data = {
+      "detected_case" => "target_language",
+      "analyzed_unit" => (entry["lemma"] if entry["lemma"].include?(" ") && key != entry["lemma"]),
+      "lemma" => entry["lemma"], "form_translation" => (entry["forms"][key] if key != entry["lemma"]),
+      "short_gloss" => { "disambiguator" => target.dig("short_gloss", "disambiguator"), "translation" => native["gloss_translation"] },
+      "frequency_level" => target["frequency_level"], "register" => target["register"], "region" => target["region"],
+      "understood_by" => target["understood_by"], "other_language_name" => nil, "translation_options" => nil,
+      "brief_meaning" => nil,
+      "meaning" => { "target_language_version" => version.(t), "native_language_version" => version.(native) }
+    }
+    Result.new(data, { "model" => "preview-fixture", "stop_reason" => "end_turn", "seconds" => 0.0,
+                       "usage" => { "input_tokens" => 0, "output_tokens" => 0,
+                                    "cache_creation_input_tokens" => 0, "cache_read_input_tokens" => 0 } })
+  end
+
+  def self.preview_answers
+    @preview_answers ||= JSON.parse(File.read(PREVIEW_ANSWERS))["answers"].each do |entry|
+      entry["forms"] = entry["forms"].transform_keys { |form| form.unicode_normalize(:nfc).downcase }
+    end
   end
 
   def self.test_data(word_or_phrase)
