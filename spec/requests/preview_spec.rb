@@ -17,6 +17,15 @@ RSpec.describe "Vista previa de un PR", type: :request do
     with_env("RAILWAY_ENVIRONMENT_NAME" => nil, "COCO_PREVIEW" => "1") { expect(Coco.preview?).to be true }
   end
 
+  it "COCO_PREVIEW no enciende la vista previa en ningún entorno de Railway, producción incluida" do
+    %w[production coco-pr-89].each do |name|
+      with_env("RAILWAY_ENVIRONMENT_NAME" => name, "COCO_PREVIEW" => "1") do
+        expect { Coco.preview? }.to raise_error(/COCO_PREVIEW solo vale en local/)
+        expect { PreviewDatabase.check! }.to raise_error(/COCO_PREVIEW solo vale en local/)
+      end
+    end
+  end
+
   it "firma los tokens con la llave de la app, nunca con JWT_SECRET" do
     with_env("RAILWAY_ENVIRONMENT_NAME" => "coco-pr-89", "JWT_SECRET" => "prod-jwt") do
       expect(ApiToken.secret).to eq(Rails.application.secret_key_base)

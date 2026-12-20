@@ -22,15 +22,28 @@ module Coco
   # La vista previa de un PR en Railway (PR environments): cada PR levanta su copia de la app, con su
   # propio Postgres pero con las variables de producción que no estén selladas. Railway pone el nombre
   # del entorno ("production" en producción, "coco-pr-89" en una vista previa). COCO_PREVIEW=1 la
-  # simula en local. En la vista previa: ninguna llave de producción (PRODUCTION_SECRETS, ver abajo),
-  # respuestas enlatadas en vez de IA (AiDictionary.lookup), sin listas de formas (lemmas:import), una
-  # base que tiene que ser suya (PreviewDatabase) y una cuenta con datos de prueba (preview:seed).
+  # simula en local, y solo ahí (check_preview_override!). En la vista previa: ninguna llave de
+  # producción (PRODUCTION_SECRETS, ver abajo), respuestas enlatadas en vez de IA (AiDictionary.lookup),
+  # sin listas de formas (lemmas:import), una base que tiene que ser suya (PreviewDatabase) y una
+  # cuenta con datos de prueba (preview:seed).
   # Ver CLAUDE.md › "Preview mode".
   def self.preview?
-    return true if ENV["COCO_PREVIEW"] == "1"
-
+    check_preview_override!
     name = ENV["RAILWAY_ENVIRONMENT_NAME"].to_s
-    !name.empty? && name != "production"
+    return name != "production" unless name.empty?
+
+    ENV["COCO_PREVIEW"] == "1"
+  end
+
+  # COCO_PREVIEW es solo para simular una vista previa en local. En producción (o en cualquier
+  # entorno de Railway) encendería el modo vista previa sobre la base de producción, y su marca
+  # ("production") hasta pasaría PreviewDatabase: la app no arranca con esa combinación.
+  def self.check_preview_override!
+    return if ENV["COCO_PREVIEW"].to_s.empty?
+    return if ENV["RAILWAY_ENVIRONMENT_NAME"].to_s.empty? && Rails.env.local?
+
+    raise "COCO_PREVIEW solo vale en local (development o test, fuera de Railway): " \
+          "quítala de las variables de este entorno"
   end
 
   # Llaves y credenciales de producción. Lo correcto es sellarlas en Railway (las selladas no se copian

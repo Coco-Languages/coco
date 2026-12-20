@@ -12,15 +12,17 @@ RSpec.describe "Arranque de la vista previa de un PR" do
            "ai" => AiDictionary.api_key }.to_json)
   RUBY
 
-  def boot(env)
+  def boot(env) = JSON.parse(boot_raw(env).first.lines.last)
+
+  def boot_raw(env)
     base = { "RAILS_ENV" => "production", "DATABASE_URL" => "postgres://nadie@127.0.0.1:1/ninguna",
              "COCO_PREVIEW" => nil, "RAILS_MASTER_KEY" => nil, "SECRET_KEY_BASE_DUMMY" => nil,
              "SECRET_KEY_BASE" => "llave-prod", "ANTHROPIC_API_KEY" => "sk-prod", "READONLY_SQL_TOKEN" => "sql-prod" }
-    out, err, status = Open3.capture3(base.merge(env), Rails.root.join("bin/rails").to_s, "runner", PROBE,
+    out, err, status = Open3.capture3(base.merge(env.except(:expect_failure)), Rails.root.join("bin/rails").to_s, "runner", PROBE,
                                       chdir: Rails.root.to_s)
-    raise "no arrancó: #{err}" unless status.success?
+    raise "no arrancó: #{err}" unless status.success? || env.key?(:expect_failure)
 
-    JSON.parse(out.lines.last)
+    [ out, err, status ]
   end
 
   it "en una vista previa no queda ninguna llave de producción, con o sin JWT_SECRET" do
@@ -46,5 +48,15 @@ RSpec.describe "Arranque de la vista previa de un PR" do
     expect(run["secret_key_base"]).to eq("llave-prod")
     expect(run["jwt"]).to eq("jwt-prod")
     expect(run["ai"]).to eq("sk-prod")
+  end
+
+  it "con COCO_PREVIEW en producción (o en Railway) la app no arranca" do
+    [ { "RAILWAY_ENVIRONMENT_NAME" => "production" }, { "RAILWAY_ENVIRONMENT_NAME" => nil } ].each do |railway|
+      out, err, status = boot_raw({ "COCO_PREVIEW" => "1", expect_failure: true }.merge(railway))
+
+      expect(status).not_to be_success
+      expect(err).to include("COCO_PREVIEW solo vale en local")
+      expect(out).not_to include("secret_key_base")
+    end
   end
 end
