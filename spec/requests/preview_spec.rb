@@ -17,14 +17,7 @@ RSpec.describe "Vista previa de un PR", type: :request do
     with_env("RAILWAY_ENVIRONMENT_NAME" => nil, "COCO_PREVIEW" => "1") { expect(Coco.preview?).to be true }
   end
 
-  it "firma con llaves que no sirven en producción" do
-    with_env("RAILWAY_ENVIRONMENT_NAME" => "coco-pr-89") do
-      expect(Coco.preview_secret("prod-key")).not_to eq("prod-key")
-      with_env("RAILWAY_ENVIRONMENT_NAME" => "coco-pr-90") do
-        expect(Coco.preview_secret("prod-key")).not_to eq(Coco.preview_secret("otra"))
-      end
-    end
-
+  it "firma los tokens con la llave de la app, nunca con JWT_SECRET" do
     with_env("RAILWAY_ENVIRONMENT_NAME" => "coco-pr-89", "JWT_SECRET" => "prod-jwt") do
       expect(ApiToken.secret).to eq(Rails.application.secret_key_base)
       token = ApiToken.issue(create(:user))

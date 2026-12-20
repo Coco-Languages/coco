@@ -20,11 +20,12 @@ Bundler.require(*Rails.groups)
 
 module Coco
   # La vista previa de un PR en Railway (PR environments): cada PR levanta su copia de la app, con su
-  # propia base vacía pero con las MISMAS variables que producción. Railway pone el nombre del entorno
-  # ("production" en producción, "coco-pr-89" en una vista previa). COCO_PREVIEW=1 la simula en local.
-  # En la vista previa: llaves propias (ver abajo y ApiToken), respuestas enlatadas en vez de IA
-  # (AiDictionary.lookup), sin listas de formas (lemmas:import) y una cuenta con datos de prueba
-  # (preview:seed). Ver CLAUDE.md › "Preview mode".
+  # propio Postgres pero con las variables de producción que no estén selladas. Railway pone el nombre
+  # del entorno ("production" en producción, "coco-pr-89" en una vista previa). COCO_PREVIEW=1 la
+  # simula en local. En la vista previa: ninguna llave de producción (PRODUCTION_SECRETS, ver abajo),
+  # respuestas enlatadas en vez de IA (AiDictionary.lookup), sin listas de formas (lemmas:import), una
+  # base que tiene que ser suya (PreviewDatabase) y una cuenta con datos de prueba (preview:seed).
+  # Ver CLAUDE.md › "Preview mode".
   def self.preview?
     return true if ENV["COCO_PREVIEW"] == "1"
 
@@ -32,11 +33,12 @@ module Coco
     !name.empty? && name != "production"
   end
 
-  # La llave de la vista previa, derivada de la de producción y del nombre del entorno: distinta de
-  # la de producción y de la de cualquier otra vista previa.
-  def self.preview_secret(base)
-    OpenSSL::HMAC.hexdigest("SHA256", base, "coco-preview:#{ENV['RAILWAY_ENVIRONMENT_NAME']}")
-  end
+  # Llaves y credenciales de producción. Lo correcto es sellarlas en Railway (las selladas no se copian
+  # a una vista previa); si alguna llega igual, la vista previa la borra de su ENV al arrancar, antes
+  # de que Rails o la app la lean, y nunca cae en ella.
+  PRODUCTION_SECRETS = %w[SECRET_KEY_BASE JWT_SECRET RAILS_MASTER_KEY ANTHROPIC_API_KEY OPENAI_API_KEY
+                          READONLY_SQL_TOKEN].freeze
+  PRODUCTION_SECRETS.each { |key| ENV.delete(key) } if preview?
 
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
@@ -64,10 +66,9 @@ module Coco
     config.i18n.fallbacks = [ :es ]
 
     # Con el SECRET_KEY_BASE de producción, una cookie de sesión de la vista previa (user_id 1)
-    # entraría como el usuario 1 de verdad: la vista previa firma con una llave derivada, suya.
-    if Coco.preview? && ENV["SECRET_KEY_BASE"].present?
-      config.secret_key_base = Coco.preview_secret(ENV["SECRET_KEY_BASE"])
-    end
+    # entraría como el usuario 1 de verdad. La vista previa firma con una llave suya, al azar en cada
+    # arranque (redesplegar cierra las sesiones de prueba, nada más); ApiToken firma con ella también.
+    config.secret_key_base = SecureRandom.hex(64) if Coco.preview?
 
     # Don't generate system test files.
     config.generators.system_tests = nil
