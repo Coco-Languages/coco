@@ -60,6 +60,7 @@ RSpec.describe "Vista previa de un PR", type: :request do
     expect(learning.captured_terms.where(state: :learned).count).to eq(3)
     expect(learning.flashcards.count).to eq(3)
     expect(learning.flashcards.due.count).to eq(2)
+    expect(UserText.where(user: user).count).to eq(1)
   end
 
   it "contesta las palabras de muestra con respuestas reales, y cualquier otra con la genérica" do
