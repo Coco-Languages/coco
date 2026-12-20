@@ -1,0 +1,259 @@
+{
+  "_comment": "Respuestas reales de producción (2026-12-20), solo la parte de diccionario (Sense#data + su traducción al inglés): ninguna oración ni dato de usuario. AiDictionary.preview_answer las usa en la vista previa y en desarrollo sin llave, para juzgar el diseño con contenido real. Cubren: verbo muy común (salir), locución regional (echar la hueva, México), palabra rara y literaria (prístino), coloquial (wey) y definición larga con origen (cubil). forms: forma buscada -> form_translation.",
+  "answers": [
+    {
+      "lemma": "salir",
+      "forms": {
+        "salir": "to leave",
+        "salgo": "I leave",
+        "sale": "leaves",
+        "salió": "left"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "muy común",
+            "base_meaning": null,
+            "base_connection": null,
+            "primary_meaning": "Pasar de dentro a fuera de un lugar, o irse de un sitio para ir a otro.",
+            "example_sentences": [
+              {
+                "sentence": "Ella sale de casa."
+              },
+              {
+                "sentence": "Salgo a las ocho."
+              },
+              {
+                "sentence": "El tren sale ahora."
+              }
+            ]
+          }
+        },
+        "register": [
+          "neutral"
+        ],
+        "short_gloss": {
+          "disambiguator": "irse de un lugar, ir hacia afuera"
+        },
+        "understood_by": "almost_all",
+        "frequency_level": 1
+      },
+      "en": {
+        "base_meaning": null,
+        "base_connection": null,
+        "primary_meaning": "To go from inside to outside a place, or to leave one place to go to another.",
+        "gloss_translation": "leave, go out",
+        "example_translations": [
+          "She leaves the house.",
+          "I leave at eight.",
+          "The train leaves now."
+        ]
+      }
+    },
+    {
+      "lemma": "echar la hueva",
+      "forms": {
+        "echar la hueva": "to laze around",
+        "echamos la hueva": "we lazed around"
+      },
+      "target": {
+        "region": "México",
+        "meaning": {
+          "target_language_version": {
+            "commonality": "común",
+            "base_meaning": null,
+            "base_connection": null,
+            "primary_meaning": "Pasar el tiempo descansando o sin hacer nada de provecho, sin ganas de trabajar ni de moverse.",
+            "example_sentences": [
+              {
+                "sentence": "Hoy quiero echar la hueva."
+              },
+              {
+                "sentence": "Echamos la hueva todo el domingo."
+              },
+              {
+                "sentence": "No vengas a echar la hueva aquí, ayúdame."
+              },
+              {
+                "sentence": "Mis vacaciones fueron puro echar la hueva en la playa."
+              }
+            ]
+          }
+        },
+        "register": [
+          "colloquial",
+          "slang"
+        ],
+        "short_gloss": {
+          "disambiguator": "pasar el tiempo sin hacer nada útil"
+        },
+        "understood_by": "almost_all",
+        "frequency_level": 4
+      },
+      "en": {
+        "base_meaning": null,
+        "base_connection": null,
+        "primary_meaning": "To spend time resting or doing nothing useful, with no desire to work or move.",
+        "gloss_translation": "to laze around, to loaf",
+        "example_translations": [
+          "Today I want to laze around.",
+          "We loafed around all Sunday.",
+          "Don't come here to goof off, help me.",
+          "My vacation was just lounging around on the beach."
+        ]
+      }
+    },
+    {
+      "lemma": "prístino",
+      "forms": {
+        "prístino": "pristine",
+        "prístina": "pristine",
+        "prístinas": "pristine"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "raro",
+            "base_meaning": null,
+            "base_connection": null,
+            "primary_meaning": "Que está limpio y en perfecto estado, como si nadie lo hubiera usado ni tocado.",
+            "example_sentences": [
+              {
+                "sentence": "La nieve estaba prístina."
+              },
+              {
+                "sentence": "Dejó la cocina prístina."
+              },
+              {
+                "sentence": "El lago tiene aguas prístinas."
+              },
+              {
+                "sentence": "Quiero mi coche prístino para la boda."
+              }
+            ]
+          }
+        },
+        "register": [
+          "literary",
+          "formal"
+        ],
+        "short_gloss": {
+          "disambiguator": "muy limpio, como al principio"
+        },
+        "understood_by": "many",
+        "frequency_level": 10
+      },
+      "en": {
+        "base_meaning": null,
+        "base_connection": null,
+        "primary_meaning": "Perfectly clean and in untouched condition, as if no one had ever used it.",
+        "gloss_translation": "pristine, spotless",
+        "example_translations": [
+          "The snow was pristine.",
+          "He left the kitchen spotless.",
+          "The lake has pristine waters.",
+          "I want my car spotless for the wedding."
+        ]
+      }
+    },
+    {
+      "lemma": "wey",
+      "forms": {
+        "wey": "dude",
+        "güey": "dude"
+      },
+      "target": {
+        "region": "México",
+        "meaning": {
+          "target_language_version": {
+            "commonality": "muy común",
+            "base_meaning": null,
+            "base_connection": null,
+            "primary_meaning": "Palabra informal para hablar con un amigo o para nombrar a una persona, sobre todo entre jóvenes.",
+            "example_sentences": [
+              {
+                "sentence": "¿Qué haces, wey?"
+              },
+              {
+                "sentence": "Ese wey es mi amigo."
+              },
+              {
+                "sentence": "No manches, wey, ¡qué buena noticia!"
+              }
+            ]
+          }
+        },
+        "register": [
+          "slang",
+          "colloquial"
+        ],
+        "short_gloss": {
+          "disambiguator": "amigo o persona, entre jóvenes mexicanos"
+        },
+        "understood_by": "almost_all",
+        "frequency_level": 5
+      },
+      "en": {
+        "base_meaning": null,
+        "base_connection": null,
+        "primary_meaning": "An informal word for addressing a friend or referring to a person, mostly among young people.",
+        "gloss_translation": "dude, man",
+        "example_translations": [
+          "What are you up to, dude?",
+          "That guy is my friend.",
+          "No way, dude, what great news!"
+        ]
+      }
+    },
+    {
+      "lemma": "cubil",
+      "forms": {
+        "cubil": "den",
+        "cubiles": "dens"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "poco común",
+            "base_meaning": "Cueva o refugio donde viven los animales salvajes.",
+            "base_connection": "Se usa en broma para hablar de la casa de una persona, como si fuera un animal en su guarida.",
+            "primary_meaning": "Lugar privado y escondido donde vive o descansa una persona o un animal; en lenguaje coloquial, el lugar propio de alguien, como su casa o su cuarto.",
+            "example_sentences": [
+              {
+                "sentence": "El lobo volvió a su cubil."
+              },
+              {
+                "sentence": "Mi cuarto es mi cubil."
+              },
+              {
+                "sentence": "Se encerró en su cubil a leer."
+              }
+            ]
+          }
+        },
+        "register": [
+          "colloquial"
+        ],
+        "short_gloss": {
+          "disambiguator": "lugar donde vive o se esconde alguien"
+        },
+        "understood_by": "almost_all",
+        "frequency_level": 9
+      },
+      "en": {
+        "base_meaning": "A cave or shelter where wild animals live.",
+        "base_connection": "It is used jokingly for a person's home, as if they were an animal in its den.",
+        "primary_meaning": "A private, hidden place where a person or an animal lives or rests; in casual speech, someone's own personal space, like their home or room.",
+        "gloss_translation": "den, lair, hideout",
+        "example_translations": [
+          "The wolf went back to its den.",
+          "My room is my lair.",
+          "He shut himself in his den to read."
+        ]
+      }
+    }
+  ]
+}
