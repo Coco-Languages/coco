@@ -15,10 +15,11 @@
   margin: calc(-1 * (env(safe-area-inset-top) + 12px)) calc(-1 * var(--space-5)) 0;
   min-height: 100vh;
   min-height: 100dvh;
+  /* el relleno va aquí y no en .home-body: la cabeza de una búsqueda reemplaza lo de adentro */
+  padding: calc(env(safe-area-inset-top) + var(--space-6)) var(--space-5) calc(env(safe-area-inset-bottom) + 110px);
 }
 
 .home-body {
-  padding: calc(env(safe-area-inset-top) + var(--space-6)) var(--space-5) calc(env(safe-area-inset-bottom) + 110px);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -46,3 +47,9 @@
 .home-door-text { margin: 0; font: var(--text-body); color: var(--ink-muted); }
 .home-door--soon .cc-panel-title, .home-door--soon .home-door-text { color: var(--ink-subtle); }
 .home-door .cc-progress-track { background: var(--glass-pill); margin-top: var(--space-2); }
+
+/* La búsqueda compacta: un solo campo hasta que escribes algo (home_controller.js). Enter busca. */
+.home-search--compact .aidict-tabs,
+.home-search--compact .aidict-input--context,
+.home-search--compact .aidict-btn-search { display: none; }
+.home-search--compact .aidict-input--word { margin: 0; }

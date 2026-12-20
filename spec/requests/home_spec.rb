@@ -23,6 +23,43 @@ RSpec.describe "Inicio", type: :request do
     expect(Nokogiri::HTML(response.body).at_css(%(.home-door[href="/estudiar"] [role="progressbar"]))).to be_present
   end
 
+  it "Repasar distingue un mazo vacío, un mazo que espera a mañana y un día terminado" do
+    get "/"
+    expect(response.body).to include("No cards yet.")
+
+    card = role.flashcards.create!(card_type: "definition", front: "mañana", back: "b")
+    card.update!(next_action_date: Fsrs.day_start + 3.days) # todo el mazo es para otro día
+    get "/"
+    expect(response.body).to include("No cards due today.").and(satisfy { |b| !b.include?("No cards yet.") })
+
+    card.update!(last_action_date: Time.current, next_action_date: Fsrs.day_start + 2.days) # la estudiaste hoy
+    get "/"
+    expect(CGI.unescapeHTML(response.body)).to include("You're done for today.")
+  end
+
+  it "la búsqueda empieza compacta y llega abierta con ?word= (el Atajo de iOS)" do
+    get "/"
+    expect(Nokogiri::HTML(response.body).at_css(".home-search")["data-home-expanded-value"]).to eq("false")
+    get "/", params: { word: "llevar", context: "Me llevé el libro." }
+    search = Nokogiri::HTML(response.body).at_css(".home-search")
+    expect(search["data-home-expanded-value"]).to eq("true")
+    expect(search.at_css("textarea#context").text).to include("Me llevé el libro.")
+  end
+
+  it "si la IA falla después de la cabeza, vuelve un solo inicio (un fondo, un buscador)" do
+    allow_any_instance_of(CaptureSearch).to receive(:call) do |_, &block|
+      block.call(AiDictionary.test_data("llevar"))
+      raise AiDictionary::Error, "boom"
+    end
+    post "/buscar/vivo", params: { word: "llevar" }
+    _head, reopen = response.body.split("</turbo-stream>")
+    fragment = Nokogiri::HTML(reopen[/<template>(.*)<\/template>/m, 1])
+    expect(reopen).to include('action="replace"', 'target="search-page"')
+    expect(fragment.css(".home").size).to eq(1)
+    expect(fragment.css("#search-page").size).to eq(1)
+    expect(fragment.css("form input#word").size).to eq(1)
+  end
+
   it "sin palabra en la URL no pone el cursor en la búsqueda (no abre el teclado); con ?word= sí" do
     get "/"
     expect(Nokogiri::HTML(response.body).at_css("input#word[autofocus]")).to be_nil

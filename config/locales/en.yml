@@ -58,6 +58,7 @@ en:
       review:
         title: Review
         empty: No cards yet. The ones you make will show up here.
+        none_today: No cards due today.
         done: You're done for today.
         left:
           one: 1 card left for today.

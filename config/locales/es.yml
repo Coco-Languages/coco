@@ -58,6 +58,7 @@ es:
       review:
         title: Repasar
         empty: Aún no tienes cartas. Las que hagas aparecerán aquí.
+        none_today: No tienes cartas para hoy.
         done: Terminaste por hoy.
         left:
           one: Te queda 1 carta por hoy.
