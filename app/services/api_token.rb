@@ -8,6 +8,10 @@ module ApiToken
   EXPIRATION = 1.year
 
   def self.secret
+    # En la vista previa de un PR, nunca el JWT_SECRET de producción (que Railway copia): el token
+    # del usuario 1 de la vista previa entraría en producción como el usuario 1 de verdad.
+    return Rails.application.secret_key_base if Coco.preview?
+
     ENV["JWT_SECRET"].presence || Rails.application.secret_key_base
   end
 

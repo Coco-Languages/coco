@@ -54,6 +54,8 @@ In development without `ANTHROPIC_API_KEY`, `AiDictionary` returns the canned te
 - **Mirror in the extension:** the level bands and labels in `DictionaryHelper` are mirrored in `coco-extension/render.js`.
 - `Components/...` in old comments refers to `cocomio-webapp`; `aidict.css` is that app's `AiDictionary.css`, plus `frame.css` for the mobile frame.
 
+- **Preview mode (`Coco.preview?`, since 2026-12-20):** Railway PR environments give each PR its own copy of the app with its own Postgres (empty, as far as we know) but **production's variables** (`SECRET_KEY_BASE`, `JWT_SECRET`, `ANTHROPIC_API_KEY`...). `Coco.preview?` (`config/application.rb`) is true when `RAILWAY_ENVIRONMENT_NAME` is set and isn't `production` (`COCO_PREVIEW=1` fakes it locally). Then: `secret_key_base` is derived per environment (`Coco.preview_secret`) and `ApiToken` signs with it, because with production's keys a preview session or token for user 1 would log in as the real user 1; `AiDictionary.api_key` is nil and `lookup` returns the canned answer (no AI spend anywhere: picker, translator, dedupe and card review all check the key); `lemmas:import` skips the word lists; the entrypoint runs `preview:seed` (`db/seeds.rb`: dev@coco.test / cocococo, five words, three cards, two due today); the layout shows a "preview" chip and the login page the test account; Sentry tags it `preview`. Anything new that reads a production secret, or calls a paid API, must do the same.
+
 ## Adding a target language
 
 A target language is one people learn (searches, senses, cards); UI languages are separate (`config/locales`, see the shared rules). To add one:

@@ -26,6 +26,8 @@
   </head>
 
   <body>
+    <%# la vista previa de un PR (Coco.preview?): que no se confunda con la app de verdad %>
+    <% if Coco.preview? %><span class="cc-chip cc-chip-neutral preview-chip"><%= t("preview.chip") %></span><% end %>
     <main class="frame">
       <% if flash[:notice] %>
         <div class="aidict-flash" data-controller="dismiss">
