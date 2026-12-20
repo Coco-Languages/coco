@@ -72,6 +72,11 @@ RSpec.describe "Vista previa de un PR", type: :request do
     hueva = AiDictionary.preview_answer("echar la hueva").data
     expect(hueva).to include("region" => "México", "register" => %w[colloquial slang], "form_translation" => nil)
 
+    # todas las de producción, por su lema, aunque se escriba con otras mayúsculas o en NFD (Mac)
+    expect(AiDictionary.preview_answer("Cámara de Representantes".unicode_normalize(:nfd)).data["lemma"])
+      .to eq("Cámara de Representantes")
+    expect(AiDictionary.preview_answer("a la verga").data["register"]).to eq(%w[vulgar slang])
+
     expect(AiDictionary.preview_answer("ventana")).to be_nil
   end
 end

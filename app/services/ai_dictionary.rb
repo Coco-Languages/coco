@@ -685,7 +685,7 @@ class AiDictionary
   PREVIEW_ANSWERS = Rails.root.join("db/preview_answers.json")
 
   def self.preview_answer(word_or_phrase)
-    key = word_or_phrase.to_s.strip.downcase
+    key = word_or_phrase.to_s.strip.unicode_normalize(:nfc).downcase
     entry = preview_answers.find { |e| e["forms"].key?(key) } or return nil
 
     target = entry["target"]
@@ -714,7 +714,9 @@ class AiDictionary
   end
 
   def self.preview_answers
-    @preview_answers ||= JSON.parse(File.read(PREVIEW_ANSWERS))["answers"]
+    @preview_answers ||= JSON.parse(File.read(PREVIEW_ANSWERS))["answers"].each do |entry|
+      entry["forms"] = entry["forms"].transform_keys { |form| form.unicode_normalize(:nfc).downcase }
+    end
   end
 
   def self.test_data(word_or_phrase)
