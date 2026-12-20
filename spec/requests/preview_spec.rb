@@ -61,4 +61,22 @@ RSpec.describe "Vista previa de un PR", type: :request do
     expect(learning.flashcards.count).to eq(3)
     expect(learning.flashcards.due.count).to eq(2)
   end
+
+  it "contesta las palabras de muestra con respuestas reales, y cualquier otra con la genérica" do
+    salgo = AiDictionary.preview_answer("Salgo").data
+    expect(salgo).to include("lemma" => "salir", "form_translation" => "I leave", "region" => nil)
+    expect(salgo.dig("short_gloss", "translation")).to eq("leave, go out")
+    expect(salgo.dig("meaning", "target_language_version", "example_sentences").first)
+      .to eq("sentence" => "Ella sale de casa.", "translation" => "She leaves the house.")
+
+    hueva = AiDictionary.preview_answer("echar la hueva").data
+    expect(hueva).to include("region" => "México", "register" => %w[colloquial slang], "form_translation" => nil)
+
+    # todas las de producción, por su lema, aunque se escriba con otras mayúsculas o en NFD (Mac)
+    expect(AiDictionary.preview_answer("Cámara de Representantes".unicode_normalize(:nfd)).data["lemma"])
+      .to eq("Cámara de Representantes")
+    expect(AiDictionary.preview_answer("a la verga").data["register"]).to eq(%w[vulgar slang])
+
+    expect(AiDictionary.preview_answer("ventana")).to be_nil
+  end
 end

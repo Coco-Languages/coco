@@ -1,0 +1,1537 @@
+{
+  "_comment": "Todas las acepciones en español de producción con su traducción al inglés (2026-12-20, 31), solo la parte de diccionario (Sense#data + SenseTranslation#data): ninguna oración ni dato de usuario. AiDictionary.preview_answer las usa en la vista previa y en desarrollo sin llave, para juzgar el diseño con contenido real; db/seeds.rb siembra salir, echar la hueva, prístino, wey y cubil. forms: forma buscada -> form_translation. Para refrescarlas, la consulta de senses-es-en en el PR que las trajo (#92).",
+  "answers": [
+    {
+      "lemma": "brindar",
+      "forms": {
+        "brindar": "toast"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "común",
+            "base_meaning": null,
+            "base_connection": null,
+            "primary_meaning": "Levantar la copa y decir unas palabras para celebrar algo o desearle bien a alguien antes de beber.",
+            "example_sentences": [
+              {
+                "sentence": "Vamos a brindar."
+              },
+              {
+                "sentence": "Brindemos por ti."
+              },
+              {
+                "sentence": "Brindaron por el nuevo año."
+              }
+            ]
+          }
+        },
+        "register": [
+          "neutral"
+        ],
+        "short_gloss": {
+          "disambiguator": "levantar la copa para celebrar algo"
+        },
+        "understood_by": "almost_all",
+        "frequency_level": 7
+      },
+      "en": {
+        "base_meaning": null,
+        "base_connection": null,
+        "primary_meaning": "To raise your glass and say a few words to celebrate something or wish someone well before drinking.",
+        "gloss_translation": "toast",
+        "example_translations": [
+          "Let's make a toast.",
+          "Let's toast to you.",
+          "They toasted to the new year."
+        ]
+      }
+    },
+    {
+      "lemma": "tecnoligarca",
+      "forms": {
+        "tecnoligarca": "tech oligarch"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "raro",
+            "base_meaning": null,
+            "base_connection": null,
+            "primary_meaning": "Persona muy rica que dirige una gran empresa de tecnología y tiene mucho poder sobre la política y la economía.",
+            "example_sentences": [
+              {
+                "sentence": "Los tecnoligarcas tienen mucho poder."
+              },
+              {
+                "sentence": "El tecnoligarca compró el periódico."
+              },
+              {
+                "sentence": "Muchos critican a los tecnoligarcas por su influencia en el gobierno."
+              }
+            ]
+          }
+        },
+        "register": [
+          "colloquial"
+        ],
+        "short_gloss": {
+          "disambiguator": "dueño de gran empresa tecnológica con poder político"
+        },
+        "understood_by": "many",
+        "frequency_level": 10
+      },
+      "en": {
+        "base_meaning": null,
+        "base_connection": null,
+        "primary_meaning": "A very rich person who runs a big technology company and has great power over politics and the economy.",
+        "gloss_translation": "tech oligarch",
+        "example_translations": [
+          "The tech oligarchs have a lot of power.",
+          "The tech oligarch bought the newspaper.",
+          "Many criticize the tech oligarchs for their influence on the government."
+        ]
+      }
+    },
+    {
+      "lemma": "administración",
+      "forms": {
+        "administración": "administration, government"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "común",
+            "base_meaning": "La acción de organizar y cuidar los bienes o el trabajo de algo.",
+            "base_connection": "Quien gobierna 'administra' el país, como quien cuida los bienes de una casa.",
+            "primary_meaning": "El grupo de personas que gobierna un país, una ciudad o una región durante un tiempo, bajo un mismo líder.",
+            "example_sentences": [
+              {
+                "sentence": "La administración anunció nuevas leyes."
+              },
+              {
+                "sentence": "Esa administración duró cuatro años."
+              },
+              {
+                "sentence": "Hay corrupción en su administración."
+              }
+            ]
+          }
+        },
+        "register": [
+          "neutral"
+        ],
+        "short_gloss": {
+          "disambiguator": "gobierno de un país durante un periodo"
+        },
+        "understood_by": "almost_all",
+        "frequency_level": 5
+      },
+      "en": {
+        "base_meaning": "The act of organizing and managing the property or work of something.",
+        "base_connection": "Whoever governs 'manages' the country, like someone looking after a household's affairs.",
+        "primary_meaning": "The people who govern a country, city, or region for a period of time under one leader.",
+        "gloss_translation": "administration, government",
+        "example_translations": [
+          "The administration announced new laws.",
+          "That administration lasted four years.",
+          "There is corruption in his/her administration."
+        ]
+      }
+    },
+    {
+      "lemma": "mercurial",
+      "forms": {
+        "mercurial": "mercurial, volatile"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "poco común",
+            "base_meaning": "Relacionado con Mercurio, el dios romano mensajero, o con el metal mercurio, que es líquido y se mueve sin parar.",
+            "base_connection": "Como el mercurio o el dios veloz, la persona cambia y se mueve rápido y sin control.",
+            "primary_meaning": "Se dice de una persona que cambia de humor o de ideas muy rápido y de forma impredecible.",
+            "example_sentences": [
+              {
+                "sentence": "Es un hombre mercurial."
+              },
+              {
+                "sentence": "Su carácter mercurial me cansa."
+              },
+              {
+                "sentence": "Los artistas suelen ser mercuriales."
+              }
+            ]
+          }
+        },
+        "register": [
+          "formal",
+          "literary"
+        ],
+        "short_gloss": {
+          "disambiguator": "que cambia de humor con facilidad"
+        },
+        "understood_by": "many",
+        "frequency_level": 9
+      },
+      "en": {
+        "base_meaning": "Related to Mercury, the Roman messenger god, or to the metal mercury, which is liquid and constantly moving.",
+        "base_connection": "Like quicksilver or the swift god, the person shifts and moves fast and without control.",
+        "primary_meaning": "Describes a person who changes mood or opinions very quickly and unpredictably.",
+        "gloss_translation": "mercurial, volatile",
+        "example_translations": [
+          "He is a mercurial man.",
+          "His mercurial character tires me out.",
+          "Artists tend to be mercurial."
+        ]
+      }
+    },
+    {
+      "lemma": "ahora",
+      "forms": {
+        "ahora": "now"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "muy común",
+            "base_meaning": null,
+            "base_connection": null,
+            "primary_meaning": "En el momento presente, en este momento y no más tarde.",
+            "example_sentences": [
+              {
+                "sentence": "Ahora no puedo."
+              },
+              {
+                "sentence": "Estoy ocupado ahora."
+              },
+              {
+                "sentence": "Hazlo ahora, por favor."
+              },
+              {
+                "sentence": "Ahora vivo en Madrid."
+              }
+            ]
+          }
+        },
+        "register": [
+          "neutral"
+        ],
+        "short_gloss": {
+          "disambiguator": "en este momento, no después"
+        },
+        "understood_by": "almost_all",
+        "frequency_level": 1
+      },
+      "en": {
+        "base_meaning": null,
+        "base_connection": null,
+        "primary_meaning": "At the present moment; at this time and not later.",
+        "gloss_translation": "now",
+        "example_translations": [
+          "I can't right now.",
+          "I'm busy now.",
+          "Do it now, please.",
+          "I live in Madrid now."
+        ]
+      }
+    },
+    {
+      "lemma": "tanto ... como",
+      "forms": {
+        "tanto ... como": "both ... and"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "muy común",
+            "base_meaning": null,
+            "base_connection": null,
+            "primary_meaning": "Se usa para unir dos cosas y decir que las dos valen o pasan igual. Va en dos partes: 'tanto' va antes de la primera cosa y 'como' antes de la segunda.",
+            "example_sentences": [
+              {
+                "sentence": "Tanto tú como yo vamos."
+              },
+              {
+                "sentence": "Me gusta tanto el té como el café."
+              },
+              {
+                "sentence": "Habla tanto inglés como francés."
+              },
+              {
+                "sentence": "Tanto en casa como en el trabajo, estoy muy ocupada."
+              }
+            ]
+          }
+        },
+        "register": [
+          "neutral"
+        ],
+        "short_gloss": {
+          "disambiguator": "une dos cosas que cuentan por igual"
+        },
+        "understood_by": "almost_all",
+        "frequency_level": 2
+      },
+      "en": {
+        "base_meaning": null,
+        "base_connection": null,
+        "primary_meaning": "Used to join two things and say that both count or happen equally. It comes in two parts: 'tanto' goes before the first thing and 'como' before the second; it means 'both ... and' or 'X as well as Y'.",
+        "gloss_translation": "both ... and",
+        "example_translations": [
+          "Both you and I are going.",
+          "I like both tea and coffee.",
+          "He speaks both English and French.",
+          "Both at home and at work, I am very busy."
+        ]
+      }
+    },
+    {
+      "lemma": "salir",
+      "forms": {
+        "salir": "to leave",
+        "salgo": "I leave",
+        "sale": "leaves",
+        "salió": "left"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "muy común",
+            "base_meaning": null,
+            "base_connection": null,
+            "primary_meaning": "Pasar de dentro a fuera de un lugar, o irse de un sitio para ir a otro.",
+            "example_sentences": [
+              {
+                "sentence": "Ella sale de casa."
+              },
+              {
+                "sentence": "Salgo a las ocho."
+              },
+              {
+                "sentence": "El tren sale ahora."
+              }
+            ]
+          }
+        },
+        "register": [
+          "neutral"
+        ],
+        "short_gloss": {
+          "disambiguator": "irse de un lugar, ir hacia afuera"
+        },
+        "understood_by": "almost_all",
+        "frequency_level": 1
+      },
+      "en": {
+        "base_meaning": null,
+        "base_connection": null,
+        "primary_meaning": "To go from inside to outside a place, or to leave one place to go to another.",
+        "gloss_translation": "leave, go out",
+        "example_translations": [
+          "She leaves the house.",
+          "I leave at eight.",
+          "The train leaves now."
+        ]
+      }
+    },
+    {
+      "lemma": "notorio",
+      "forms": {
+        "notorio": "well-known, obvious"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "poco común",
+            "base_meaning": null,
+            "base_connection": null,
+            "primary_meaning": "Que muchas personas conocen o ven con claridad, y que no se puede negar.",
+            "example_sentences": [
+              {
+                "sentence": "Es un hecho notorio."
+              },
+              {
+                "sentence": "Su error fue notorio."
+              },
+              {
+                "sentence": "Hay una notoria diferencia entre los dos."
+              },
+              {
+                "sentence": "Como es notorio, la empresa tiene problemas."
+              }
+            ]
+          }
+        },
+        "register": [
+          "formal"
+        ],
+        "short_gloss": {
+          "disambiguator": "que todos conocen o saben"
+        },
+        "understood_by": "almost_all",
+        "frequency_level": 8
+      },
+      "en": {
+        "base_meaning": null,
+        "base_connection": null,
+        "primary_meaning": "Widely known or clearly evident to many people, and impossible to deny.",
+        "gloss_translation": "well-known, obvious",
+        "example_translations": [
+          "It is a well-known fact.",
+          "His mistake was obvious.",
+          "There is a clear difference between the two.",
+          "As is well known, the company has problems."
+        ]
+      }
+    },
+    {
+      "lemma": "triunfante",
+      "forms": {
+        "triunfante": "triumphant, victorious"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "poco común",
+            "base_meaning": null,
+            "base_connection": null,
+            "primary_meaning": "Que ha ganado o ha tenido mucho éxito, sobre todo en una competencia o en una elección.",
+            "example_sentences": [
+              {
+                "sentence": "El equipo salió triunfante."
+              },
+              {
+                "sentence": "Volvió triunfante a casa."
+              },
+              {
+                "sentence": "Ella levantó la copa, triunfante."
+              },
+              {
+                "sentence": "El candidato, triunfante, saludó a sus seguidores."
+              }
+            ]
+          }
+        },
+        "register": [
+          "formal"
+        ],
+        "short_gloss": {
+          "disambiguator": "que ha ganado o tenido mucho éxito"
+        },
+        "understood_by": "almost_all",
+        "frequency_level": 8
+      },
+      "en": {
+        "base_meaning": null,
+        "base_connection": null,
+        "primary_meaning": "Having won or achieved great success, especially in a competition or an election.",
+        "gloss_translation": "triumphant, victorious",
+        "example_translations": [
+          "The team came out victorious.",
+          "He returned home triumphant.",
+          "She raised the cup, triumphant.",
+          "The candidate, triumphant, greeted his supporters."
+        ]
+      }
+    },
+    {
+      "lemma": "profundamente",
+      "forms": {
+        "profundamente": "deeply"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "común",
+            "base_meaning": "Muy hacia abajo o hacia adentro, lejos de la superficie.",
+            "base_connection": "Lo que es muy intenso se imagina como algo que llega muy hondo.",
+            "primary_meaning": "En un grado muy alto, muy fuerte o completo. Se usa con ideas, sentimientos o características.",
+            "example_sentences": [
+              {
+                "sentence": "Duerme profundamente."
+              },
+              {
+                "sentence": "Lo quiero profundamente."
+              },
+              {
+                "sentence": "Estoy profundamente agradecido."
+              },
+              {
+                "sentence": "Es un país profundamente católico."
+              }
+            ]
+          }
+        },
+        "register": [
+          "neutral"
+        ],
+        "short_gloss": {
+          "disambiguator": "de manera muy intensa o completa"
+        },
+        "understood_by": "almost_all",
+        "frequency_level": 6
+      },
+      "en": {
+        "base_meaning": "Far down or far inside, away from the surface.",
+        "base_connection": "Something very intense is pictured as reaching very deep.",
+        "primary_meaning": "To a very high degree; very strongly or completely. Used with ideas, feelings or characteristics.",
+        "gloss_translation": "deeply",
+        "example_translations": [
+          "He sleeps deeply.",
+          "I love him deeply.",
+          "I am deeply grateful.",
+          "It is a deeply Catholic country."
+        ]
+      }
+    },
+    {
+      "lemma": "a la verga",
+      "forms": {
+        "a la verga": "holy shit, damn"
+      },
+      "target": {
+        "region": "México",
+        "meaning": {
+          "target_language_version": {
+            "commonality": "muy común",
+            "base_meaning": "Parte del cuerpo masculina; palabra vulgar.",
+            "base_connection": null,
+            "primary_meaning": "Expresión que se dice cuando algo te sorprende, te asusta o te impresiona mucho.",
+            "example_sentences": [
+              {
+                "sentence": "¡A la verga! Qué susto."
+              },
+              {
+                "sentence": "¡A la verga! Qué grande está."
+              },
+              {
+                "sentence": "¡A la verga! Casi me atropellan."
+              }
+            ]
+          }
+        },
+        "register": [
+          "vulgar",
+          "slang"
+        ],
+        "short_gloss": {
+          "disambiguator": "grito de sorpresa o susto, muy vulgar"
+        },
+        "understood_by": "almost_all",
+        "frequency_level": 4
+      },
+      "en": {
+        "base_meaning": "The male genitals; a vulgar word.",
+        "base_connection": null,
+        "primary_meaning": "An exclamation used when something surprises, scares or impresses you a lot.",
+        "gloss_translation": "holy shit, damn",
+        "example_translations": [
+          "Holy shit! What a scare.",
+          "Damn! It's so big.",
+          "Holy shit! I almost got run over."
+        ]
+      }
+    },
+    {
+      "lemma": "wey",
+      "forms": {
+        "wey": "dude",
+        "güey": "dude"
+      },
+      "target": {
+        "region": "México",
+        "meaning": {
+          "target_language_version": {
+            "commonality": "muy común",
+            "base_meaning": null,
+            "base_connection": null,
+            "primary_meaning": "Palabra informal para hablar con un amigo o para nombrar a una persona, sobre todo entre jóvenes.",
+            "example_sentences": [
+              {
+                "sentence": "¿Qué haces, wey?"
+              },
+              {
+                "sentence": "Ese wey es mi amigo."
+              },
+              {
+                "sentence": "No manches, wey, ¡qué buena noticia!"
+              }
+            ]
+          }
+        },
+        "register": [
+          "slang",
+          "colloquial"
+        ],
+        "short_gloss": {
+          "disambiguator": "amigo o persona, entre jóvenes mexicanos"
+        },
+        "understood_by": "almost_all",
+        "frequency_level": 5
+      },
+      "en": {
+        "base_meaning": null,
+        "base_connection": null,
+        "primary_meaning": "An informal word for addressing a friend or referring to a person, mostly among young people.",
+        "gloss_translation": "dude, man",
+        "example_translations": [
+          "What are you up to, dude?",
+          "That guy is my friend.",
+          "No way, dude, what great news!"
+        ]
+      }
+    },
+    {
+      "lemma": "Cámara de Representantes",
+      "forms": {
+        "cámara de representantes": "House of Representatives"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "común",
+            "base_meaning": "Un cuarto o sala.",
+            "base_connection": "Se llamó así al lugar donde se reunían los diputados y, después, al grupo de personas que se reúne allí.",
+            "primary_meaning": "Una de las dos grandes asambleas que forman el congreso de un país. Sus miembros son elegidos por los ciudadanos para hacer las leyes.",
+            "example_sentences": [
+              {
+                "sentence": "La Cámara aprobó la ley."
+              },
+              {
+                "sentence": "Hay dos cámaras en el Congreso."
+              },
+              {
+                "sentence": "El partido ganó la mayoría en la Cámara."
+              }
+            ]
+          }
+        },
+        "register": [
+          "formal"
+        ],
+        "short_gloss": {
+          "disambiguator": "parte del Congreso de Estados Unidos"
+        },
+        "understood_by": "almost_all",
+        "frequency_level": 8
+      },
+      "en": {
+        "base_meaning": "A room or chamber.",
+        "base_connection": "The name first referred to the room where the representatives met, and later to the group of people meeting there.",
+        "primary_meaning": "One of the two large assemblies that make up a country's legislature. Its members are elected by citizens to make laws.",
+        "gloss_translation": "House of Representatives",
+        "example_translations": [
+          "The House passed the law.",
+          "There are two chambers in Congress.",
+          "The party won the majority in the House."
+        ]
+      }
+    },
+    {
+      "lemma": "rimbombante",
+      "forms": {
+        "rimbombante": "flashy, over-the-top"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "poco común",
+            "base_meaning": "Que hace un ruido fuerte y hueco, como un trueno o un tambor.",
+            "base_connection": "Algo que 'suena' mucho o hace mucho ruido también llama mucho la atención.",
+            "primary_meaning": "Que llama mucho la atención por ser exagerado, lujoso o muy adornado.",
+            "example_sentences": [
+              {
+                "sentence": "Ese auto es muy rimbombante."
+              },
+              {
+                "sentence": "Su nombre suena rimbombante."
+              },
+              {
+                "sentence": "Me parece un discurso rimbombante y vacío."
+              }
+            ]
+          }
+        },
+        "register": [
+          "neutral"
+        ],
+        "short_gloss": {
+          "disambiguator": "muy llamativo y exagerado"
+        },
+        "understood_by": "almost_all",
+        "frequency_level": 9
+      },
+      "en": {
+        "base_meaning": "Making a loud, hollow, booming noise, like thunder or a drum.",
+        "base_connection": "Something that 'sounds' loud also grabs a lot of attention.",
+        "primary_meaning": "Flashy, showy or over-the-top; drawing a lot of attention by being exaggerated, luxurious or heavily decorated.",
+        "gloss_translation": "flashy, over-the-top",
+        "example_translations": [
+          "That car is very flashy.",
+          "His name sounds pompous.",
+          "It seems like a bombastic, empty speech to me."
+        ]
+      }
+    },
+    {
+      "lemma": "sumarse",
+      "forms": {
+        "sumarse": "join, be added"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "común",
+            "base_meaning": "Hacer una operación de matemáticas para juntar números y obtener un total.",
+            "base_connection": "Quien se une a algo se añade al total, como un número que se agrega.",
+            "primary_meaning": "Unirse a un grupo, a una acción o a una cantidad, de modo que el total aumenta.",
+            "example_sentences": [
+              {
+                "sentence": "Ella se suma al grupo."
+              },
+              {
+                "sentence": "Muchos se sumaron a la marcha."
+              },
+              {
+                "sentence": "Se sumó otro problema."
+              },
+              {
+                "sentence": "A los gastos se suman los impuestos."
+              }
+            ]
+          }
+        },
+        "register": [
+          "neutral"
+        ],
+        "short_gloss": {
+          "disambiguator": "unirse a un grupo o a una cantidad"
+        },
+        "understood_by": "almost_all",
+        "frequency_level": 6
+      },
+      "en": {
+        "base_meaning": "To do a math operation that puts numbers together to get a total.",
+        "base_connection": "Someone who joins something gets added to the total, like a number being added.",
+        "primary_meaning": "To join a group, an action or an amount, so that the total grows.",
+        "gloss_translation": "join, be added",
+        "example_translations": [
+          "She joins the group.",
+          "Many people joined the march.",
+          "Another problem was added.",
+          "Taxes are added to the expenses."
+        ]
+      }
+    },
+    {
+      "lemma": "muletilla",
+      "forms": {
+        "muletilla": "filler word, verbal tic"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "común",
+            "base_meaning": "Bastón corto con un travesaño que sirve de apoyo para caminar.",
+            "base_connection": "Quien habla se 'apoya' en esa palabra para seguir, como en una muleta.",
+            "primary_meaning": "Palabra o frase corta que una persona repite muchas veces al hablar, casi sin darse cuenta, y que no añade nada al mensaje.",
+            "example_sentences": [
+              {
+                "sentence": "Su muletilla es 'o sea'."
+              },
+              {
+                "sentence": "Tengo una muletilla muy fea."
+              },
+              {
+                "sentence": "Dice 'bueno' como muletilla en cada frase."
+              },
+              {
+                "sentence": "Intento no usar muletillas cuando hablo en público."
+              }
+            ]
+          }
+        },
+        "register": [
+          "neutral"
+        ],
+        "short_gloss": {
+          "disambiguator": "palabra que alguien repite al hablar"
+        },
+        "understood_by": "almost_all",
+        "frequency_level": 8
+      },
+      "en": {
+        "base_meaning": "A short cane with a crossbar used as support for walking.",
+        "base_connection": "The speaker 'leans' on that word to keep going, like on a crutch.",
+        "primary_meaning": "A word or short phrase a person repeats over and over while speaking, almost without noticing, that adds nothing to the message.",
+        "gloss_translation": "filler word, verbal tic",
+        "example_translations": [
+          "His filler phrase is 'o sea' (like).",
+          "I have a really bad verbal tic.",
+          "He says 'bueno' as a filler in every sentence.",
+          "I try not to use filler words when I speak in public."
+        ]
+      }
+    },
+    {
+      "lemma": "tirar un pedo",
+      "forms": {
+        "tirar un pedo": "to fart"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "común",
+            "base_meaning": null,
+            "base_connection": null,
+            "primary_meaning": "Expulsar gases del intestino por el ano, con ruido o con olor.",
+            "example_sentences": [
+              {
+                "sentence": "Se tiró un pedo."
+              },
+              {
+                "sentence": "Tiré un pedo en clase."
+              },
+              {
+                "sentence": "Mi perro se tira muchos pedos."
+              },
+              {
+                "sentence": "Alguien se tiró un pedo en el ascensor."
+              }
+            ]
+          }
+        },
+        "register": [
+          "vulgar",
+          "colloquial"
+        ],
+        "short_gloss": {
+          "disambiguator": "expulsar gases del cuerpo por el ano"
+        },
+        "understood_by": "almost_all",
+        "frequency_level": 6
+      },
+      "en": {
+        "base_meaning": null,
+        "base_connection": null,
+        "primary_meaning": "To release gas from the intestines through the anus, with noise or smell.",
+        "gloss_translation": "to fart",
+        "example_translations": [
+          "He farted.",
+          "I farted in class.",
+          "My dog farts a lot.",
+          "Someone farted in the elevator."
+        ]
+      }
+    },
+    {
+      "lemma": "echar la hueva",
+      "forms": {
+        "echar la hueva": "to laze around",
+        "echamos la hueva": "we lazed around"
+      },
+      "target": {
+        "region": "México",
+        "meaning": {
+          "target_language_version": {
+            "commonality": "común",
+            "base_meaning": null,
+            "base_connection": null,
+            "primary_meaning": "Pasar el tiempo descansando o sin hacer nada de provecho, sin ganas de trabajar ni de moverse.",
+            "example_sentences": [
+              {
+                "sentence": "Hoy quiero echar la hueva."
+              },
+              {
+                "sentence": "Echamos la hueva todo el domingo."
+              },
+              {
+                "sentence": "No vengas a echar la hueva aquí, ayúdame."
+              },
+              {
+                "sentence": "Mis vacaciones fueron puro echar la hueva en la playa."
+              }
+            ]
+          }
+        },
+        "register": [
+          "colloquial",
+          "slang"
+        ],
+        "short_gloss": {
+          "disambiguator": "pasar el tiempo sin hacer nada útil"
+        },
+        "understood_by": "almost_all",
+        "frequency_level": 4
+      },
+      "en": {
+        "base_meaning": null,
+        "base_connection": null,
+        "primary_meaning": "To spend time resting or doing nothing useful, with no desire to work or move.",
+        "gloss_translation": "to laze around, to loaf",
+        "example_translations": [
+          "Today I want to laze around.",
+          "We loafed around all Sunday.",
+          "Don't come here to goof off, help me.",
+          "My vacation was just lounging around on the beach."
+        ]
+      }
+    },
+    {
+      "lemma": "enamoradizo",
+      "forms": {
+        "enamoradizo": "prone to falling in love"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "poco común",
+            "base_meaning": null,
+            "base_connection": null,
+            "primary_meaning": "Dicho de una persona que se enamora con mucha facilidad y muy seguido.",
+            "example_sentences": [
+              {
+                "sentence": "Mi hermano es muy enamoradizo."
+              },
+              {
+                "sentence": "Soy enamoradizo."
+              },
+              {
+                "sentence": "Ella es enamoradiza y siempre sueña con el amor."
+              },
+              {
+                "sentence": "Los chicos enamoradizos sufren mucho cuando algo sale mal."
+              }
+            ]
+          }
+        },
+        "register": [
+          "neutral"
+        ],
+        "short_gloss": {
+          "disambiguator": "que se enamora con facilidad"
+        },
+        "understood_by": "almost_all",
+        "frequency_level": 8
+      },
+      "en": {
+        "base_meaning": null,
+        "base_connection": null,
+        "primary_meaning": "Describes a person who falls in love very easily and often.",
+        "gloss_translation": "prone to falling in love",
+        "example_translations": [
+          "My brother falls in love very easily.",
+          "I fall in love easily.",
+          "She is prone to falling in love and always dreams about love.",
+          "Boys who fall in love easily suffer a lot when things go wrong."
+        ]
+      }
+    },
+    {
+      "lemma": "fristalero",
+      "forms": {
+        "fristalero": "free-kick specialist"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "raro",
+            "base_meaning": null,
+            "base_connection": null,
+            "primary_meaning": "Jugador de fútbol que es muy bueno en los tiros libres, es decir, en los golpes al balón cuando el juego se detiene por una falta.",
+            "example_sentences": [
+              {
+                "sentence": "Messi es un gran fristalero."
+              },
+              {
+                "sentence": "Ese fristalero nunca falla."
+              },
+              {
+                "sentence": "Necesitamos un fristalero para ganar el partido."
+              }
+            ]
+          }
+        },
+        "register": [
+          "slang"
+        ],
+        "short_gloss": {
+          "disambiguator": "persona que tira bien los tiros libres"
+        },
+        "understood_by": "few",
+        "frequency_level": 10
+      },
+      "en": {
+        "base_meaning": null,
+        "base_connection": null,
+        "primary_meaning": "A soccer player who is especially good at taking free kicks, the shots awarded after a foul.",
+        "gloss_translation": "free-kick specialist",
+        "example_translations": [
+          "Messi is a great free-kick taker.",
+          "That free-kick specialist never misses.",
+          "We need a free-kick specialist to win the game."
+        ]
+      }
+    },
+    {
+      "lemma": "combinar",
+      "forms": {
+        "combinar": "match, go well with"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "muy común",
+            "base_meaning": "Juntar dos o más cosas para formar un conjunto.",
+            "base_connection": "Si dos cosas se ven bien juntas, forman un buen conjunto.",
+            "primary_meaning": "Verse bien dos cosas cuando están juntas, como los colores o la ropa. Se usa con la preposición 'con'.",
+            "example_sentences": [
+              {
+                "sentence": "Ese color combina con todo."
+              },
+              {
+                "sentence": "Tu bolso combina con tus zapatos."
+              },
+              {
+                "sentence": "El vino tinto combina bien con la carne."
+              }
+            ]
+          }
+        },
+        "register": [
+          "neutral"
+        ],
+        "short_gloss": {
+          "disambiguator": "verse bien junto a otra cosa"
+        },
+        "understood_by": "almost_all",
+        "frequency_level": 5
+      },
+      "en": {
+        "base_meaning": "To put two or more things together to form a set.",
+        "base_connection": "If two things look good together, they make a nice set.",
+        "primary_meaning": "To look good or go well together with something else, like colors or clothes. Used with 'con'.",
+        "gloss_translation": "match, go well with",
+        "example_translations": [
+          "That color goes with everything.",
+          "Your bag matches your shoes.",
+          "Red wine goes well with meat."
+        ]
+      }
+    },
+    {
+      "lemma": "inmiscuirse",
+      "forms": {
+        "inmiscuirse": "meddle, interfere"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "poco común",
+            "base_meaning": null,
+            "base_connection": null,
+            "primary_meaning": "Participar en los asuntos de otra persona sin que te lo pidan y sin tener derecho a hacerlo.",
+            "example_sentences": [
+              {
+                "sentence": "No quiero inmiscuirme."
+              },
+              {
+                "sentence": "Se inmiscuyó en mi vida."
+              },
+              {
+                "sentence": "No te inmiscuyas en mis asuntos."
+              }
+            ]
+          }
+        },
+        "register": [
+          "formal"
+        ],
+        "short_gloss": {
+          "disambiguator": "meterse donde no te llaman"
+        },
+        "understood_by": "almost_all",
+        "frequency_level": 8
+      },
+      "en": {
+        "base_meaning": null,
+        "base_connection": null,
+        "primary_meaning": "To get involved in someone else's affairs without being asked and without having the right to.",
+        "gloss_translation": "meddle, interfere",
+        "example_translations": [
+          "I don't want to meddle.",
+          "He meddled in my life.",
+          "Don't interfere in my business."
+        ]
+      }
+    },
+    {
+      "lemma": "ponchera",
+      "forms": {
+        "ponchera": "punch bowl"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "poco común",
+            "base_meaning": null,
+            "base_connection": null,
+            "primary_meaning": "Recipiente grande y hondo, parecido a un tazón, donde se prepara o se sirve el ponche u otra bebida para muchas personas.",
+            "example_sentences": [
+              {
+                "sentence": "Puso la ponchera en la mesa."
+              },
+              {
+                "sentence": "La ponchera está llena de ponche."
+              },
+              {
+                "sentence": "Compramos una ponchera para la fiesta."
+              },
+              {
+                "sentence": "Mi abuela guarda las nueces en una ponchera de cristal."
+              }
+            ]
+          }
+        },
+        "register": [
+          "neutral"
+        ],
+        "short_gloss": {
+          "disambiguator": "recipiente grande para servir bebida"
+        },
+        "understood_by": "many",
+        "frequency_level": 9
+      },
+      "en": {
+        "base_meaning": null,
+        "base_connection": null,
+        "primary_meaning": "A large, deep bowl used to make or serve punch or another drink for many people.",
+        "gloss_translation": "punch bowl",
+        "example_translations": [
+          "He put the punch bowl on the table.",
+          "The punch bowl is full of punch.",
+          "We bought a punch bowl for the party.",
+          "My grandmother keeps the walnuts in a glass punch bowl."
+        ]
+      }
+    },
+    {
+      "lemma": "escueto",
+      "forms": {
+        "escueto": "brief, concise"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "común",
+            "base_meaning": null,
+            "base_connection": null,
+            "primary_meaning": "Que dice solo lo necesario, con pocas palabras y sin detalles de más.",
+            "example_sentences": [
+              {
+                "sentence": "Dio una respuesta escueta."
+              },
+              {
+                "sentence": "Mandé un mensaje escueto."
+              },
+              {
+                "sentence": "Su correo fue muy escueto."
+              },
+              {
+                "sentence": "Prefiero una explicación escueta y clara."
+              }
+            ]
+          }
+        },
+        "register": [
+          "neutral"
+        ],
+        "short_gloss": {
+          "disambiguator": "breve, con pocas palabras"
+        },
+        "understood_by": "almost_all",
+        "frequency_level": 8
+      },
+      "en": {
+        "base_meaning": null,
+        "base_connection": null,
+        "primary_meaning": "Saying only what is necessary, using few words and no extra detail.",
+        "gloss_translation": "brief, concise",
+        "example_translations": [
+          "He gave a brief answer.",
+          "I sent a short, to-the-point message.",
+          "His email was very terse.",
+          "I prefer a brief and clear explanation."
+        ]
+      }
+    },
+    {
+      "lemma": "cubil",
+      "forms": {
+        "cubil": "den",
+        "cubiles": "dens"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "poco común",
+            "base_meaning": "Cueva o refugio donde viven los animales salvajes.",
+            "base_connection": "Se usa en broma para hablar de la casa de una persona, como si fuera un animal en su guarida.",
+            "primary_meaning": "Lugar privado y escondido donde vive o descansa una persona o un animal; en lenguaje coloquial, el lugar propio de alguien, como su casa o su cuarto.",
+            "example_sentences": [
+              {
+                "sentence": "El lobo volvió a su cubil."
+              },
+              {
+                "sentence": "Mi cuarto es mi cubil."
+              },
+              {
+                "sentence": "Se encerró en su cubil a leer."
+              }
+            ]
+          }
+        },
+        "register": [
+          "colloquial"
+        ],
+        "short_gloss": {
+          "disambiguator": "lugar donde vive o se esconde alguien"
+        },
+        "understood_by": "almost_all",
+        "frequency_level": 9
+      },
+      "en": {
+        "base_meaning": "A cave or shelter where wild animals live.",
+        "base_connection": "It is used jokingly for a person's home, as if they were an animal in its den.",
+        "primary_meaning": "A private, hidden place where a person or an animal lives or rests; in casual speech, someone's own personal space, like their home or room.",
+        "gloss_translation": "den, lair, hideout",
+        "example_translations": [
+          "The wolf went back to its den.",
+          "My room is my lair.",
+          "He shut himself in his den to read."
+        ]
+      }
+    },
+    {
+      "lemma": "impoluto",
+      "forms": {
+        "impoluto": "spotless, immaculate"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "poco común",
+            "base_meaning": null,
+            "base_connection": null,
+            "primary_meaning": "Totalmente limpio, sin una sola mancha ni suciedad. También se dice de algo que no tiene ningún defecto.",
+            "example_sentences": [
+              {
+                "sentence": "La cocina quedó impoluta."
+              },
+              {
+                "sentence": "Lleva una camisa impoluta."
+              },
+              {
+                "sentence": "Tiene una reputación impoluta."
+              }
+            ]
+          }
+        },
+        "register": [
+          "formal",
+          "literary"
+        ],
+        "short_gloss": {
+          "disambiguator": "completamente limpio, sin ninguna mancha"
+        },
+        "understood_by": "many",
+        "frequency_level": 9
+      },
+      "en": {
+        "base_meaning": null,
+        "base_connection": null,
+        "primary_meaning": "Perfectly clean, without a single stain or speck of dirt. It can also describe something with no flaws at all.",
+        "gloss_translation": "spotless, immaculate",
+        "example_translations": [
+          "The kitchen was left spotless.",
+          "He is wearing an immaculate shirt.",
+          "He has an unblemished reputation."
+        ]
+      }
+    },
+    {
+      "lemma": "prístino",
+      "forms": {
+        "prístino": "pristine",
+        "prístina": "pristine",
+        "prístinas": "pristine"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "raro",
+            "base_meaning": null,
+            "base_connection": null,
+            "primary_meaning": "Que está limpio y en perfecto estado, como si nadie lo hubiera usado ni tocado.",
+            "example_sentences": [
+              {
+                "sentence": "La nieve estaba prístina."
+              },
+              {
+                "sentence": "Dejó la cocina prístina."
+              },
+              {
+                "sentence": "El lago tiene aguas prístinas."
+              },
+              {
+                "sentence": "Quiero mi coche prístino para la boda."
+              }
+            ]
+          }
+        },
+        "register": [
+          "literary",
+          "formal"
+        ],
+        "short_gloss": {
+          "disambiguator": "muy limpio, como al principio"
+        },
+        "understood_by": "many",
+        "frequency_level": 10
+      },
+      "en": {
+        "base_meaning": null,
+        "base_connection": null,
+        "primary_meaning": "Perfectly clean and in untouched condition, as if no one had ever used it.",
+        "gloss_translation": "pristine, spotless",
+        "example_translations": [
+          "The snow was pristine.",
+          "He left the kitchen spotless.",
+          "The lake has pristine waters.",
+          "I want my car spotless for the wedding."
+        ]
+      }
+    },
+    {
+      "lemma": "lar",
+      "forms": {
+        "lar": "household gods, home"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "raro",
+            "base_meaning": "Un dios romano que protegía la casa y la familia.",
+            "base_connection": "Como ese dios vive en la casa, la palabra pasó a significar el hogar mismo.",
+            "primary_meaning": "En la antigua Roma, los dioses que cuidaban la casa y a la familia. Hoy, en lenguaje literario, la casa donde uno vive y su familia.",
+            "example_sentences": [
+              {
+                "sentence": "Volvió a sus lares."
+              },
+              {
+                "sentence": "Los lares cuidan la casa."
+              },
+              {
+                "sentence": "Los romanos honraban a los lares."
+              },
+              {
+                "sentence": "Después de años fuera, regresó a sus lares."
+              }
+            ]
+          }
+        },
+        "register": [
+          "literary"
+        ],
+        "short_gloss": {
+          "disambiguator": "dioses protectores de la casa; el hogar"
+        },
+        "understood_by": "many",
+        "frequency_level": 10
+      },
+      "en": {
+        "base_meaning": "A Roman god who protected the house and family.",
+        "base_connection": "Since that god lives in the house, the word came to mean the home itself.",
+        "primary_meaning": "In ancient Rome, the gods who protected the house and the family. Today, in literary language, one's home and family.",
+        "gloss_translation": "household gods, home",
+        "example_translations": [
+          "He went back home.",
+          "The household gods watch over the house.",
+          "The Romans honored the household gods.",
+          "After years away, he returned to his homeland."
+        ]
+      }
+    },
+    {
+      "lemma": "chichón",
+      "forms": {
+        "chichón": "bump (on the head)"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "común",
+            "base_meaning": null,
+            "base_connection": null,
+            "primary_meaning": "Bulto o hinchazón que sale en la cabeza después de un golpe.",
+            "example_sentences": [
+              {
+                "sentence": "Me salió un chichón."
+              },
+              {
+                "sentence": "El niño tiene un chichón en la frente."
+              },
+              {
+                "sentence": "Se dio un golpe y le salió un chichón enorme."
+              }
+            ]
+          }
+        },
+        "register": [
+          "neutral"
+        ],
+        "short_gloss": {
+          "disambiguator": "bulto en la cabeza por un golpe"
+        },
+        "understood_by": "almost_all",
+        "frequency_level": 8
+      },
+      "en": {
+        "base_meaning": null,
+        "base_connection": null,
+        "primary_meaning": "A swelling or lump that appears on the head after a blow.",
+        "gloss_translation": "bump (on the head)",
+        "example_translations": [
+          "I got a bump on my head.",
+          "The boy has a bump on his forehead.",
+          "He hit himself and a huge bump came up."
+        ]
+      }
+    },
+    {
+      "lemma": "dejar mal parado",
+      "forms": {
+        "dejar mal parado": "make look bad"
+      },
+      "target": {
+        "region": "Latinoamérica",
+        "meaning": {
+          "target_language_version": {
+            "commonality": "poco común",
+            "base_meaning": null,
+            "base_connection": null,
+            "primary_meaning": "Hacer que una persona quede en una situación incómoda o que los demás tengan mala opinión de ella.",
+            "example_sentences": [
+              {
+                "sentence": "Me dejaste mal parado."
+              },
+              {
+                "sentence": "Su mentira lo dejó mal parado."
+              },
+              {
+                "sentence": "No quiero dejar mal parado a mi jefe."
+              }
+            ]
+          }
+        },
+        "register": [
+          "colloquial"
+        ],
+        "short_gloss": {
+          "disambiguator": "hacer quedar mal a alguien"
+        },
+        "understood_by": "many",
+        "frequency_level": 7
+      },
+      "en": {
+        "base_meaning": null,
+        "base_connection": null,
+        "primary_meaning": "To put someone in an awkward position or make others think badly of them.",
+        "gloss_translation": "make look bad",
+        "example_translations": [
+          "You made me look bad.",
+          "His lie left him looking bad.",
+          "I don't want to make my boss look bad."
+        ]
+      }
+    },
+    {
+      "lemma": "distender",
+      "forms": {
+        "distender": "to ease, to defuse"
+      },
+      "target": {
+        "region": null,
+        "meaning": {
+          "target_language_version": {
+            "commonality": "poco común",
+            "base_meaning": "Aflojar algo que estaba tirante, como una cuerda o un músculo.",
+            "base_connection": "La tensión entre las personas es como una cuerda tensa: se afloja y todo se calma.",
+            "primary_meaning": "Hacer que una situación o un lugar sea más tranquilo y con menos tensión, para que las personas se sientan mejor.",
+            "example_sentences": [
+              {
+                "sentence": "Un chiste distendió el ambiente."
+              },
+              {
+                "sentence": "Quiso distender la situación."
+              },
+              {
+                "sentence": "La música ayuda a distender el ambiente."
+              },
+              {
+                "sentence": "Ella habló con calma para distender la reunión."
+              }
+            ]
+          }
+        },
+        "register": [
+          "neutral"
+        ],
+        "short_gloss": {
+          "disambiguator": "hacer que haya menos tensión"
+        },
+        "understood_by": "many",
+        "frequency_level": 8
+      },
+      "en": {
+        "base_meaning": "To loosen something that was taut, like a rope or a muscle.",
+        "base_connection": "Tension between people is like a tight rope: it gets loosened and everything calms down.",
+        "primary_meaning": "To make a situation or a place calmer and less tense, so that people feel more at ease.",
+        "gloss_translation": "to ease, to defuse",
+        "example_translations": [
+          "A joke eased the mood.",
+          "He wanted to defuse the situation.",
+          "Music helps to relax the atmosphere.",
+          "She spoke calmly to ease the tension in the meeting."
+        ]
+      }
+    }
+  ]
+}
