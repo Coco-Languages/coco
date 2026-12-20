@@ -9,6 +9,7 @@ en:
     it: Italian
     de: German
   nav:
+    main: Main
     search: Search
     list: List
     study: Study

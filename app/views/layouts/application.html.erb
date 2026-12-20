@@ -3,7 +3,7 @@
   <head>
     <title><%= content_for(:title) || "Coco" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-    <meta name="theme-color" content="#0b1622">
+    <meta name="theme-color" content="#1b1d1d">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Coco">
@@ -45,10 +45,17 @@
     </main>
 
     <% if current_user %>
-      <nav class="tabbar">
-        <%= link_to t("nav.search"), root_path, class: ["tabbar-item", ("tabbar-item--active" if controller_name == "searches" || params[:buscado])] %>
-        <%= link_to t("nav.list"), terms_path, class: ["tabbar-item", ("tabbar-item--active" if controller_name.in?(%w[terms cards]) && !params[:buscado])] %>
-        <%= link_to t("nav.study"), study_path, class: ["tabbar-item", ("tabbar-item--active" if controller_name == "study")] %>
+      <%# la barra de pestañas flotante de Paco (TabBar, coco-hq/design/system/components/TabBar) %>
+      <nav class="tabbar cc-tabbar" aria-label="<%= t("nav.main") %>">
+        <div class="cc-tabbar-items">
+          <% [[:search, "search", root_path, controller_name == "searches" || params[:buscado]],
+              [:list, "my-list", terms_path, controller_name.in?(%w[terms cards]) && !params[:buscado]],
+              [:study, "study", study_path, controller_name == "study"]].each do |key, icon_name, path, active| %>
+            <%= link_to path, class: ["cc-tab tabbar-item", ("tabbar-item--active" if active)], "aria-selected": (active ? "true" : "false"), "aria-current": ("page" if active) do %>
+              <%= icon(icon_name) %><span><%= t("nav.#{key}") %></span>
+            <% end %>
+          <% end %>
+        </div>
       </nav>
     <% end %>
   </body>
