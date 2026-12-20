@@ -47,6 +47,21 @@ es:
   searches:
     new:
       title: Diccionario
+      search_label: Buscar
+      soon: Pronto
+      understand:
+        title: Entender
+        text: Busca algo que viste u oíste, con su oración.
+      communicate:
+        title: Comunicarte
+        text: Escribe algo tuyo y velo corregido.
+      review:
+        title: Repasar
+        empty: Aún no tienes cartas. Las que hagas aparecerán aquí.
+        done: Terminaste por hoy.
+        left:
+          one: Te queda 1 carta por hoy.
+          other: "Te quedan %{count} cartas por hoy."
     form:
       meaning:
         label: "¿Qué quiere decir...?"

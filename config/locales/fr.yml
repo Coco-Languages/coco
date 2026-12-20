@@ -46,6 +46,21 @@ fr:
   searches:
     new:
       title: Dictionnaire
+      search_label: Rechercher
+      soon: Bientôt
+      understand:
+        title: Comprendre
+        text: Cherche ce que tu as vu ou entendu, avec sa phrase.
+      communicate:
+        title: Communiquer
+        text: Écris quelque chose à toi et vois-le corrigé.
+      review:
+        title: Réviser
+        empty: Pas encore de cartes. Celles que tu crées apparaîtront ici.
+        done: Tu as fini pour aujourd'hui.
+        left:
+          one: Il te reste 1 carte pour aujourd'hui.
+          other: "Il te reste %{count} cartes pour aujourd'hui."
     form:
       meaning:
         label: Que veut dire... ?

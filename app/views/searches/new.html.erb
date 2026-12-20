@@ -1,6 +1,49 @@
-<div class="aidict-page" id="search-page">
-  <div class="aidict-header">
-    <h1 class="aidict-title"><%= t(".title") %></h1>
+<%# El inicio (Michael, 20/12/2026): una versión ligera del inicio de escritorio de Paco
+    (coco-hq/design/dashboard/desktop-v1.png) mientras llegan sus diseños del celular. Una foto a
+    sangre con el velo (Backdrop), la búsqueda arriba y las 3 puertas del ciclo en paneles de vidrio
+    (Panel glass): Entender, Comunicarte, Repasar (decisions.md, 13 y 16/12). La foto no venía en su
+    exportación: hasta que llegue, un degradado (home.css, --home-photo). Todo va dentro de
+    #search-page: al buscar, la cabeza de la respuesta (SearchStreamsController) lo reemplaza. %>
+<% progress = current_language.flashcards.day_progress %>
+<% left = progress[:total] - progress[:done] %>
+<div class="home cc-backdrop cc-on-image">
+  <div class="aidict-page home-body cc-backdrop-body" id="search-page">
+    <p class="home-brand">Coco</p>
+    <section class="cc-panel cc-panel-glass home-search" aria-label="<%= t(".search_label") %>">
+      <%= render "searches/form", autofocus: params[:word].present? || params[:focus].present? %>
+    </section>
+
+    <div class="home-doors">
+      <a class="cc-panel cc-panel-glass home-door" href="#search-page" data-action="click->home#focusSearch" data-controller="home">
+        <div class="cc-panel-head">
+          <h2 class="cc-panel-title"><%= t(".understand.title") %></h2>
+          <%= icon("dictionary") %>
+        </div>
+        <p class="home-door-text"><%= t(".understand.text") %></p>
+      </a>
+
+      <div class="cc-panel cc-panel-glass home-door home-door--soon" aria-disabled="true">
+        <div class="cc-panel-head">
+          <h2 class="cc-panel-title"><%= t(".communicate.title") %></h2>
+          <span class="cc-chip cc-chip-glass"><%= t(".soon") %></span>
+        </div>
+        <p class="home-door-text"><%= t(".communicate.text") %></p>
+      </div>
+
+      <%= link_to study_path, class: "cc-panel cc-panel-glass home-door" do %>
+        <div class="cc-panel-head">
+          <h2 class="cc-panel-title"><%= t(".review.title") %></h2>
+          <%= icon("study") %>
+        </div>
+        <p class="home-door-text">
+          <%= progress[:total].zero? ? t(".review.empty") : (left.zero? ? t(".review.done") : t(".review.left", count: left)) %>
+        </p>
+        <% if progress[:total].positive? %>
+          <div class="cc-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="<%= progress[:total] %>" aria-valuenow="<%= progress[:done] %>">
+            <div class="cc-progress-fill" style="width: <%= (100.0 * progress[:done] / progress[:total]).round %>%"></div>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
   </div>
-  <%= render "searches/form" %>
 </div>

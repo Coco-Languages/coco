@@ -47,6 +47,21 @@ en:
   searches:
     new:
       title: Dictionary
+      search_label: Search
+      soon: Soon
+      understand:
+        title: Understand
+        text: Look up something you saw or heard, with its sentence.
+      communicate:
+        title: Communicate
+        text: Write something of your own and see it corrected.
+      review:
+        title: Review
+        empty: No cards yet. The ones you make will show up here.
+        done: You're done for today.
+        left:
+          one: 1 card left for today.
+          other: "%{count} cards left for today."
     form:
       meaning:
         label: What does... mean?
