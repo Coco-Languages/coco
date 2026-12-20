@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 
-// El toggle Meta / Nativo / Ambos: la respuesta trae los dos idiomas y aquí solo se elige cuál
+// El toggle Meta / Bilingüe: la respuesta trae los dos idiomas y aquí solo se elige cuál
 // se ve (data-lang-view en el contenedor, lo resuelve el CSS). Se recuerda entre páginas, aparte
 // para la definición (key langView) y para "¿cómo digo?" (langViewOptions): cada una tiene su
 // propio idioma por defecto (default, lo decide terms/show).
@@ -9,7 +9,10 @@ export default class extends Controller {
   static values = { default: { type: String, default: "both" }, key: { type: String, default: "langView" } }
 
   connect() {
-    this.apply(this.saved() || this.defaultValue) // sin elección guardada, la de la vista (Michael, 2026-11-08 y 09)
+    // sin elección guardada, la de la vista (Michael, 2026-11-08 y 09). Una elección que ya no tiene
+    // botón ("native", quitado el 2026-12-17) vuelve al defecto.
+    const saved = this.saved()
+    this.apply(this.buttonTargets.some((b) => b.dataset.view === saved) ? saved : this.defaultValue)
   }
 
   show(event) {

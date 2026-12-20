@@ -14,10 +14,10 @@ RSpec.describe "Carta propia", type: :request do
 
   it "el + sale en todas las páginas menos en la de la carta propia, que se puede prellenar" do
     get "/lista"
-    expect(response.body).to include('class="fab"', 'href="/cartas/nueva"')
+    expect(response.body).to include('tabbar-add', 'href="/cartas/nueva"')
 
     get "/cartas/nueva", params: { frente: "to miss someone", dorso: "echar de menos" }
-    expect(response.body).not_to include('class="fab"')
+    expect(response.body).not_to include('tabbar-add')
     expect(response.body).to include("to miss someone", "echar de menos")
   end
 

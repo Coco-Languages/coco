@@ -273,9 +273,9 @@ class AiDictionary
         in the native language, to the recommended option in the target language).
         a) register: EVERY register that applies to this sense, as a list, the one the
            learner most needs to know to avoid a blunder first: offensive > vulgar >
-           slang > colloquial, and any of those before formal / literary / technical
-           (e.g. "no mames": ["vulgar", "slang"]). ["neutral"] alone if none of the
-           others applies.
+           slang > colloquial > non_standard, and any of those before formal / literary /
+           technical (e.g. "no mames": ["vulgar", "slang"]). ["neutral"] alone if none of
+           the others applies.
            - neutral: fine in almost any situation
            - colloquial: informal, relaxed conversation
            - slang: slang
@@ -285,10 +285,23 @@ class AiDictionary
            - formal: formal, written or administrative contexts
            - literary: from books or poetry, rare in conversation
            - technical: from a specialized field
+           - non_standard: this word, or this use of it, is not in standard dictionaries
+             of the language (for Spanish, the RAE's): a recent coinage or extension
+             that natives say but a careful editor would mark (e.g. "duelar" in
+             Spanish, to grieve).
+             Leave it out when slang, vulgar or offensive is already in the list: those
+             already tell the learner it is not standard. It says nothing about
+             frequency: a non_standard word can be heard every day, so it does NOT
+             change the band (point 7), which still measures how often natives
+             actually use it.
            NEVER soften: if it is vulgar, say so even if it is very frequent.
         b) region: where it is used, ONLY if the use is clearly regional (e.g.
            "México", "España", "Río de la Plata", "UK"). Write it in the target
            language. null if it is used across the whole language.
+           For a non_standard term, name the region where it is mainly used today, not
+           where it started (e.g. "duelar" in Spanish → "Río de la Plata"). Use null if
+           it's used across most of the language's native speakers, even if it began in
+           one place (e.g. "googlear" in Spanish).
         c) understood_by: how many adult native speakers would understand this sense
            if they heard it, whether or not they use it themselves. This is not
            frequency: "retoño" (child) is rare but almost everyone understands it;
@@ -401,7 +414,7 @@ class AiDictionary
       # banda, registros y región de ESTA opción (como los de arriba): cada opción es su fila. Sin
       # null (UNION_LIMIT): region "" si no tiene
       frequency_level: { enum: (1..10).to_a },
-      registers: { type: 'array', items: { enum: %w[neutral colloquial slang vulgar offensive formal literary technical] } },
+      registers: { type: 'array', items: { enum: %w[neutral colloquial slang vulgar offensive non_standard formal literary technical] } },
       region: { type: 'string' },
       # la oración del usuario reescrita en el idioma meta con esta opción: con ella se abre la
       # opción como búsqueda normal (ver dictionary/_result). "" sin oración
@@ -437,7 +450,7 @@ class AiDictionary
       # lista, la advertencia más importante primero ("no mames": vulgar, slang). Las respuestas
       # guardadas antes del 2026-10-29 lo traen como un string: leer con Array(...). Vacía (no
       # null, ver UNION_LIMIT) si no es del idioma meta
-      register: { type: 'array', items: { enum: %w[neutral colloquial slang vulgar offensive formal literary technical] } },
+      register: { type: 'array', items: { enum: %w[neutral colloquial slang vulgar offensive non_standard formal literary technical] } },
       region: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       # cuántos nativos entienden esta acepción (no es frecuencia): se muestra si no es común
       understood_by: { anyOf: [{ enum: %w[almost_all many few] }, { type: 'null' }] },

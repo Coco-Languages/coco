@@ -9,6 +9,7 @@ en:
     it: Italian
     de: German
   nav:
+    main: Main
     search: Search
     list: List
     study: Study
@@ -206,6 +207,8 @@ en:
       one: "%{count} year"
       other: "%{count} years"
   dictionary:
+    speak:
+      listen: Listen
     no_context: "Without a sentence there's no telling which sense you mean: it may not be this one. For another, search with the sentence where you saw it."
     sense:
       examples: Other real examples
@@ -214,8 +217,7 @@ en:
       only_sense: "We found no other meaning of this word that fits this sentence."
     lang_toggle:
       target: Target
-      native: Native
-      both: Both
+      both: Bilingual
     result:
       ways_to_say_it: Ways to say it
       open_option: "See entry"
@@ -264,6 +266,7 @@ en:
       slang: Slang
       vulgar: "⚠ Vulgar"
       offensive: "⚠ Offensive"
+      non_standard: Non-standard
       formal: Formal
       literary: Literary
       technical: Technical

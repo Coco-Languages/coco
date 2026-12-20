@@ -8,6 +8,7 @@ fr:
     it: Italien
     de: Allemand
   nav:
+    main: Principale
     search: Chercher
     list: Liste
     study: Étudier
@@ -205,6 +206,8 @@ fr:
       one: "%{count} an"
       other: "%{count} ans"
   dictionary:
+    speak:
+      listen: Écouter
     no_context: "Sans phrase, impossible de savoir quel sens tu cherches : ce n'est peut-être pas celui-ci. Pour un autre, cherche avec la phrase où tu l'as vu."
     sense:
       examples: Autres exemples réels
@@ -213,8 +216,7 @@ fr:
       only_sense: "Nous n'avons trouvé aucun autre sens de ce mot qui convienne à cette phrase."
     lang_toggle:
       target: Cible
-      native: Natif
-      both: Les deux
+      both: Bilingue
     result:
       ways_to_say_it: Façons de le dire
       open_option: "Voir l’entrée"
@@ -263,6 +265,7 @@ fr:
       slang: Argot
       vulgar: "⚠ Vulgaire"
       offensive: "⚠ Offensant"
+      non_standard: Non standard
       formal: Soutenu
       literary: Littéraire
       technical: Technique

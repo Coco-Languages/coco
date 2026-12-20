@@ -27,8 +27,9 @@ module Fsrs
   FACTOR = 0.9**(1 / DECAY) - 1
 
   # Qué planificador agenda: va en cada repaso (flashcard_repetitions.scheduler). Cambia esto si
-  # cambian la versión, PARAMS, los pasos o la retención deseada.
-  SCHEDULER = 'fsrs-6.3.2-default'.freeze
+  # cambian la versión, PARAMS, los pasos, la retención deseada o cómo se ordenan los botones
+  # ('-ordered' desde 2026-12-18: ver ordered_days).
+  SCHEDULER = 'fsrs-6.3.2-default-ordered'.freeze
 
   DESIRED_RETENTION = 0.9 # el default de Anki: 90% de aciertos en los repasos
   MAXIMUM_INTERVAL = 36_500 # días
@@ -65,9 +66,21 @@ module Fsrs
   end
 
   # rating: 1..4. fuzz: false para anunciar el intervalo en los botones (sin azar).
-  def review(card, rating, now, fuzz: true)
+  # ordered: false = py-fsrs tal cual, sin la regla de botones ordenados (solo para el spec que
+  # cuadra con py-fsrs).
+  def review(card, rating, now, fuzz: true, ordered: true)
     raise ArgumentError, "rating debe ser 1..4, no #{rating.inspect}" unless (1..4).cover?(rating)
 
+    after, delay = schedule(card, rating, now)
+    delay = ordered_days(card, rating, now).days if ordered && after.state == :review && rating > 1
+    delay = fuzzed(delay) if fuzz && after.state == :review
+    after.last_review = now
+    # en segundos, no en días de calendario: un cambio de horario (DST) no estira el intervalo
+    Result.new(card: after, due: now + delay.to_f, interval: delay.to_f / 1.day)
+  end
+
+  # La carta después del repaso (sin last_review) y cuánto falta para que vuelva, sin fuzz.
+  def schedule(card, rating, now)
     card = card.dup
     remember(card, rating, now)
 
@@ -85,11 +98,28 @@ module Fsrs
         end
       else raise ArgumentError, "estado desconocido: #{card.state.inspect}"
       end
+    [ card, delay ]
+  end
 
-    delay = fuzzed(delay) if fuzz && card.state == :review
-    card.last_review = now
-    # en segundos, no en días de calendario: un cambio de horario (DST) no estira el intervalo
-    Result.new(card: card, due: now + delay.to_f, interval: delay.to_f / 1.day)
+  # La regla de Anki que py-fsrs no tiene (Michael, 2026-12-18): cada botón da al menos un día
+  # más que el anterior, Regular ≤ Bien < Fácil. Con días enteros y dificultad alta, Regular y
+  # Bien redondeaban al mismo intervalo ("2 días" y "2 días"), y el botón no decía nada.
+  # Solo entre botones que gradúan (o siguen en repaso); los pasos en minutos no se tocan.
+  # Como Anki (rslib/src/scheduler/states/review.rs): Regular = min(Regular, Bien),
+  # Bien = max(Bien, Regular + 1), Fácil = max(Fácil, Bien + 1).
+  def ordered_days(card, rating, now)
+    after, delay = schedule(card, rating, now)
+    return nil unless after.state == :review
+
+    days = (delay / 1.day).round
+    if rating == 2
+      good, good_delay = schedule(card, 3, now)
+      days = [ days, (good_delay / 1.day).round ].min if good.state == :review
+    elsif rating > 2
+      previous = ordered_days(card, rating - 1, now)
+      days = [ days, previous + 1 ].max if previous
+    end
+    days.clamp(1, MAXIMUM_INTERVAL)
   end
 
   # Actualiza S y D. Tres casos: primer repaso (valores iniciales por nota), repaso el mismo
