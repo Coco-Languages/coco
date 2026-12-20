@@ -5,13 +5,17 @@
    lo trae (19/12). Aquí hasta que entre en coco-hq/design/system/tokens.css. */
 :root { --scrim: linear-gradient(180deg, rgba(18, 20, 20, 0.3) 0%, rgba(18, 20, 20, 0.85) 100%); }
 
-/* La foto: todavía no está (no venía en la exportación). Mientras, un degradado oscuro con un poco
-   de cielo y monte, para que el vidrio se note. Cuando llegue: --home-photo: url("home.jpg"). */
+/* La foto de Paco (Hugues de Buyer-Mimeure, Unsplash lQPEChtLjUo; licencia de Unsplash, sin crédito
+   obligatorio), en WebP a 2576 px de ancho (~290 KB): en el celular la imagen se escala por la altura.
+   Debajo, un degradado oscuro de cielo y monte que se ve mientras la foto carga.
+   En vertical se ve una franja angosta: la centramos un poco a la izquierda del medio, en el sol y
+   los picos, y el velo (--scrim) oscurece el pasto de abajo para que el texto se lea. */
 .home {
-  --home-photo: radial-gradient(120% 60% at 70% 0%, #5c4a6b 0%, transparent 60%),
-                radial-gradient(90% 50% at 10% 20%, #8a5a4a 0%, transparent 55%),
-                linear-gradient(180deg, #3a3550 0%, #2b3b2e 55%, #121414 100%);
-  background-image: var(--home-photo);
+  --home-photo-fallback: radial-gradient(120% 60% at 70% 0%, #5c4a6b 0%, transparent 60%),
+                         radial-gradient(90% 50% at 10% 20%, #8a5a4a 0%, transparent 55%),
+                         linear-gradient(180deg, #3a3550 0%, #2b3b2e 55%, #121414 100%);
+  background-image: url("home-landscape.webp"), var(--home-photo-fallback);
+  background-position: 40% center;
   margin: calc(-1 * (env(safe-area-inset-top) + 12px)) calc(-1 * var(--space-5)) 0;
   min-height: 100vh;
   min-height: 100dvh;
