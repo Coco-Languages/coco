@@ -2,11 +2,15 @@
 
 # If running the rails server then create or migrate existing database
 if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
-  ./bin/rails db:prepare
+  # en una vista previa de un PR, ANTES de que db:prepare pueda migrar o sembrar: si la base no está
+  # vacía ni es de esta vista previa, preview:check_database corta el arranque (PreviewDatabase)
+  ./bin/rails preview:check_database db:prepare preview:mark_database
   # rol de solo lectura para POST /admin/sql (ReadonlySql); sin READONLY_SQL_TOKEN no hace nada
   ./bin/rails db:readonly_role || echo "[sql-ro] no se pudo crear el rol; /admin/sql no funcionará"
   # formas → lema de los idiomas que falten (LemmaList), en paralelo: el servidor no la espera
   ./bin/rails lemmas:import &
+  # la cuenta y los datos de prueba de la vista previa de un PR (db/seeds.rb); en producción no hace nada
+  ./bin/rails preview:seed || echo "[preview] no se pudieron sembrar los datos de prueba"
 fi
 
 exec "${@}"
