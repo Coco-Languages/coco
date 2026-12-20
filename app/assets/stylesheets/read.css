@@ -1,0 +1,19 @@
+/* Leer (texts/new y texts/show): el texto se lee en la serif del sistema de diseño (text-reading) y
+   cada palabra es un enlace que no parece enlace hasta que lo tocas. Las de tu mazo, subrayadas. */
+.read-intro, .read-source, .read-legend { font: var(--text-body); color: var(--ink-muted); margin: 0 0 var(--space-4); }
+.read-legend { font-size: 15px; }
+.read-form { gap: var(--space-3); }
+.read-body { min-height: 180px; font-family: var(--font-serif); font-size: 17px; line-height: 24px; }
+.read-past-title { margin-top: var(--space-8); }
+.read-row { display: flex; justify-content: space-between; gap: var(--space-3); align-items: baseline; }
+.read-row-title { font-family: var(--font-serif); font-size: 17px; color: var(--ink); }
+.read-row-date { font: var(--text-footnote); color: var(--ink-subtle); white-space: nowrap; }
+.read-title { font: var(--text-title-2); }
+
+.read-text { font: var(--text-reading); color: var(--ink); }
+.read-text p { margin: 0 0 var(--space-4); }
+.read-word { color: inherit; text-decoration: none; border-radius: var(--radius-xs); }
+.read-word:active, .read-word:focus-visible { background: var(--surface-3); outline: none; }
+@media (hover: hover) { .read-word:hover { background: var(--surface-2); } }
+/* ya en tu mazo: subrayado celeste discreto (el verde es para actuar) */
+.read-word--deck { text-decoration: underline; text-decoration-color: var(--sky); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }

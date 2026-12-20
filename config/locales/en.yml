@@ -51,7 +51,7 @@ en:
       soon: Soon
       understand:
         title: Understand
-        text: Look up something you saw or heard, with its sentence.
+        text: Paste something you read and tap any word.
       communicate:
         title: Communicate
         text: Write something of your own and see it corrected.
@@ -135,6 +135,20 @@ en:
     create:
       notice: "Card added to your deck: “%{front}” → “%{back}”"
     blank: The front and back can't be empty.
+  texts:
+    new:
+      title: Read
+      intro: "Paste something real: a song, an article, a chat. Then tap any word to see what it means there."
+      body_placeholder: Paste the text here
+      title_placeholder: Title (optional)
+      source_placeholder: "Where it's from: a link or a name (optional)"
+      submit: Read
+      blank: Paste a text to read it.
+      past: What you pasted before
+    show:
+      new: Paste another
+      legend_word: Underlined
+      legend: words are already in your deck.
   study:
     show:
       progress_total:

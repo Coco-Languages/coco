@@ -13,7 +13,14 @@ export default class extends Controller {
   static values = { go: Boolean, streamUrl: String, submitting: String, inProgress: String }
 
   connect() {
-    if (this.goValue) this.element.requestSubmit()
+    if (!this.goValue || document.documentElement.hasAttribute("data-turbo-preview")) return
+    // Una sola vez: al volver con "atrás" (desde Leer, por ejemplo) no se busca de nuevo. Se apaga en
+    // la página (la foto que guarda Turbo) y se quita ?go=1 de la URL.
+    this.goValue = false
+    const url = new URL(window.location.href)
+    url.searchParams.delete("go")
+    history.replaceState(history.state, "", url)
+    this.element.requestSubmit()
   }
 
   pick(event) {

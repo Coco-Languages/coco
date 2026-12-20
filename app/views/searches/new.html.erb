@@ -14,13 +14,13 @@
     </section>
 
     <div class="home-doors">
-      <a class="cc-panel cc-panel-glass home-door" href="#search-page" data-action="click->home#focusSearch" data-controller="home">
+      <%= link_to new_text_path, class: "cc-panel cc-panel-glass home-door" do %>
         <div class="cc-panel-head">
           <h2 class="cc-panel-title"><%= t(".understand.title") %></h2>
           <%= icon("dictionary") %>
         </div>
         <p class="home-door-text"><%= t(".understand.text") %></p>
-      </a>
+      <% end %>
 
       <div class="cc-panel cc-panel-glass home-door home-door--soon" aria-disabled="true">
         <div class="cc-panel-head">

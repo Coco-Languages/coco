@@ -1,0 +1,18 @@
+<%# Un texto pegado, con cada palabra tocable: el toque abre la búsqueda con esa palabra y su oración
+    (el mismo camino del Atajo de iOS: /?word=&context=&go=1), y "atrás" vuelve aquí. Las que ya están
+    en tu mazo van subrayadas (UserText#deck_forms, sin IA). %>
+<div class="aidict-page read">
+  <div class="aidict-header">
+    <h1 class="aidict-title read-title"><%= @text.title %></h1>
+    <%= link_to t(".new"), new_text_path, class: "aidict-link-list" %>
+  </div>
+  <% if @text.source.present? %><p class="read-source"><%= @text.source %></p><% end %>
+  <% if @deck_forms.any? %><p class="read-legend"><span class="read-word read-word--deck"><%= t(".legend_word") %></span> <%= t(".legend") %></p><% end %>
+
+  <article class="read-text" lang="<%= @text.language.code %>">
+    <% @text.paragraphs.each do |pieces| %>
+      <p><% pieces.each do |kind, piece, sentence| %><% if kind == :word %><%= link_to piece, root_path(word: piece, context: sentence, mode: "meaning", go: 1),
+            class: ["read-word", ("read-word--deck" if @deck_forms.include?(Lemma.key_for(piece)))] %><% else %><%= piece %><% end %><% end %></p>
+    <% end %>
+  </article>
+</div>

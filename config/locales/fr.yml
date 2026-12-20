@@ -50,7 +50,7 @@ fr:
       soon: Bientôt
       understand:
         title: Comprendre
-        text: Cherche ce que tu as vu ou entendu, avec sa phrase.
+        text: Colle quelque chose que tu as lu et touche n'importe quel mot.
       communicate:
         title: Communiquer
         text: Écris quelque chose à toi et vois-le corrigé.
@@ -134,6 +134,20 @@ fr:
     create:
       notice: "Carte ajoutée à ton paquet : « %{front} » → « %{back} »"
     blank: Le recto et le verso ne peuvent pas être vides.
+  texts:
+    new:
+      title: Lire
+      intro: "Colle quelque chose de réel : une chanson, un article, un chat. Puis touche n'importe quel mot pour voir ce qu'il veut dire là."
+      body_placeholder: Colle le texte ici
+      title_placeholder: Titre (facultatif)
+      source_placeholder: "D'où il vient : un lien ou un nom (facultatif)"
+      submit: Lire
+      blank: Colle un texte pour le lire.
+      past: Ce que tu as déjà collé
+    show:
+      new: En coller un autre
+      legend_word: Les mots soulignés
+      legend: sont déjà dans ton paquet.
   study:
     show:
       progress_total:

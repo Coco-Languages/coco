@@ -27,6 +27,7 @@ Rails.application.routes.draw do
     get :source, path: "fuente", on: :member
   end
   get "/estudiar" => "study#show", as: :study
+  resources :texts, path: "leer", only: %i[new create show], path_names: { new: "" } # Leer (TextsController)
   patch "/estudiar/:id" => "study#grade", as: :grade
   patch "/nivel" => "levels#update", as: :level
   post "/reportes" => "reports#create", as: :reports # "Algo raro" (Report)

@@ -1,0 +1,27 @@
+<%# Leer: pega algo real (una letra, un artículo, un chat) y tócalo palabra por palabra. %>
+<div class="aidict-page read">
+  <div class="aidict-header">
+    <h1 class="aidict-title"><%= t(".title") %></h1>
+  </div>
+  <p class="read-intro"><%= t(".intro") %></p>
+
+  <%= form_with model: @text, scope: :text, url: texts_path, class: "aidict-form read-form" do |f| %>
+    <% if @text.errors.any? %><p class="aidict-error"><%= t(".blank") %></p><% end %>
+    <%= f.text_area :body, class: "aidict-input read-body", rows: 8, placeholder: t(".body_placeholder"), required: true, maxlength: UserText::MAX_LENGTH %>
+    <%= f.text_field :title, class: "aidict-input", placeholder: t(".title_placeholder") %>
+    <%= f.text_field :source, class: "aidict-input", placeholder: t(".source_placeholder") %>
+    <%= f.submit t(".submit"), class: "aidict-btn-search" %>
+  <% end %>
+
+  <% if @texts.any? %>
+    <h2 class="aidict-section-title read-past-title"><%= t(".past") %></h2>
+    <div class="aidict-rows">
+      <% @texts.each do |text| %>
+        <%= link_to text_path(text), class: "aidict-row read-row" do %>
+          <span class="read-row-title"><%= text.title %></span>
+          <span class="read-row-date"><%= text.created_at.strftime("%-d/%-m") %></span>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

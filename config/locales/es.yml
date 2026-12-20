@@ -51,7 +51,7 @@ es:
       soon: Pronto
       understand:
         title: Entender
-        text: Busca algo que viste u oíste, con su oración.
+        text: Pega algo que leíste y toca cualquier palabra.
       communicate:
         title: Comunicarte
         text: Escribe algo tuyo y velo corregido.
@@ -135,6 +135,20 @@ es:
     create:
       notice: "Carta añadida a tu mazo: “%{front}” → “%{back}”"
     blank: El frente y el dorso no pueden quedar vacíos.
+  texts:
+    new:
+      title: Leer
+      intro: "Pega algo real: una canción, un artículo, un chat. Después toca cualquier palabra para ver qué quiere decir ahí."
+      body_placeholder: Pega aquí el texto
+      title_placeholder: Título (opcional)
+      source_placeholder: "De dónde es: un enlace o un nombre (opcional)"
+      submit: Leer
+      blank: Pega un texto para leerlo.
+      past: Lo que ya pegaste
+    show:
+      new: Pegar otro
+      legend_word: así
+      legend: van las palabras que ya están en tu mazo.
   study:
     show:
       progress_total:

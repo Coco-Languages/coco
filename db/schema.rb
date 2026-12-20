@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_30_000006) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -186,6 +186,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_30_000006) do
     t.index ["merged_into_id"], name: "index_senses_on_merged_into_id"
   end
 
+  create_table "texts", comment: "Lo que el usuario pega para leer (Leer) y, más adelante, lo que escribe (Escribir): una sola tabla para los dos pasos del ciclo (coco-hq docs/mvp.md, OK de esquema de Michael 12/12)", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "language_id", null: false, comment: "El idioma META del texto (el que aprendes), como captured_terms"
+    t.string "kind", default: "read", null: false, comment: "'read' = lo pegaste para leerlo (Leer); 'write' = lo escribiste tú (Escribir, todavía no existe)"
+    t.string "title", null: false, comment: "Sale de las primeras palabras si no se escribe uno"
+    t.text "body", null: false, comment: "El texto tal cual se pegó (letra de canción, artículo, transcripción, chat)"
+    t.string "source", comment: "De dónde viene, opcional: un enlace o un nombre ('Bad Bunny, Tití me preguntó')"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["language_id"], name: "index_texts_on_language_id"
+    t.index ["user_id", "language_id", "created_at"], name: "index_texts_on_user_id_and_language_id_and_created_at"
+    t.index ["user_id"], name: "index_texts_on_user_id"
+  end
+
   create_table "user_languages", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "language_id", null: false
@@ -233,6 +247,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_30_000006) do
   add_foreign_key "senses", "languages"
   add_foreign_key "senses", "lemmas"
   add_foreign_key "senses", "senses", column: "merged_into_id"
+  add_foreign_key "texts", "languages"
+  add_foreign_key "texts", "users"
   add_foreign_key "user_languages", "languages"
   add_foreign_key "user_languages", "users"
 end
