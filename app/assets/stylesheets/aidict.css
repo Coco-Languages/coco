@@ -205,7 +205,7 @@
 
 /* cuántos nativos entienden la acepción: verde si casi todos, ámbar si muchos, rojo si pocos */
 .aidict-chip--understood { white-space: normal; }
-.aidict-chip--understood-almost_all { background: var(--green-soft); color: var(--green); }
+.aidict-chip--understood-almost_all { background: var(--surface-3); color: var(--sky); }
 .aidict-chip--understood-many { background: var(--butter-soft); color: var(--butter); }
 .aidict-chip--understood-few { background: var(--coral-soft); color: var(--coral-text); }
 
