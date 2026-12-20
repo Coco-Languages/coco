@@ -1,6 +1,8 @@
 # La interfaz en español. Espejo: en.yml (mismas claves). Las bandas, etiquetas y veredictos
 # también viven en coco-extension/_locales/*/messages.json: si cambian aquí, cambian allá.
 es:
+  preview:
+    chip: "Vista previa: datos de prueba"
   languages:
     es: Español
     en: Inglés
@@ -20,6 +22,7 @@ es:
     admin: Admin
   sessions:
     new:
+      preview: "Vista previa: entra con %{email} / %{password}. Los datos son de prueba y las búsquedas dan una respuesta enlatada."
       email: correo
       password: contraseña
       submit: Entrar

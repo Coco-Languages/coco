@@ -1,6 +1,8 @@
 # The interface in English. Mirror: es.yml (same keys). The bands, labels and verdicts also live
 # in coco-extension/_locales/*/messages.json: change them there too.
 en:
+  preview:
+    chip: "Preview: test data"
   languages:
     es: Spanish
     en: English
@@ -20,6 +22,7 @@ en:
     admin: Admin
   sessions:
     new:
+      preview: "Preview: sign in with %{email} / %{password}. The data here is made up, and searches give a canned answer."
       email: email
       password: password
       submit: Log in

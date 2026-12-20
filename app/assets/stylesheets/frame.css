@@ -82,3 +82,7 @@ html, body {
   flex-direction: column;
   gap: 24px;
 }
+
+/* La vista previa de un PR (Coco.preview?): una etiqueta fija arriba, y en la entrada la cuenta de prueba */
+.preview-chip { position: fixed; top: calc(env(safe-area-inset-top) + 4px); left: 50%; transform: translateX(-50%); z-index: 50; pointer-events: none; }
+.login-preview { margin: 0; font-family: var(--font-sans); font-size: 13px; line-height: 18px; color: var(--ink-muted); }

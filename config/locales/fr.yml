@@ -1,5 +1,7 @@
 # L'interface en français. Mêmes clés que en.yml et es.yml.
 fr:
+  preview:
+    chip: "Aperçu : données de test"
   languages:
     es: Espagnol
     en: Anglais
@@ -19,6 +21,7 @@ fr:
     admin: Admin
   sessions:
     new:
+      preview: "Aperçu : connecte-toi avec %{email} / %{password}. Les données sont fictives et les recherches donnent une réponse toute faite."
       email: e-mail
       password: mot de passe
       submit: Se connecter
