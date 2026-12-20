@@ -51,13 +51,15 @@ es:
       soon: Pronto
       understand:
         title: Entender
-        text: Pega algo que leíste y toca cualquier palabra.
+        text: Busca una palabra con su oración.
+        read: O pega un texto entero
       communicate:
         title: Comunicarte
         text: Escribe algo tuyo y velo corregido.
       review:
         title: Repasar
         empty: Aún no tienes cartas. Las que hagas aparecerán aquí.
+        none_today: No tienes cartas para hoy.
         done: Terminaste por hoy.
         left:
           one: Te queda 1 carta por hoy.

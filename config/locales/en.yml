@@ -51,13 +51,15 @@ en:
       soon: Soon
       understand:
         title: Understand
-        text: Paste something you read and tap any word.
+        text: Look up a word with its sentence.
+        read: Or paste a whole text
       communicate:
         title: Communicate
         text: Write something of your own and see it corrected.
       review:
         title: Review
         empty: No cards yet. The ones you make will show up here.
+        none_today: No cards due today.
         done: You're done for today.
         left:
           one: 1 card left for today.

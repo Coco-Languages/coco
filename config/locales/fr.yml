@@ -50,13 +50,15 @@ fr:
       soon: Bientôt
       understand:
         title: Comprendre
-        text: Colle quelque chose que tu as lu et touche n'importe quel mot.
+        text: Cherche un mot avec sa phrase.
+        read: Ou colle un texte entier
       communicate:
         title: Communiquer
         text: Écris quelque chose à toi et vois-le corrigé.
       review:
         title: Réviser
         empty: Pas encore de cartes. Celles que tu crées apparaîtront ici.
+        none_today: Aucune carte à réviser aujourd'hui.
         done: Tu as fini pour aujourd'hui.
         left:
           one: Il te reste 1 carte pour aujourd'hui.

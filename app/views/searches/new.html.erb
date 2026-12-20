@@ -2,25 +2,33 @@
     (coco-hq/design/dashboard/desktop-v1.png) mientras llegan sus diseños del celular. Una foto a
     sangre con el velo (Backdrop), la búsqueda arriba y las 3 puertas del ciclo en paneles de vidrio
     (Panel glass): Entender, Comunicarte, Repasar (decisions.md, 13 y 16/12). La foto no venía en su
-    exportación: hasta que llegue, un degradado (home.css, --home-photo). Todo va dentro de
-    #search-page: al buscar, la cabeza de la respuesta (SearchStreamsController) lo reemplaza. %>
+    exportación: hasta que llegue, un degradado (home.css, --home-photo). El #search-page es el
+    .home entero: la cabeza de la respuesta (SearchStreamsController) cambia lo de adentro, y si la IA
+    falla después, se reemplaza el .home completo, sin anidar un segundo fondo (Michael, revisión de
+    coco#89). La búsqueda empieza en un solo campo y se abre (contexto, pestañas) en cuanto escribes
+    algo (home_controller.js; idea de Paco). %>
 <% progress = current_language.flashcards.day_progress %>
 <% left = progress[:total] - progress[:done] %>
-<div class="home cc-backdrop cc-on-image">
-  <div class="aidict-page home-body cc-backdrop-body" id="search-page">
+<% expanded = params[:word].present? || params[:context].present? %>
+<div class="home cc-backdrop cc-on-image aidict-page" id="search-page" data-controller="home">
+  <div class="home-body cc-backdrop-body">
     <p class="home-brand">Coco</p>
-    <section class="cc-panel cc-panel-glass home-search" aria-label="<%= t(".search_label") %>">
+    <section class="cc-panel cc-panel-glass home-search" aria-label="<%= t(".search_label") %>"
+             data-home-target="search" data-home-expanded-value="<%= expanded %>" data-action="input->home#expand">
       <%= render "searches/form", autofocus: params[:word].present? || params[:focus].present? %>
     </section>
 
     <div class="home-doors">
-      <%= link_to new_text_path, class: "cc-panel cc-panel-glass home-door" do %>
+      <%# Entender: tocarla pone el cursor en la búsqueda (Michael, revisión de coco#89); el enlace de
+          abajo lleva a Leer, para pegar un texto entero %>
+      <div class="cc-panel cc-panel-glass home-door" role="button" tabindex="0" data-action="click->home#focusSearch keydown.enter->home#focusSearch">
         <div class="cc-panel-head">
           <h2 class="cc-panel-title"><%= t(".understand.title") %></h2>
           <%= icon("dictionary") %>
         </div>
         <p class="home-door-text"><%= t(".understand.text") %></p>
-      <% end %>
+        <%= link_to t(".understand.read"), new_text_path, class: "home-door-link", data: { action: "click->home#stop" } %>
+      </div>
 
       <div class="cc-panel cc-panel-glass home-door home-door--soon" aria-disabled="true">
         <div class="cc-panel-head">
@@ -35,8 +43,13 @@
           <h2 class="cc-panel-title"><%= t(".review.title") %></h2>
           <%= icon("study") %>
         </div>
+        <%# sin cartas / nada para hoy (el mazo espera a mañana) / terminaste / te quedan N %>
         <p class="home-door-text">
-          <%= progress[:total].zero? ? t(".review.empty") : (left.zero? ? t(".review.done") : t(".review.left", count: left)) %>
+          <% if progress[:total].positive? %>
+            <%= left.zero? ? t(".review.done") : t(".review.left", count: left) %>
+          <% else %>
+            <%= current_language.flashcards.exists? ? t(".review.none_today") : t(".review.empty") %>
+          <% end %>
         </p>
         <% if progress[:total].positive? %>
           <div class="cc-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="<%= progress[:total] %>" aria-valuenow="<%= progress[:done] %>">
