@@ -9,6 +9,7 @@ es:
     it: Italiano
     de: Alemán
   nav:
+    main: Principal
     search: Buscar
     list: Lista
     study: Estudiar
