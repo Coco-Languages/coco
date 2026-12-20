@@ -9,6 +9,7 @@ en:
     it: Italian
     de: German
   nav:
+    main: Main
     search: Search
     list: List
     study: Study
@@ -189,8 +190,7 @@ en:
       only_sense: "We found no other meaning of this word that fits this sentence."
     lang_toggle:
       target: Target
-      native: Native
-      both: Both
+      both: Bilingual
     result:
       ways_to_say_it: Ways to say it
       open_option: "See entry"

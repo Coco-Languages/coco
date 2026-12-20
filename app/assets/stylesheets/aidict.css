@@ -1,9 +1,11 @@
-/* La V1, con el CSS de la webapp vieja (cocomio-webapp/src/Components/AiDictionary/AiDictionary.css).
-   Lenguaje visual oscuro (#0b1622 / #1b2734, acento #267dff, gradiente naranja en títulos). */
+/* La V1, con el CSS de la webapp vieja (cocomio-webapp/src/Components/AiDictionary/AiDictionary.css),
+   pasado al sistema de diseño de Paco (20/12/2026): todos los colores, letras y radios salen de sus
+   tokens (00-tokens.css). Oscuro editorial: serif (EB Garamond) para lo que se lee y se aprende,
+   sans (Figtree) para lo que se toca, verde solo para acción, progreso y foco. */
 
 .aidict-page {
   min-height: 100%;
-  color: #e8ecf1;
+  color: var(--ink);
   font-size: 16px;
   line-height: 1.55;
   padding: 8px 4px 24px;
@@ -21,26 +23,23 @@
   margin-bottom: 20px;
 }
 
-/* mismo gradiente que "Mi inbox" */
+/* título de pantalla: la serif del sistema de diseño (title-1), sin el gradiente viejo */
 .aidict-title {
-  font-size: 26px;
-  font-weight: 600;
+  font: var(--text-title-2);
   margin: 0;
   display: inline-block;
-  background: -webkit-linear-gradient(26.12deg, #ff5562 14.22%, #fd9d5d 90.1%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: rgba(0, 0, 0, 0.0001);
+  color: var(--ink);
 }
 
 .aidict-link-list {
-  color: #267dff;
+  color: var(--green);
   font-weight: 600;
   text-decoration: none;
 }
 
 .aidict-link-list:hover {
   text-decoration: underline;
-  color: #5f9dff;
+  color: var(--green);
 }
 
 /* pestañas */
@@ -53,10 +52,10 @@
 .aidict-tab {
   flex: 1;
   padding: 10px 14px;
-  border: 1.5px solid #2e3f52;
+  border: 1.5px solid var(--line-strong);
   border-radius: 999px;
   background: transparent;
-  color: #898d92;
+  color: var(--ink-muted);
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
@@ -64,9 +63,9 @@
 }
 
 .aidict-tab--active {
-  background: #267dff;
-  border-color: #267dff;
-  color: #fff;
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--on-green);
   box-shadow: 0px 5px 4px rgba(0, 0, 0, 0.25);
 }
 
@@ -81,23 +80,23 @@
 .aidict-input {
   width: 100%;
   padding: 13px 16px;
-  border: 1.5px solid #2e3f52;
+  border: 1.5px solid var(--line-strong);
   border-radius: 12px;
-  background: #0b1622;
+  background: var(--bg);
   font-size: 17px;
-  color: #e8ecf1;
+  color: var(--ink);
   outline: none;
   font-family: inherit;
   resize: vertical;
 }
 
 .aidict-input::placeholder {
-  color: #5c6773;
+  color: var(--ink-subtle);
 }
 
 .aidict-input:focus {
-  border-color: #267dff;
-  box-shadow: 0 0 0 3px rgba(38, 125, 255, 0.18);
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px var(--green-soft);
 }
 
 .aidict-input--word {
@@ -109,8 +108,8 @@
   padding: 11px 28px;
   border: none;
   border-radius: 999px;
-  background: #267dff;
-  color: #fff;
+  background: var(--green);
+  color: var(--on-green);
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
@@ -130,8 +129,8 @@
 
 /* resultado */
 .aidict-result {
-  background: #0b1622;
-  border: 1px solid #2e3f52;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
   border-radius: 16px;
   padding: 22px 24px;
 }
@@ -147,7 +146,7 @@
 .aidict-term {
   font-size: 24px;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--ink);
   margin-right: 10px;
 }
 
@@ -158,14 +157,14 @@
 .aidict-gloss {
   display: block;
   margin-top: 6px;
-  color: #f2f4f7;
+  color: var(--ink);
   font-size: 15px;
 }
 
 .aidict-gloss .aidict-gloss-translation,
 .aidict-gloss .aidict-gloss-sense {
   display: block;
-  color: #f2f4f7;
+  color: var(--ink);
   font-size: 18px;
   font-weight: 600;
   line-height: 1.3;
@@ -173,13 +172,13 @@
 
 .aidict-gloss .aidict-gloss-translation + .aidict-gloss-sense {
   margin-top: 4px;
-  color: #c9d1db;
+  color: var(--ink-muted);
   font-size: 16px;
   font-weight: 400;
 }
 
 .aidict-context-line {
-  color: #898d92;
+  color: var(--ink-muted);
   font-style: italic;
   margin: 4px 0 10px;
 }
@@ -194,21 +193,21 @@
 }
 
 .aidict-chip--score {
-  background: rgba(252, 199, 40, 0.15);
-  color: #fcc728;
+  background: var(--butter-soft);
+  color: var(--butter);
 }
 
 .aidict-chip--commonality {
-  background: rgba(38, 125, 255, 0.15);
-  color: #5f9dff;
+  background: var(--green-soft);
+  color: var(--green);
   margin: 6px 0;
 }
 
 /* cuántos nativos entienden la acepción: verde si casi todos, ámbar si muchos, rojo si pocos */
 .aidict-chip--understood { white-space: normal; }
-.aidict-chip--understood-almost_all { background: rgba(46, 204, 113, 0.15); color: #4cd787; }
-.aidict-chip--understood-many { background: rgba(252, 199, 40, 0.15); color: #fcc728; }
-.aidict-chip--understood-few { background: rgba(255, 99, 99, 0.15); color: #ff7b7b; }
+.aidict-chip--understood-almost_all { background: var(--surface-3); color: var(--sky); }
+.aidict-chip--understood-many { background: var(--butter-soft); color: var(--butter); }
+.aidict-chip--understood-few { background: var(--coral-soft); color: var(--coral-text); }
 
 /* 🔊 escuchar (dictionary/_speak, speak_controller.js): discreto, al lado de la palabra o la oración */
 .aidict-speak {
@@ -228,7 +227,7 @@
 .aidict-langtoggle {
   display: inline-flex;
   gap: 2px;
-  background: #1b2734;
+  background: var(--surface-1);
   border-radius: 999px;
   padding: 3px;
   margin: 10px 0 6px;
@@ -241,13 +240,13 @@
   border-radius: 999px;
   font-size: 13px;
   font-weight: 600;
-  color: #898d92;
+  color: var(--ink-muted);
   cursor: pointer;
 }
 
 .aidict-langtoggle-btn--active {
-  background: #267dff;
-  color: #fff;
+  background: var(--green);
+  color: var(--on-green);
 }
 
 /* secciones */
@@ -260,7 +259,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 1.2px;
-  color: #fd9d5d;
+  color: var(--orange);
   margin: 0 0 8px;
 }
 
@@ -269,7 +268,7 @@
 }
 
 .aidict-version--native {
-  color: #aeb6bf;
+  color: var(--ink-muted);
 }
 
 .aidict-primary-meaning {
@@ -277,7 +276,7 @@
 }
 
 .aidict-contextual {
-  border-left: 3px solid #267dff;
+  border-left: 3px solid var(--green);
   padding-left: 12px;
   margin: 8px 0;
 }
@@ -288,11 +287,11 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 1px;
-  color: #898d92;
+  color: var(--ink-muted);
 }
 
 .aidict-relation {
-  color: #898d92;
+  color: var(--ink-muted);
   font-size: 14px;
 }
 
@@ -304,7 +303,7 @@
 
 .aidict-examples li {
   padding: 8px 12px;
-  background: #1b2734;
+  background: var(--surface-1);
   border-radius: 10px;
   margin-bottom: 6px;
 }
@@ -312,12 +311,12 @@
 .aidict-example-sentence {
   display: block;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--ink);
 }
 
 .aidict-example-translation {
   display: block;
-  color: #898d92;
+  color: var(--ink-muted);
   font-size: 14px;
 }
 
@@ -334,11 +333,11 @@
 .aidict-option-phrase {
   font-size: 18px;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--ink);
 }
 
 .aidict-option-translation {
-  color: #898d92;
+  color: var(--ink-muted);
   font-size: 14px;
 }
 
@@ -348,7 +347,7 @@
 }
 
 .aidict-option-note--native {
-  color: #aeb6bf;
+  color: var(--ink-muted);
 }
 
 .aidict-option-head {
@@ -368,8 +367,8 @@
   padding: 5px 12px;
   border: none;
   border-radius: 999px;
-  background: #267dff;
-  color: #fff;
+  background: var(--green);
+  color: var(--on-green);
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
@@ -378,15 +377,15 @@
 
 .aidict-option-card--done {
   margin-left: auto;
-  background: rgba(48, 209, 88, 0.15);
-  color: #30d158;
+  background: var(--green-soft);
+  color: var(--green);
   cursor: default;
 }
 
 .aidict-option-open {
   display: inline-block;
   margin-top: 6px;
-  color: #4f8cff;
+  color: var(--green);
   font-size: 13px;
   text-decoration: none;
 }
@@ -410,7 +409,7 @@
 .aidict-option-sentence {
   margin: 6px 0 0;
   font-style: italic;
-  color: #aeb6bf;
+  color: var(--ink-muted);
   font-size: 14px;
 }
 
@@ -426,26 +425,26 @@
   padding: 11px 22px;
   border: none;
   border-radius: 999px;
-  background: #267dff;
-  color: #fff;
+  background: var(--green);
+  color: var(--on-green);
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
 }
 
 .aidict-btn-add--done {
-  background: rgba(48, 209, 88, 0.15);
-  color: #30d158;
+  background: var(--green-soft);
+  color: var(--green);
   cursor: default;
 }
 
 .aidict-btn-ask {
   width: 42px;
   height: 42px;
-  border: 1.5px solid #2e3f52;
+  border: 1.5px solid var(--line-strong);
   border-radius: 50%;
   background: transparent;
-  color: #898d92;
+  color: var(--ink-muted);
   font-size: 18px;
   font-weight: 800;
   cursor: pointer;
@@ -453,10 +452,10 @@
 
 .aidict-btn-discard {
   padding: 9px 18px;
-  border: 1.5px solid #6e3a44;
+  border: 1.5px solid var(--coral-soft);
   border-radius: 999px;
   background: transparent;
-  color: #ff5562;
+  color: var(--coral-text);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -465,7 +464,7 @@
 .aidict-btn-back {
   border: none;
   background: transparent;
-  color: #267dff;
+  color: var(--green);
   font-weight: 600;
   font-size: 15px;
   cursor: pointer;
@@ -479,12 +478,12 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 1.2px;
-  color: #fcc728;
+  color: var(--butter);
   margin: 22px 0 10px;
 }
 
 .aidict-subtitle--rest {
-  color: #898d92;
+  color: var(--ink-muted);
 }
 
 .aidict-rows {
@@ -500,33 +499,33 @@
   width: 100%;
   text-align: left;
   padding: 13px 16px;
-  background: #0b1622;
-  border: 1px solid #2e3f52;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
   border-radius: 12px;
   cursor: pointer;
   font-family: inherit;
   font-size: 16px;
-  color: #e8ecf1;
+  color: var(--ink);
 }
 
 .aidict-row:hover {
-  border-color: #267dff;
+  border-color: var(--green);
 }
 
 .aidict-row--top {
-  border-color: rgba(252, 199, 40, 0.45);
-  background: #101d2c;
+  border-color: var(--butter-soft);
+  background: var(--surface-2);
 }
 
 .aidict-row-term {
   font-weight: 700;
-  color: #ffffff;
+  color: var(--ink);
 }
 
 /* Fila de la lista: una sola línea — aquí la densidad importa más que el respiro.
    Las dos piezas se separan con un punto medio y distinto tono. */
 .aidict-row-gloss {
-  color: #898d92;
+  color: var(--ink-muted);
   font-size: 14px;
   flex: 1;
   overflow: hidden;
@@ -540,18 +539,18 @@
 }
 
 .aidict-row-gloss .aidict-gloss-translation {
-  color: #c9ced4;
+  color: var(--ink-muted);
 }
 
 .aidict-error {
-  color: #ff5562;
-  background: rgba(255, 85, 98, 0.1);
+  color: var(--coral-text);
+  background: var(--coral-soft);
   border-radius: 10px;
   padding: 10px 14px;
 }
 
 .aidict-notice {
-  color: #898d92;
+  color: var(--ink-muted);
 }
 
 /* "Ya se está buscando" al repetir la búsqueda mientras corre (search_controller.js) */
@@ -586,7 +585,7 @@
 .aidict-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(5, 11, 18, 0.75);
+  background: rgba(18, 20, 20, 0.75);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -595,7 +594,7 @@
 }
 
 .aidict-modal {
-  background: #1b2734;
+  background: var(--surface-1);
   border-radius: 14px;
   padding: 22px;
   width: 100%;
@@ -620,14 +619,14 @@
 .aidict-modal-close {
   background: none;
   border: none;
-  color: #898d92;
+  color: var(--ink-muted);
   font-size: 26px;
   line-height: 1;
   cursor: pointer;
 }
 
 .aidict-modal-help {
-  color: #898d92;
+  color: var(--ink-muted);
   font-size: 14px;
   margin: 0 0 14px;
 }
@@ -664,11 +663,11 @@
   line-height: 1.3;
   text-transform: uppercase;
   letter-spacing: 1px;
-  color: #6b7684;
+  color: var(--ink-subtle);
 }
 
 .aidict-cardopt--selected .aidict-cardopt-label {
-  color: #fd9d5d;
+  color: var(--orange);
 }
 
 /* LA CARTA: solo frente, línea y dorso. Nada más entra aquí.
@@ -677,19 +676,19 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  background: #0b1622;
-  border: 2px solid #2e3d4d;
+  background: var(--bg);
+  border: 2px solid var(--line);
   border-radius: 10px;
   overflow: hidden;
   transition: border-color 0.15s ease;
 }
 
 .aidict-cardopt:hover .aidict-cardopt-card {
-  border-color: #46586d;
+  border-color: var(--line-strong);
 }
 
 .aidict-cardopt--selected .aidict-cardopt-card {
-  border-color: #267dff;
+  border-color: var(--green);
 }
 
 /* las dos caras; la línea punteada las separa */
@@ -704,7 +703,7 @@
 }
 
 .aidict-cardopt-face--back {
-  border-top: 1px dashed #2e3d4d;
+  border-top: 1px dashed var(--line);
   flex: 0 0 auto;
 }
 
@@ -714,19 +713,19 @@
 }
 
 .aidict-cardopt-hint {
-  color: #898d92;
+  color: var(--ink-muted);
   font-size: 12px;
 }
 
 .aidict-cardopt-back {
-  color: #267dff;
+  color: var(--green);
   font-weight: 600;
   font-size: 15px;
   line-height: 1.35;
 }
 
 .aidict-cardopt-help {
-  color: #6b7684;
+  color: var(--ink-subtle);
   font-size: 11px;
   line-height: 1.35;
 }
@@ -741,8 +740,8 @@
 /* --- Botones compartidos --- */
 
 .aidict-btn-primary {
-  background: #267dff;
-  color: #fff;
+  background: var(--green);
+  color: var(--on-green);
   border: none;
   border-radius: 10px;
   padding: 10px 20px;
@@ -758,8 +757,8 @@
 
 .aidict-btn-ghost {
   background: none;
-  border: 1px solid #2e3d4d;
-  color: #c9ced4;
+  border: 1px solid var(--line);
+  color: var(--ink-muted);
   border-radius: 10px;
   padding: 8px 16px;
   font-size: 14px;
@@ -769,7 +768,7 @@
 /* --- Sesión de estudio --- */
 
 .aidict-progress-count {
-  color: #898d92;
+  color: var(--ink-muted);
   font-size: 14px;
 }
 
@@ -795,7 +794,7 @@
 .aidict-progress-bar {
   display: flex;
   height: 6px;
-  background: #1b2734;
+  background: var(--surface-1);
   border-radius: 3px;
   overflow: hidden;
 }
@@ -803,13 +802,13 @@
 /* tono fuerte: terminadas (y media carta por cada una a la que le falta un acierto) */
 .aidict-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #ff5562, #fd9d5d);
+  background: var(--green);
 }
 
 /* tono claro: ya vistas hoy, vuelven en unos minutos */
 .aidict-progress-seen {
   height: 100%;
-  background: rgba(253, 157, 93, 0.38);
+  background: var(--green-soft);
 }
 
 /* cada respuesta recarga la página: la barra arranca en el ancho de antes (--from) y crece */
@@ -832,7 +831,7 @@
   margin-top: -0.6em;
   font-size: 28px;
   line-height: 1.2;
-  color: #4ac48a;
+  color: var(--green);
   font-weight: 700;
   white-space: nowrap;
   opacity: 0;
@@ -857,7 +856,7 @@
   list-style: none;
   margin: 12px 0 0;
   padding: 10px 12px;
-  background: #1b2734;
+  background: var(--surface-1);
   border-radius: 10px;
   display: flex;
   flex-direction: column;
@@ -874,15 +873,15 @@
 
 .aidict-progress-detail small {
   display: block;
-  color: #898d92;
+  color: var(--ink-muted);
   font-size: 12.5px;
 }
 
 .aidict-progress-dot { width: 10px; height: 10px; border-radius: 50%; align-self: center; }
-.aidict-progress-dot--done { background: linear-gradient(90deg, #ff5562, #fd9d5d); }
-.aidict-progress-dot--half { background: linear-gradient(90deg, #ff5562 50%, rgba(253, 157, 93, 0.38) 50%); }
-.aidict-progress-dot--seen { background: rgba(253, 157, 93, 0.38); }
-.aidict-progress-dot--unseen { border: 1px solid #2e3f52; }
+.aidict-progress-dot--done { background: var(--green); }
+.aidict-progress-dot--half { background: linear-gradient(90deg, var(--green) 50%, var(--green-soft) 50%); }
+.aidict-progress-dot--seen { background: var(--green-soft); }
+.aidict-progress-dot--unseen { border: 1px solid var(--line-strong); }
 .aidict-progress-n { font-variant-numeric: tabular-nums; }
 
 /* La fila de arriba de la carta: la región a la izquierda, los puntitos a la derecha */
@@ -904,7 +903,7 @@
   gap: 6px;
   margin-left: auto;
   font-size: 13px;
-  color: #898d92;
+  color: var(--ink-muted);
 }
 
 .aidict-pips-dots { display: flex; gap: 5px; }
@@ -913,11 +912,11 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  border: 1.5px solid #fd9d5d;
+  border: 1.5px solid var(--orange);
 }
 
 .aidict-pips-dots i.on {
-  background: #fd9d5d;
+  background: var(--orange);
 }
 
 /* la burbuja va sobre la carta, que es del mismo color que la burbuja de siempre: más oscura y con
@@ -929,13 +928,13 @@
   bottom: calc(100% + 8px);
   left: auto;
   right: 0;
-  background: #0b1622;
-  border-color: #3a4d63;
+  background: var(--bg);
+  border-color: var(--line-strong);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
 }
 
 .aidict-card {
-  background: #1b2734;
+  background: var(--surface-1);
   border-radius: 14px;
   padding: 30px 24px;
   text-align: center;
@@ -959,11 +958,11 @@
 
 .aidict-card-input {
   width: 100%;
-  background: #0b1622;
-  border: 1px solid #2e3d4d;
+  background: var(--bg);
+  border: 1px solid var(--line);
   border-radius: 10px;
   padding: 12px 14px;
-  color: #e8ecf1;
+  color: var(--ink);
   font-size: 16px;
   text-align: center;
   margin: 14px 0;
@@ -971,7 +970,7 @@
 
 .aidict-card-input:focus {
   outline: none;
-  border-color: #267dff;
+  border-color: var(--green);
 }
 
 .aidict-btn-reveal {
@@ -999,7 +998,7 @@
   gap: 8px;
 }
 .aidict-hint {
-  border-left: 3px solid #267dff;
+  border-left: 3px solid var(--green);
   padding: 4px 0 4px 10px;
   text-align: left;
 }
@@ -1008,14 +1007,14 @@
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #898d92;
+  color: var(--ink-muted);
 }
 .aidict-hint-text {
-  color: #c9ced4;
+  color: var(--ink-muted);
 }
 .aidict-hint-notice {
   font-size: 13px;
-  color: #898d92;
+  color: var(--ink-muted);
   margin: 12px 0 0;
   text-align: center;
 }
@@ -1027,7 +1026,7 @@
 }
 
 .aidict-card-reveal {
-  border-top: 1px solid #2e3d4d;
+  border-top: 1px solid var(--line);
   margin-top: 20px;
   padding-top: 20px;
 }
@@ -1035,20 +1034,20 @@
 /* lo que escribió el estudiante: neutro a propósito, ni rojo ni verde.
    La máquina no califica — el estudiante decide con los 4 botones. */
 .aidict-card-yours {
-  color: #898d92;
+  color: var(--ink-muted);
   margin: 0 0 8px;
 }
 
 .aidict-card-back {
   font-size: 24px;
   font-weight: 600;
-  color: #267dff;
+  color: var(--green);
   margin: 0 0 18px;
 }
 
 /* el contexto original de la captura, sobre el botón de "Ver más" */
 .aidict-card-context {
-  color: #898d92;
+  color: var(--ink-muted);
   font-style: italic;
   font-size: 15px;
   margin: 0 0 16px;
@@ -1057,9 +1056,9 @@
 /* tu nota sobre la entrada: tu voz, no la del diccionario (borde ámbar, como un post-it) */
 .aidict-card-note,
 .aidict-note-text {
-  color: #e8d9b0;
+  color: var(--ink);
   font-size: 15px;
-  border-left: 3px solid #d9a441;
+  border-left: 3px solid var(--butter);
   padding: 2px 0 2px 10px;
   margin: 0 0 16px;
   white-space: pre-line;
@@ -1088,7 +1087,7 @@
 }
 
 .aidict-note-action {
-  color: #898d92;
+  color: var(--ink-muted);
   font-size: 14px;
 }
 
@@ -1107,21 +1106,21 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  color: #898d92;
+  color: var(--ink-muted);
   font-size: 14px;
   margin: 0 0 14px;
   width: 100%;
 }
 
 .aidict-row-note {
-  color: #d9a441;
+  color: var(--butter);
   font-size: 14px;
 }
 
 .aidict-card-source {
   text-align: left;
   margin-top: 18px;
-  border-top: 1px solid #2e3d4d;
+  border-top: 1px solid var(--line);
   padding-top: 14px;
 }
 
@@ -1142,9 +1141,12 @@
   padding: 10px 6px;
   font-weight: 600;
   font-size: 14px;
-  color: #0b1622;
+  background: var(--surface-2);
+  color: var(--ink);
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
+.aidict-grade:active:not(:disabled) { transform: scale(.97); background: var(--surface-3); }
 
 /* MISMA CAJA para los cuatro, no mismo alto. Sus proporciones son muy distintas
    (button_regular es 38x15, casi 2.5:1) y a alto fijo ese salía del doble de ancho que los
@@ -1166,24 +1168,16 @@
   padding-top: 2px;
 }
 
-.aidict-grade--wrong {
-  background: #ff5562;
-  color: #fff;
-}
-/* Apenas acerté = ACERTADA: verde claro, no naranja. Con FSRS "Hard" es un aprobado; si parece un
-   aviso, la gente lo pulsa cuando falló (y la carta vuelve tarde). Solo el rojo es fallar. */
-.aidict-grade--hard {
-  background: #a8e0bf;
-}
-.aidict-grade--good {
-  background: #4ac48a;
-}
-.aidict-grade--easy {
-  background: #7fb3ff;
-}
+.aidict-grade--wrong { color: var(--coral-text); }
+/* Apenas acerté = ACERTADA: nunca naranja ni rojo. Con FSRS "Hard" es un aprobado; si parece un
+   aviso, la gente lo pulsa cuando falló (y la carta vuelve tarde). Solo el rojo es fallar. Por eso
+   aquí no va el naranja del Rating de Paco (Claude, 20/12, sin revisar): el texto, como los demás. */
+.aidict-grade--hard { color: var(--ink); }
+.aidict-grade--good { color: var(--sky); }
+.aidict-grade--easy { color: var(--green); }
 
 .aidict-done {
-  background: #1b2734;
+  background: var(--surface-1);
   border-radius: 14px;
   padding: 40px 24px;
   text-align: center;
@@ -1277,8 +1271,8 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  background: rgba(74, 196, 138, 0.12);
-  border: 1px solid rgba(74, 196, 138, 0.35);
+  background: var(--green-soft);
+  border: 1px solid var(--green-soft);
   border-radius: 10px;
   padding: 11px 14px;
   margin-bottom: 18px;
@@ -1286,11 +1280,11 @@
 
 .aidict-flash > span {
   flex: 1;
-  color: #8fe0b6;
+  color: var(--ink);
 }
 
 .aidict-flash-link {
-  color: #4ac48a;
+  color: var(--green);
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
@@ -1299,7 +1293,7 @@
 .aidict-flash-close {
   background: none;
   border: none;
-  color: #4ac48a;
+  color: var(--green);
   font-size: 20px;
   line-height: 1;
   cursor: pointer;
@@ -1311,11 +1305,11 @@
 /* dentro del modal, sobre la tarjetita seleccionada */
 .aidict-cardopt-input {
   width: 100%;
-  background: #16212e;
-  border: 1px solid #267dff;
+  background: var(--surface-2);
+  border: 1px solid var(--green);
   border-radius: 6px;
   padding: 6px 8px;
-  color: #e8ecf1;
+  color: var(--ink);
   font: inherit;
   font-size: 13px;
   text-align: center;
@@ -1324,7 +1318,7 @@
 }
 
 .aidict-cardopt-input--back {
-  color: #267dff;
+  color: var(--green);
   font-weight: 600;
   min-height: 44px;
 }
@@ -1344,15 +1338,15 @@
 }
 
 .aidict-btn-link {
-  color: #6b7684;
+  color: var(--ink-subtle);
 }
 
 .aidict-btn-link:hover {
-  color: #c9ced4;
+  color: var(--ink-muted);
 }
 
 .aidict-btn-link-strong {
-  color: #267dff;
+  color: var(--green);
   font-weight: 600;
 }
 
@@ -1366,7 +1360,7 @@
 }
 
 .aidict-card--editing {
-  outline: 1px solid #267dff;
+  outline: 1px solid var(--green);
 }
 
 /* el texto editable ocupa el sitio exacto del <p> que reemplaza: hereda su tipografía
@@ -1377,7 +1371,7 @@
   width: 100%;
   background: none;
   border: none;
-  border-bottom: 1px dashed #46586d;
+  border-bottom: 1px dashed var(--line-strong);
   border-radius: 0;
   padding: 0 0 2px;
   margin: 0 0 6px;
@@ -1390,7 +1384,7 @@
 
 .aidict-inline-edit:focus {
   outline: none;
-  border-bottom-color: #267dff;
+  border-bottom-color: var(--green);
 }
 
 /* niveles de frecuencia + veredicto (LevelBadge / FluencyLevelPicker) */
@@ -1409,16 +1403,16 @@
 
 .aidict-chip--level {
   position: relative;
-  background: rgba(137, 141, 146, 0.15);
-  color: #ced4da;
+  background: var(--surface-3);
+  color: var(--ink-muted);
   cursor: help; /* el tooltip explica por qué importa la banda */
   outline: none;
 }
 
 /* sin banda (no reconocida, otro idioma, nombre propio): gris, sin semáforo */
 .aidict-chip--noband {
-  background: rgba(137, 141, 146, 0.12);
-  color: #898d92;
+  background: var(--surface-3);
+  color: var(--ink-muted);
   font-weight: 600;
 }
 
@@ -1444,10 +1438,10 @@
   width: 260px;
   padding: 8px 10px;
   border-radius: 8px;
-  background: #1b2734;
-  border: 1px solid #2c3a4a;
+  background: var(--surface-1);
+  border: 1px solid var(--line);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-  color: #e9ecef;
+  color: var(--ink);
   font-size: 13px;
   font-weight: 400;
   line-height: 1.4;
@@ -1457,46 +1451,46 @@
 
 /* semáforo de respaldo por frecuencia: solo cuando no hay veredicto (ver bandTier en levels.js) */
 .aidict-chip--band-top1000 {
-  background: rgba(18, 184, 134, 0.3);
-  color: #38d9a9;
+  background: var(--surface-3);
+  color: var(--sky);
 }
 
 .aidict-chip--band-top2000 {
-  background: rgba(18, 184, 134, 0.14);
-  color: #96f2d7;
+  background: var(--surface-3);
+  color: var(--ink-muted);
 }
 
 .aidict-chip--band-top5000 {
-  background: rgba(252, 199, 40, 0.18);
-  color: #fcc728;
+  background: var(--butter-soft);
+  color: var(--butter);
 }
 
 .aidict-chip--band-rare {
-  background: rgba(247, 103, 7, 0.18);
-  color: #ff8a4c;
+  background: var(--orange-soft);
+  color: var(--orange);
 }
 
 /* el veredicto lleva el color: es lo que cambia de palabra a palabra y dice qué hacer */
 .aidict-chip--deck_now {
-  background: rgba(18, 184, 134, 0.3);
-  color: #38d9a9;
+  background: var(--surface-3);
+  color: var(--sky);
 }
 
 .aidict-chip--later {
-  background: rgba(252, 199, 40, 0.24);
-  color: #fcc728;
+  background: var(--butter-soft);
+  color: var(--butter);
 }
 
 .aidict-level-note {
   font-size: 13px;
-  color: #898d92;
+  color: var(--ink-muted);
 }
 
 .aidict-link-button {
   background: none;
   border: 0;
   padding: 0;
-  color: #5f9dff;
+  color: var(--green);
   font: inherit;
   cursor: pointer;
 }
@@ -1527,13 +1521,13 @@
   gap: 8px;
   margin: 0 0 16px;
   font-size: 14px;
-  color: #898d92;
+  color: var(--ink-muted);
 }
 
 .aidict-level-picker select {
-  background: #1b2734;
-  color: #e9ecef;
-  border: 1px solid #2c3a4a;
+  background: var(--surface-1);
+  color: var(--ink);
+  border: 1px solid var(--line);
   border-radius: 8px;
   padding: 6px 8px;
   font-size: 14px;
@@ -1548,21 +1542,21 @@
 }
 
 .aidict-chip--usage {
-  background: rgba(137, 141, 146, 0.15);
-  color: #ced4da;
+  background: var(--surface-3);
+  color: var(--ink-muted);
   font-size: 12px;
 }
 
 /* vulgar / ofensivo: aquí SÍ va rojo — es una advertencia, no una opinión sobre la palabra */
 .aidict-chip--warning {
-  background: rgba(250, 82, 82, 0.18);
-  color: #ff8787;
+  background: var(--coral-soft);
+  color: var(--coral-text);
 }
 
 /* región: resalta en verde azulado, distinto del rojo de vulgar */
 .aidict-chip--region {
-  background: rgba(32, 201, 151, 0.16);
-  color: #63e6be;
+  background: var(--surface-3);
+  color: var(--ink-muted);
 }
 
 /* El diccionario por acepciones: otros ejemplos reales y "¿No es este sentido?" */
@@ -1572,14 +1566,14 @@
 }
 
 .aidict-sense-examples li {
-  color: #c9ced4;
+  color: var(--ink-muted);
   font-style: italic;
   margin-bottom: 6px;
 }
 
 .aidict-sense-source {
   margin-left: 6px;
-  color: #898d92;
+  color: var(--ink-muted);
   font-size: 12px;
   font-style: normal;
 }
@@ -1589,7 +1583,7 @@
   padding: 0;
   border: none;
   background: none;
-  color: #898d92;
+  color: var(--ink-muted);
   font-size: 13px;
   text-decoration: underline;
   cursor: pointer;
@@ -1599,17 +1593,17 @@
 .aidict-term-form {
   font-size: 18px;
   font-weight: 400;
-  color: #9aa4b2;
+  color: var(--ink-muted);
   margin-right: 10px;
 }
 .aidict-row-form {
   font-weight: 400;
-  color: #9aa4b2;
+  color: var(--ink-muted);
 }
 /* English · Español · Français, al pie de la lista y del login */
-.aidict-locale-switch { display: flex; justify-content: center; gap: 14px; margin: 28px 0 8px; font-size: 13px; color: #9aa4b2; }
-.aidict-locale-switch a { color: #5f9dff; text-decoration: none; }
-.aidict-locale-switch-current { color: #e6edf3; font-weight: 600; border-bottom: 2px solid #5f9dff; }
+.aidict-locale-switch { display: flex; justify-content: center; gap: 14px; margin: 28px 0 8px; font-size: 13px; color: var(--ink-muted); }
+.aidict-locale-switch a { color: var(--green); text-decoration: none; }
+.aidict-locale-switch-current { color: var(--ink); font-weight: 600; border-bottom: 2px solid var(--green); }
 
 /* /admin/busquedas: una tarjeta por búsqueda, densa (es para depurar, no para aprender) */
 .admin-searches {
@@ -1620,10 +1614,10 @@
 
 .admin-search {
   padding: 12px 14px;
-  border: 1px solid #1f3247;
+  border: 1px solid var(--surface-2);
   border-radius: 12px;
   font-size: 13px;
-  color: #c9cdd2;
+  color: var(--ink-muted);
   overflow-wrap: anywhere;
 }
 
@@ -1637,23 +1631,23 @@
 .admin-search-word {
   font-size: 16px;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--ink);
 }
 
 .admin-search-path {
   padding: 1px 8px;
   border-radius: 999px;
-  background: #1f3247;
+  background: var(--surface-2);
   font-size: 12px;
 }
 
-.admin-search-path--new_sense { background: rgba(38, 125, 255, 0.3); }
-.admin-search-path--reused, .admin-search-path--reused_translated, .admin-search-path--recycled { background: rgba(46, 160, 67, 0.3); }
-.admin-search-path--late_pick { background: rgba(252, 199, 40, 0.3); }
+.admin-search-path--new_sense { background: var(--green-soft); }
+.admin-search-path--reused, .admin-search-path--reused_translated, .admin-search-path--recycled { background: var(--green-soft); }
+.admin-search-path--late_pick { background: var(--butter-soft); }
 
 .admin-search-seconds {
   margin-left: auto;
-  color: #898d92;
+  color: var(--ink-muted);
 }
 
 .admin-search-sentence {
@@ -1666,7 +1660,7 @@
 }
 
 .admin-search-call, .admin-search-foot {
-  color: #898d92;
+  color: var(--ink-muted);
   font-size: 12px;
 }
 
@@ -1676,7 +1670,7 @@
 
 .admin-search-error {
   margin-top: 4px;
-  color: #ff6b6b;
+  color: var(--coral-text);
 }
 
 .admin-pages {
@@ -1726,9 +1720,9 @@
   list-style: none;
   cursor: pointer;
   padding: 12px 18px;
-  border: 1px solid #2e3f52;
+  border: 1px solid var(--line-strong);
   border-radius: 999px;
-  color: #898d92;
+  color: var(--ink-muted);
   font-size: 16px;
 }
 .aidict-newsearch-bar::-webkit-details-marker { display: none; }
@@ -1738,7 +1732,7 @@
 /* tu oración: fuera de la tarjeta, junto a la búsqueda (lo escribiste tú, no es parte de la entrada) */
 .aidict-your-sentence {
   margin: 0 4px 12px;
-  color: #898d92;
+  color: var(--ink-muted);
   font-size: 14px;
   line-height: 1.4;
 }
@@ -1761,10 +1755,10 @@
   width: 240px;
   padding: 8px 10px;
   border-radius: 8px;
-  background: #1b2734;
-  border: 1px solid #2c3a4a;
+  background: var(--surface-1);
+  border: 1px solid var(--line);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-  color: #e9ecef;
+  color: var(--ink);
   font-size: 13px;
   font-weight: 400;
   line-height: 1.4;
@@ -1816,10 +1810,10 @@
 .aidict-report-note {
   width: 100%;
   box-sizing: border-box;
-  background: #0b1622;
-  border: 1px solid #2e3d4d;
+  background: var(--bg);
+  border: 1px solid var(--line);
   border-radius: 10px;
-  color: #e8ecf1;
+  color: var(--ink);
   font-size: 16px; /* 16 px: iOS no hace zoom al enfocar */
   font-family: inherit;
   padding: 8px 10px;
@@ -1828,7 +1822,7 @@
 .aidict-report-thanks {
   margin: 16px 0 0;
   font-size: 13px;
-  color: #6b7684;
+  color: var(--ink-subtle);
 }
 
 .aidict-card-toolbar .aidict-report-thanks {
@@ -1841,7 +1835,7 @@
 }
 
 .admin-report {
-  border: 1px solid #ff6b6b55;
+  border: 1px solid var(--coral-soft);
   border-radius: 10px;
   padding: 10px 12px;
   margin-bottom: 8px;
@@ -1861,8 +1855,8 @@
 
 .admin-search-flag {
   font-size: 12px;
-  color: #ff6b6b;
-  border: 1px solid #ff6b6b55;
+  color: var(--coral-text);
+  border: 1px solid var(--coral-soft);
   border-radius: 8px;
   padding: 1px 8px;
 }
@@ -1871,10 +1865,10 @@
 .admin-report-resolve {
   margin-top: 8px;
   padding: 6px 14px;
-  border: 1.5px solid #2f6b45;
+  border: 1.5px solid var(--green-soft);
   border-radius: 999px;
   background: transparent;
-  color: #30d158;
+  color: var(--green);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -1899,11 +1893,11 @@
 
 .aidict-share-url {
   font-size: 13px;
-  color: #898d92;
+  color: var(--ink-muted);
 }
 
 .aidict-shared-from {
-  color: #898d92;
+  color: var(--ink-muted);
   margin-bottom: 12px;
 }
 
@@ -1912,10 +1906,10 @@
   flex-direction: column;
   gap: 10px;
   align-items: flex-start;
-  margin-top: 24px;
-  padding: 18px;
-  border-radius: 14px;
-  background: rgba(38, 125, 255, 0.08);
+  margin-top: var(--space-6);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--deep-green); /* la invitación: superficie de bienvenida */
 }
 
 .aidict-shared-cta p {
@@ -1924,9 +1918,89 @@
 
 /* /admin/busquedas: cifras de reúso (SearchStats) y el link de admin al pie */
 .admin-stats { width: 100%; border-collapse: collapse; font-size: 14px; margin: 4px 0 6px; }
-.admin-stats th, .admin-stats td { padding: 5px 6px; border-bottom: 1px solid #2a3340; text-align: right; }
-.admin-stats tbody th { text-align: left; font-weight: 400; color: #9aa4b2; }
-.admin-stats thead th { color: #9aa4b2; font-weight: 600; }
-.admin-stats-note { font-size: 13px; color: #9aa4b2; margin: 0 0 18px; }
+.admin-stats th, .admin-stats td { padding: 5px 6px; border-bottom: 1px solid var(--surface-2); text-align: right; }
+.admin-stats tbody th { text-align: left; font-weight: 400; color: var(--ink-muted); }
+.admin-stats thead th { color: var(--ink-muted); font-weight: 600; }
+.admin-stats-note { font-size: 13px; color: var(--ink-muted); margin: 0 0 18px; }
 .admin-footer-link { text-align: center; font-size: 13px; margin: 0 0 8px; }
-.admin-footer-link a { color: #9aa4b2; text-decoration: none; }
+.admin-footer-link a { color: var(--ink-muted); text-decoration: none; }
+
+/* ---------- Sistema de diseño de Paco (20/12/2026): letras y formas ----------
+   Lo de arriba ya usa sus colores; aquí van sus letras (serif para lo que se lee y se aprende, sans para
+   lo que se toca), sus radios y sus controles, encima de las reglas viejas para no tocarlas una por una.
+   Detalle de cada componente en coco-hq/design/system/components/<Nombre>/README.md. */
+
+/* La palabra que se aprende: serif en cursiva (headword) */
+.aidict-term, .aidict-row-term, .aidict-card-front, .aidict-option-phrase, .aidict-cardopt-front {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 500;
+}
+.aidict-term { font: var(--text-headword); }
+.aidict-row-term { font-size: 21px; line-height: 26px; }
+.aidict-card-front { font-size: 30px; line-height: 36px; }
+
+/* Lo que se lee con calma: definiciones, ejemplos, glosas, pistas, el dorso, tu oración */
+.aidict-gloss, .aidict-version, .aidict-primary-meaning, .aidict-contextual, .aidict-example-sentence,
+.aidict-example-translation, .aidict-option-translation, .aidict-sense-examples li, .aidict-hint-text,
+.aidict-card-back, .aidict-row-gloss, .aidict-your-sentence, .aidict-note-text, .aidict-context-line {
+  font-family: var(--font-serif);
+}
+.aidict-version, .aidict-primary-meaning { font: var(--text-reading); }
+.aidict-example-sentence { font-weight: 400; font-size: 17px; line-height: 24px; }
+.aidict-example-translation, .aidict-row-gloss { font-size: 16px; line-height: 22px; }
+.aidict-gloss .aidict-gloss-translation, .aidict-gloss .aidict-gloss-sense { font-family: var(--font-sans); font-weight: 600; font-size: 17px; line-height: 22px; }
+.aidict-gloss .aidict-gloss-translation + .aidict-gloss-sense { font-family: var(--font-serif); font-weight: 400; font-size: 17px; line-height: 24px; }
+.aidict-card-back { font-size: 21px; line-height: 28px; color: var(--ink); }
+.aidict-hint-text { font-size: 19px; line-height: 26px; }
+
+/* Etiquetas de sección: overline naranja (SectionLabel) */
+.aidict-section-title { font: var(--text-overline); letter-spacing: .08em; color: var(--orange); }
+.aidict-label { font: var(--text-overline); letter-spacing: .08em; color: var(--ink-subtle); }
+
+/* Tarjetas y ejemplos: capas, sin sombras (Panel, Example) */
+.aidict-result, .aidict-row { background: var(--surface-1); border-color: var(--line); border-radius: var(--radius-lg); }
+.aidict-row { border-radius: var(--radius-md); }
+.aidict-row--top { background: var(--surface-2); border-color: var(--line-strong); }
+.aidict-examples li { background: var(--surface-2); border-radius: var(--radius-sm); }
+.aidict-card { background: var(--surface-1); border-radius: var(--radius-xl); box-shadow: inset 0 0 0 1px var(--line); }
+.aidict-done, .aidict-modal { border-radius: var(--radius-lg); }
+.aidict-hint { background: var(--orange-soft); border-left: 0; border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); }
+.aidict-contextual { border-left-color: var(--orange); }
+
+/* Botones: el "cuadrado suave" de Coco (radius-md), verde solo para la acción principal (Button) */
+.aidict-btn-search, .aidict-btn-add, .aidict-btn-primary, .aidict-option-card, .aidict-btn-discard, .aidict-btn-ghost {
+  border-radius: var(--radius-md);
+  font-family: var(--font-sans);
+  font-weight: 600;
+}
+.aidict-btn-search, .aidict-btn-add, .aidict-btn-primary { min-height: var(--control-md); font-size: 17px; }
+.aidict-btn-search:active, .aidict-btn-add:active, .aidict-btn-primary:active { background: var(--green-pressed); }
+.aidict-btn-ghost { box-shadow: inset 0 0 0 1px var(--line-strong); border: 0; color: var(--ink); }
+.aidict-btn-discard { border-color: transparent; background: var(--coral-soft); color: var(--coral-text); }
+.aidict-btn-ask { border-color: var(--line-strong); color: var(--ink); }
+
+/* Pestañas (significado / ¿cómo digo?) y el selector de idioma: control segmentado (SegmentedControl).
+   Lo elegido va en crema, no en verde: el verde es para actuar. */
+.aidict-tabs, .aidict-langtoggle { background: var(--surface-2); border-radius: var(--radius-full); padding: 3px; gap: 2px; }
+.aidict-tab, .aidict-langtoggle-btn { border: 0; background: transparent; color: var(--ink-muted); font-family: var(--font-sans); font-weight: 500; box-shadow: none; }
+.aidict-tab--active, .aidict-langtoggle-btn--active { background: var(--ink); color: var(--ink-inverse); font-weight: 600; box-shadow: none; }
+
+/* Campos de texto (TextField): fondo surface-1, borde line-strong, foco verde */
+.aidict-input, .aidict-card-input, .aidict-report-note, .aidict-cardopt-input {
+  background: var(--surface-1);
+  border-radius: var(--radius-md);
+  font-family: var(--font-sans);
+}
+.aidict-input:focus, .aidict-card-input:focus { box-shadow: inset 0 0 0 2px var(--green); border-color: transparent; outline: 0; }
+
+/* Chips (Chip): píldora de 26 px, letra caption */
+.aidict-chip { font-family: var(--font-sans); font-size: 12px; font-weight: 500; }
+
+/* Calificar (Rating): cuadrícula de botones surface-2 con la etiqueta en su color */
+.aidict-grade { font-family: var(--font-sans); font-size: 15px; min-height: 64px; }
+.aidict-grade-interval { color: var(--ink-muted); opacity: 1; }
+.aidict-grade:disabled { background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-disabled); }
+
+/* Foco visible en todo lo que se toca */
+.aidict-page :is(button, a, input, textarea, select):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }

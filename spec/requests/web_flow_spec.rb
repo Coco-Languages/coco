@@ -91,7 +91,10 @@ RSpec.describe "App web", type: :request do
     expect(response.body).to include('data-speak-text-value="llevar"', 'data-speak-text-value="Llevo dos horas esperando."',
                                      %(data-speak-lang-value="#{role.language.code}"))
     expect(response.body).not_to include("Remove from the list") # búsqueda nueva: sin descartar
-    expect(response.body).to include(">English</button>") # el selector dice el nombre de cada idioma
+    # el selector: el meta con su nombre y "Bilingual"; sin pestaña de solo tu idioma (2026-12-17)
+    expect(response.body).to include(">Bilingual</button>", 'data-lang-view="target"')
+    expect(response.body.scan(/data-langview-target="button" data-view="(\w+)"/).flatten).to eq(%w[target both])
+    expect(response.body).not_to include(">English</button>")
 
     # otra búsqueda de la misma entrada con otra oración: sale la de esta búsqueda
     post "/buscar", params: { word: "llevar", context: "Me llevé el libro.", mode: "meaning" }
@@ -244,8 +247,8 @@ RSpec.describe "App web", type: :request do
     post "/terminos/#{term.id}/carta", params: candidates.first.slice(:card_type, :front, :back, :extra)
     get "/terminos/#{term.id}"
     expect(response.body.scan("✓ In deck").size).to eq(2)
-    # idioma de lectura: interfaz en inglés, meta español → las opciones en tu idioma; tu oración en meta se ve igual
-    expect(response.body).to include('data-lang-view="native"', 'data-langview-key-value="langViewOptions"')
+    # idioma de lectura: también aquí el meta por defecto (sin pestaña de solo tu idioma, 2026-12-17)
+    expect(response.body).to include('data-lang-view="target"', 'data-langview-key-value="langViewOptions"')
     expect(response.body).not_to include('aidict-option-sentence lv-target')
 
     term.update!(state: :on_list) # las viejas que ya estaban en la lista guardan sus botones
