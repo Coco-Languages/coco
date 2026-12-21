@@ -1,0 +1,70 @@
+<%# El final de Repasar (Paco, Repasar.dc.html), con la regla de la racha de Michael (20/12/2026): la
+    racha cuenta cualquier día de aprendizaje, no las tres metas; la línea de Paco "Completa las tres
+    para sumar el día a tu racha" se quitó (Michael, 21/12).
+    - Al terminar la última carta (celebrate): "¡Llevas N días!" con la semana, sobre verde profundo.
+    - Si solo abres la página ya terminada: "Terminaste tus cartas" y lo que queda del día.
+    En los dos, si a Entender le falta, el botón principal lleva a Leer. %>
+<% understood_left = [activity.goal - activity.understood, 0].max %>
+<% week_names = t("searches.new.week_days") %>
+<% if celebrate %>
+  <div class="study-fin study-fin--celebrate">
+    <div class="study-fin-body">
+      <%= image_tag "coco-mascot.svg", alt: "", class: "study-fin-mascot cel-pop" %>
+      <h1 class="study-fin-title cel-up cel-d1">
+        <%= t(".streak_lead") %> <em class="cc-scribble"><%= t(".streak_days", count: activity.streak) %><svg class="cel-draw" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="M2 8.5 C 22 4.5, 48 3.5, 70 4.6 S 94 6.4, 98 5.2" vector-effect="non-scaling-stroke"></path></svg></em><%= t(".streak_end") %>
+      </h1>
+      <p class="study-fin-text cel-up cel-d2"><%= t(".reviewed", count: reviewed) %> <%= t(".counts_today") %></p>
+      <div class="cc-streak study-fin-week cel-up cel-d3" role="list" aria-label="<%= t("searches.new.streak.week") %>">
+        <% activity.week.each_with_index do |day, i| %>
+          <div class="cc-streak-day <%= "is-done" if day[:done] %> <%= "is-today cel-today" if day[:today] %>" role="listitem"
+               aria-label="<%= week_names[i] %>: <%= t("searches.new.streak.#{day[:done] ? "done" : (day[:today] ? "today" : "pending")}") %>">
+            <span class="cc-streak-dot"><%= icon("check") if day[:done] %></span>
+            <span><%= week_names[i] %></span>
+          </div>
+        <% end %>
+      </div>
+    </div>
+    <div class="study-fin-actions cel-up cel-d4">
+      <% if understood_left.positive? %>
+        <%= link_to t(".continue_understand"), new_text_path, class: "cc-btn cc-btn-primary cc-btn-lg cc-btn-full" %>
+        <%= link_to t(".home"), root_path, class: "cc-btn cc-btn-ghost cc-btn-lg cc-btn-full" %>
+      <% else %>
+        <%= link_to t(".home"), root_path, class: "cc-btn cc-btn-primary cc-btn-lg cc-btn-full" %>
+      <% end %>
+    </div>
+  </div>
+<% else %>
+  <div class="study-fin">
+    <div class="study-fin-head">
+      <h1 class="study-fin-title"><%= t(".title") %></h1>
+      <p class="study-fin-text"><%= t(".reviewed", count: reviewed) %> <%= t(".come_back") %></p>
+    </div>
+    <p class="cc-overline study-fin-overline"><%= t(".close_the_day") %></p>
+    <div class="cc-list" role="list">
+      <div role="listitem">
+        <%= link_to new_text_path, class: "cc-lrow study-fin-row" do %>
+          <span class="cc-lrow-text">
+            <span class="study-fin-row-head"><span class="cc-lrow-title"><%= t("searches.new.today.understand") %></span><span class="study-fin-count"><b><%= activity.understood %></b>/<%= activity.goal %></span></span>
+            <span class="cc-progress cc-progress-sky"><span class="cc-progress-track" role="progressbar" aria-label="<%= t("searches.new.today.understand_aria") %>" aria-valuemin="0" aria-valuemax="<%= activity.goal %>" aria-valuenow="<%= activity.understood %>"><span class="cc-progress-fill" style="width: <%= [100 * activity.understood / [activity.goal, 1].max, 100].min %>%"></span></span></span>
+            <% if understood_left.positive? %><span class="cc-lrow-sub"><%= t(".understood_left", count: understood_left) %></span><% end %>
+          </span>
+          <%= icon("forward") %>
+        <% end %>
+      </div>
+      <div role="listitem">
+        <div class="cc-lrow is-soon"><span class="cc-lrow-title study-fin-grow"><%= t("searches.new.today.communicate") %></span><span class="cc-lrow-value"><%= t("searches.new.soon") %></span></div>
+      </div>
+      <div role="listitem">
+        <div class="cc-lrow"><span class="cc-lrow-title study-fin-grow study-fin-muted"><%= t("searches.new.today.review") %></span><span class="study-fin-ready"><%= icon("check") %><%= t(".ready") %></span></div>
+      </div>
+    </div>
+    <div class="study-fin-actions">
+      <% if understood_left.positive? %>
+        <%= link_to t(".continue_understand"), new_text_path, class: "cc-btn cc-btn-primary cc-btn-lg cc-btn-full" %>
+        <%= link_to t(".home"), root_path, class: "cc-btn cc-btn-ghost cc-btn-lg cc-btn-full" %>
+      <% else %>
+        <%= link_to t(".home"), root_path, class: "cc-btn cc-btn-primary cc-btn-lg cc-btn-full" %>
+      <% end %>
+    </div>
+  </div>
+<% end %>

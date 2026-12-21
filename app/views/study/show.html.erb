@@ -1,29 +1,23 @@
+<%# Repasar es una sesión enfocada (Paco, Repasar.dc.html): sin barra de pestañas, y la X la termina %>
+<% content_for :focus, true %>
 <div class="aidict-page">
-  <% if @card.nil? %>
-    <%# Acabas de terminar el día (venías de calificar la última): la barra se llena, +1 y confeti.
-        Si solo abres la página ya terminada, sin fiesta. %>
-    <% celebrate = flash[:card_done] && @finished.positive? %>
-    <% if celebrate %>
-      <div class="aidict-header">
-        <span></span>
-        <span class="aidict-progress-count"><span class="aidict-progress-plus" aria-hidden="true">+1</span><%= t(".progress_done", done: @finished, total: @finished) %></span>
-      </div>
-      <div class="aidict-progress-bar aidict-progress-bar--done">
-        <span class="aidict-progress-fill" style="--from: <%= Array(flash[:bar_from]).first || 0 %>%; width: 100%"></span>
-      </div>
-    <% end %>
-    <div class="aidict-done<%= " aidict-done--celebrate" if celebrate %>">
-      <% if celebrate %>
-        <span class="aidict-confetti" aria-hidden="true">
-          <% 14.times do |i| %><i style="--a: <%= i * 360 / 14 %>deg; --d: <%= 70 + (i * 37) % 50 %>px; --c: <%= %w[var(--green) var(--orange) var(--sky) var(--coral) var(--butter)][i % 5] %>"></i><% end %>
-        </span>
-      <% end %>
-      <h1 class="aidict-title"><%= t(".done") %></h1>
-      <p class="aidict-notice">
-        <%= @finished.zero? ? t(".empty") : t(".reviewed", count: @finished) %>
-      </p>
-      <%= link_to t(".back_to_list"), terms_path, class: "aidict-link-list" %>
+  <% unless @card.nil? && @finished.positive? %>
+    <div class="study-top">
+      <%= link_to root_path, class: "cc-iconbtn cc-iconbtn-plain study-close", "aria-label": t(".close") do %><%= icon("close") %><% end %>
     </div>
+  <% end %>
+  <% if @card.nil? %>
+    <% if @finished.zero? %>
+      <%# sin cartas, o ninguna para hoy %>
+      <div class="aidict-done">
+        <h1 class="aidict-title"><%= t(".done") %></h1>
+        <p class="aidict-notice"><%= t(".empty") %></p>
+        <%= link_to t(".back_to_list"), terms_path, class: "aidict-link-list" %>
+      </div>
+    <% else %>
+      <%= render "study/finished", activity: DailyActivity.new(current_user, current_language),
+                                   celebrate: flash[:card_done].present?, reviewed: @finished %>
+    <% end %>
   <% else %>
     <%# El contador (2026-11-12): la barra de dos tonos se mueve casi con cada respuesta; el número
         solo dice el total de hoy y las terminadas, con un +1 al terminar una. A un toque, de qué está
