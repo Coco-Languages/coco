@@ -44,9 +44,9 @@ RSpec.describe DailyActivity do
   end
 
   it "la meta es la del usuario, o 7" do
-    expect(activity.goal).to eq(7)
-    user.update!(daily_goal: 12)
-    expect(described_class.new(user, spanish, now: now).goal).to eq(12)
+    expect(activity.new_words_goal).to eq(7)
+    user.update!(daily_new_words_goal: 12)
+    expect(described_class.new(user, spanish, now: now).new_words_goal).to eq(12)
   end
 
   describe "#streak" do

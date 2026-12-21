@@ -32,7 +32,7 @@ RSpec.describe "Inicio", type: :request do
   end
 
   it "Entender cuenta lo que guardas hoy contra tu meta, y la racha cuenta el día" do
-    user.update!(daily_goal: 5)
+    user.update!(daily_new_words_goal: 5)
     term = user.captured_terms.create!(language: role.language, term: "llevar")
     patch "/terminos/#{term.id}/lista"
     expect(term.reload.listed_at).to be_present

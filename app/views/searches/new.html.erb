@@ -54,8 +54,8 @@
       <%# Entender: las palabras nuevas de hoy contra tu meta; abre Leer (Michael, 20/12) %>
       <%= link_to new_text_path, class: "home-row" do %>
         <span class="cc-progress cc-progress-sky">
-          <span class="cc-progress-head"><span><%= t(".today.understand") %></span><b><%= activity.understood %>/<%= activity.goal %></b></span>
-          <span class="cc-progress-track" role="progressbar" aria-label="<%= t(".today.understand_aria") %>" aria-valuemin="0" aria-valuemax="<%= activity.goal %>" aria-valuenow="<%= activity.understood %>"><span class="cc-progress-fill" style="width: <%= pct.(activity.understood, activity.goal) %>%"></span></span>
+          <span class="cc-progress-head"><span><%= t(".today.understand") %></span><b><%= activity.understood %>/<%= activity.new_words_goal %></b></span>
+          <span class="cc-progress-track" role="progressbar" aria-label="<%= t(".today.understand_aria") %>" aria-valuemin="0" aria-valuemax="<%= activity.new_words_goal %>" aria-valuenow="<%= activity.understood %>"><span class="cc-progress-fill" style="width: <%= pct.(activity.understood, activity.new_words_goal) %>%"></span></span>
         </span>
       <% end %>
 
