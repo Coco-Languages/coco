@@ -232,7 +232,7 @@ en:
       come_back: The hard ones come back soon.
       counts_today: Today counts toward your streak.
       close_the_day: To wrap up the day
-      understood_left:
+      new_words_left:
         one: 1 new word to go
         other: "%{count} new words to go"
       ready: Done
