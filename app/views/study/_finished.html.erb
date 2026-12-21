@@ -4,7 +4,7 @@
     - Al terminar la última carta (celebrate): "¡Llevas N días!" con la semana, sobre verde profundo.
     - Si solo abres la página ya terminada: "Terminaste tus cartas" y lo que queda del día.
     En los dos, si a Entender le falta, el botón principal lleva a Leer. %>
-<% understood_left = [activity.new_words_goal - activity.new_words_count, 0].max %>
+<% new_words_left = [activity.new_words_goal - activity.new_words_count, 0].max %>
 <% week_names = t("searches.new.week_days") %>
 <% if celebrate %>
   <div class="study-fin study-fin--celebrate">
@@ -25,7 +25,7 @@
       </div>
     </div>
     <div class="study-fin-actions cel-up cel-d4">
-      <% if understood_left.positive? %>
+      <% if new_words_left.positive? %>
         <%= link_to t(".continue_understand"), new_text_path, class: "cc-btn cc-btn-primary cc-btn-lg cc-btn-full" %>
         <%= link_to t(".home"), root_path, class: "cc-btn cc-btn-ghost cc-btn-lg cc-btn-full" %>
       <% else %>
@@ -46,7 +46,7 @@
           <span class="cc-lrow-text">
             <span class="study-fin-row-head"><span class="cc-lrow-title"><%= t("searches.new.today.understand") %></span><span class="study-fin-count"><b><%= activity.new_words_count %></b>/<%= activity.new_words_goal %></span></span>
             <span class="cc-progress cc-progress-sky"><span class="cc-progress-track" role="progressbar" aria-label="<%= t("searches.new.today.understand_aria") %>" aria-valuemin="0" aria-valuemax="<%= activity.new_words_goal %>" aria-valuenow="<%= activity.new_words_count %>"><span class="cc-progress-fill" style="width: <%= [100 * activity.new_words_count / [activity.new_words_goal, 1].max, 100].min %>%"></span></span></span>
-            <% if understood_left.positive? %><span class="cc-lrow-sub"><%= t(".understood_left", count: understood_left) %></span><% end %>
+            <% if new_words_left.positive? %><span class="cc-lrow-sub"><%= t(".new_words_left", count: new_words_left) %></span><% end %>
           </span>
           <%= icon("forward") %>
         <% end %>
@@ -59,7 +59,7 @@
       </div>
     </div>
     <div class="study-fin-actions">
-      <% if understood_left.positive? %>
+      <% if new_words_left.positive? %>
         <%= link_to t(".continue_understand"), new_text_path, class: "cc-btn cc-btn-primary cc-btn-lg cc-btn-full" %>
         <%= link_to t(".home"), root_path, class: "cc-btn cc-btn-ghost cc-btn-lg cc-btn-full" %>
       <% else %>
