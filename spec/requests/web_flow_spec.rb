@@ -124,7 +124,7 @@ RSpec.describe "App web", type: :request do
 
     get "/estudiar"
     expect(response.body).to include("(sentido de prueba)", "Llevo dos horas esperando.", "Forgot", "Barely got it", "Got it")
-    # el Rating de Paco (21/12): cuatro en fila, cada uno con su tono; Apenas acerté en crema por CSS
+    # el Rating de Paco (21/12): cuatro en fila, cada uno con su tono (colores de Anki, Michael 21/12)
     rating = Nokogiri::HTML(response.body).css(".cc-rate .cc-rate-btn")
     expect(rating.map { |b| b["class"][/is-\w+/] }).to eq(%w[is-again is-hard is-good is-easy])
     expect(rating.map { |b| b["data-quality"] }).to eq(%w[wrong hard good easy])
