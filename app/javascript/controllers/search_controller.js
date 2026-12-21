@@ -9,7 +9,7 @@ import { Turbo } from "@hotwired/turbo-rails"
 // Turbo lee las respuestas de formulario enteras, por eso el fetch es a mano. Si algo falla antes
 // de empezar, cae al POST normal.
 export default class extends Controller {
-  static targets = ["tab", "word", "context"]
+  static targets = ["tab", "word", "context", "contextLabel", "contextHelp"]
   static values = { go: Boolean, streamUrl: String, submitting: String, inProgress: String }
 
   connect() {
@@ -23,11 +23,18 @@ export default class extends Controller {
     this.element.requestSubmit()
   }
 
+  // En el inicio (searches/_home_form) la pestaña también cambia la etiqueta y la ayuda del contexto.
   pick(event) {
     const radio = event.currentTarget
-    this.tabTargets.forEach((tab) => tab.classList.toggle("aidict-tab--active", tab.contains(radio)))
+    this.tabTargets.forEach((tab) => {
+      tab.classList.toggle("aidict-tab--active", tab.contains(radio))
+      tab.setAttribute("aria-checked", tab.contains(radio))
+    })
     this.wordTarget.placeholder = radio.dataset.word
     this.contextTarget.placeholder = radio.dataset.context
+    if (radio.dataset.wordLabel) this.wordTarget.setAttribute("aria-label", radio.dataset.wordLabel)
+    if (this.hasContextLabelTarget) this.contextLabelTarget.textContent = radio.dataset.contextLabel
+    if (this.hasContextHelpTarget) this.contextHelpTarget.textContent = radio.dataset.contextHelp
   }
 
   async submit(event) {

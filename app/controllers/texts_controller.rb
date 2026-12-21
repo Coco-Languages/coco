@@ -8,8 +8,13 @@ class TextsController < ApplicationController
     @texts = texts.recent.limit(20)
   end
 
-  # POST /leer
+  # POST /leer (también "Leer este texto" desde una búsqueda, terms/_read_this). El mismo texto otra
+  # vez abre el que ya pegaste.
   def create
+    if text_params[:body].present? && (same = texts.find_by(body: text_params[:body]))
+      return redirect_to text_path(same)
+    end
+
     @text = texts.new(text_params)
     if @text.save
       redirect_to text_path(@text)

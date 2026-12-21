@@ -39,6 +39,8 @@ elsif learning.captured_terms.none?
     card.update!(state: :review, step: nil, stability: 4.0, difficulty: 5.0, interval: 4,
                  last_action_date: 1.day.ago, next_action_date: 3.days.from_now)
   end
+  # las otras dos, a la lista hoy: el avance del inicio (Entender) y la racha tienen algo que contar
+  terms.last(2).each(&:add_to_list!)
 end
 
 # Un texto para Leer, con palabras que ya están en la lista y en el mazo (subrayadas)

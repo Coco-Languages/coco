@@ -48,4 +48,39 @@ RSpec.describe "Leer", type: :request do
     get "/leer/#{theirs.id}"
     expect(response).to have_http_status(:not_found)
   end
+
+  it "de una búsqueda a Leer sin volver a pegar: tu oración, o lo que buscaste si es largo; el mismo texto se reabre" do
+    term = role.captured_terms.create!(term: "llevar")
+    term.ai_responses.create!(response_json: {}, meta: { "context_sentence" => "Me llevé el libro a casa." })
+    get "/terminos/#{term.id}", params: { buscado: "llevé" }
+    form = Nokogiri::HTML(response.body).at_css("form.aidict-read-this-form[action='/leer']")
+    expect(form.at_css("button").text).to eq("Read this text")
+    expect(form.at_css("input[name='text[body]']")["value"]).to eq("Me llevé el libro a casa.")
+
+    expect { post "/leer", params: { text: { body: "Me llevé el libro a casa." } } }.to change(UserText, :count).by(1)
+    text = UserText.last
+    expect { post "/leer", params: { text: { body: " Me llevé el libro a casa.\n" } } }.not_to change(UserText, :count)
+    expect(response).to redirect_to("/leer/#{text.id}")
+
+    # sin oración: solo si lo que buscaste es un pedazo largo
+    bare = role.captured_terms.create!(term: "casa")
+    get "/terminos/#{bare.id}", params: { buscado: "casa" }
+    expect(Nokogiri::HTML(response.body).at_css("form.aidict-read-this-form")).to be_nil
+    get "/terminos/#{bare.id}", params: { buscado: "Se fue a su casa muy tarde" }
+    expect(Nokogiri::HTML(response.body).at_css("form.aidict-read-this-form input[name='text[body]']")["value"]).to eq("Se fue a su casa muy tarde")
+  end
+
+  it "Entender (la pestaña y el avance de hoy) abre Leer, y pegar un texto cuenta para la racha" do
+    get "/"
+    page = Nokogiri::HTML(response.body)
+    expect(page.at_css(".tabbar a[href='/leer'] span").text).to eq("Understand")
+    expect(page.at_css(".home-today a.home-row[href='/leer']")).to be_present
+    expect(page.at_css(".home-streak-count").text.strip).to eq("0 days")
+
+    post "/leer", params: { text: { body: "Hola, ¿qué tal?" } }
+    get "/leer/#{UserText.last.id}"
+    expect(Nokogiri::HTML(response.body).at_css(".tabbar [aria-current=page] span").text).to eq("Understand")
+    get "/"
+    expect(Nokogiri::HTML(response.body).at_css(".home-streak-count").text.strip).to eq("1 day")
+  end
 end

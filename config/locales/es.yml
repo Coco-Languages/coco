@@ -12,13 +12,16 @@ es:
     de: Alemán
   nav:
     main: Principal
-    search: Buscar
-    list: Lista
-    study: Estudiar
     study_now: Estudiar ahora
     close: Cerrar
     ui_language: Idioma de la interfaz
     admin: Admin
+    home: Inicio
+    list: Mi lista
+    understand: Entender
+    communicate: Comunicarte
+    review: Repasar
+    soon: Pronto
   sessions:
     new:
       preview: "Vista previa: entra con %{email} / %{password}. Los datos son de prueba y las búsquedas dan una respuesta enlatada."
@@ -50,23 +53,52 @@ es:
   searches:
     new:
       title: Diccionario
-      search_label: Buscar
       soon: Pronto
-      understand:
-        title: Entender
-        text: Busca una palabra con su oración.
-        read: O pega un texto entero
-      communicate:
-        title: Comunicarte
-        text: Escribe algo tuyo y velo corregido.
-      review:
-        title: Repasar
-        empty: Aún no tienes cartas. Las que hagas aparecerán aquí.
-        none_today: No tienes cartas para hoy.
-        done: Terminaste por hoy.
-        left:
-          one: Te queda 1 carta por hoy.
-          other: "Te quedan %{count} cartas por hoy."
+      week_days: [Lun, Mar, Mié, Jue, Vie, Sáb, Dom]
+      menu:
+        open: Menú
+        title: Menú
+        extension: La extensión para Chrome
+        logout: Cerrar sesión
+      search:
+        label: Buscar en el diccionario
+        trigger: Buscar en el diccionario
+      streak:
+        title: Racha diaria
+        days:
+          one: 1 día
+          other: "%{count} días"
+        week: Racha de esta semana
+        done: cumplido
+        today: hoy
+        pending: pendiente
+      today:
+        title: Avance de hoy
+        understand: Entender
+        understand_aria: "Entender: palabras nuevas de hoy"
+        communicate: Comunicarte
+        review: Repasar
+        review_aria: "Repasar: cartas de hoy"
+        review_none: Nada para hoy
+        review_empty: Sin cartas aún
+    home_form:
+      kind: Tipo de búsqueda
+      cancel: Cancelar
+      clear: Borrar
+      meaning:
+        label: "¿Qué significa?"
+        word_label: Palabra o frase que quieres entender
+        placeholder: Escribe la palabra o frase en %{language}
+        context_label: Contexto
+        context_placeholder: "¿Dónde la viste o la escuchaste?"
+        context_help: "Opcional, pero ayuda mucho: con la frase completa, Coco te da el significado exacto."
+      expression:
+        label: "¿Cómo se dice?"
+        word_label: Lo que quieres decir
+        placeholder: Escríbelo en %{language}
+        context_label: Situación
+        context_placeholder: "¿Dónde lo vas a decir y a quién?"
+        context_help: "Opcional: con la situación, Coco elige el tono justo."
     form:
       meaning:
         label: "¿Qué quiere decir...?"
@@ -90,6 +122,7 @@ es:
       top: Lo más importante ahora
       rest: Todo lo demás
     show:
+      read_this: Leer este texto
       back: "← Volver a la lista"
       new_search: "Buscar otra palabra…"
       your_sentence: "Tu oración:"

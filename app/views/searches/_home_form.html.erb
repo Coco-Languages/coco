@@ -1,0 +1,55 @@
+<%# La búsqueda del inicio, con el diseño de Paco (Main.dc.html, la vista "Buscar"): las dos preguntas
+    en un control segmentado, la palabra, y el contexto opcional con su explicación. Los mismos campos
+    que searches/_form (word, context, mode) y el mismo search_controller.js: el Atajo de iOS
+    (?word=&go=1) busca solo, y la respuesta llega en dos tiempos. Las pestañas son señal (mode_hint),
+    no ruteo. %>
+<% target = t("languages.#{current_language.language.code}", default: current_language.language.name) %>
+<% native = t("languages.#{current_user.native_language&.code}", default: "") %>
+<% target, native = [target, native].map(&:downcase) unless I18n.locale == :en %>
+<% modes = {
+     "meaning" => t("searches.home_form.meaning", language: target, deep_interpolation: true),
+     "expression" => t("searches.home_form.expression", language: native, deep_interpolation: true)
+   } %>
+<% mode = modes.key?(params[:mode]) ? params[:mode] : "meaning" %>
+<% autofocus = local_assigns.fetch(:autofocus, false) %>
+<% focus_context = autofocus && params[:focus] == "context" %>
+<%= form_with url: search_path, class: "aidict-form home-form", data: { controller: "search", action: "submit->search#submit", search_go_value: params[:go].present? && params[:word].present?,
+                  search_stream_url_value: search_stream_path, search_submitting_value: t("searches.form.submitting"), search_in_progress_value: t("searches.form.in_progress") } do |f| %>
+  <div class="home-form-top">
+    <div class="cc-seg home-seg" role="radiogroup" aria-label="<%= t("searches.home_form.kind") %>">
+      <% modes.each do |key, texts| %>
+        <label class="cc-seg-opt" aria-checked="<%= key == mode %>" data-search-target="tab">
+          <%= f.radio_button :mode, key, checked: key == mode,
+                data: { action: "search#pick", word: texts[:placeholder], word_label: texts[:word_label],
+                        context: texts[:context_placeholder], context_label: texts[:context_label], context_help: texts[:context_help] } %>
+          <%= texts[:label] %>
+        </label>
+      <% end %>
+    </div>
+    <%= link_to t("searches.home_form.cancel"), root_path, class: "home-cancel", data: { action: "home#closeSearch" } %>
+  </div>
+
+  <div class="cc-field cc-field-search">
+    <div class="cc-field-box">
+      <%= f.search_field :word, value: params[:word], class: "cc-field-input aidict-input--word", placeholder: modes[mode][:placeholder],
+                         "aria-label": modes[mode][:word_label], autofocus: autofocus && !focus_context, autocomplete: "off", autocapitalize: "off",
+                         enterkeyhint: "search", data: { search_target: "word" } %>
+      <button class="cc-iconbtn cc-iconbtn-plain home-clear" type="button" aria-label="<%= t("searches.home_form.clear") %>" data-action="home#clearWord"><%= icon("close") %></button>
+    </div>
+  </div>
+
+  <div class="cc-field cc-field-multi">
+    <label class="cc-field-label" for="context" data-search-target="contextLabel"><%= modes[mode][:context_label] %></label>
+    <div class="cc-field-box">
+      <%= f.text_area :context, value: params[:context], class: "cc-field-input", rows: 3, placeholder: modes[mode][:context_placeholder],
+                      autofocus: focus_context, "aria-describedby": "context-help", data: { search_target: "context" } %>
+    </div>
+    <span id="context-help" class="cc-field-help" data-search-target="contextHelp"><%= modes[mode][:context_help] %></span>
+  </div>
+
+  <div class="home-form-actions">
+    <%= f.submit t("searches.form.submit"), class: "cc-btn cc-btn-primary aidict-btn-search", data: { turbo_submits_with: t("searches.form.submitting") } %>
+  </div>
+<% end %>
+<%# Aquí aparece la respuesta en dos tiempos mientras llega (SearchStreamsController). %>
+<div id="search-answer"></div>

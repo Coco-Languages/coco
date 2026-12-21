@@ -17,3 +17,8 @@
 @media (hover: hover) { .read-word:hover { background: var(--surface-2); } }
 /* ya en tu mazo: subrayado celeste discreto (el verde es para actuar) */
 .read-word--deck { text-decoration: underline; text-decoration-color: var(--sky); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+
+/* "Leer este texto", con tu oración en el resultado de una búsqueda (terms/_your_sentence) */
+.aidict-read-this-form { display: inline; margin-left: var(--space-1); }
+.aidict-read-this { -webkit-appearance: none; appearance: none; border: 0; background: none; padding: 0; cursor: pointer;
+  font: var(--text-callout); color: var(--ink-muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }

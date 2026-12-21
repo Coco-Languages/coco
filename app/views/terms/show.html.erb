@@ -18,7 +18,7 @@
 
   <%# Tu oración va fuera de la tarjeta, con la búsqueda: es lo que escribiste tú (puede tener
       errores), no parte de la entrada (Michael, 2026-11-06) %>
-  <%= render "terms/your_sentence", sentence: @context %>
+  <%= render "terms/your_sentence", sentence: @context, searched: params[:buscado] %>
 
   <%# data-search-stale: una búsqueda nueva desde aquí la esconde mientras llega la respuesta %>
   <%# --arrived: lo que no estaba en la cabeza aparece suave debajo de ella (aidict.css). layered: la

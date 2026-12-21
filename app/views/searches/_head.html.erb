@@ -8,7 +8,7 @@
   <summary class="aidict-newsearch-bar"><%= t("terms.show.new_search") %></summary>
   <%= render "searches/form", autofocus: false %>
 </details>
-<%= render "terms/your_sentence", sentence: params[:context].to_s.strip %>
+<%= render "terms/your_sentence", sentence: params[:context].to_s.strip, searched: searched %>
 <div class="aidict-result" data-search-stale>
   <%= render "dictionary/term_head", summary: summary, response: head %>
   <%= render "dictionary/no_context_note" if local_assigns[:no_context] && head["detected_case"] == "target_language" %>

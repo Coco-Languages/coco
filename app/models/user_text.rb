@@ -16,6 +16,7 @@ class UserText < ApplicationRecord
   validates :title, presence: true
 
   before_validation :title_from_body
+  normalizes :body, with: ->(body) { body.strip } # también en find_by: el mismo texto se encuentra
 
   scope :recent, -> { order(created_at: :desc) }
 
