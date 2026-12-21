@@ -348,7 +348,7 @@ es:
       come_back: Las que te costaron vuelven pronto.
       counts_today: Hoy ya cuenta para tu racha.
       close_the_day: Para cerrar el día
-      understood_left:
+      new_words_left:
         one: Te falta 1 palabra nueva
         other: "Te faltan %{count} palabras nuevas"
       ready: Listo

@@ -347,7 +347,7 @@ fr:
       come_back: Celles qui t'ont donné du mal reviennent bientôt.
       counts_today: Aujourd'hui compte pour ta série.
       close_the_day: Pour finir la journée
-      understood_left:
+      new_words_left:
         one: Il te reste 1 nouveau mot
         other: "Il te reste %{count} nouveaux mots"
       ready: Fait
