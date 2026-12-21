@@ -12,14 +12,17 @@ en:
     de: German
   nav:
     main: Main
-    search: Search
-    list: List
-    study: Study
     study_now: Study now
     new_card: "New card"
     close: Close
     ui_language: Display language
     admin: Admin
+    home: Home
+    list: My list
+    understand: Consume
+    communicate: Communicate
+    review: Review
+    soon: Soon
   sessions:
     new:
       preview: "Preview: sign in with %{email} / %{password}. The data here is made up, and searches give a canned answer."
@@ -51,6 +54,52 @@ en:
   searches:
     new:
       title: Dictionary
+      soon: Soon
+      week_days: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+      menu:
+        open: Menu
+        title: Menu
+        extension: The Chrome extension
+        logout: Log out
+      search:
+        label: Search the dictionary
+        trigger: Search the dictionary
+      streak:
+        title: Daily streak
+        days:
+          one: 1 day
+          other: "%{count} days"
+        week: This week's streak
+        done: done
+        today: today
+        pending: not yet
+      today:
+        title: Today's progress
+        understand: Consume
+        understand_aria: "Consume: new words today"
+        communicate: Communicate
+        review: Review
+        review_aria: "Review: today's cards"
+        review_none: Nothing today
+        review_empty: No cards yet
+    home_form:
+      kind: Kind of search
+      cancel: Cancel
+      clear: Clear
+      meaning:
+        label: What does it mean?
+        word_label: Word or phrase you want to understand
+        placeholder: Type the word or phrase in %{language}
+        context_label: Context
+        context_placeholder: Where did you see or hear it?
+        context_help: "Optional, but it helps a lot: with the whole sentence, Coco gives you the exact meaning."
+      expression:
+        label: How do you say it?
+        word_label: What you want to say
+        placeholder: Type it in %{language}
+        context_label: Situation
+        context_placeholder: Where will you say it, and to whom?
+        context_help: "Optional: with the situation, Coco picks the right tone."
     form:
       meaning:
         label: What does... mean?
