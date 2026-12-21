@@ -33,13 +33,13 @@ RSpec.describe DailyActivity do
       card(old_card, at: now - 5.minutes) # otra carta de una palabra que ya estaba en tu mazo
       term("otro idioma", listed_at: now - 1.hour, language: create(:language, :italiano))
 
-      expect(activity.understood).to eq(4)
+      expect(activity.new_words_count).to eq(4)
     end
 
     it "empieza a contar a las 4 am, como el día de estudio" do
       term("a las 3 am", listed_at: Time.zone.local(2026, 12, 17, 3, 0))
       term("a las 5 am", listed_at: Time.zone.local(2026, 12, 17, 5, 0))
-      expect(activity.understood).to eq(1)
+      expect(activity.new_words_count).to eq(1)
     end
   end
 
