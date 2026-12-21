@@ -73,8 +73,8 @@ fr:
         pending: pas encore
       today:
         title: Ta progression du jour
-        understand: Comprendre
-        understand_aria: "Comprendre : nouveaux mots du jour"
+        understand: Consommer
+        understand_aria: "Consommer : nouveaux mots du jour"
         communicate: Communiquer
         review: Réviser
         review_aria: "Réviser : cartes du jour"

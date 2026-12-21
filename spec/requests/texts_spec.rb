@@ -70,7 +70,7 @@ RSpec.describe "Leer", type: :request do
     expect(Nokogiri::HTML(response.body).at_css("form.aidict-read-this-form input[name='text[body]']")["value"]).to eq("Se fue a su casa muy tarde")
   end
 
-  it "La pestaña Consumir y el avance de hoy (Entender) abre Leer, y pegar un texto cuenta para la racha" do
+  it "Consumir (la pestaña y el avance de hoy) abre Leer, y pegar un texto cuenta para la racha" do
     get "/"
     page = Nokogiri::HTML(response.body)
     expect(page.at_css(".tabbar a[href='/leer'] span").text).to eq("Consume")
