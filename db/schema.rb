@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -41,6 +41,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
     t.bigint "sense_id", comment: "La acepción del diccionario a la que apunta la entrada"
     t.string "form", comment: "La forma vista si difiere del lema ('corriste'); se muestra 'correr (corriste)'"
     t.text "note", comment: "Nota libre del usuario sobre esta entrada (una acepción de una palabra). Sale en el dorso de todas sus cartas, nunca en el frente"
+    t.datetime "listed_at", comment: "Cuándo entró a la lista (add_to_list!); nil = nunca, o guardada antes del 21/12/2026. Cuenta para Entender y la racha del día"
     t.index ["language_id"], name: "index_captured_terms_on_language_id"
     t.index ["sense_id"], name: "index_captured_terms_on_sense_id"
     t.index ["user_id", "language_id", "state"], name: "index_captured_terms_on_user_id_and_language_id_and_state"
@@ -226,6 +227,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "time_zone", comment: "Zona horaria IANA del navegador ('America/New_York'); nil = la de la app (Nueva York). El día de estudio empieza a las 4 am en ella (Fsrs::DAY_START_HOUR)"
+    t.integer "daily_new_words_goal", comment: "Meta de palabras nuevas al día (Consumir en el inicio: palabras distintas que llegan a tu lista o tu mazo), la que elige en la bienvenida; nil = 7 (DailyActivity::DEFAULT_NEW_WORDS_GOAL)"
     t.index ["email"], name: "index_users_on_email", unique: true
   end
 

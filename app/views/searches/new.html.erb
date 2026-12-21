@@ -1,6 +1,103 @@
-<div class="aidict-page" id="search-page">
-  <div class="aidict-header">
-    <h1 class="aidict-title"><%= t(".title") %></h1>
+<%# El inicio de Paco (coco-hq/design/exports/2026-12-20/home.zip, Main y TabBar), con las decisiones de
+    Michael del 20/12/2026 (coco-hq decisions.md): la racha cuenta cualquier día de aprendizaje, Entender
+    cuenta las palabras nuevas de hoy contra tu meta, Comunicarte dice "Pronto" hasta que llegue Escribir,
+    y el mapa de "Tu nivel" espera a la frecuencia real. Las fotos se turnan (carousel_controller.js).
+    La búsqueda empieza como una píldora; al tocarla se abre encima del inicio (home_controller.js). Sin JS,
+    la píldora es un enlace a /?focus=1, que llega con la búsqueda abierta.
+    El #search-page es el .home entero: la cabeza de la respuesta (SearchStreamsController) cambia lo de
+    adentro, y si la IA falla después, se reemplaza el .home completo (Michael, revisión de coco#89). %>
+<% content_for :home, true %>
+<% searching = params[:word].present? || params[:context].present? || params[:focus].present? %>
+<% pct = ->(done, total) { total.positive? ? [(100.0 * done / total).round, 100].min : 0 } %>
+<div class="home cc-on-image aidict-page <%= "home--searching" if searching %>" id="search-page" data-controller="home carousel" data-carousel-seconds-value="30">
+  <div class="home-photos" aria-hidden="true">
+    <% %w[home-1.webp home-2.webp home-3.webp home-landscape.webp].each_with_index do |photo, i| %>
+      <%= image_tag photo, alt: "", class: ["home-photo", ("is-shown" if i.zero?)], decoding: "async", data: { carousel_target: "photo" } %>
+    <% end %>
   </div>
-  <%= render "searches/form" %>
+  <div class="home-scrim" aria-hidden="true"></div>
+  <div class="home-veil" aria-hidden="true"></div>
+
+  <div class="home-main">
+    <header class="home-header">
+      <%= image_tag "coco-logo.svg", alt: "Coco", class: "home-logo" %>
+      <button class="cc-iconbtn cc-iconbtn-glass" type="button" aria-haspopup="dialog" aria-label="<%= t(".menu.open") %>" data-action="home#openMenu"><%= icon("menu") %></button>
+    </header>
+
+    <%= link_to root_path(focus: 1), class: "home-trigger cc-field cc-field-search", data: { action: "home#openSearch" } do %>
+      <span class="cc-field-box"><span class="home-trigger-text"><%= t(".search.trigger") %></span><%= icon("search") %></span>
+    <% end %>
+
+    <section class="home-streak" aria-label="<%= t(".streak.title") %>">
+      <div class="cc-panel-head">
+        <h2 class="cc-panel-title"><%= t(".streak.title") %></h2>
+        <span class="cc-chip cc-chip-glass home-streak-count"><%= icon("streak") %><span><%= t(".streak.days", count: @activity.streak) %></span></span>
+      </div>
+      <div class="cc-streak" role="list" aria-label="<%= t(".streak.week") %>">
+        <% day_names = t(".week_days") %>
+        <% @activity.week.each_with_index do |day, i| %>
+          <% state = day[:today] ? "today" : (day[:done] ? "done" : "pending") %>
+          <div class="cc-streak-day <%= "is-done" if day[:done] %> <%= "is-today" if day[:today] %>" role="listitem"
+               aria-label="<%= day_names[i] %>: <%= t(".streak.#{day[:today] && day[:done] ? "done" : state}") %>">
+            <span class="cc-streak-dot"><%= icon("check") if day[:done] %></span>
+            <span><%= day_names[i] %></span>
+          </div>
+        <% end %>
+      </div>
+    </section>
+
+    <section class="cc-panel cc-panel-glass home-today" aria-label="<%= t(".today.title") %>">
+      <h2 class="cc-panel-title"><%= t(".today.title") %></h2>
+
+      <%# Entender: las palabras nuevas de hoy contra tu meta; abre la búsqueda %>
+      <%= link_to root_path(focus: 1), class: "home-row", data: { action: "home#openSearch" } do %>
+        <span class="cc-progress cc-progress-sky">
+          <span class="cc-progress-head"><span><%= t(".today.understand") %></span><b><%= @activity.new_words_count %>/<%= @activity.new_words_goal %></b></span>
+          <span class="cc-progress-track" role="progressbar" aria-label="<%= t(".today.understand_aria") %>" aria-valuemin="0" aria-valuemax="<%= @activity.new_words_goal %>" aria-valuenow="<%= [@activity.new_words_count, @activity.new_words_goal].min %>" aria-valuetext="<%= @activity.new_words_count %>/<%= @activity.new_words_goal %>"><span class="cc-progress-fill" style="width: <%= pct.(@activity.new_words_count, @activity.new_words_goal) %>%"></span></span>
+        </span>
+      <% end %>
+
+      <%# Comunicarte: "Pronto" hasta que llegue Escribir (Michael, 20/12) %>
+      <div class="home-row home-row--soon" aria-disabled="true">
+        <span class="cc-progress cc-progress-orange">
+          <span class="cc-progress-head"><span><%= t(".today.communicate") %></span><b><%= t(".soon") %></b></span>
+          <span class="cc-progress-track"></span>
+        </span>
+      </div>
+
+      <%# Repasar: las cartas de hoy (Flashcard.day_progress, la misma barra de /estudiar) %>
+      <%= link_to study_path, class: "home-row" do %>
+        <span class="cc-progress">
+          <span class="cc-progress-head">
+            <span><%= t(".today.review") %></span>
+            <b><% if @review_progress[:total].positive? %><%= @review_progress[:done] %>/<%= @review_progress[:total] %><% elsif current_language.flashcards.exists? %><%= t(".today.review_none") %><% else %><%= t(".today.review_empty") %><% end %></b>
+          </span>
+          <span class="cc-progress-track" role="progressbar" aria-label="<%= t(".today.review_aria") %>" aria-valuemin="0" aria-valuemax="<%= @review_progress[:total] %>" aria-valuenow="<%= @review_progress[:done] %>"><span class="cc-progress-fill" style="width: <%= pct.(@review_progress[:done], @review_progress[:total]) %>%"></span></span>
+        </span>
+      <% end %>
+    </section>
+  </div>
+
+  <section class="home-search" aria-label="<%= t(".search.label") %>">
+    <%= render "searches/home_form", autofocus: params[:word].present? || params[:focus].present? %>
+  </section>
+
+  <%# El menú (Michael, 20/12): lo que queda fuera del ciclo diario %>
+  <dialog class="home-menu" aria-label="<%= t(".menu.title") %>" data-home-target="menu" data-action="click->home#closeMenuOutside">
+    <div class="cc-sheet">
+      <div class="cc-sheet-grabber" aria-hidden="true"></div>
+      <div class="cc-sheet-head">
+        <div class="cc-sheet-titles"><h2 class="cc-sheet-title"><%= t(".menu.title") %></h2></div>
+        <button class="cc-iconbtn cc-iconbtn-filled" type="button" aria-label="<%= t("nav.close") %>" data-action="home#closeMenu"><%= icon("close") %></button>
+      </div>
+      <div class="cc-sheet-body home-menu-body">
+        <%= render "shared/locale_switch" %>
+        <% if (extension = ENV["EXTENSION_URL"].presence) %>
+          <%= link_to t(".menu.extension"), extension, class: "home-menu-link", target: "_blank", rel: "noopener" %>
+        <% end %>
+        <%= link_to t("nav.admin"), admin_searches_path, class: "home-menu-link" if current_user.admin? %>
+        <%= button_to t(".menu.logout"), logout_path, method: :delete, class: "cc-btn cc-btn-secondary home-menu-logout", form_class: "home-menu-form" %>
+      </div>
+    </div>
+  </dialog>
 </div>

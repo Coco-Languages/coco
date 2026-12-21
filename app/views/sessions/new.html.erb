@@ -4,6 +4,7 @@
     <%= f.email_field :email, class: "aidict-input", placeholder: t(".email"), autocomplete: "username", autofocus: true, required: true %>
     <%= f.password_field :password, class: "aidict-input", placeholder: t(".password"), autocomplete: "current-password", required: true %>
     <%= f.submit t(".submit"), class: "aidict-btn-search", data: { turbo_submits_with: t(".submitting") } %>
+    <% if Coco.preview? %><p class="login-preview"><%= t(".preview", email: "dev@coco.test", password: "cocococo") %></p><% end %>
     <%= link_to t(".signup"), signup_path, class: "aidict-link-list" %>
   <% end %>
 </div>

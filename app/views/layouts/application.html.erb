@@ -26,6 +26,8 @@
   </head>
 
   <body>
+    <%# la vista previa de un PR (Coco.preview?): que no se confunda con la app de verdad %>
+    <% if Coco.preview? %><span class="cc-chip cc-chip-neutral preview-chip"><%= t("preview.chip") %></span><% end %>
     <main class="frame">
       <% if flash[:notice] %>
         <div class="aidict-flash" data-controller="dismiss">
@@ -37,22 +39,35 @@
       <% if flash[:alert] %><p class="aidict-error"><%= flash[:alert] %></p><% end %>
       <%= yield %>
       <%# al pie de todas las páginas (Paco, 2026-11-09: antes solo en la lista); solo en GET: el link repite la URL actual %>
-      <%= render "shared/locale_switch" if request.get? %>
+      <%# en el inicio va en el menú (☰) %>
+      <%= render "shared/locale_switch" if request.get? && !content_for?(:home) %>
       <%# solo para ADMIN_EMAILS: la entrada a las herramientas de admin, discreta al pie %>
-      <% if current_user&.admin? && controller_path != "admin/searches" %>
+      <% if current_user&.admin? && controller_path != "admin/searches" && !content_for?(:home) %>
         <p class="admin-footer-link"><%= link_to t("nav.admin"), admin_searches_path %></p>
       <% end %>
     </main>
 
     <% if current_user %>
-      <%# la barra de pestañas flotante de Paco (TabBar, coco-hq/design/system/components/TabBar) %>
+      <%# La barra de pestañas de Paco (TabBar.dc.html, 20/12/2026): Inicio, Mi lista y las tres puertas
+          del ciclo. Comunicarte dice "Pronto" hasta que llegue Escribir (Michael, 20/12). Entender abre
+          la búsqueda (y el resultado de una búsqueda es Entender). %>
+      <% tab = if params[:buscado] then :understand
+               elsif controller_name == "searches" then :home
+               elsif controller_name.in?(%w[terms cards]) then :list
+               elsif controller_name == "study" then :review
+               end %>
       <nav class="tabbar cc-tabbar" aria-label="<%= t("nav.main") %>">
         <div class="cc-tabbar-items">
-          <% [[:search, "search", root_path, controller_name == "searches" || params[:buscado]],
-              [:list, "my-list", terms_path, controller_name.in?(%w[terms cards]) && !params[:buscado]],
-              [:study, "study", study_path, controller_name == "study"]].each do |key, icon_name, path, active| %>
-            <%= link_to path, class: ["cc-tab tabbar-item", ("tabbar-item--active" if active)], "aria-selected": (active ? "true" : "false"), "aria-current": ("page" if active) do %>
-              <%= icon(icon_name) %><span><%= t("nav.#{key}") %></span>
+          <% [[:home, "home", root_path], [:list, "my-list", terms_path], [:understand, "consume", root_path(focus: 1)],
+              [:communicate, "practice", nil], [:review, "study", study_path]].each do |key, icon_name, path| %>
+            <% if path %>
+              <%= link_to path, class: ["cc-tab tabbar-item", ("tabbar-item--active" if tab == key)], "aria-selected": (tab == key).to_s, "aria-current": ("page" if tab == key) do %>
+                <%= icon(icon_name) %><span><%= t("nav.#{key}") %></span>
+              <% end %>
+            <% else %>
+              <span class="cc-tab tabbar-item tabbar-item--soon" aria-disabled="true" title="<%= t("nav.soon") %>">
+                <%= icon(icon_name) %><span><%= t("nav.#{key}") %></span>
+              </span>
             <% end %>
           <% end %>
         </div>

@@ -3,6 +3,7 @@ class SearchesController < ApplicationController
   # GET /?word=X&context=Y&mode=expression pre-llena el formulario (Atajo de iOS, links).
   # Con &go=1 además busca solo, sin tocar el botón.
   def new
+    load_home
   end
 
   # POST /buscar
