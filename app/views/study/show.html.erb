@@ -15,7 +15,7 @@
         <%= link_to t(".back_to_list"), terms_path, class: "aidict-link-list" %>
       </div>
     <% else %>
-      <%= render "study/finished", activity: DailyActivity.new(current_user, current_language),
+      <%= render "study/finished", activity: @activity,
                                    celebrate: flash[:card_done].present?, reviewed: @finished %>
     <% end %>
   <% else %>
