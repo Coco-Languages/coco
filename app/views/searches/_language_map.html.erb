@@ -1,8 +1,8 @@
 <%# «Tu mapa del idioma» (Paco, coco-hq/design/exports/2026-12-21/home.zip, Main › "Tu nivel" y Mapa):
-    las bandas de frecuencia de dictionary.levels, cien puntos por banda. Sin datos todavía (LanguageMap):
+    las bandas de frecuencia de dictionary.levels, cien puntos por banda. Sin datos todavía (LanguageMap, armado en ApplicationController#load_home):
     los puntos salen vacíos y no hay porcentajes (Michael, 21/12). Se ven todas las bandas con el
     selector; sin JS, el selector manda ?mapa=N. %>
-<% map = LanguageMap.new(current_language) %>
+<% map = @language_map %>
 <% shown = params[:mapa].to_i.between?(1, 10) ? params[:mapa].to_i : map.default_level %>
 <% words = ->(n) { number_with_delimiter(n, delimiter: t(".thousands")) } %>
 <section class="cc-panel cc-panel-glass home-map" aria-labelledby="home-map-title" data-controller="language-map">
