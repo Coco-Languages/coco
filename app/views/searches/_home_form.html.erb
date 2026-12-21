@@ -13,7 +13,7 @@
 <% mode = modes.key?(params[:mode]) ? params[:mode] : "meaning" %>
 <% autofocus = local_assigns.fetch(:autofocus, false) %>
 <% focus_context = autofocus && params[:focus] == "context" %>
-<%= form_with url: search_path, class: "aidict-form home-form", data: { controller: "search", action: "submit->search#submit", search_go_value: params[:go].present? && params[:word].present?,
+<%= form_with url: search_path, class: "aidict-form home-form", data: { controller: "search", action: "submit->search#submit search:cancel->search#cancel", search_go_value: params[:go].present? && params[:word].present?,
                   search_stream_url_value: search_stream_path, search_submitting_value: t("searches.form.submitting"), search_in_progress_value: t("searches.form.in_progress") } do |f| %>
   <div class="home-form-top">
     <div class="cc-seg home-seg" role="radiogroup" aria-label="<%= t("searches.home_form.kind") %>">

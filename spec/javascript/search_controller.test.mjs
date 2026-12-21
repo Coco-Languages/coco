@@ -1,0 +1,90 @@
+// search_controller.js: cancelar una búsqueda en curso (revisión de Michael a coco#89).
+// Corre con `node --test spec/javascript` (spec/javascript_spec.rb lo llama desde rspec).
+import { test, beforeEach } from "node:test"
+import assert from "node:assert/strict"
+import { register } from "node:module"
+
+register("./stubs/loader.mjs", import.meta.url)
+const { rendered } = await import("./stubs/turbo.mjs")
+const { default: SearchController } = await import("../../app/javascript/controllers/search_controller.js")
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+const stream = (word) => `<turbo-stream action="update" target="search-page"><template>${word}</template></turbo-stream>` +
+  `<turbo-stream action="visit" target="/terminos/${word}"></turbo-stream>`
+
+// Un servidor falso: cada búsqueda responde tras `delay` ms, y respeta el abort como el fetch de verdad.
+let requests
+function fakeFetch(delays) {
+  return (url, { signal, body }) => {
+    const n = requests.push(url)
+    const delay = delays[n - 1] ?? 0
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        const bytes = new TextEncoder().encode(stream(`busqueda${n}`))
+        resolve(new Response(new ReadableStream({ start(c) { c.enqueue(bytes); c.close() } })))
+      }, delay)
+      signal?.addEventListener("abort", () => {
+        clearTimeout(timer)
+        reject(new DOMException("aborted", "AbortError"))
+      })
+    })
+  }
+}
+
+function controller() {
+  const button = { value: "Buscar", classList: { add() {}, remove() {} }, setAttribute() {}, removeAttribute() {} }
+  const element = {
+    posted: 0,
+    notices: [],
+    querySelector: (sel) => (sel === "[type=submit]" ? button : null),
+    append() {},
+    submit() { this.posted++ }
+  }
+  const c = new SearchController(element)
+  c.streamUrlValue = "/buscar/vivo"
+  c.wordTarget = { value: "llevar" }
+  c.inProgressValue = "en curso"
+  c.submittingValue = "Buscando…"
+  c.notice = (text) => element.notices.push(text)
+  return c
+}
+const submitEvent = () => ({ preventDefault() {} })
+
+beforeEach(() => {
+  rendered.length = 0
+  requests = []
+  globalThis.window = { ReadableStream }
+  globalThis.FormData = class {}
+  globalThis.document = { querySelectorAll: () => [], querySelector: () => null, getElementById: () => ({ replaceChildren() {} }) }
+})
+
+test("cancelar antes de la cabeza: no pinta nada de esa búsqueda, no cae al POST y se puede buscar enseguida", async () => {
+  globalThis.fetch = fakeFetch([80, 0]) // la primera tarda, la segunda no
+  const c = controller()
+  const first = c.submit(submitEvent())
+  await sleep(10)
+  c.cancel() // Cancelar en el inicio, antes de que llegue la cabeza
+  const second = c.submit(submitEvent()) // otra búsqueda enseguida
+  await Promise.all([first, second])
+  await sleep(100) // por si la primera respondiera tarde
+
+  assert.equal(requests.length, 2, "una petición por búsqueda, sin repetir")
+  assert.equal(c.element.posted, 0, "una búsqueda cancelada no cae al POST de siempre")
+  assert.deepEqual(c.element.notices, [], "la segunda no se toma como repetida")
+  assert.ok(rendered.length > 0 && rendered.every((html) => html.includes("busqueda2")), "solo se pinta la segunda")
+})
+
+test("Enter otra vez mientras espera: avisa y no pide de nuevo", async () => {
+  globalThis.fetch = fakeFetch([30])
+  const c = controller()
+  const first = c.submit(submitEvent())
+  await c.submit(submitEvent())
+  await first
+  assert.equal(requests.length, 1)
+  assert.deepEqual(c.element.notices, ["en curso"])
+})
+
+test("cancelar sin búsqueda en curso no hace nada", () => {
+  const c = controller()
+  assert.doesNotThrow(() => c.cancel())
+})
