@@ -22,8 +22,8 @@ class DailyActivity
     user.daily_new_words_goal || DEFAULT_NEW_WORDS_GOAL
   end
 
-  def understood
-    @understood ||= begin
+  def new_words_count
+    @new_words_count ||= begin
       since = Fsrs.day_start(@now)
       listed = user_language.captured_terms.where(listed_at: since..).pluck(:id)
       carded = user_language.flashcards.where.not(captured_term_id: nil).group(:captured_term_id)
