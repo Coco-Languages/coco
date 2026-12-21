@@ -74,8 +74,8 @@ en:
         pending: not yet
       today:
         title: Today's progress
-        understand: Understand
-        understand_aria: "Understand: new words today"
+        understand: Consume
+        understand_aria: "Consume: new words today"
         communicate: Communicate
         review: Review
         review_aria: "Review: today's cards"

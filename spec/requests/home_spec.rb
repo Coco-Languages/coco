@@ -20,7 +20,7 @@ RSpec.describe "Inicio", type: :request do
     expect(page.at_css(".home-streak .cc-panel-title").text).to eq("Daily streak")
     expect(page.at_css(".home-streak-count").text.strip).to eq("0 days")
     expect(page.css(".cc-streak-day").size).to eq(7)
-    expect(row("Understand").at_css("b").text).to eq("0/7")
+    expect(row("Consume").at_css("b").text).to eq("0/7")
     expect(row("Communicate").at_css("b").text).to eq("Soon")
     expect(row("Review").at_css("b").text).to eq("No cards yet")
     expect(page.css(".tabbar .tabbar-item span").map(&:text)).to eq(["Home", "My list", "Consume", "Communicate", "Review"])
@@ -41,8 +41,8 @@ RSpec.describe "Inicio", type: :request do
     expect(term.reload.listed_at).to eq(first)
 
     get "/"
-    expect(row("Understand").at_css("b").text).to eq("1/5")
-    expect(row("Understand").at_css("[role=progressbar]")["aria-valuenow"]).to eq("1")
+    expect(row("Consume").at_css("b").text).to eq("1/5")
+    expect(row("Consume").at_css("[role=progressbar]")["aria-valuenow"]).to eq("1")
     expect(page.at_css(".home-streak-count").text.strip).to eq("1 day")
     expect(page.css(".cc-streak-day.is-today.is-done").size).to eq(1)
   end
