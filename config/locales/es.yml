@@ -74,8 +74,8 @@ es:
         pending: pendiente
       today:
         title: Avance de hoy
-        understand: Entender
-        understand_aria: "Entender: palabras nuevas de hoy"
+        understand: Consumir
+        understand_aria: "Consumir: palabras nuevas de hoy"
         communicate: Comunicarte
         review: Repasar
         review_aria: "Repasar: cartas de hoy"
