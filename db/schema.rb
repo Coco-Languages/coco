@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -207,7 +207,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000001) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "time_zone", comment: "Zona horaria IANA del navegador ('America/New_York'); nil = la de la app (Nueva York). El día de estudio empieza a las 4 am en ella (Fsrs::DAY_START_HOUR)"
-    t.integer "daily_goal", comment: "Palabras nuevas al día (meta de Entender en el inicio), la que elige en la bienvenida; nil = 7 (DailyActivity::DEFAULT_GOAL)"
+    t.integer "daily_new_words_goal", comment: "Meta de palabras nuevas al día (Consumir en el inicio: palabras distintas que llegan a tu lista o tu mazo), la que elige en la bienvenida; nil = 7 (DailyActivity::DEFAULT_NEW_WORDS_GOAL)"
     t.index ["email"], name: "index_users_on_email", unique: true
   end
 

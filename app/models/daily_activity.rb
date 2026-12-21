@@ -6,7 +6,7 @@
 #   (guardar en la lista, hacer una carta, repasar una carta), en cualquier idioma.
 # Los días son días de estudio (empiezan a las 4 am en tu zona, Fsrs.study_date), como el repaso.
 class DailyActivity
-  DEFAULT_GOAL = 7
+  DEFAULT_NEW_WORDS_GOAL = 7
 
   attr_reader :user, :user_language, :today
 
@@ -17,8 +17,9 @@ class DailyActivity
     @today = Fsrs.study_date(now)
   end
 
-  def goal
-    user.daily_goal || DEFAULT_GOAL
+  # Meta de palabras nuevas al día (Consumir); habrá otras metas (minutos, palabras escritas)
+  def new_words_goal
+    user.daily_new_words_goal || DEFAULT_NEW_WORDS_GOAL
   end
 
   def understood
