@@ -34,6 +34,12 @@ body:has(.home--searching) .tabbar { display: none; }
 
 .home-header { display: flex; align-items: center; justify-content: space-between; height: 56px; }
 .home-logo { height: 26px; width: auto; display: block; }
+/* En escritorio el logo y el menú se abren a las orillas de la pantalla (Paco, 21/12); lo demás sigue
+   en la columna de lectura. El encabezado sale del flujo, así que la columna guarda su alto. */
+@media (min-width: 900px) {
+  .home-header { position: fixed; top: calc(env(safe-area-inset-top) + var(--space-3)); left: var(--space-8); right: var(--space-8); z-index: 3; }
+  .home-main { padding-top: 56px; }
+}
 
 /* La píldora: baja en la foto y se queda pegada arriba al desplazar */
 .home-trigger { position: sticky; top: calc(env(safe-area-inset-top) + var(--space-2)); z-index: 2; margin-top: clamp(40px, 16vh, 170px); text-decoration: none; }
