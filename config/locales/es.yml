@@ -61,8 +61,8 @@ es:
       words_in_band: "palabras · %{label} · %{range}"
       mastered_of: dominado de %{words} palabras
       dots_aria: "Nivel %{level}: %{mastered} % dominado, %{reviewing} % en repaso"
-      dots_aria_empty: "Nivel %{level}: cien puntos vacíos, uno por cada 1 % de sus palabras. Aún sin tus datos."
-      beyond: Más allá de las 20.000 están las palabras de nicho. No tienen fondo, así que no caben en cien puntos.
+      dots_aria_empty: "Cien puntos vacíos, cada uno el 1 % de las palabras de este nivel. Aún sin tus datos."
+      beyond: Este nivel incluye todas las palabras que vienen después de las 20.000 más frecuentes. Como no hay un límite fijo, aquí no mostramos puntos. Tú decides cuáles te interesa aprender.
       legend: Qué quiere decir cada color
       mastered: Dominadas
       reviewing: En repaso
@@ -70,8 +70,8 @@ es:
       soon: Pronto verás aquí tus palabras. Un punto vacío no quiere decir que no sepas esas palabras.
       how:
         title: ¿Cómo funciona?
-        frequency: "Unas pocas palabras salen todo el tiempo: las 100 más usadas cubren cerca de la mitad de cualquier texto. Por eso el mapa ordena el idioma por frecuencia, en niveles: primero lo que más vas a oír y leer."
-        dots: "Cada nivel tiene cien puntos, y cada punto es el 1 % de sus palabras, tenga 100 o 10.000. Así todos los niveles se leen igual."
+        frequency: "Unas pocas palabras aparecen una y otra vez. Por eso Coco ordena las palabras por frecuencia. Así puedes empezar por las que más vas a encontrar al leer y escuchar."
+        dots: "Los primeros nueve niveles tienen cien puntos cada uno. Cada punto representa el 1 % de las palabras de ese nivel."
         colors: "Cuando Coco sepa qué palabras de cada nivel ya dominas, los puntos se pintarán: verde las que dominas, naranja las que repasas y vacías las que aún no ha visto contigo. Hasta entonces, el mapa no adivina."
     new:
       title: Diccionario

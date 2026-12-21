@@ -24,4 +24,10 @@ RSpec.describe LanguageMap do
     expect(band.dots.tally).to eq(mastered: 10, reviewing: 20, todo: 70)
     expect(band.dots.first(11)).to eq([ :mastered ] * 10 + [ :reviewing ])
   end
+
+  it "una banda con todas sus palabras contadas no deja puntos vacíos falsos" do
+    band = described_class::Band.new(level: 2, words: 200, mastered: 1, reviewing: 199)
+    expect(band.dots).not_to include(:todo)
+    expect(band.dots.size).to eq(100)
+  end
 end

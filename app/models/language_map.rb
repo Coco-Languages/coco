@@ -17,17 +17,19 @@ class LanguageMap
     def data? = !mastered.nil?
 
     # :mastered, :reviewing o :todo para cada uno de los cien puntos, en orden (Paco, nota n4: ordenados,
-    # no salteados): primero los dominados, luego los que repasas.
+    # no salteados): primero los dominados, luego los que repasas. Los límites se redondean acumulados
+    # (dominadas, y dominadas + en repaso), así una banda con todas sus palabras contadas no deja un
+    # punto vacío falso (revisión de Michael a coco#97: 1 + 199 de 200 daba 0 + 99).
     def dots
       done = percent(mastered)
-      rev = percent(reviewing)
-      Array.new(DOTS) { |i| i < done ? :mastered : (i < done + rev ? :reviewing : :todo) }
+      seen = percent(mastered.to_i + reviewing.to_i)
+      Array.new(DOTS) { |i| i < done ? :mastered : (i < seen ? :reviewing : :todo) }
     end
 
     def percent(count)
       return 0 if count.nil? || words.zero?
 
-      [ (100.0 * count / words).floor, DOTS ].min
+      [ (100.0 * count / words).round, DOTS ].min
     end
   end
 

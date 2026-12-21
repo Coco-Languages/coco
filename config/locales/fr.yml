@@ -60,8 +60,8 @@ fr:
       words_in_band: "mots · %{label} · %{range}"
       mastered_of: maîtrisé sur %{words} mots
       dots_aria: "Niveau %{level} : %{mastered} % maîtrisé, %{reviewing} % en révision"
-      dots_aria_empty: "Niveau %{level} : cent points vides, un pour chaque 1 % de ses mots. Pas encore tes données."
-      beyond: Au-delà de 20 000, ce sont les mots de niche. Ils n'ont pas de fin, alors ils ne tiennent pas en cent points.
+      dots_aria_empty: "Cent points vides, chacun 1 % des mots de ce niveau. Pas encore tes données."
+      beyond: Ce niveau comprend tous les mots qui viennent après les 20 000 plus fréquents. Comme il n'a pas de limite fixe, on n'y montre pas de points. C'est toi qui choisis ceux que tu veux apprendre.
       legend: Ce que veut dire chaque couleur
       mastered: Maîtrisés
       reviewing: En révision
@@ -69,8 +69,8 @@ fr:
       soon: Bientôt tu verras tes mots ici. Un point vide ne veut pas dire que tu ne connais pas ces mots.
       how:
         title: Comment ça marche ?
-        frequency: "Quelques mots reviennent tout le temps : les 100 plus utilisés couvrent près de la moitié de n'importe quel texte. La carte range donc la langue par fréquence, en niveaux : d'abord ce que tu entendras et liras le plus."
-        dots: "Chaque niveau a cent points, et chaque point vaut 1 % de ses mots, qu'il en ait 100 ou 10 000. Ainsi tous les niveaux se lisent pareil."
+        frequency: "Quelques mots reviennent encore et encore. C'est pourquoi Coco classe les mots par fréquence : tu peux commencer par ceux que tu rencontreras le plus en lisant et en écoutant."
+        dots: "Les neuf premiers niveaux ont cent points chacun. Chaque point représente 1 % des mots de ce niveau."
         colors: "Quand Coco saura quels mots de chaque niveau tu maîtrises, les points se rempliront : vert pour ceux que tu maîtrises, orange pour ceux que tu révises, vides pour ceux qu'il n'a pas encore vus avec toi. D'ici là, la carte ne devine pas."
     new:
       title: Dictionnaire

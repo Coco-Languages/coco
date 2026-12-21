@@ -16,3 +16,18 @@ test("elegir un nivel muestra solo esa banda y cambia el chip", () => {
   assert.deepEqual(bands.map((b) => b.hidden), [true, true, false])
   assert.equal(c.chipTarget.textContent, "Nivel 3")
 })
+
+test("la rejilla compartida se esconde en la banda 10 y vuelve en las demás", () => {
+  const bands = [9, 10].map((n) => ({ dataset: { level: String(n), dots: String(n !== 10) }, hidden: n !== 9 }))
+  const c = new LanguageMapController({})
+  c.bandTargets = bands
+  c.chipTarget = { textContent: "" }
+  c.hasGridTarget = true
+  c.gridTarget = { hidden: false }
+  c.selectTarget = { selectedOptions: [{ value: "10", dataset: { short: "Nivel 10" } }] }
+  c.show()
+  assert.equal(c.gridTarget.hidden, true)
+  c.selectTarget = { selectedOptions: [{ value: "9", dataset: { short: "Nivel 9" } }] }
+  c.show()
+  assert.equal(c.gridTarget.hidden, false)
+})

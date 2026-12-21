@@ -24,7 +24,7 @@
 
   <% DictionaryHelper::LEVELS.each do |level| %>
     <% info = level_info(level) %>
-    <div class="home-map-band" data-language-map-target="band" data-level="<%= level %>" <%= "hidden" unless level == shown %>>
+    <div class="home-map-band" data-language-map-target="band" data-level="<%= level %>" data-dots="<%= LanguageMap::MAPPED_LEVELS.include?(level) %>" <%= "hidden" unless level == shown %>>
       <% if LanguageMap::MAPPED_LEVELS.include?(level) %>
         <% band = map.band(level) %>
         <p class="home-map-figure">
@@ -34,13 +34,23 @@
             <b><%= words.(band.words) %></b> <span><%= t(".words_in_band", label: info[:label], range: info[:range]) %></span>
           <% end %>
         </p>
-        <div class="home-map-dots" role="img" aria-label="<%= band.data? ? t(".dots_aria", level: level, mastered: band.percent(band.mastered), reviewing: band.percent(band.reviewing)) : t(".dots_aria_empty", level: level) %>">
-          <% band.dots.each do |state| %><span class="home-map-dot is-<%= state %>"></span><% end %>
-        </div>
+        <% if band.data? %>
+          <div class="home-map-dots" role="img" aria-label="<%= t(".dots_aria", level: level, mastered: band.percent(band.mastered), reviewing: band.percent(band.reviewing)) %>">
+            <% band.dots.each do |state| %><span class="home-map-dot is-<%= state %>"></span><% end %>
+          </div>
+        <% end %>
       <% else %>
         <p class="home-map-figure"><b><%= info[:range] %></b> <span><%= info[:label] %></span></p>
         <p class="home-map-note"><%= t(".beyond") %></p>
       <% end %>
+    </div>
+  <% end %>
+
+  <%# Sin datos, las nueve bandas tienen los mismos cien puntos vacíos: una sola rejilla, escondida en la
+      banda 10 (revisión de Michael a coco#97: nueve rejillas iguales eran 900 puntos en cada carga). %>
+  <% unless map.data? %>
+    <div class="home-map-dots" role="img" aria-label="<%= t(".dots_aria_empty") %>" data-language-map-target="grid" <%= "hidden" unless LanguageMap::MAPPED_LEVELS.include?(shown) %>>
+      <% LanguageMap::DOTS.times do %><span class="home-map-dot is-todo"></span><% end %>
     </div>
   <% end %>
 

@@ -95,7 +95,7 @@ body:has(.home--searching) .tabbar { display: none; }
 .home-map-chip .cc-icon { width: 16px; height: 16px; }
 .home-map-chip:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .home-map-select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
-.home-map-band[hidden] { display: none; }
+.home-map-band[hidden], .home-map-dots[hidden] { display: none; }
 .home-map-band { display: flex; flex-direction: column; gap: var(--space-4); }
 .home-map-figure { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-2); }
 .home-map-figure b { font-size: 34px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em; }

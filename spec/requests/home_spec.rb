@@ -141,7 +141,9 @@ RSpec.describe "Inicio", type: :request do
       expect(shown_band.size).to eq(1)
       expect(shown_band.first["data-level"]).to eq("1")
       expect(shown_band.first.at_css(".home-map-figure").text.squish).to eq("100 words · Essential · 1–100")
-      expect(shown_band.first.css(".home-map-dot.is-todo").size).to eq(100)
+      expect(map.css(".home-map-dots").size).to eq(1) # una sola rejilla compartida mientras no hay datos
+      expect(map.at_css(".home-map-dots").key?("hidden")).to be(false)
+      expect(map.css(".home-map-dots .home-map-dot.is-todo").size).to eq(100)
       expect(map.css(".home-map-dots .is-mastered, .home-map-dots .is-reviewing")).to be_empty
       expect(map.css(".home-map-band, .home-map-legend").text).not_to include("%")
       expect(map.css(".home-map-legend li").map(&:text)).to eq(["Mastered", "In review", "Not seen yet"])
@@ -152,8 +154,8 @@ RSpec.describe "Inicio", type: :request do
     it "sin JS, ?mapa=N muestra esa banda, y la 10 es una línea sin puntos" do
       get "/", params: { mapa: 10 }
       expect(shown_band.first["data-level"]).to eq("10")
-      expect(shown_band.first.css(".home-map-dot")).to be_empty
-      expect(shown_band.first.text).to include("niche words")
+      expect(map.at_css(".home-map-dots").key?("hidden")).to be(true)
+      expect(shown_band.first.text).to include("every word after the 20,000 most frequent")
     end
   end
 end
