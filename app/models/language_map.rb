@@ -45,12 +45,9 @@ class LanguageMap
     Band.new(level: level, words: STARTS[level] - STARTS[level - 1], mastered: nil, reviewing: nil)
   end
 
-  # Se abre en la banda que te toca aprender: la de arriba de tu nivel (un nivel N domina 1..N), o la
-  # primera si no has puesto nivel.
-  def default_level
-    level = user_language&.fluency_level.to_i
-    level.between?(1, 10) ? [ level + 1, MAPPED_LEVELS.last ].min : MAPPED_LEVELS.first
-  end
+  # Siempre se abre en el nivel 1, para no atribuirte un nivel (Michael, 21/12): el chip «Nivel N»
+  # se leería como "tu nivel". Desde ahí exploras las demás bandas con el selector.
+  def default_level = MAPPED_LEVELS.first
 
   # Si ya hay datos de alguna banda (aún no).
   def data? = bands.any?(&:data?)

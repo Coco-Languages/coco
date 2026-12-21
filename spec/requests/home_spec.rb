@@ -132,15 +132,15 @@ RSpec.describe "Inicio", type: :request do
     def map = page.at_css(".home-map")
     def shown_band = map.css(".home-map-band").reject { |b| b["hidden"] }
 
-    it "abre la banda de arriba de tu nivel, con los cien puntos vacíos y sin porcentajes" do
+    it "abre en el nivel 1 aunque tengas nivel, con los cien puntos vacíos y sin porcentajes" do
       get "/"
       expect(map.at_css(".cc-panel-title").text).to eq("Your language map")
-      expect(map.at_css(".home-map-chip [data-language-map-target=chip]").text).to eq("Level 5")
+      expect(map.at_css(".home-map-chip [data-language-map-target=chip]").text).to eq("Level 1")
       expect(map.css("select[name=mapa] option").size).to eq(10)
-      expect(map.at_css("select[name=mapa] option[selected]").text).to eq("Level 5 · Common · 1,000–2,000")
+      expect(map.at_css("select[name=mapa] option[selected]").text).to eq("Level 1 · Essential · 1–100")
       expect(shown_band.size).to eq(1)
-      expect(shown_band.first["data-level"]).to eq("5")
-      expect(shown_band.first.at_css(".home-map-figure").text.squish).to eq("1,000 words · Common · 1,000–2,000")
+      expect(shown_band.first["data-level"]).to eq("1")
+      expect(shown_band.first.at_css(".home-map-figure").text.squish).to eq("100 words · Essential · 1–100")
       expect(shown_band.first.css(".home-map-dot.is-todo").size).to eq(100)
       expect(map.css(".home-map-dots .is-mastered, .home-map-dots .is-reviewing")).to be_empty
       expect(map.css(".home-map-band, .home-map-legend").text).not_to include("%")

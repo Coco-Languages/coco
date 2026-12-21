@@ -12,12 +12,10 @@ RSpec.describe LanguageMap do
     expect(map.band(3).dots).to eq([ :todo ] * 100)
   end
 
-  it "se abre en la banda de arriba de tu nivel" do
+  it "siempre se abre en el nivel 1, sin atribuirte un nivel" do
     expect(map.default_level).to eq(1)
-    user_language.fluency_level = 3
-    expect(map.default_level).to eq(4)
-    user_language.fluency_level = 10
-    expect(map.default_level).to eq(9)
+    user_language.fluency_level = 4
+    expect(map.default_level).to eq(1)
   end
 
   it "con datos, pinta primero las dominadas y luego las de repaso, en orden" do
