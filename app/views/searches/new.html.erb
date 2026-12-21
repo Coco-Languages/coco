@@ -7,8 +7,6 @@
     El #search-page es el .home entero: la cabeza de la respuesta (SearchStreamsController) cambia lo de
     adentro, y si la IA falla después, se reemplaza el .home completo (Michael, revisión de coco#89). %>
 <% content_for :home, true %>
-<% activity = DailyActivity.new(current_user, current_language) %>
-<% progress = current_language.flashcards.day_progress %>
 <% searching = params[:word].present? || params[:context].present? || params[:focus].present? %>
 <% pct = ->(done, total) { total.positive? ? [(100.0 * done / total).round, 100].min : 0 } %>
 <div class="home cc-on-image aidict-page <%= "home--searching" if searching %>" id="search-page" data-controller="home carousel" data-carousel-seconds-value="30">
@@ -33,11 +31,11 @@
     <section class="home-streak" aria-label="<%= t(".streak.title") %>">
       <div class="cc-panel-head">
         <h2 class="cc-panel-title"><%= t(".streak.title") %></h2>
-        <span class="cc-chip cc-chip-glass home-streak-count"><%= icon("streak") %><span><%= t(".streak.days", count: activity.streak) %></span></span>
+        <span class="cc-chip cc-chip-glass home-streak-count"><%= icon("streak") %><span><%= t(".streak.days", count: @activity.streak) %></span></span>
       </div>
       <div class="cc-streak" role="list" aria-label="<%= t(".streak.week") %>">
         <% day_names = t(".week_days") %>
-        <% activity.week.each_with_index do |day, i| %>
+        <% @activity.week.each_with_index do |day, i| %>
           <% state = day[:today] ? "today" : (day[:done] ? "done" : "pending") %>
           <div class="cc-streak-day <%= "is-done" if day[:done] %> <%= "is-today" if day[:today] %>" role="listitem"
                aria-label="<%= day_names[i] %>: <%= t(".streak.#{day[:today] && day[:done] ? "done" : state}") %>">
@@ -54,8 +52,8 @@
       <%# Entender: las palabras nuevas de hoy contra tu meta; abre Leer (Michael, 20/12) %>
       <%= link_to new_text_path, class: "home-row" do %>
         <span class="cc-progress cc-progress-sky">
-          <span class="cc-progress-head"><span><%= t(".today.understand") %></span><b><%= activity.understood %>/<%= activity.new_words_goal %></b></span>
-          <span class="cc-progress-track" role="progressbar" aria-label="<%= t(".today.understand_aria") %>" aria-valuemin="0" aria-valuemax="<%= activity.new_words_goal %>" aria-valuenow="<%= activity.understood %>"><span class="cc-progress-fill" style="width: <%= pct.(activity.understood, activity.new_words_goal) %>%"></span></span>
+          <span class="cc-progress-head"><span><%= t(".today.understand") %></span><b><%= @activity.new_words_count %>/<%= @activity.new_words_goal %></b></span>
+          <span class="cc-progress-track" role="progressbar" aria-label="<%= t(".today.understand_aria") %>" aria-valuemin="0" aria-valuemax="<%= @activity.new_words_goal %>" aria-valuenow="<%= @activity.new_words_count %>"><span class="cc-progress-fill" style="width: <%= pct.(@activity.new_words_count, @activity.new_words_goal) %>%"></span></span>
         </span>
       <% end %>
 
@@ -72,9 +70,9 @@
         <span class="cc-progress">
           <span class="cc-progress-head">
             <span><%= t(".today.review") %></span>
-            <b><% if progress[:total].positive? %><%= progress[:done] %>/<%= progress[:total] %><% elsif current_language.flashcards.exists? %><%= t(".today.review_none") %><% else %><%= t(".today.review_empty") %><% end %></b>
+            <b><% if @review_progress[:total].positive? %><%= @review_progress[:done] %>/<%= @review_progress[:total] %><% elsif current_language.flashcards.exists? %><%= t(".today.review_none") %><% else %><%= t(".today.review_empty") %><% end %></b>
           </span>
-          <span class="cc-progress-track" role="progressbar" aria-label="<%= t(".today.review_aria") %>" aria-valuemin="0" aria-valuemax="<%= progress[:total] %>" aria-valuenow="<%= progress[:done] %>"><span class="cc-progress-fill" style="width: <%= pct.(progress[:done], progress[:total]) %>%"></span></span>
+          <span class="cc-progress-track" role="progressbar" aria-label="<%= t(".today.review_aria") %>" aria-valuemin="0" aria-valuemax="<%= @review_progress[:total] %>" aria-valuenow="<%= @review_progress[:done] %>"><span class="cc-progress-fill" style="width: <%= pct.(@review_progress[:done], @review_progress[:total]) %>%"></span></span>
         </span>
       <% end %>
     </section>

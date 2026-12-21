@@ -43,7 +43,10 @@ class SearchStreamsController < ApplicationController
 
   def show_failure
     # con la cabeza ya en pantalla el buscador está plegado: se vuelve a abrir para avisar ahí
-    write(helpers.turbo_stream.replace("search-page", render_to_string(template: "searches/new", formats: :html, layout: false))) if @head_shown
+    if @head_shown
+      load_home
+      write(helpers.turbo_stream.replace("search-page", render_to_string(template: "searches/new", formats: :html, layout: false)))
+    end
     write(answer(helpers.tag.p(t("searches.create.failed"), class: "aidict-notice")))
   end
 

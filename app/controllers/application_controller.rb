@@ -83,4 +83,11 @@ class ApplicationController < ActionController::Base
     session[:user_id] = user.id
     return_to.start_with?("/") && !return_to.start_with?("//") ? return_to : root_path
   end
+
+  # Lo que el inicio muestra (racha, avance de hoy, cartas de hoy). Lo arma el controlador, no la
+  # vista, para que la vista no haga consultas por su cuenta (Michael, 21/12/2026).
+  def load_home
+    @activity = DailyActivity.new(current_user, current_language)
+    @review_progress = current_language.flashcards.day_progress
+  end
 end
