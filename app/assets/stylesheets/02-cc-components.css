@@ -276,8 +276,8 @@ button.cc-lrow:focus-visible { outline: 2px solid var(--focus-ring); outline-off
 .cc-rate-when { font-size: 12px; line-height: 16px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .cc-rate-btn.is-again { --rate: var(--coral-text); --rate-soft: var(--coral-soft); }
 .cc-rate-btn.is-hard { --rate: var(--orange); --rate-soft: var(--orange-soft); }
-.cc-rate-btn.is-good { --rate: var(--sky); --rate-soft: var(--sky-soft); }
-.cc-rate-btn.is-easy { --rate: var(--green); --rate-soft: var(--green-soft); }
+.cc-rate-btn.is-good { --rate: var(--green); --rate-soft: var(--green-soft); }
+.cc-rate-btn.is-easy { --rate: var(--sky); --rate-soft: var(--sky-soft); }
 .cc-rate-btn:disabled { cursor: not-allowed; background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
 .cc-rate-btn:disabled .cc-rate-icon, .cc-rate-btn:disabled .cc-rate-label, .cc-rate-btn:disabled .cc-rate-when { color: var(--ink-disabled); }
 

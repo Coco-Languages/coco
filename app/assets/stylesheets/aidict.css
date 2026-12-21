@@ -1121,10 +1121,6 @@
 /* Calificar: el Rating de Paco (02-cc-components.css, 21/12): una fila de cuatro. */
 .aidict-grades { margin-top: 22px; }
 .cc-rate-icon .cc-icon { display: block; width: 24px; height: 24px; }
-/* Apenas acerté = ACERTADA: nunca naranja ni rojo. Con FSRS "Hard" es un aprobado; si parece un
-   aviso, la gente lo pulsa cuando falló (y la carta vuelve tarde). Solo el rojo es fallar. Por eso
-   aquí no va el naranja del Rating de Paco (Claude, 20/12, sin revisar): crema, como el texto. */
-.cc-rate-btn.is-hard { --rate: var(--ink); --rate-soft: var(--surface-2); }
 
 .aidict-done {
   background: var(--surface-1);
