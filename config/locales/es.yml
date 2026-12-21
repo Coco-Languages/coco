@@ -51,6 +51,28 @@ es:
       same_language: El idioma que aprendes tiene que ser distinto del tuyo.
       check_data: Revisa los datos.
   searches:
+    language_map:
+      title: Tu mapa del idioma
+      pick: Elige un nivel del mapa
+      level: Nivel %{level}
+      option: "Nivel %{level} · %{label} · %{range}"
+      see: Ver
+      thousands: "."
+      words_in_band: "palabras · %{label} · %{range}"
+      mastered_of: dominado de %{words} palabras
+      dots_aria: "Nivel %{level}: %{mastered} % dominado, %{reviewing} % en repaso"
+      dots_aria_empty: "Nivel %{level}: cien puntos vacíos, uno por cada 1 % de sus palabras. Aún sin tus datos."
+      beyond: Más allá de las 20.000 están las palabras de nicho. No tienen fondo, así que no caben en cien puntos.
+      legend: Qué quiere decir cada color
+      mastered: Dominadas
+      reviewing: En repaso
+      todo: Por ver
+      soon: Pronto verás aquí tus palabras. Un punto vacío no quiere decir que no sepas esas palabras.
+      how:
+        title: ¿Cómo funciona?
+        frequency: "Unas pocas palabras salen todo el tiempo: las 100 más usadas cubren cerca de la mitad de cualquier texto. Por eso el mapa ordena el idioma por frecuencia, en niveles: primero lo que más vas a oír y leer."
+        dots: "Cada nivel tiene cien puntos, y cada punto es el 1 % de sus palabras, tenga 100 o 10.000. Así todos los niveles se leen igual."
+        colors: "Cuando Coco sepa qué palabras de cada nivel ya dominas, los puntos se pintarán: verde las que dominas, naranja las que repasas y vacías las que aún no ha visto contigo. Hasta entonces, el mapa no adivina."
     new:
       title: Diccionario
       soon: Pronto

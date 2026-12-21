@@ -51,6 +51,28 @@ en:
       same_language: The language you learn has to be different from yours.
       check_data: Check your details.
   searches:
+    language_map:
+      title: Your language map
+      pick: Choose a level of the map
+      level: Level %{level}
+      option: "Level %{level} · %{label} · %{range}"
+      see: See
+      thousands: ","
+      words_in_band: "words · %{label} · %{range}"
+      mastered_of: mastered of %{words} words
+      dots_aria: "Level %{level}: %{mastered}% mastered, %{reviewing}% in review"
+      dots_aria_empty: "Level %{level}: a hundred empty dots, one for each 1% of its words. No data of yours yet."
+      beyond: Past 20,000 are the niche words. There's no end to them, so they don't fit in a hundred dots.
+      legend: What each color means
+      mastered: Mastered
+      reviewing: In review
+      todo: Not seen yet
+      soon: Soon you'll see your words here. An empty dot doesn't mean you don't know those words.
+      how:
+        title: How does it work?
+        frequency: "A few words come up all the time: the 100 most used cover about half of any text. So the map sorts the language by frequency, in levels: first what you'll hear and read the most."
+        dots: "Each level has a hundred dots, and each dot is 1% of its words, whether it has 100 or 10,000. That way every level reads the same."
+        colors: "Once Coco knows which words of each level you've mastered, the dots will fill in: green for the ones you've mastered, orange for the ones you're reviewing, and empty for the ones it hasn't seen with you yet. Until then, the map doesn't guess."
     new:
       title: Dictionary
       soon: Soon
