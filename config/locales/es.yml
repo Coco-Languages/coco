@@ -236,7 +236,7 @@ es:
         one: Te falta 1 palabra nueva
         other: "Te faltan %{count} palabras nuevas"
       ready: Listo
-      continue_understand: Seguir con Entender
+      continue_understand: Seguir con Consumir
       home: Volver al inicio
       streak_lead: "¡Llevas"
       streak_days:

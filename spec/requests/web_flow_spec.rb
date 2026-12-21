@@ -167,7 +167,7 @@ RSpec.describe "App web", type: :request do
     expect(page.at_css(".study-fin--celebrate .study-fin-title").text.squish).to eq("That's 1 day in a row!")
     expect(page.at_css(".study-fin--celebrate .study-fin-text").text).to eq("You reviewed 2 cards. Today counts toward your streak.")
     expect(page.css(".study-fin-week .cc-streak-day.is-today.is-done").size).to eq(1)
-    expect(page.at_css(".study-fin-actions a[href='/leer']").text).to eq("Continue with Understand") # a Entender le falta
+    expect(page.at_css(".study-fin-actions a[href='/leer']").text).to eq("Continue with Consume") # a Consumir le falta
     expect(page.text).not_to include("all three") # la regla de Michael: la racha no pide las tres metas
     assert_select ".tabbar", 0 # sesión enfocada
 
@@ -190,7 +190,7 @@ RSpec.describe "App web", type: :request do
     assert_select ".tabbar", 1
   end
 
-  it "con la meta de Entender cumplida, el final lleva solo al inicio" do
+  it "con la meta de Consumir cumplida, el final lleva solo al inicio" do
     user.update!(daily_goal: 1)
     term = role.captured_terms.create!(term: "llevar")
     term.add_to_list!

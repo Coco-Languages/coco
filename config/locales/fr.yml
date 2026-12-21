@@ -235,7 +235,7 @@ fr:
         one: Il te reste 1 nouveau mot
         other: "Il te reste %{count} nouveaux mots"
       ready: Fait
-      continue_understand: Continuer avec Comprendre
+      continue_understand: Continuer avec Consommer
       home: Retour à l'accueil
       streak_lead: Déjà
       streak_days:

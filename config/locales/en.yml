@@ -236,7 +236,7 @@ en:
         one: 1 new word to go
         other: "%{count} new words to go"
       ready: Done
-      continue_understand: Continue with Understand
+      continue_understand: Continue with Consume
       home: Back to home
       streak_lead: That's
       streak_days:
