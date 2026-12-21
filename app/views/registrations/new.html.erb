@@ -1,20 +1,31 @@
-<div class="aidict-page">
-  <%= form_with url: signup_path, class: "login" do |f| %>
-    <h1 class="aidict-title"><%= t(".title") %></h1>
-    <%= f.text_field :name, value: params[:name], class: "aidict-input", placeholder: t(".name"), autocomplete: "name", required: true %>
-    <%= f.email_field :email, value: params[:email], class: "aidict-input", placeholder: t(".email"), autocomplete: "username", required: true %>
-    <%= f.password_field :password, class: "aidict-input", placeholder: t(".password"), autocomplete: "new-password", minlength: 8, required: true %>
-    <% options = Language::OFFERED.keys.map { |code| [ t(code, scope: :languages), code ] } %>
-    <label class="aidict-level-picker"><span><%= t(".native") %></span>
-      <%= f.select :native, options_for_select(options, params[:native] || "en") %></label>
-    <label class="aidict-level-picker"><span><%= t(".learning") %></span>
-      <%= f.select :learning, options_for_select(options, params[:learning] || "es") %></label>
-    <label class="aidict-level-picker"><span><%= t(".level") %></span>
-      <%= f.select :fluency_level,
-                   options_for_select(level_options, params[:fluency_level]),
-                   { include_blank: t(".level_unknown") } %></label>
-    <%= f.text_field :invite_code, class: "aidict-input", placeholder: t(".invite_code"), autocapitalize: "off", required: true %>
-    <%= f.submit t(".submit"), class: "aidict-btn-search", data: { turbo_submits_with: t(".submitting") } %>
-    <%= link_to t(".have_account"), login_path, class: "aidict-link-list" %>
+<%# Crear cuenta (Paco, Bienvenida v4, 1 · Registro): solo lo básico. Los idiomas y el nivel van en
+    la bienvenida. Sin "Términos y Aviso de privacidad" hasta que existan las páginas (Michael, 21/12;
+    BACKLOG). %>
+<% content_for :focus, true %>
+<div class="ob ob-form-page">
+  <div class="ob-top"><%= link_to welcome_path, class: "cc-iconbtn cc-iconbtn-plain", "aria-label": t("onboarding.back") do %><%= icon("back") %><% end %></div>
+  <%= form_with url: signup_path, class: "ob-form", data: { controller: "password" } do |f| %>
+    <h1 class="title-1 ob-a"><%= t(".title") %></h1>
+    <p class="body ob-muted ob-a ob-d1"><%= t(".body") %></p>
+    <div class="ob-fields ob-a ob-d2">
+      <div class="cc-field">
+        <label class="cc-field-label" for="name"><%= t(".name") %></label>
+        <div class="cc-field-box"><%= f.text_field :name, value: params[:name], class: "cc-field-input", placeholder: t(".name_placeholder"), autocomplete: "given-name", required: true %></div>
+      </div>
+      <div class="cc-field">
+        <label class="cc-field-label" for="email"><%= t(".email") %></label>
+        <div class="cc-field-box"><%= f.email_field :email, value: params[:email], class: "cc-field-input", placeholder: t(".email_placeholder"), autocomplete: "email", inputmode: "email", required: true %></div>
+      </div>
+      <%= render "sessions/password_field", f: f, autocomplete: "new-password" %>
+      <div class="cc-field">
+        <label class="cc-field-label" for="invite_code"><%= t(".invite_code") %></label>
+        <div class="cc-field-box"><%= f.text_field :invite_code, value: params[:invite_code], class: "cc-field-input ob-upper", placeholder: t(".invite_placeholder"), autocomplete: "off", autocapitalize: "characters", required: true %></div>
+        <span class="cc-field-help"><%= t(".invite_help") %></span>
+      </div>
+    </div>
+    <div class="ob-actions">
+      <%= f.submit t(".submit"), class: "cc-btn cc-btn-primary cc-btn-lg cc-btn-full", data: { turbo_submits_with: t(".submitting") } %>
+      <%= link_to t(".have_account"), login_path, class: "cc-btn cc-btn-ghost cc-btn-lg cc-btn-full" %>
+    </div>
   <% end %>
 </div>

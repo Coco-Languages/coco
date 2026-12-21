@@ -1,0 +1,25 @@
+<%# El cierre de la bienvenida (Paco, 12 · Tu primera palabra), sobre verde profundo. La palabra de la
+    historia se vuelve tu primera carta solo si tú la añades (Michael, 21/12): entonces se puede repasar
+    ya y cuenta para Entender y la racha. %>
+<% content_for :focus, true %>
+<% level = current_language.fluency_level %>
+<div class="ob ob--deep ob-final">
+  <div class="ob-final-body">
+    <div class="ob-final-card">
+      <span class="ob-caption ob-green"><%= t(".overline") %></span>
+      <span class="ob-final-term" lang="<%= current_language.language.code %>"><%= @word[:term] %></span>
+      <span class="reading-sm ob-muted"><%= ob_native(@word[:tr], @native) %></span>
+    </div>
+    <h1 class="display ob-a ob-d3 ob-draw ob-center"><%= t(".title_lead") %> <%= render "onboarding/scribble", text: t(".title_word"), green: true %></h1>
+    <p class="body ob-muted ob-a ob-d4 ob-center ob-narrow"><%= t(".body") %></p>
+    <div class="ob-final-chips ob-a ob-d5">
+      <span class="cc-chip cc-chip-neutral"><%= t("languages.#{current_language.language.code}") %></span>
+      <% if level %><span class="cc-chip cc-chip-neutral"><%= t("onboarding.show.level.pill", n: level, cefr: Onboarding::LEVEL_CEFR[level - 1]) %></span><% end %>
+      <span class="cc-chip cc-chip-neutral"><%= t(".per_day", count: current_user.daily_goal || DailyActivity::DEFAULT_GOAL) %></span>
+    </div>
+  </div>
+  <div class="ob-actions ob-a ob-d6">
+    <%= button_to t(".add"), onboarding_first_card_path, class: "cc-btn cc-btn-primary cc-btn-lg cc-btn-full", form_class: "ob-button-form" %>
+    <%= link_to t(".skip"), @after, class: "cc-btn cc-btn-ghost cc-btn-lg cc-btn-full" %>
+  </div>
+</div>

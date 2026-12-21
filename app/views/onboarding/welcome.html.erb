@@ -1,0 +1,37 @@
+<%# La portada (Paco, Bienvenida v4, 0 · Splash): tres cartas en abanico con la palabra de la historia,
+    y entrar o crear cuenta. Sobre verde profundo. %>
+<% content_for :focus, true %>
+<% word = Onboarding::WORDS.fetch(@learn) %>
+<% native = I18n.locale.to_s %>
+<div class="ob ob--deep ob-splash">
+  <%= image_tag "coco-logo.svg", alt: "Coco", class: "ob-logo ob-a" %>
+  <div class="ob-fan" aria-hidden="true">
+    <div class="ob-fan-card ob-fan-card--left">
+      <span class="ob-caption"><%= t(".in_chat") %></span>
+      <span class="ob-fan-term"><%= word[:side1] %></span>
+      <span class="ob-fan-tr"><%= word[:side1_tr][native] || word[:side1_tr].values.first %></span>
+      <span class="cc-chip cc-chip-butter"><%= t("onboarding.tags.expression") %></span>
+    </div>
+    <div class="ob-fan-card ob-fan-card--right">
+      <span class="ob-caption"><%= t(".in_show") %></span>
+      <span class="ob-fan-term"><%= word[:side2] %></span>
+      <span class="ob-fan-tr"><%= word[:side2_tr][native] || word[:side2_tr].values.first %></span>
+      <span class="cc-chip cc-chip-rose"><%= t("onboarding.tags.noun") %></span>
+    </div>
+    <div class="ob-fan-front">
+      <div class="ob-fan-card ob-fan-card--front">
+        <span class="ob-caption"><%= t(".in_song") %></span>
+        <span class="ob-fan-term ob-fan-term--big"><%= word[:term] %></span>
+        <span class="ob-fan-tr"><%= word[:tr][native] || word[:tr].values.first %></span>
+        <span class="ob-fan-foot"><span class="cc-chip cc-chip-<%= word[:tone] %>"><%= t("onboarding.tags.#{word[:tag]}") %></span><span class="ob-fan-add"><%= icon("add") %></span></span>
+      </div>
+    </div>
+  </div>
+  <h1 class="display ob-a ob-d3 ob-draw ob-center"><%= t(".title_lead") %> <%= render "onboarding/scribble", text: t(".title_word"), green: true %></h1>
+  <p class="body ob-muted ob-a ob-d4 ob-center ob-narrow"><%= t(".body") %></p>
+  <div class="ob-actions ob-a ob-d5">
+    <%= link_to t(".signup"), signup_path, class: "cc-btn cc-btn-primary cc-btn-lg cc-btn-full" %>
+    <%= link_to t(".login"), login_path, class: "cc-btn cc-btn-ghost cc-btn-lg cc-btn-full" %>
+    <%= render "shared/locale_switch" %>
+  </div>
+</div>

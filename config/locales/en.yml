@@ -10,6 +10,115 @@ en:
     pt: Portuguese
     it: Italian
     de: German
+  onboarding:
+    back: Back
+    continue: Continue
+    done: Done
+    tags:
+      expression: Expression
+      noun: Noun
+      verb: Verb
+    welcome:
+      in_chat: In a chat
+      in_show: In a show
+      in_song: In a song
+      title_lead: Learn from the life you already
+      title_word: live
+      body: Songs, shows, chats. What you come across becomes what you learn.
+      signup: Create account
+      login: I already have an account
+    show:
+      progress: Welcome progress
+      now_playing: Now playing
+      native:
+        overline: Before we start
+        title: What's your language?
+        body: We'll tell you everything in your language.
+      world:
+        title_lead: A language is learned in its
+        title_word: world
+        body: In songs, shows and conversations with real people. That's where it really sticks.
+      learn:
+        title: Which language do you want to learn?
+        body: For now, English and Spanish.
+        yours: Your language
+        more: More languages
+        soon: Soon
+      escape:
+        title_lead: In real life, words
+        title_word: slip away
+        body: You hear something in a song or a show, you like it… and the next day it's gone.
+      catch:
+        cards: 3 new cards
+        title_lead: Coco gathers
+        title_word: everything
+        title_end: you come across
+        body: "A word from a song, something you didn't know how to say: you keep it in one place, your coco, so it doesn't get lost."
+      level:
+        title_lead: How's your
+        title_end: "?"
+        body: That way Coco knows which words pay off most for you now.
+        label: Level
+        pill: "Level %{n} · %{cefr}"
+        note: You can change it whenever you want.
+        names: [Starting from zero, I know the basics, I can introduce myself, I get by, I can make myself understood, I can hold a conversation, I can follow any conversation, Almost fluent, Fluent, Like a native]
+      day:
+        title: A day with Coco
+        body: Three steps. Swipe to see them.
+        understand: Understand
+        understand_text: Read or listen to something real you like. Tap what you don't understand.
+        communicate: Communicate
+        speaking_soon: Speaking, soon
+        communicate_text: "Write something of your own. A gap or a mistake? That's how you learn: it becomes a card."
+        coco_note: "Coco: in the past, “%{fix}”."
+        review: Review
+        review_text: A few minutes with the cards due today. Not one more.
+      magic:
+        remember: how well you remember it
+        today: Today
+        days4: 4 days
+        weeks3: 3 weeks
+        months4: 4 months
+        yours: It's yours
+        title_lead: You review right before you
+        title_word: forget
+        body: Coco shows you each card when you're about to forget it. What you already know comes back later and later, so you review a little and forget nothing.
+      daily:
+        title_lead: A little,
+        title_word: every day
+        body_html: "A little every day beats a lot once in a while: something to %{understand}, something to %{communicate}, and your cards for the day."
+        understand: understand
+        communicate: communicate
+        per_day: new words a day
+        slider: New words a day
+        your_day: Your day takes
+        understand_min: "Understand %{n} min"
+        communicate_min: "Communicate %{n} min"
+        review_min: "Review %{n} min"
+        note: It's your daily goal on the home screen. Change it whenever you want.
+      applang:
+        overline: One last thing
+        title: Do you want Coco in %{language}?
+        body: If you already read it easily, it's extra practice all day.
+        preview: Your home screen would look like this
+        switch: "Coco in %{language}"
+        switch_label: Coco in the language you're learning
+        advanced: We turned it on because your level is advanced.
+        change: You can change it anytime from the home menu.
+    create:
+      check: Check your language and the one you're learning.
+    first_card:
+      overline: Your first card
+      title_lead: You already have your first
+      title_word: word
+      body: Save it as your first card and review it today.
+      per_day:
+        one: 1 word a day
+        other: "%{count} words a day"
+      add: Add my first card
+      skip: I already know this expression
+    create_first_card:
+      added: "Your first card is in your deck. On to the next one: look up something you want to understand today."
   nav:
     main: Main
     study_now: Study now
@@ -24,6 +133,8 @@ en:
     soon: Soon
   sessions:
     new:
+      title: "Good to see you again"
+      body: "Log in and we'll pick up where you left off."
       preview: "Preview: sign in with %{email} / %{password}. The data here is made up, and searches give a canned answer."
       email: email
       password: password
@@ -34,22 +145,24 @@ en:
       invalid: Wrong email or password.
   registrations:
     new:
-      title: Create account
-      name: your name
-      email: email
-      password: password
-      native: Your language
-      learning: Learning
-      level: Your level
-      level_unknown: I don't know yet
-      invite_code: invite code
+      title: Create your account
+      body: Just the basics. You'll choose the rest in a moment.
+      name: Name
+      name_placeholder: Ana
+      email: Email
+      email_placeholder: you@email.com
+      password: Password
+      password_placeholder: At least 8 characters
+      show: Show
+      hide: Hide
+      invite_code: Invite code
+      invite_placeholder: COCO-0000
+      invite_help: It's in the email with your invitation.
       submit: Create account
       submitting: Creating…
       have_account: I already have an account
     create:
       bad_invite: That invite code doesn't work.
-      same_language: The language you learn has to be different from yours.
-      check_data: Check your details.
   searches:
     new:
       title: Dictionary
