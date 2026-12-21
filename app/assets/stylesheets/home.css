@@ -85,3 +85,34 @@ body:has(.home--searching) .tabbar { display: none; }
 .home-menu-link { color: var(--ink); font: var(--text-body); min-height: var(--touch-min); display: flex; align-items: center; }
 .home-menu-form { display: contents; }
 .home-menu-logout { width: 100%; margin-top: var(--space-2); }
+
+/* «Tu mapa del idioma» (Paco, home.zip del 21/12, Main › "Tu nivel"): cien puntos por banda de frecuencia.
+   El chip es el selector: un <select> transparente encima del texto, para que funcione con el teclado
+   y con el selector del sistema en el iPhone. */
+.home-map { gap: var(--space-4); margin-top: var(--space-4); }
+.home-map-form { display: flex; align-items: center; gap: var(--space-2); }
+.home-map-chip { position: relative; cursor: pointer; }
+.home-map-chip .cc-icon { width: 16px; height: 16px; }
+.home-map-chip:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.home-map-select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.home-map-band[hidden], .home-map-dots[hidden] { display: none; }
+.home-map-band { display: flex; flex-direction: column; gap: var(--space-4); }
+.home-map-figure { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-2); }
+.home-map-figure b { font-size: 34px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em; }
+.home-map-figure span { font-size: 15px; line-height: 20px; color: var(--ink-muted); }
+.home-map-dots { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 6px 5px; }
+.home-map-dot { display: block; aspect-ratio: 1; border-radius: 50%; background: color-mix(in srgb, var(--ink) 28%, transparent); }
+.home-map-dot.is-mastered { background: var(--green); }
+.home-map-dot.is-reviewing { background: var(--orange); }
+.home-map-legend { display: flex; justify-content: space-between; gap: var(--space-3); margin: 0; padding: 0; list-style: none; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-muted); }
+.home-map-legend li { display: flex; align-items: center; gap: 6px; }
+.home-map-legend .home-map-dot { width: 8px; height: 8px; flex: none; }
+.home-map-note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.home-map-how { font-size: 15px; line-height: 20px; color: var(--ink-muted); }
+.home-map-how summary { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch-min); color: var(--ink); font-weight: 500; cursor: pointer; list-style: none; }
+.home-map-how summary::-webkit-details-marker { display: none; }
+.home-map-how summary .cc-icon { width: 16px; height: 16px; transition: transform .2s ease; }
+.home-map-how[open] summary .cc-icon { transform: rotate(180deg); }
+.home-map-how summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-xs); }
+.home-map-how p { margin: 0 0 var(--space-3); }
+@media (prefers-reduced-motion: reduce) { .home-map-how summary .cc-icon { transition: none; } }
