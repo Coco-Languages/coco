@@ -47,6 +47,20 @@ RSpec.describe "Inicio", type: :request do
     expect(page.css(".cc-streak-day.is-today.is-done").size).to eq(1)
   end
 
+  it "pasada la meta, se ve el número real y la barra para lectores de pantalla no pasa del máximo" do
+    user.update!(daily_new_words_goal: 1)
+    %w[llevar traer].each do |word|
+      term = user.captured_terms.create!(language: role.language, term: word)
+      patch "/terminos/#{term.id}/lista"
+    end
+
+    get "/"
+    expect(row("Consume").at_css("b").text).to eq("2/1")
+    bar = row("Consume").at_css("[role=progressbar]")
+    expect([bar["aria-valuenow"], bar["aria-valuemax"], bar["aria-valuetext"]]).to eq(%w[1 1 2/1])
+    expect(bar.at_css(".cc-progress-fill")["style"]).to include("width: 100%")
+  end
+
   it "Repasar muestra las cartas de hoy, o si el mazo está vacío o espera a mañana" do
     card = role.flashcards.create!(card_type: "definition", front: "de madrugada", back: "b")
     get "/"
