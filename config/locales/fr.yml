@@ -189,8 +189,8 @@ fr:
         pending: pas encore
       today:
         title: Ta progression du jour
-        understand: Comprendre
-        understand_aria: "Comprendre : nouveaux mots du jour"
+        understand: Consommer
+        understand_aria: "Consommer : nouveaux mots du jour"
         communicate: Communiquer
         review: Réviser
         review_aria: "Réviser : cartes du jour"
@@ -351,7 +351,7 @@ fr:
         one: Il te reste 1 nouveau mot
         other: "Il te reste %{count} nouveaux mots"
       ready: Fait
-      continue_understand: Continuer avec Comprendre
+      continue_understand: Continuer avec Consommer
       home: Retour à l'accueil
       streak_lead: Déjà
       streak_days:

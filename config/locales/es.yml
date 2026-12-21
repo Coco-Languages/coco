@@ -190,8 +190,8 @@ es:
         pending: pendiente
       today:
         title: Avance de hoy
-        understand: Entender
-        understand_aria: "Entender: palabras nuevas de hoy"
+        understand: Consumir
+        understand_aria: "Consumir: palabras nuevas de hoy"
         communicate: Comunicarte
         review: Repasar
         review_aria: "Repasar: cartas de hoy"
@@ -352,7 +352,7 @@ es:
         one: Te falta 1 palabra nueva
         other: "Te faltan %{count} palabras nuevas"
       ready: Listo
-      continue_understand: Seguir con Entender
+      continue_understand: Seguir con Consumir
       home: Volver al inicio
       streak_lead: "¡Llevas"
       streak_days:
