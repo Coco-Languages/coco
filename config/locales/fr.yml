@@ -51,6 +51,28 @@ fr:
       same_language: La langue que tu apprends doit être différente de la tienne.
       check_data: Vérifie tes informations.
   searches:
+    language_map:
+      title: Ta carte de la langue
+      pick: Choisis un niveau de la carte
+      level: Niveau %{level}
+      option: "Niveau %{level} · %{label} · %{range}"
+      see: Voir
+      thousands: " "
+      words_in_band: "mots · %{label} · %{range}"
+      mastered_of: maîtrisé sur %{words} mots
+      dots_aria: "Niveau %{level} : %{mastered} % maîtrisé, %{reviewing} % en révision"
+      dots_aria_empty: "Cent points vides, chacun 1 % des mots de ce niveau. Pas encore tes données."
+      beyond: Ce niveau comprend tous les mots qui viennent après les 20 000 plus fréquents. Comme il n'a pas de limite fixe, on n'y montre pas de points. C'est toi qui choisis ceux que tu veux apprendre.
+      legend: Ce que veut dire chaque couleur
+      mastered: Maîtrisés
+      reviewing: En révision
+      todo: À voir
+      soon: Bientôt tu verras tes mots ici. Un point vide ne veut pas dire que tu ne connais pas ces mots.
+      how:
+        title: Comment ça marche ?
+        frequency: "Quelques mots reviennent encore et encore. C'est pourquoi Coco classe les mots par fréquence : tu peux commencer par ceux que tu rencontreras le plus en lisant et en écoutant."
+        dots: "Les neuf premiers niveaux ont cent points chacun. Chaque point représente 1 % des mots de ce niveau."
+        colors: "Quand Coco saura quels mots de chaque niveau tu maîtrises, les points se rempliront : vert pour ceux que tu maîtrises, orange pour ceux que tu révises, vides pour ceux qu'il n'a pas encore vus avec toi. D'ici là, la carte ne devine pas."
     new:
       title: Dictionnaire
       soon: Bientôt

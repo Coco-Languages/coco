@@ -1,0 +1,70 @@
+<%# «Tu mapa del idioma» (Paco, coco-hq/design/exports/2026-12-21/home.zip, Main › "Tu nivel" y Mapa):
+    las bandas de frecuencia de dictionary.levels, cien puntos por banda. Sin datos todavía (LanguageMap, armado en ApplicationController#load_home):
+    los puntos salen vacíos y no hay porcentajes (Michael, 21/12). Se ven todas las bandas con el
+    selector; sin JS, el selector manda ?mapa=N. %>
+<% map = @language_map %>
+<% shown = params[:mapa].to_i.between?(1, 10) ? params[:mapa].to_i : map.default_level %>
+<% words = ->(n) { number_with_delimiter(n, delimiter: t(".thousands")) } %>
+<section class="cc-panel cc-panel-glass home-map" aria-labelledby="home-map-title" data-controller="language-map">
+  <div class="cc-panel-head">
+    <h2 class="cc-panel-title" id="home-map-title"><%= t(".title") %></h2>
+    <%= form_with url: root_path, method: :get, class: "home-map-form", local: true do %>
+      <span class="cc-chip cc-chip-glass cc-chip-lg home-map-chip">
+        <span data-language-map-target="chip"><%= t(".level", level: shown) %></span><%= icon("chevron-down") %>
+        <select name="mapa" class="home-map-select" aria-label="<%= t(".pick") %>" data-language-map-target="select" data-action="language-map#show">
+          <% DictionaryHelper::LEVELS.each do |level| %>
+            <% info = level_info(level) %>
+            <option value="<%= level %>" data-short="<%= t(".level", level: level) %>" <%= "selected" if level == shown %>><%= t(".option", level: level, label: info[:label], range: info[:range]) %></option>
+          <% end %>
+        </select>
+      </span>
+      <noscript><button class="cc-btn cc-btn-secondary cc-btn-sm" type="submit"><%= t(".see") %></button></noscript>
+    <% end %>
+  </div>
+
+  <% DictionaryHelper::LEVELS.each do |level| %>
+    <% info = level_info(level) %>
+    <div class="home-map-band" data-language-map-target="band" data-level="<%= level %>" data-dots="<%= LanguageMap::MAPPED_LEVELS.include?(level) %>" <%= "hidden" unless level == shown %>>
+      <% if LanguageMap::MAPPED_LEVELS.include?(level) %>
+        <% band = map.band(level) %>
+        <p class="home-map-figure">
+          <% if band.data? %>
+            <b><%= band.percent(band.mastered) %> %</b> <span><%= t(".mastered_of", words: words.(band.words)) %></span>
+          <% else %>
+            <b><%= words.(band.words) %></b> <span><%= t(".words_in_band", label: info[:label], range: info[:range]) %></span>
+          <% end %>
+        </p>
+        <% if band.data? %>
+          <div class="home-map-dots" role="img" aria-label="<%= t(".dots_aria", level: level, mastered: band.percent(band.mastered), reviewing: band.percent(band.reviewing)) %>">
+            <% band.dots.each do |state| %><span class="home-map-dot is-<%= state %>"></span><% end %>
+          </div>
+        <% end %>
+      <% else %>
+        <p class="home-map-figure"><b><%= info[:range] %></b> <span><%= info[:label] %></span></p>
+        <p class="home-map-note"><%= t(".beyond") %></p>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%# Sin datos, las nueve bandas tienen los mismos cien puntos vacíos: una sola rejilla, escondida en la
+      banda 10 (revisión de Michael a coco#97: nueve rejillas iguales eran 900 puntos en cada carga). %>
+  <% unless map.data? %>
+    <div class="home-map-dots" role="img" aria-label="<%= t(".dots_aria_empty") %>" data-language-map-target="grid" <%= "hidden" unless LanguageMap::MAPPED_LEVELS.include?(shown) %>>
+      <% LanguageMap::DOTS.times do %><span class="home-map-dot is-todo"></span><% end %>
+    </div>
+  <% end %>
+
+  <ul class="home-map-legend" aria-label="<%= t(".legend") %>">
+    <li><span class="home-map-dot is-mastered" aria-hidden="true"></span><%= t(".mastered") %></li>
+    <li><span class="home-map-dot is-reviewing" aria-hidden="true"></span><%= t(".reviewing") %></li>
+    <li><span class="home-map-dot is-todo" aria-hidden="true"></span><%= t(".todo") %></li>
+  </ul>
+  <% unless map.data? %><p class="home-map-note home-map-soon"><%= t(".soon") %></p><% end %>
+
+  <details class="home-map-how">
+    <summary><%= t(".how.title") %><%= icon("chevron-down") %></summary>
+    <p><%= t(".how.frequency") %></p>
+    <p><%= t(".how.dots") %></p>
+    <p><%= t(".how.colors") %></p>
+  </details>
+</section>
