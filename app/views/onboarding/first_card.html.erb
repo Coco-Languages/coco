@@ -15,7 +15,7 @@
     <div class="ob-final-chips ob-a ob-d5">
       <span class="cc-chip cc-chip-neutral"><%= t("languages.#{current_language.language.code}") %></span>
       <% if level %><span class="cc-chip cc-chip-neutral"><%= t("onboarding.show.level.pill", n: level, cefr: Onboarding::LEVEL_CEFR[level - 1]) %></span><% end %>
-      <span class="cc-chip cc-chip-neutral"><%= t(".per_day", count: current_user.daily_goal || DailyActivity::DEFAULT_GOAL) %></span>
+      <span class="cc-chip cc-chip-neutral"><%= t(".per_day", count: current_user.daily_new_words_goal || DailyActivity::DEFAULT_NEW_WORDS_GOAL) %></span>
     </div>
   </div>
   <div class="ob-actions ob-a ob-d6">

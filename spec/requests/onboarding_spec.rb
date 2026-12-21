@@ -59,13 +59,13 @@ RSpec.describe "Bienvenida", type: :request do
 
   it "al terminar guarda tus idiomas, tu nivel, tu meta y el idioma de la app" do
     sign_in
-    post "/bienvenida", params: { native: "es", learn: "en", level: "8", daily_goal: "12", app_in_target: "1" }
+    post "/bienvenida", params: { native: "es", learn: "en", level: "8", daily_new_words_goal: "12", app_in_target: "1" }
     expect(response).to redirect_to("/bienvenida/primera-carta")
     user.reload
     expect(user.native_language.code).to eq("es")
     expect(user.active_language.language.code).to eq("en")
     expect(user.active_language.fluency_level).to eq(8)
-    expect(user.daily_goal).to eq(12)
+    expect(user.daily_new_words_goal).to eq(12)
     expect(cookies[:locale]).to eq("en") # Coco en el idioma que aprendes
 
     get "/bienvenida"
@@ -74,15 +74,15 @@ RSpec.describe "Bienvenida", type: :request do
 
   it "no acepta el mismo idioma ni uno que no se ofrece" do
     sign_in
-    post "/bienvenida", params: { native: "es", learn: "es", level: "3", daily_goal: "7" }
+    post "/bienvenida", params: { native: "es", learn: "es", level: "3", daily_new_words_goal: "7" }
     expect(response).to redirect_to("/bienvenida?native=es")
-    post "/bienvenida", params: { native: "es", learn: "de", level: "3", daily_goal: "7" }
+    post "/bienvenida", params: { native: "es", learn: "de", level: "3", daily_new_words_goal: "7" }
     expect(user.reload.user_languages).to be_empty
   end
 
   it "«Añadir mi primera carta» la deja lista para repasar ya, y cuenta para Consumir y la racha" do
     sign_in
-    post "/bienvenida", params: { native: "es", learn: "en", level: "4", daily_goal: "7", app_in_target: "0" }
+    post "/bienvenida", params: { native: "es", learn: "en", level: "4", daily_new_words_goal: "7", app_in_target: "0" }
     get "/bienvenida/primera-carta"
     expect(page.at_css(".ob-final-term").text).to eq("figure out")
     expect(page.at_css(".ob-final-card .reading-sm").text).to eq("entender, resolver")
@@ -107,7 +107,7 @@ RSpec.describe "Bienvenida", type: :request do
 
   it "«Ya conozco esta expresión» va al inicio sin carta; en español aprendes «me cayó el veinte»" do
     sign_in
-    post "/bienvenida", params: { native: "en", learn: "es", level: "2", daily_goal: "5", app_in_target: "0" }
+    post "/bienvenida", params: { native: "en", learn: "es", level: "2", daily_new_words_goal: "5", app_in_target: "0" }
     get "/bienvenida/primera-carta"
     expect(page.at_css(".ob-final-term").text).to eq("me cayó el veinte")
     expect(page.at_css(".ob-actions a")["href"]).to eq("/")

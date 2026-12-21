@@ -20,7 +20,7 @@
     <%= hidden_field_tag :native, @native, data: { onboarding_target: "native" } %>
     <%= hidden_field_tag :learn, @learn_selected, data: { onboarding_target: "learn" } %>
     <%= hidden_field_tag :level, Onboarding::DEFAULT_LEVEL, data: { onboarding_target: "level" } %>
-    <%= hidden_field_tag :daily_goal, DailyActivity::DEFAULT_GOAL, data: { onboarding_target: "goal" } %>
+    <%= hidden_field_tag :daily_new_words_goal, DailyActivity::DEFAULT_NEW_WORDS_GOAL, data: { onboarding_target: "goal" } %>
     <%= hidden_field_tag :app_in_target, 0, data: { onboarding_target: "appLang" } %>
 
     <%# 2 · Tu idioma: elegirlo recarga la página en ese idioma %>
@@ -211,14 +211,14 @@
       <div class="ob-actions"><button type="button" class="cc-btn cc-btn-primary cc-btn-lg cc-btn-full" data-action="onboarding#next"><%= t("onboarding.continue") %></button></div>
     </section>
 
-    <%# 10 · Poco, pero cada día: la meta diaria (users.daily_goal) y los minutos que toma.
+    <%# 10 · Poco, pero cada día: la meta diaria (users.daily_new_words_goal) y los minutos que toma.
         Sin "el 95 % en N meses" (Michael, 21/12): queda para cuando haya un cálculo con datos reales. %>
     <section class="ob-step" data-onboarding-target="step" data-step="daily" hidden>
       <h1 class="title-1 ob-a ob-draw"><%= t(".daily.title_lead") %> <%= render "onboarding/scribble", text: t(".daily.title_word") %></h1>
       <p class="reading-sm ob-muted ob-a ob-d1"><%= t(".daily.body_html", understand: tag.span(t(".daily.understand"), class: "ob-sky ob-strong"), communicate: tag.span(t(".daily.communicate"), class: "ob-orange ob-strong")) %></p>
       <div class="ob-box ob-a ob-d3">
-        <div class="ob-goal"><span class="ob-goal-n" data-onboarding-target="goalNumber"><%= DailyActivity::DEFAULT_GOAL %></span><span class="callout ob-muted"><%= t(".daily.per_day") %></span></div>
-        <input class="ob-range" type="range" min="<%= Onboarding::GOAL_RANGE.min %>" max="<%= Onboarding::GOAL_RANGE.max %>" step="1" value="<%= DailyActivity::DEFAULT_GOAL %>"
+        <div class="ob-goal"><span class="ob-goal-n" data-onboarding-target="goalNumber"><%= DailyActivity::DEFAULT_NEW_WORDS_GOAL %></span><span class="callout ob-muted"><%= t(".daily.per_day") %></span></div>
+        <input class="ob-range" type="range" min="<%= Onboarding::GOAL_RANGE.min %>" max="<%= Onboarding::GOAL_RANGE.max %>" step="1" value="<%= DailyActivity::DEFAULT_NEW_WORDS_GOAL %>"
                aria-label="<%= t(".daily.slider") %>" data-onboarding-target="range" data-action="input->onboarding#setGoal">
         <div class="ob-rule"></div>
         <div class="ob-total"><span class="callout ob-muted"><%= t(".daily.your_day") %></span><span class="ob-total-n">≈ <span data-onboarding-target="totalMinutes"></span> min</span></div>

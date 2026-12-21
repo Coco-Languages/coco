@@ -11,7 +11,7 @@ module Onboarding
   NATIVES = %w[es en fr].freeze # los idiomas de la interfaz; "Otro" de Paco espera (sin idioma para él)
   LEARNS = %w[en es].freeze     # "Por ahora, inglés y español" (Paco)
   DEFAULT_LEVEL = 4             # el "Me defiendo" que Paco deja marcado
-  GOAL_RANGE = 3..20            # el deslizador de Paco; 7 por defecto (DailyActivity::DEFAULT_GOAL)
+  GOAL_RANGE = 3..20            # el deslizador de Paco; 7 por defecto (DailyActivity::DEFAULT_NEW_WORDS_GOAL)
 
   # Minutos al día (Paco, cálculo de ejemplo; Michael, 21/12: quedan los minutos, sin el 95 %)
   MINUTES_UNDERSTAND = 5

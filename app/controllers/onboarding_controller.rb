@@ -25,7 +25,7 @@ class OnboardingController < ApplicationController
     @learn = @learn_selected || "en"
   end
 
-  # POST /bienvenida: native, learn, level, daily_goal, app_in_target
+  # POST /bienvenida: native, learn, level, daily_new_words_goal, app_in_target
   def create
     return redirect_to root_path if current_language
 
@@ -36,9 +36,9 @@ class OnboardingController < ApplicationController
     end
 
     level = params[:level].to_i.clamp(1, 10)
-    goal = params[:daily_goal].to_i.clamp(Onboarding::GOAL_RANGE.min, Onboarding::GOAL_RANGE.max)
+    goal = params[:daily_new_words_goal].to_i.clamp(Onboarding::GOAL_RANGE.min, Onboarding::GOAL_RANGE.max)
     User.transaction do
-      current_user.update!(daily_goal: goal)
+      current_user.update!(daily_new_words_goal: goal)
       current_user.user_languages.create!(language: Language.for_code!(native), native: true)
       current_user.user_languages.create!(language: Language.for_code!(learn), active: true, fluency_level: level)
     end
