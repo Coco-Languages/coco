@@ -31,6 +31,10 @@ html, body {
 
 .tabbar-item { text-decoration: none; }
 .tabbar-item .cc-icon { width: var(--icon-md); height: var(--icon-md); }
+/* cinco pestañas: cada una tan ancha como su nombre (Paco, TabBar) */
+.tabbar .cc-tabbar-items { justify-content: space-between; }
+.tabbar .tabbar-item { flex: 1 1 auto; min-width: 48px; padding: 0 var(--space-1); }
+.tabbar-item--soon { cursor: default; color: var(--ink-disabled); }
 
 /* button_to envuelve el botón en un <form>: que no rompa las filas de acciones */
 .aidict-actions form, .aidict-grades form { display: contents; }

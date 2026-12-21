@@ -30,8 +30,9 @@ class CapturedTerm < ApplicationRecord
   }
 
   # Una entrada ya aprendida (tiene carta) no vuelve a la lista: con la deduplicación, volver a
-  # buscar algo que ya está en tu mazo devuelve esa misma entrada.
+  # buscar algo que ya está en tu mazo devuelve esa misma entrada. listed_at guarda la primera vez
+  # (Entender y la racha del inicio, DailyActivity): volver a guardarla no la cuenta otra vez.
   def add_to_list!
-    update!(state: :on_list) unless state_learned?
+    update!(state: :on_list, listed_at: listed_at || Time.current) unless state_learned?
   end
 end

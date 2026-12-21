@@ -1,27 +1,40 @@
 import { Controller } from "@hotwired/stimulus"
 
-// El inicio: la búsqueda empieza en un solo campo y se abre (pestañas, contexto, botón) en cuanto
-// escribes algo (idea de Paco; Michael, revisión de coco#89). Con la palabra ya puesta (?word=, el
-// Atajo de iOS) llega abierta. Sin JS se ve todo abierto. La puerta "Entender" pone el cursor ahí.
+// El inicio de Paco: la píldora "Buscar en el diccionario" abre la búsqueda encima del inicio (con
+// el fondo desenfocado), y "Cancelar" la cierra. Sin JS, la píldora es un enlace a /?focus=1, que llega
+// abierta. El menú (☰) es un <dialog> en forma de hoja.
 export default class extends Controller {
-  static targets = ["search"]
+  static targets = ["menu"]
 
-  connect() {
-    if (!this.hasSearchTarget) return
-    const word = this.searchTarget.querySelector("#word")
-    const open = this.searchTarget.dataset.homeExpandedValue === "true" || (word && word.value.trim() !== "")
-    this.searchTarget.classList.toggle("home-search--compact", !open)
-  }
-
-  expand() {
-    if (this.hasSearchTarget) this.searchTarget.classList.remove("home-search--compact")
-  }
-
-  focusSearch(event) {
-    const input = document.getElementById("word")
-    if (!input) return
+  openSearch(event) {
     event.preventDefault()
-    input.scrollIntoView({ behavior: "smooth", block: "center" })
-    input.focus({ preventScroll: true })
+    this.element.classList.add("home--searching")
+    const word = this.element.querySelector("#word")
+    if (word) word.focus()
+  }
+
+  closeSearch(event) {
+    event.preventDefault()
+    this.element.classList.remove("home--searching")
+  }
+
+  clearWord() {
+    const word = this.element.querySelector("#word")
+    if (!word) return
+    word.value = ""
+    word.focus()
+  }
+
+  openMenu() {
+    if (this.hasMenuTarget && this.menuTarget.showModal) this.menuTarget.showModal()
+  }
+
+  closeMenu() {
+    if (this.hasMenuTarget) this.menuTarget.close()
+  }
+
+  // un toque fuera de la hoja (en el fondo del <dialog>) la cierra
+  closeMenuOutside(event) {
+    if (event.target === this.menuTarget) this.closeMenu()
   }
 }

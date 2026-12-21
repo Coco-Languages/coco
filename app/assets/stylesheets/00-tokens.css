@@ -1,4 +1,4 @@
-/* Tokens del sistema de diseño de Paco: copia de coco-hq/design/system/tokens.css (19/12/2026).
+/* Tokens del sistema de diseño de Paco: copia de coco-hq/design/system/tokens.css (19/12/2026; --scrim del 20/12).
    La fuente de verdad está en coco-hq; un cambio se hace allá y se vuelve a copiar aquí. */
 /* Coco — generated from tokens.json */
 :root, [data-theme="dark"] {
@@ -11,6 +11,7 @@
   --glass-panel: rgba(255, 255, 255, 0.08); /* Solo en el home con imagen: relleno de paneles (Panel glass). Blanco neutro translúcido, sin tinte: el color lo pone la foto. Siempre con backdrop-filter: blur(24px) y glass-line. */
   --glass-pill: rgba(255, 255, 255, 0.14); /* Solo sobre imagen: píldoras y controles dentro de paneles glass (Chip glass, selectores). Blanco neutro, un paso más claro que el panel. */
   --glass-line: rgba(255, 255, 255, 0.12); /* Borde de 1px de paneles y píldoras glass: separa el vidrio de la foto. */
+  --scrim: linear-gradient(180deg, rgba(18, 20, 20, 0.30) 0%, rgba(18, 20, 20, 0.55) 55%, rgba(18, 20, 20, 0.85) 100%); /* Velo sobre la foto del home (Backdrop): oscurece abajo para que el texto se lea. Copiado de la exportación de Paco del 20/12/2026. */
   --line: rgba(244, 241, 230, 0.10); /* Bordes de tarjetas y divisores. Decorativo: nunca es la única pista de un estado. */
   --line-strong: rgba(244, 241, 230, 0.40); /* Borde de controles (campos, botón outline). Cumple 3:1 sobre bg y surface-1. */
   --ink: #f4f1e6; /* Texto principal en crema cálido, nunca blanco puro. Sobre bg, surface-1/2/3, green-soft y deep-green (≥10:1). */

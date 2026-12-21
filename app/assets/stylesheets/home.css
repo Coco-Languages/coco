@@ -1,59 +1,81 @@
-/* El inicio ligero (searches/new): Backdrop + paneles de vidrio de Paco, sobre su boceto de escritorio
-   (coco-hq/design/dashboard/desktop-v1.png). Sale cuando lleguen sus diseños del celular. */
+/* El inicio de Paco (searches/new; coco-hq/design/exports/2026-12-20/home.zip, Main y TabBar): fotos que
+   se turnan con el velo (--scrim), la búsqueda en una píldora, la racha y el avance de hoy en vidrio. */
 
-/* El velo del Backdrop: su README lo pide ("degradado de 30 % a 85 % de bg-deep") pero tokens.css no
-   lo trae (19/12). Aquí hasta que entre en coco-hq/design/system/tokens.css. */
-:root { --scrim: linear-gradient(180deg, rgba(18, 20, 20, 0.3) 0%, rgba(18, 20, 20, 0.85) 100%); }
-
-/* La foto de Paco (Hugues de Buyer-Mimeure, Unsplash lQPEChtLjUo; licencia de Unsplash, sin crédito
-   obligatorio), en WebP a 2576 px de ancho (~290 KB): en el celular la imagen se escala por la altura.
-   Debajo, un degradado oscuro de cielo y monte que se ve mientras la foto carga.
-   En vertical se ve una franja angosta: la centramos un poco a la izquierda del medio, en el sol y
-   los picos, y el velo (--scrim) oscurece el pasto de abajo para que el texto se lea. */
+/* La página entera es el #search-page: la cabeza de una búsqueda reemplaza lo de adentro y se ve sobre
+   el fondo de siempre (las fotos son hijos y se van con ella). */
 .home {
-  --home-photo-fallback: radial-gradient(120% 60% at 70% 0%, #5c4a6b 0%, transparent 60%),
-                         radial-gradient(90% 50% at 10% 20%, #8a5a4a 0%, transparent 55%),
-                         linear-gradient(180deg, #3a3550 0%, #2b3b2e 55%, #121414 100%);
-  background-image: url("home-landscape.webp"), var(--home-photo-fallback);
-  background-position: 40% center;
+  position: relative;
+  isolation: isolate;
   margin: calc(-1 * (env(safe-area-inset-top) + 12px)) calc(-1 * var(--space-5)) 0;
   min-height: 100vh;
   min-height: 100dvh;
-  /* el relleno va aquí y no en .home-body: la cabeza de una búsqueda reemplaza lo de adentro */
-  padding: calc(env(safe-area-inset-top) + var(--space-6)) var(--space-5) calc(env(safe-area-inset-bottom) + 110px);
+  padding: calc(env(safe-area-inset-top) + var(--space-2)) var(--space-5) calc(env(safe-area-inset-bottom) + 120px);
+  box-sizing: border-box;
 }
 
-.home-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
+/* Las fotos (Paco; y la de Michael, al final), fijas detrás de todo: la que entra se funde encima de
+   la que sale (carousel_controller.js). Debajo, el fondo oscuro mientras cargan. */
+.home-photos, .home-scrim, .home-veil { position: fixed; inset: 0; pointer-events: none; }
+.home-photos { z-index: -3; background: var(--bg-deep); }
+.home-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.home-photo.is-shown { opacity: 1; z-index: 2; transition: opacity 1.2s ease; }
+.home-photo.is-leaving { opacity: 1; z-index: 1; }
+.home-scrim { z-index: -2; background: var(--scrim); }
+/* Al buscar, el fondo se desenfoca detrás de la búsqueda */
+.home-veil { z-index: -1; background: rgba(18, 20, 20, 0.5); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); opacity: 0; transition: opacity .25s ease; }
+.home--searching .home-veil { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .home-photo.is-shown, .home-veil { transition: none; } }
 
-.home-brand {
-  margin: 0 0 var(--space-6);
-  font-family: var(--font-sans);
-  font-weight: 600;
-  font-size: 22px;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  color: var(--ink);
-}
+.home-main { display: flex; flex-direction: column; }
+.home--searching .home-main { display: none; }
+.home:not(.home--searching) .home-search { display: none; }
+/* la barra de pestañas se esconde mientras buscas, como en el prototipo */
+body:has(.home--searching) .tabbar { display: none; }
 
-/* La búsqueda, en su panel de vidrio; los campos, en el vidrio más claro de las píldoras */
-.home-search .aidict-input { background: var(--glass-pill); border-color: var(--glass-line); }
-.home-search .aidict-tabs { background: var(--glass-pill); }
+.home-header { display: flex; align-items: center; justify-content: space-between; height: 56px; }
+.home-logo { height: 26px; width: auto; display: block; }
 
-.home-doors { display: flex; flex-direction: column; gap: var(--space-3); }
-@media (min-width: 720px) { .home-doors { flex-direction: row; } .home-door { flex: 1; } }
+/* La píldora: baja en la foto y se queda pegada arriba al desplazar */
+.home-trigger { position: sticky; top: calc(env(safe-area-inset-top) + var(--space-2)); z-index: 2; margin-top: clamp(40px, 16vh, 170px); text-decoration: none; }
+.home-trigger .cc-field-box { box-shadow: inset 0 0 0 1px var(--glass-line); }
+.home-trigger-text { flex: 1; font-size: 17px; line-height: 22px; color: var(--ink-muted); }
+.home-trigger .cc-icon { color: var(--ink); }
 
-.home-door { text-decoration: none; gap: var(--space-2); }
-.home-door .cc-icon { color: var(--ink-muted); width: var(--icon-md); height: var(--icon-md); }
-.home-door-text { margin: 0; font: var(--text-body); color: var(--ink-muted); }
-.home-door--soon .cc-panel-title, .home-door--soon .home-door-text { color: var(--ink-subtle); }
-.home-door .cc-progress-track { background: var(--glass-pill); margin-top: var(--space-2); }
+.home-streak { display: flex; flex-direction: column; gap: var(--space-4); margin: clamp(96px, 24vh, 240px) var(--space-1) 0; }
+.home-streak-count .cc-icon { width: 14px; height: 14px; color: var(--orange); }
+.home-streak .cc-streak-dot .cc-icon { width: 18px; height: 18px; stroke-width: 2; }
 
-/* La búsqueda compacta: un solo campo hasta que escribes algo (home_controller.js). Enter busca. */
-.home-search--compact .aidict-tabs,
-.home-search--compact .aidict-input--context,
-.home-search--compact .aidict-btn-search { display: none; }
-.home-search--compact .aidict-input--word { margin: 0; }
+.home-today { gap: 18px; margin-top: var(--space-8); }
+.home-row { display: block; color: var(--ink); text-decoration: none; border-radius: 12px; }
+.home-row:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.home-row .cc-progress-head > span { font-size: 15px; line-height: 20px; color: var(--ink); }
+.home-row .cc-progress-track { display: block; background: var(--glass-pill); }
+.home-row .cc-progress-fill { display: block; }
+.home-row--soon .cc-progress-head b { color: var(--ink-muted); font-weight: 500; }
+
+/* La búsqueda abierta (searches/_home_form) */
+.home-search { padding-top: var(--space-8); }
+.home-form { display: flex; flex-direction: column; gap: var(--space-4); }
+.home-form-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.home-seg { background: var(--glass-pill); box-shadow: inset 0 0 0 1px var(--glass-line); }
+.home-seg .cc-seg-opt { position: relative; display: inline-flex; align-items: center; }
+.home-seg input { position: absolute; opacity: 0; pointer-events: none; }
+.home-seg .cc-seg-opt:has(input:checked) { background: var(--ink); color: var(--ink-inverse); font-weight: 600; }
+.home-seg .cc-seg-opt:has(input:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.home-cancel { color: var(--ink); font: 500 17px/22px var(--font-sans); text-decoration: none; padding: 0 var(--space-1); min-height: var(--touch-min); display: inline-flex; align-items: center; }
+.home-form .cc-field-box { background: var(--glass-panel); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); box-shadow: inset 0 0 0 1px var(--glass-line); }
+.home-form .cc-field-box:focus-within { box-shadow: inset 0 0 0 2px var(--green); }
+.home-form .cc-field-help { color: var(--ink-muted); }
+.home-form input[type="search"]::-webkit-search-cancel-button { display: none; }
+.home-clear { width: 36px; height: 36px; margin-right: calc(-1 * var(--space-2)); color: var(--ink); }
+.home-form-actions { display: flex; justify-content: flex-end; }
+.home-form-actions .cc-btn { min-width: 148px; }
+
+/* El menú: una hoja (BottomSheet) en un <dialog> */
+.home-menu { margin: auto auto 0; padding: 0; border: 0; width: 100%; max-width: 560px; background: transparent; color: var(--ink); }
+.home-menu::backdrop { background: rgba(18, 20, 20, 0.55); }
+.home-menu-body { padding-top: var(--space-4); }
+.home-menu-body .aidict-locale-switch { margin: 0; }
+.home-menu-link { color: var(--ink); font: var(--text-body); min-height: var(--touch-min); display: flex; align-items: center; }
+.home-menu-form { display: contents; }
+.home-menu-logout { width: 100%; margin-top: var(--space-2); }
