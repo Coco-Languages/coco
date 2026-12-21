@@ -349,24 +349,24 @@ RSpec.describe "App web", type: :request do
   describe "idioma de la interfaz" do
     it "sigue el idioma nativo (inglés aquí)" do
       get "/lista"
-      expect(response.body).to include('lang="en"', "Captured terms", "My level in", "A few words show up far more")
+      expect(response.body).to include('lang="en"', "My list", "My level in", "A few words show up far more")
     end
 
     it "un nativo de español la ve en español" do
       user.user_languages.find_by(native: true).update!(language: create(:language, :español))
       get "/lista"
-      expect(response.body).to include('lang="es"', "Términos capturados", "Mi nivel en")
+      expect(response.body).to include('lang="es"', "Mi lista", "Mi nivel en")
     end
 
     it "un nativo de francés la ve en francés" do
       user.user_languages.find_by(native: true).update!(language: create(:language, :francés))
       get "/lista"
-      expect(response.body).to include('lang="fr"', "Termes capturés", "Mon niveau en")
+      expect(response.body).to include('lang="fr"', "Ma liste", "Mon niveau en")
     end
 
     it "?locale= la cambia y se queda en una cookie" do
       get "/lista", params: { locale: "es" }
-      expect(response.body).to include("Términos capturados")
+      expect(response.body).to include("Mi lista")
       # el selector dice qué cambia y marca el actual
       expect(response.body).to include("Idioma de la interfaz:", '<span class="aidict-locale-switch-current" aria-current="true">Español</span>')
       get "/estudiar"

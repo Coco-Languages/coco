@@ -67,10 +67,19 @@ fr:
       failed: La recherche a échoué. Réessaie.
   terms:
     index:
-      title: Termes capturés
-      empty: Ta liste est vide. Cherche quelque chose dans le dictionnaire et appuie sur « Ajouter à ma liste ».
+      title: Ma liste
+      count:
+        one: 1 mot enregistré
+        other: "%{count} mots enregistrés"
+      empty_title: Pas encore de mots enregistrés
+      empty_body: Ceux que tu ajoutes depuis le dictionnaire apparaîtront ici, classés selon ce qui te sert le plus maintenant.
+      empty_action: Chercher un mot
       top: Le plus important maintenant
       rest: Tout le reste
+      freq_aria: "Fréquence : %{level}. Touche pour voir ce que ça veut dire"
+      freq_of: Fréquence de
+      freq_why: "Coco classe ta liste ainsi : d'abord ce que tu croiseras le plus souvent à ton niveau."
+      freq_ok: Compris
     show:
       back: "← Retour à la liste"
       new_search: "Chercher un autre mot…"

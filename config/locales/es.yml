@@ -68,10 +68,19 @@ es:
       failed: La búsqueda falló. Intenta de nuevo.
   terms:
     index:
-      title: Términos capturados
-      empty: Tu lista está vacía. Busca algo en el diccionario y dale “Agregar a mi lista”.
+      title: Mi lista
+      count:
+        one: 1 palabra guardada
+        other: "%{count} palabras guardadas"
+      empty_title: Aún no guardas palabras
+      empty_body: Las que agregues desde el diccionario aparecerán aquí, ordenadas por lo que más te rinde ahora.
+      empty_action: Buscar una palabra
       top: Lo más importante ahora
       rest: Todo lo demás
+      freq_aria: "Frecuencia: %{level}. Toca para ver qué quiere decir"
+      freq_of: Frecuencia de
+      freq_why: "Coco ordena tu lista con esto: primero lo que vas a encontrar más seguido en tu nivel."
+      freq_ok: Entendido
     show:
       back: "← Volver a la lista"
       new_search: "Buscar otra palabra…"

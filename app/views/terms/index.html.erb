@@ -1,23 +1,56 @@
-<div class="aidict-page">
-  <div class="aidict-header">
-    <h1 class="aidict-title"><%= t(".title") %></h1>
-  </div>
+<%# Mi lista, con el diseño de Paco (coco-hq/design/exports/2026-12-20/home.zip, MiLista): fondo liso,
+    WordRow, SectionLabel, EmptyState y BottomSheet del sistema. Ordenada por la banda de frecuencia
+    (CapturedTerm.prioritized_list). Con tu nivel fijado, dos secciones por el veredicto (CaptureVerdict):
+    lo que vale ahora y lo demás; sin nivel, las 5 primeras y el resto, como antes. La píldora de
+    frecuencia dice solo la palabra (sin "300–600": la banda es una estimación de la IA, y el número
+    parece exacto); al tocarla, la explicación en una hoja (Michael, 20/12, con la recomendación de
+    Claude). %>
+<div class="aidict-page mylist" data-controller="freqsheet">
+  <header class="mylist-head">
+    <h1 class="mylist-title"><%= t(".title") %></h1>
+    <% if @terms.any? %><p class="mylist-count"><%= t(".count", count: @terms.size) %></p><% end %>
+  </header>
 
   <%= render "dictionary/level_picker" %>
 
   <% if @terms.empty? %>
-    <p class="aidict-notice"><%= t(".empty") %></p>
-  <% else %>
-    <h2 class="aidict-subtitle"><%= t(".top") %></h2>
-    <div class="aidict-rows">
-      <%= render partial: "terms/row", collection: @terms.first(5), as: :term, locals: { highlighted: true } %>
+    <div class="cc-empty mylist-empty">
+      <h2 class="cc-empty-title"><%= t(".empty_title") %></h2>
+      <p class="cc-empty-body"><%= t(".empty_body") %></p>
+      <%= link_to t(".empty_action"), root_path(focus: 1), class: "cc-btn cc-btn-secondary cc-empty-action" %>
     </div>
-    <% if @terms.size > 5 %>
-      <h2 class="aidict-subtitle aidict-subtitle--rest"><%= t(".rest") %></h2>
-      <div class="aidict-rows">
-        <%= render partial: "terms/row", collection: @terms.drop(5), as: :term, locals: { highlighted: false } %>
-      </div>
+  <% else %>
+    <% verdicts = @terms.any? { |term| term.dig("recommendation", "verdict") } %>
+    <% now, rest = verdicts ? @terms.partition { |term| term.dig("recommendation", "verdict") == "deck_now" } : [@terms.first(5), @terms.drop(5)] %>
+    <% [[:top, now], [:rest, rest]].each do |key, terms| %>
+      <% next if terms.empty? %>
+      <section class="mylist-section" aria-labelledby="mylist-<%= key %>">
+        <div class="cc-section"><h2 id="mylist-<%= key %>" class="cc-overline"><%= t(".#{key}") %></h2></div>
+        <div role="list">
+          <%= render partial: "terms/row", collection: terms, as: :term %>
+        </div>
+      </section>
     <% end %>
   <% end %>
 
+  <%# La explicación de la frecuencia (una sola hoja; la llena freqsheet_controller.js con la palabra tocada) %>
+  <dialog class="mylist-sheet" data-freqsheet-target="dialog" data-action="click->freqsheet#closeOutside" aria-labelledby="freqsheet-title">
+    <div class="cc-sheet">
+      <div class="cc-sheet-grabber" aria-hidden="true"></div>
+      <div class="cc-sheet-head">
+        <div class="cc-sheet-titles">
+          <h2 id="freqsheet-title" class="cc-sheet-title" data-freqsheet-target="title"></h2>
+          <p class="cc-sheet-desc"><%= t(".freq_of") %> <em class="mylist-sheet-term" data-freqsheet-target="term"></em></p>
+        </div>
+        <button class="cc-iconbtn cc-iconbtn-plain" type="button" aria-label="<%= t("nav.close") %>" data-action="freqsheet#close"><%= icon("close") %></button>
+      </div>
+      <div class="cc-sheet-body">
+        <p class="mylist-sheet-explain" data-freqsheet-target="explain"></p>
+        <p class="mylist-sheet-why"><%= t(".freq_why") %></p>
+      </div>
+      <div class="cc-sheet-actions">
+        <button class="cc-btn cc-btn-secondary cc-btn-full" type="button" data-action="freqsheet#close"><%= t(".freq_ok") %></button>
+      </div>
+    </div>
+  </dialog>
 </div>
