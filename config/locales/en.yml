@@ -74,15 +74,18 @@ en:
         review: Review
         review_text: A few minutes with the cards due today. Not one more.
       magic:
-        remember: how well you remember it
+        remember: "How well you remember it"
         today: Today
-        days4: 4 days
-        weeks3: 3 weeks
-        months4: 4 months
+        day1: "1 day"
+        week1: "1 week"
+        month1: "1 month"
+        time: "time"
+        legend_edge: "Right before you forget it: that is when Coco shows it"
+        legend_forget: "What would happen if you didn’t review it"
         yours: It's yours
         title_lead: You review right before you
         title_word: forget
-        body: Coco shows you each card when you're about to forget it. What you already know comes back later and later, so you review a little and forget nothing.
+        body: "Coco shows you each card right when you’re about to forget it. With each review it takes you longer to reach that point, so you review less and less."
       daily:
         title_lead: A little,
         title_word: every day

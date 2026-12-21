@@ -46,6 +46,10 @@ RSpec.describe "Bienvenida", type: :request do
     expect(page.at_css(".ob-level.is-on .ob-level-name").text).to eq("Me defiendo")
     # sin la promesa del 95 % (Michael, 21/12): solo los minutos
     expect(page.at_css("[data-step=daily]").text).not_to include("95")
+    # el diagrama de Paco del 21/12: la línea de "justo antes de olvidarla" y su leyenda
+    magic = page.at_css("[data-step=magic]")
+    expect(magic.css(".ob-magic-legend > span").size).to eq(2)
+    expect(magic.css("circle").size).to eq(7)
     expect(page.at_css("[data-step=daily] .ob-total")).to be_present
 
     get "/bienvenida", params: { native: "fr", locale: "fr" }

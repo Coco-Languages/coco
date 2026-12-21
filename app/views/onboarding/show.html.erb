@@ -174,19 +174,37 @@
 
     <%# 9 · La magia: repasas justo antes de olvidar %>
     <section class="ob-step" data-onboarding-target="step" data-step="magic" hidden>
+      <%# El diagrama de Paco del 21/12: la línea naranja es donde estás por olvidarla (ahí vuelve la
+          carta); en gris, lo que pasaría sin repasar. %>
       <div class="ob-scene ob-a" aria-hidden="true">
-        <div class="ob-magic-head"><%= ob_word(css: "ob-w ob-magic-term") { |w| w[:term] } %><span class="ob-caption ob-subtle"><%= t(".magic.remember") %></span></div>
-        <svg class="ob-magic-curve" width="322" height="170" viewBox="0 0 322 170">
-          <line x1="0" y1="150" x2="322" y2="150" stroke="var(--line)" stroke-width="1"></line>
-          <path d="M2 14 C 18 60, 34 110, 58 128 L 58 14 C 86 50, 112 96, 146 112 L 146 14 C 186 40, 222 72, 256 82 L 256 14 C 280 22, 300 28, 320 32" fill="none" stroke="var(--green)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
-          <% [[2, 0.5], [58, 1.1], [146, 1.7], [256, 2.3]].each do |x, delay| %>
-            <circle cx="<%= x %>" cy="14" r="5" fill="var(--green)" style="animation-delay: <%= delay %>s; transform-origin: <%= x %>px 14px;"></circle>
+        <div class="ob-magic-head"><%= ob_word(css: "ob-w ob-magic-term") { |w| w[:term] } %><span class="cc-chip cc-chip-green ob-magic-chip"><%= icon("check") %><%= t(".magic.yours") %></span></div>
+        <span class="ob-caption ob-muted ob-magic-y"><%= t(".magic.remember") %> →</span>
+        <svg class="ob-magic-curve" width="310" height="144" viewBox="0 0 322 150">
+          <line x1="18" y1="2" x2="18" y2="150" stroke="var(--ink)" stroke-opacity=".18" stroke-width="1"></line>
+          <line x1="18" y1="150" x2="340" y2="150" stroke="var(--ink)" stroke-opacity=".18" stroke-width="1"></line>
+          <line x1="18" y1="10" x2="340" y2="10" stroke="var(--ink)" stroke-opacity=".08" stroke-width="1"></line>
+          <g class="ob-magic-forget" fill="none" stroke="var(--ink)" stroke-opacity=".22" stroke-width="1.5" stroke-dasharray="3 4">
+            <path d="M58 52 C 80 70, 112 100, 170 118"></path>
+            <path d="M128 52 C 160 66, 200 86, 270 96"></path>
+            <path d="M228 52 C 262 60, 302 70, 340 76"></path>
+          </g>
+          <line class="ob-magic-edge" x1="18" y1="52" x2="340" y2="52" stroke="var(--orange)" stroke-width="1.5" stroke-dasharray="5 5"></line>
+          <path class="ob-magic-line" d="M18 10 C 24 32, 36 49, 58 52 L 58 10 C 68.5 32, 89.5 49, 128 52 L 128 10 C 143 32, 173 49, 228 52 L 228 10 C 249 26, 282 38, 340 46" fill="none" stroke="var(--green)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+          <% [[58, 1.0], [128, 1.6], [228, 2.3]].each do |x, delay| %>
+            <circle cx="<%= x %>" cy="52" r="4.5" fill="var(--orange)" style="animation-delay: <%= delay %>s; transform-origin: <%= x %>px 52px;"></circle>
+          <% end %>
+          <% [[18, 0.5], [58, 1.1], [128, 1.7], [228, 2.4]].each do |x, delay| %>
+            <circle cx="<%= x %>" cy="10" r="5" fill="var(--green)" style="animation-delay: <%= delay %>s; transform-origin: <%= x %>px 10px;"></circle>
           <% end %>
         </svg>
-        <% [[14, "today"], [58, "days4"], [140, "weeks3"], [252, "months4"]].each do |left, key| %>
+        <% [[57, "today"], [96, "day1"], [163, "week1"], [260, "month1"]].each do |left, key| %>
           <span class="ob-caption ob-muted ob-magic-label" style="left: <%= left %>px"><%= t(".magic.#{key}") %></span>
         <% end %>
-        <span class="cc-chip cc-chip-green ob-magic-chip"><%= icon("check") %><%= t(".magic.yours") %></span>
+        <span class="ob-caption ob-subtle ob-magic-time"><%= t(".magic.time") %> →</span>
+        <div class="ob-magic-legend">
+          <span class="ob-caption ob-muted"><span class="ob-magic-swatch ob-magic-swatch--edge"></span><%= t(".magic.legend_edge") %></span>
+          <span class="ob-caption ob-muted"><span class="ob-magic-swatch"></span><%= t(".magic.legend_forget") %></span>
+        </div>
       </div>
       <h1 class="title-1 ob-a ob-d2 ob-draw ob-title-gap"><%= t(".magic.title_lead") %> <%= render "onboarding/scribble", text: t(".magic.title_word") %></h1>
       <p class="reading-sm ob-muted ob-a ob-d3"><%= t(".magic.body") %></p>

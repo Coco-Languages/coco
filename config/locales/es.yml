@@ -74,15 +74,18 @@ es:
         review: Repasar
         review_text: Unos minutos con las cartas que te tocan hoy. Ni una más.
       magic:
-        remember: qué tanto la recuerdas
+        remember: "Qué tanto la recuerdas"
         today: Hoy
-        days4: 4 días
-        weeks3: 3 semanas
-        months4: 4 meses
+        day1: "1 día"
+        week1: "1 semana"
+        month1: "1 mes"
+        time: "tiempo"
+        legend_edge: "Justo antes de olvidarla: ahí Coco te la muestra"
+        legend_forget: "Lo que pasaría si no la repasas"
         yours: Ya es tuya
         title_lead: Repasas justo antes de
         title_word: olvidar
-        body: Coco te muestra cada carta cuando estás por olvidarla. Lo que ya sabes vuelve cada vez más tarde, así repasas poco y no se te olvida nada.
+        body: "Coco te muestra cada carta justo cuando estás por olvidarla. Con cada repaso tardas más en llegar a ese punto, así repasas cada vez menos."
       daily:
         title_lead: Poco, pero
         title_word: cada día

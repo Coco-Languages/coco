@@ -138,14 +138,22 @@
 .ob-dots span.is-on { width: 24px; background: var(--ink); }
 
 /* La magia */
-.ob-magic-head { position: absolute; left: 20px; top: 18px; display: flex; align-items: center; gap: 10px; }
+.ob-magic-head { position: absolute; left: 20px; right: 18px; top: 16px; display: flex; align-items: center; justify-content: space-between; }
 .ob-magic-term { font-size: 20px; line-height: 28px; }
-.ob-magic-curve { position: absolute; left: 20px; top: 62px; overflow: visible; }
-.ob-magic-curve path { stroke-dasharray: 700; animation: ob-curve 2.4s .5s cubic-bezier(.4, 0, .2, 1) both; }
-.ob-magic-curve circle { animation: ob-pop .3s ease both; }
-.ob-magic-label { position: absolute; top: 238px; text-transform: none; letter-spacing: 0; }
-.ob-magic-chip { position: absolute; right: 18px; bottom: 16px; animation: ob-pop .4s 2.8s cubic-bezier(.2, .8, .2, 1) both; }
+.ob-magic-chip { animation: ob-pop .4s 3s cubic-bezier(.2, .8, .2, 1) both; }
 .ob-magic-chip .cc-icon { width: 14px; height: 14px; }
+.ob-magic-y { position: absolute; left: 12px; top: 186px; width: 150px; transform: rotate(-90deg); transform-origin: 0 0; white-space: nowrap; text-transform: none; letter-spacing: 0; }
+.ob-magic-curve { position: absolute; left: 40px; top: 56px; overflow: visible; }
+.ob-magic-line { stroke-dasharray: 900; animation: ob-curve-long 2.6s .5s cubic-bezier(.4, 0, .2, 1) both; }
+.ob-magic-edge { animation: ob-fade .5s .3s ease both; }
+.ob-magic-forget { animation: ob-fade .6s 2.6s ease both; }
+.ob-magic-curve circle { animation: ob-pop .3s ease both; }
+.ob-magic-label { position: absolute; top: 206px; transform: translateX(-50%); text-transform: none; letter-spacing: 0; }
+.ob-magic-time { position: absolute; right: 18px; top: 206px; text-transform: none; letter-spacing: 0; }
+.ob-magic-legend { position: absolute; left: 20px; right: 18px; top: 238px; display: flex; flex-direction: column; gap: 6px; }
+.ob-magic-legend > span { display: flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; }
+.ob-magic-swatch { flex: none; width: 18px; height: 0; border-top: 1.5px dashed color-mix(in srgb, var(--ink) 35%, transparent); }
+.ob-magic-swatch--edge { border-top-color: var(--orange); }
 
 /* Poco, pero cada día */
 .ob-box { margin-top: var(--space-6); padding: var(--space-5); border-radius: var(--radius-xl); background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--line); }
@@ -222,6 +230,8 @@
 @keyframes ob-float { 50% { transform: translateY(-7px); } }
 @keyframes ob-draw { from { stroke-dashoffset: 320; } }
 @keyframes ob-curve { from { stroke-dashoffset: 700; } }
+@keyframes ob-curve-long { from { stroke-dashoffset: 900; } }
+@keyframes ob-fade { from { opacity: 0; } }
 @keyframes ob-escape { 0% { opacity: 0; transform: translateY(8px); } 12%, 35% { opacity: 1; transform: none; } 75%, 100% { opacity: 0; transform: translateY(-64px) rotate(-6deg); } }
 @keyframes ob-gather { 0%, 30% { transform: none; opacity: 1; } 56% { transform: translate(var(--dx), var(--dy)) scale(.3); opacity: 0; } 57% { transform: none; opacity: 0; } 84%, 100% { transform: none; opacity: 1; } }
 @keyframes ob-bump { 0%, 50% { transform: none; } 58% { transform: scale(1.08); } 68%, 100% { transform: none; } }
