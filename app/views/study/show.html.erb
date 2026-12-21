@@ -132,13 +132,16 @@
         <% end %>
 
         <p class="aidict-hint-notice" data-hints-target="notice" hidden></p>
-        <div class="aidict-grades">
+        <%# Rating de Paco (21/12): una fila de cuatro, icono + etiqueta + cuándo vuelve %>
+        <div class="cc-rate aidict-grades" role="group" aria-label="<%= t(".how_did_it_go") %>">
+          <% rate = { "wrong" => ["again", "undo"], "hard" => ["hard", "turn-down"], "good" => ["good", "redo"], "easy" => ["easy", "curve-up-right"] } %>
           <% @card.study_buttons.each do |quality, interval| %>
+            <% tone, glyph = rate.fetch(quality.to_s) %>
             <%= button_to grade_path(@card, quality: quality), method: :patch, params: { hints_used: 0 },
-                          class: "aidict-grade aidict-grade--#{quality}", data: { quality: quality } do %>
-              <%= render "study/grade_icon", quality: quality.to_s %>
-              <span class="aidict-grade-label"><%= t(quality, scope: "study.grades") %></span>
-              <span class="aidict-grade-interval"><%= interval %></span>
+                          class: "cc-rate-btn is-#{tone}", data: { quality: quality } do %>
+              <span class="cc-rate-icon"><%= icon(glyph) %></span>
+              <span class="cc-rate-label"><%= t(quality, scope: "study.grades") %></span>
+              <span class="cc-rate-when"><%= interval %></span>
             <% end %>
           <% end %>
         </div>
