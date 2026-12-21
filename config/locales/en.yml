@@ -65,7 +65,7 @@ en:
       day:
         title: A day with Coco
         body: Three steps. Swipe to see them.
-        understand: Understand
+        understand: Consume
         understand_text: Read or listen to something real you like. Tap what you don't understand.
         communicate: Communicate
         speaking_soon: Speaking, soon
@@ -90,12 +90,12 @@ en:
         title_lead: A little,
         title_word: every day
         body_html: "A little every day beats a lot once in a while: something to %{understand}, something to %{communicate}, and your cards for the day."
-        understand: understand
+        understand: consume
         communicate: communicate
         per_day: new words a day
         slider: New words a day
         your_day: Your day takes
-        understand_min: "Understand %{n} min"
+        understand_min: "Consume %{n} min"
         communicate_min: "Communicate %{n} min"
         review_min: "Review %{n} min"
         note: It's your daily goal on the home screen. Change it whenever you want.

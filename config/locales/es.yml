@@ -65,7 +65,7 @@ es:
       day:
         title: Así es un día con Coco
         body: Tres pasos. Desliza para verlos.
-        understand: Entender
+        understand: Consumir
         understand_text: Lee o escucha algo real que te guste. Toca lo que no entiendas.
         communicate: Comunicarte
         speaking_soon: Hablar, pronto
@@ -90,12 +90,12 @@ es:
         title_lead: Poco, pero
         title_word: cada día
         body_html: "Poco cada día gana a mucho de vez en cuando: algo que %{understand}, algo que %{communicate} y tus cartas del día."
-        understand: entender
+        understand: consumir
         communicate: comunicar
         per_day: palabras nuevas al día
         slider: Palabras nuevas al día
         your_day: Tu día te toma
-        understand_min: "Entender %{n} min"
+        understand_min: "Consumir %{n} min"
         communicate_min: "Comunicarte %{n} min"
         review_min: "Repasar %{n} min"
         note: Es tu meta diaria en el inicio. La cambias cuando quieras.

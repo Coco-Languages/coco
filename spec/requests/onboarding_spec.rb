@@ -80,7 +80,7 @@ RSpec.describe "Bienvenida", type: :request do
     expect(user.reload.user_languages).to be_empty
   end
 
-  it "«Añadir mi primera carta» la deja lista para repasar ya, y cuenta para Entender y la racha" do
+  it "«Añadir mi primera carta» la deja lista para repasar ya, y cuenta para Consumir y la racha" do
     sign_in
     post "/bienvenida", params: { native: "es", learn: "en", level: "4", daily_goal: "7", app_in_target: "0" }
     get "/bienvenida/primera-carta"

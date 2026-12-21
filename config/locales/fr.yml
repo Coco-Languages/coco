@@ -64,7 +64,7 @@ fr:
       day:
         title: Une journée avec Coco
         body: Trois étapes. Fais glisser pour les voir.
-        understand: Comprendre
+        understand: Consommer
         understand_text: Lis ou écoute quelque chose de réel qui te plaît. Touche ce que tu ne comprends pas.
         communicate: Communiquer
         speaking_soon: Parler, bientôt
@@ -89,12 +89,12 @@ fr:
         title_lead: Un peu, mais
         title_word: chaque jour
         body_html: "Un peu chaque jour vaut mieux que beaucoup de temps en temps : quelque chose à %{understand}, quelque chose à %{communicate} et tes cartes du jour."
-        understand: comprendre
+        understand: consommer
         communicate: communiquer
         per_day: nouveaux mots par jour
         slider: Nouveaux mots par jour
         your_day: Ta journée te prend
-        understand_min: "Comprendre %{n} min"
+        understand_min: "Consommer %{n} min"
         communicate_min: "Communiquer %{n} min"
         review_min: "Réviser %{n} min"
         note: C'est ton objectif du jour sur l'accueil. Tu le changes quand tu veux.
