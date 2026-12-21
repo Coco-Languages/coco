@@ -1018,12 +1018,6 @@
   margin: 12px 0 0;
   text-align: center;
 }
-/* los botones que la pista quitó: en gris, no escondidos (se ve qué perdiste) */
-.aidict-grade:disabled {
-  opacity: 0.3;
-  filter: grayscale(1);
-  cursor: not-allowed;
-}
 
 .aidict-card-reveal {
   border-top: 1px solid var(--line);
@@ -1124,57 +1118,13 @@
   padding-top: 14px;
 }
 
-.aidict-grades {
-  display: flex;
-  gap: 8px;
-  margin-top: 22px;
-}
-
-.aidict-grade {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  border: none;
-  border-radius: 10px;
-  padding: 10px 6px;
-  font-weight: 600;
-  font-size: 14px;
-  background: var(--surface-2);
-  color: var(--ink);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
-.aidict-grade:active:not(:disabled) { transform: scale(.97); background: var(--surface-3); }
-
-/* MISMA CAJA para los cuatro, no mismo alto. Sus proporciones son muy distintas
-   (button_regular es 38x15, casi 2.5:1) y a alto fijo ese salía del doble de ancho que los
-   demás y dominaba la fila. Con caja fija el viewBox los encaja dentro conservando su forma
-   (preserveAspectRatio por defecto), así los cuatro ocupan el mismo espacio óptico. */
-.aidict-grade-icon {
-  width: 30px;
-  height: 20px;
-  margin-bottom: 2px;
-}
-
-/* cuánto empuja la carta este botón; currentColor para que herede el del botón */
-.aidict-grade-interval {
-  font-size: 11px;
-  font-weight: 500;
-  opacity: 0.75;
-  /* pegado al fondo del botón: con etiquetas de una o dos líneas, los tiempos quedan alineados */
-  margin-top: auto;
-  padding-top: 2px;
-}
-
-.aidict-grade--wrong { color: var(--coral-text); }
+/* Calificar: el Rating de Paco (02-cc-components.css, 21/12): una fila de cuatro. */
+.aidict-grades { margin-top: 22px; }
+.cc-rate-icon .cc-icon { display: block; width: 24px; height: 24px; }
 /* Apenas acerté = ACERTADA: nunca naranja ni rojo. Con FSRS "Hard" es un aprobado; si parece un
    aviso, la gente lo pulsa cuando falló (y la carta vuelve tarde). Solo el rojo es fallar. Por eso
-   aquí no va el naranja del Rating de Paco (Claude, 20/12, sin revisar): el texto, como los demás. */
-.aidict-grade--hard { color: var(--ink); }
-.aidict-grade--good { color: var(--sky); }
-.aidict-grade--easy { color: var(--green); }
+   aquí no va el naranja del Rating de Paco (Claude, 20/12, sin revisar): crema, como el texto. */
+.cc-rate-btn.is-hard { --rate: var(--ink); --rate-soft: var(--surface-2); }
 
 .aidict-done {
   background: var(--surface-1);
@@ -1231,26 +1181,6 @@
 }
 
 @media (max-width: 560px) {
-  /* en móvil también en UNA fila, como Anki: de izquierda a derecha es la escala (olvidé → fácil)
-     y las flechitas se leen en orden. Más compactos; la etiqueta larga parte en dos líneas. */
-  .aidict-grades {
-    gap: 6px;
-  }
-
-  .aidict-grade {
-    flex: 1 1 0;
-    min-width: 0;
-    padding: 8px 3px;
-    font-size: 12px;
-    line-height: 1.2;
-    text-align: center;
-  }
-
-  .aidict-grade-icon {
-    width: 24px;
-    height: 16px;
-  }
-
   /* en móvil las tarjetitas se apilan */
   .aidict-cardopts {
     flex-direction: column;
@@ -1259,11 +1189,9 @@
 
 /* pantallas muy angostas (iPhone SE): que "Réussi facilement" quepa sin salirse */
 @media (max-width: 360px) {
-  .aidict-grade {
-    font-size: 11px;
-    overflow-wrap: anywhere;
-    hyphens: auto;
-  }
+  .cc-rate { gap: 4px; }
+  .cc-rate-btn { padding-inline: 3px; }
+  .cc-rate-label { font-size: 13px; line-height: 16px; overflow-wrap: anywhere; hyphens: auto; }
 }
 
 /* confirmación efímera tras añadir una carta al mazo */
@@ -1960,10 +1888,6 @@
 /* Chips (Chip): píldora de 26 px, letra caption */
 .aidict-chip { font-family: var(--font-sans); font-size: 12px; font-weight: 500; }
 
-/* Calificar (Rating): cuadrícula de botones surface-2 con la etiqueta en su color */
-.aidict-grade { font-family: var(--font-sans); font-size: 15px; min-height: 64px; }
-.aidict-grade-interval { color: var(--ink-muted); opacity: 1; }
-.aidict-grade:disabled { background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-disabled); }
 
 /* Foco visible en todo lo que se toca */
 .aidict-page :is(button, a, input, textarea, select):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }

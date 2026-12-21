@@ -302,6 +302,7 @@ es:
       legend: van las palabras que ya están en tu mazo.
   study:
     show:
+      how_did_it_go: "¿Cómo te fue?"
       close: Terminar sesión
       progress_total:
         one: "%{count} carta hoy"

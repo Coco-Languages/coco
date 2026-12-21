@@ -301,6 +301,7 @@ fr:
       legend: sont déjà dans ton paquet.
   study:
     show:
+      how_did_it_go: "Comment ça s’est passé ?"
       close: Terminer la session
       progress_total:
         one: "%{count} carte aujourd'hui"

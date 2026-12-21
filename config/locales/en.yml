@@ -302,6 +302,7 @@ en:
       legend: words are already in your deck.
   study:
     show:
+      how_did_it_go: "How did it go?"
       close: End session
       progress_total:
         one: "%{count} card today"
