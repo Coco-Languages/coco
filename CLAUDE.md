@@ -24,6 +24,13 @@ bin/rspec                                 # all specs (~2 s)
 
 In development without `ANTHROPIC_API_KEY`, `AiDictionary` returns the canned test answer, so the whole flow can be clicked through for free.
 
+## Where code goes (Michael, 2026-12-21)
+
+- `app/models`: domain objects and domain queries, with or without a table. ActiveRecord models, plus plain Ruby objects (POROs) for a thing the app is about or a question about it: `DailyActivity`, `CardHints`, `SearchStats`, `TermSummary`.
+- `app/services`: multi-step orchestration and external integrations (anything that calls an AI or another outside service): `CaptureSearch`, `AiDictionary`, `SensePicker`, `SenseTranslator`.
+- `lib`: reusable algorithms that know nothing about Coco and could be a gem: `Fsrs`.
+- Specs mirror the folder (`spec/models`, `spec/services`, `spec/lib`). No other folders or layers (no `queries/`, `presenters/`, base classes) unless Michael asks for one.
+
 ## Gotchas
 
 - **No `LanguageRole`** (refactored out 2026-10-26). The list and the deck belong to `user_id` + `language_id` (the *target* language of the search). `UserLanguage` is just "my languages" (native, active, `fluency_level`); `user_language.captured_terms` / `.flashcards` are instance-scoped associations (`where(user_id:)` on `language_id`) so creating through them fills both keys. Don't eager-load them.
