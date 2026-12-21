@@ -13,9 +13,12 @@ export default class extends Controller {
     if (word) word.focus()
   }
 
+  // Cancelar también corta la búsqueda que espera a la IA (search_controller.js): si no, la cabeza
+  // y el "visit" llegarían después de que la persona ya se fue.
   closeSearch(event) {
     event.preventDefault()
     this.element.classList.remove("home--searching")
+    this.element.querySelector("form[data-controller~=search]")?.dispatchEvent(new CustomEvent("search:cancel"))
   }
 
   clearWord() {
