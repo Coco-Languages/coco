@@ -70,16 +70,16 @@ RSpec.describe "Leer", type: :request do
     expect(Nokogiri::HTML(response.body).at_css("form.aidict-read-this-form input[name='text[body]']")["value"]).to eq("Se fue a su casa muy tarde")
   end
 
-  it "Entender (la pestaña y el avance de hoy) abre Leer, y pegar un texto cuenta para la racha" do
+  it "La pestaña Consumir y el avance de hoy (Entender) abre Leer, y pegar un texto cuenta para la racha" do
     get "/"
     page = Nokogiri::HTML(response.body)
-    expect(page.at_css(".tabbar a[href='/leer'] span").text).to eq("Understand")
+    expect(page.at_css(".tabbar a[href='/leer'] span").text).to eq("Consume")
     expect(page.at_css(".home-today a.home-row[href='/leer']")).to be_present
     expect(page.at_css(".home-streak-count").text.strip).to eq("0 days")
 
     post "/leer", params: { text: { body: "Hola, ¿qué tal?" } }
     get "/leer/#{UserText.last.id}"
-    expect(Nokogiri::HTML(response.body).at_css(".tabbar [aria-current=page] span").text).to eq("Understand")
+    expect(Nokogiri::HTML(response.body).at_css(".tabbar [aria-current=page] span").text).to eq("Consume")
     get "/"
     expect(Nokogiri::HTML(response.body).at_css(".home-streak-count").text.strip).to eq("1 day")
   end
