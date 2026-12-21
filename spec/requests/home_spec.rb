@@ -23,7 +23,7 @@ RSpec.describe "Inicio", type: :request do
     expect(row("Understand").at_css("b").text).to eq("0/7")
     expect(row("Communicate").at_css("b").text).to eq("Soon")
     expect(row("Review").at_css("b").text).to eq("No cards yet")
-    expect(page.css(".tabbar .tabbar-item span").map(&:text)).to eq(["Home", "My list", "Understand", "Communicate", "Review"])
+    expect(page.css(".tabbar .tabbar-item span").map(&:text)).to eq(["Home", "My list", "Consume", "Communicate", "Review"])
     expect(page.at_css(".tabbar .tabbar-item--soon")["aria-disabled"]).to eq("true")
     expect(page.at_css(".tabbar [aria-current=page] span").text).to eq("Home")
     expect(page.at_css("dialog.home-menu form[action='/salir'] button").text).to eq("Log out")
@@ -109,7 +109,7 @@ RSpec.describe "Inicio", type: :request do
   it "el resultado de una búsqueda marca la pestaña Entender" do
     term = user.captured_terms.create!(language: role.language, term: "llevar")
     get "/terminos/#{term.id}", params: { buscado: "llevar" }
-    expect(page.at_css(".tabbar [aria-current=page] span").text).to eq("Understand")
+    expect(page.at_css(".tabbar [aria-current=page] span").text).to eq("Consume")
     get "/terminos/#{term.id}"
     expect(page.at_css(".tabbar [aria-current=page] span").text).to eq("My list")
   end
