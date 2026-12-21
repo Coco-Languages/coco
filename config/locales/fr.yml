@@ -11,13 +11,16 @@ fr:
     de: Allemand
   nav:
     main: Principale
-    search: Chercher
-    list: Liste
-    study: Étudier
     study_now: Étudier maintenant
     close: Fermer
     ui_language: "Langue d'affichage"
     admin: Admin
+    home: Accueil
+    list: Ma liste
+    understand: Consommer
+    communicate: Communiquer
+    review: Réviser
+    soon: Bientôt
   sessions:
     new:
       preview: "Aperçu : connecte-toi avec %{email} / %{password}. Les données sont fictives et les recherches donnent une réponse toute faite."
@@ -49,6 +52,52 @@ fr:
   searches:
     new:
       title: Dictionnaire
+      soon: Bientôt
+      week_days: [Lun, Mar, Mer, Jeu, Ven, Sam, Dim]
+      menu:
+        open: Menu
+        title: Menu
+        extension: L'extension Chrome
+        logout: Se déconnecter
+      search:
+        label: Chercher dans le dictionnaire
+        trigger: Chercher dans le dictionnaire
+      streak:
+        title: Série du jour
+        days:
+          one: 1 jour
+          other: "%{count} jours"
+        week: Ta série cette semaine
+        done: fait
+        today: aujourd'hui
+        pending: pas encore
+      today:
+        title: Ta progression du jour
+        understand: Consommer
+        understand_aria: "Consommer : nouveaux mots du jour"
+        communicate: Communiquer
+        review: Réviser
+        review_aria: "Réviser : cartes du jour"
+        review_none: Rien aujourd'hui
+        review_empty: Pas encore de cartes
+    home_form:
+      kind: Type de recherche
+      cancel: Annuler
+      clear: Effacer
+      meaning:
+        label: Ça veut dire quoi ?
+        word_label: Le mot ou l'expression que tu veux comprendre
+        placeholder: Écris le mot ou l'expression en %{language}
+        context_label: Contexte
+        context_placeholder: Où l'as-tu vu ou entendu ?
+        context_help: "Facultatif, mais ça aide beaucoup : avec la phrase entière, Coco te donne le sens exact."
+      expression:
+        label: Comment on dit ?
+        word_label: Ce que tu veux dire
+        placeholder: Écris-le en %{language}
+        context_label: Situation
+        context_placeholder: Où vas-tu le dire, et à qui ?
+        context_help: "Facultatif : avec la situation, Coco choisit le ton juste."
     form:
       meaning:
         label: Que veut dire... ?

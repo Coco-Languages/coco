@@ -58,6 +58,7 @@ RSpec.describe "Vista previa de un PR", type: :request do
     learning = user.user_languages.find_by!(active: true)
     expect(learning.captured_terms.count).to eq(5)
     expect(learning.captured_terms.where(state: :learned).count).to eq(3)
+    expect(learning.captured_terms.where(state: :on_list).where.not(listed_at: nil).count).to eq(2)
     expect(learning.flashcards.count).to eq(3)
     expect(learning.flashcards.due.count).to eq(2)
   end

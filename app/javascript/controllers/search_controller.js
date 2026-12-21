@@ -8,25 +8,39 @@ import { Turbo } from "@hotwired/turbo-rails"
 // <turbo-stream> a medida que llegan (primero el gloss, luego un "visit" a la página con el matiz).
 // Turbo lee las respuestas de formulario enteras, por eso el fetch es a mano. Si algo falla antes
 // de empezar, cae al POST normal.
+//
+// Cancelar (revisión de Michael a coco#89): la búsqueda en curso vive aquí, fuera de la instancia,
+// porque la cabeza reemplaza el formulario y su controlador. "search:cancel" la aborta: lo que
+// llegue tarde ya no se pinta (ni la cabeza ni el "visit"), no cae al POST de siempre, y se puede
+// buscar otra vez enseguida.
+let current = null
+
 export default class extends Controller {
-  static targets = ["tab", "word", "context"]
+  static targets = ["tab", "word", "context", "contextLabel", "contextHelp"]
   static values = { go: Boolean, streamUrl: String, submitting: String, inProgress: String }
 
   connect() {
     if (this.goValue) this.element.requestSubmit()
   }
 
+  // En el inicio (searches/_home_form) la pestaña también cambia la etiqueta y la ayuda del contexto.
   pick(event) {
     const radio = event.currentTarget
-    this.tabTargets.forEach((tab) => tab.classList.toggle("aidict-tab--active", tab.contains(radio)))
+    this.tabTargets.forEach((tab) => {
+      tab.classList.toggle("aidict-tab--active", tab.contains(radio))
+      tab.setAttribute("aria-checked", tab.contains(radio))
+    })
     this.wordTarget.placeholder = radio.dataset.word
     this.contextTarget.placeholder = radio.dataset.context
+    if (radio.dataset.wordLabel) this.wordTarget.setAttribute("aria-label", radio.dataset.wordLabel)
+    if (this.hasContextLabelTarget) this.contextLabelTarget.textContent = radio.dataset.contextLabel
+    if (this.hasContextHelpTarget) this.contextHelpTarget.textContent = radio.dataset.contextHelp
   }
 
   async submit(event) {
     // Enter otra vez mientras la búsqueda espera a la IA (Paco, 24/11): no se repite, se avisa.
     // El botón no se deshabilita (aria-disabled) porque deshabilitado el Enter no avisaría nada.
-    if (this.busy) {
+    if (current) {
       event.preventDefault()
       return this.notice(this.inProgressValue)
     }
@@ -35,7 +49,7 @@ export default class extends Controller {
 
     const button = this.element.querySelector("[type=submit]")
     const label = button.value
-    this.busy = true
+    const search = (current = { controller: new AbortController(), button, label })
     button.setAttribute("aria-disabled", "true")
     button.classList.add("aidict-btn-search--waiting")
     button.value = this.submittingValue
@@ -47,6 +61,7 @@ export default class extends Controller {
     try {
       const response = await fetch(this.streamUrlValue, {
         method: "POST",
+        signal: search.controller.signal,
         body: new FormData(this.element),
         headers: {
           Accept: "text/vnd.turbo-stream.html",
@@ -60,10 +75,10 @@ export default class extends Controller {
       let buffer = ""
       for (;;) {
         const { done, value } = await reader.read()
-        if (done) break
+        if (done || search.controller.signal.aborted) break
         buffer += decoder.decode(value, { stream: true })
         let end
-        while ((end = buffer.indexOf("</turbo-stream>")) !== -1) {
+        while (!search.controller.signal.aborted && (end = buffer.indexOf("</turbo-stream>")) !== -1) {
           const cut = end + "</turbo-stream>".length
           Turbo.renderStreamMessage(buffer.slice(0, cut))
           buffer = buffer.slice(cut)
@@ -72,11 +87,26 @@ export default class extends Controller {
         }
       }
     } catch (error) {
+      // cancelada a propósito: nada que avisar ni que reintentar
+      if (search.controller.signal.aborted) return
       console.error("search stream", error)
       // sin nada pintado, el POST de siempre (form.submit() no vuelve a pasar por aquí)
       if (!started) return this.element.submit()
     }
-    this.busy = false
+    if (current === search) this.finish(search)
+  }
+
+  // "search:cancel" (Cancelar en el inicio): corta la búsqueda en curso y deja buscar otra
+  cancel() {
+    if (!current) return
+    const search = current
+    search.controller.abort()
+    this.finish(search)
+  }
+
+  finish(search) {
+    if (current === search) current = null
+    const { button, label } = search
     button.classList.remove("aidict-btn-search--busy", "aidict-btn-search--waiting")
     button.removeAttribute("aria-disabled")
     button.value = label
