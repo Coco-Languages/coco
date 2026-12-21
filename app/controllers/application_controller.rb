@@ -89,5 +89,6 @@ class ApplicationController < ActionController::Base
   def load_home
     @activity = DailyActivity.new(current_user, current_language)
     @review_progress = current_language.flashcards.day_progress
+    @language_map = LanguageMap.new(current_language)
   end
 end

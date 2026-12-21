@@ -167,6 +167,28 @@ en:
     create:
       bad_invite: That invite code doesn't work.
   searches:
+    language_map:
+      title: Your language map
+      pick: Choose a level of the map
+      level: Level %{level}
+      option: "Level %{level} · %{label} · %{range}"
+      see: See
+      thousands: ","
+      words_in_band: "words · %{label} · %{range}"
+      mastered_of: mastered of %{words} words
+      dots_aria: "Level %{level}: %{mastered}% mastered, %{reviewing}% in review"
+      dots_aria_empty: "A hundred empty dots, each 1% of this level's words. No data of yours yet."
+      beyond: This level includes every word after the 20,000 most frequent. Since it has no fixed limit, we don't show dots here. You decide which ones you want to learn.
+      legend: What each color means
+      mastered: Mastered
+      reviewing: In review
+      todo: Not seen yet
+      soon: Soon you'll see your words here. An empty dot doesn't mean you don't know those words.
+      how:
+        title: How does it work?
+        frequency: "A few words come up again and again. That's why Coco sorts words by frequency, so you can start with the ones you'll meet most when you read and listen."
+        dots: "The first nine levels have a hundred dots each. Each dot stands for 1% of that level's words."
+        colors: "Once Coco knows which words of each level you've mastered, the dots will fill in: green for the ones you've mastered, orange for the ones you're reviewing, and empty for the ones it hasn't seen with you yet. Until then, the map doesn't guess."
     new:
       title: Dictionary
       soon: Soon
