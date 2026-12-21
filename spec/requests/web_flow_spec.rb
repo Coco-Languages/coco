@@ -191,7 +191,7 @@ RSpec.describe "App web", type: :request do
   end
 
   it "con la meta de Consumir cumplida, el final lleva solo al inicio" do
-    user.update!(daily_goal: 1)
+    user.update!(daily_new_words_goal: 1)
     term = role.captured_terms.create!(term: "llevar")
     term.add_to_list!
     card = role.flashcards.create!(card_type: "definition", front: "nueva", back: "a")
