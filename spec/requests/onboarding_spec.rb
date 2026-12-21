@@ -98,7 +98,7 @@ RSpec.describe "Bienvenida", type: :request do
     expect(user.active_language.flashcards.due).to include(card)
 
     activity = DailyActivity.new(user, user.active_language)
-    expect(activity.understood).to eq(1)
+    expect(activity.new_words_count).to eq(1)
     expect(activity.streak).to eq(1)
 
     post "/bienvenida/primera-carta" # dos veces: sigue siendo una
