@@ -145,6 +145,7 @@ fr:
     show:
       read_this: Lire ce texte
       back: "← Retour à la liste"
+      back_to_text: "← Retour à « %{title} »"
       new_search: "Chercher un autre mot…"
       your_sentence: "Ta phrase :"
       searched_phrase_html: Tu as cherché <strong>%{searched}</strong>, mais ici ça fait partie de <strong>%{unit}</strong>. C'est ce qui est expliqué ci-dessous.

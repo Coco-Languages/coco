@@ -44,10 +44,12 @@ class Api::V1::AiDictionaryController < Api::BaseController
   end
 
   # POST /api/v1/captured_terms/:id/other_sense: "¿No es este sentido?". Misma respuesta que search,
-  # con la entrada nueva. 422 si la última respuesta no salió de reusar una acepción.
+  # con la entrada nueva. response_id (opcional): la respuesta que se ve; sin él, la última. 422 si esa
+  # respuesta no salió de reusar una acepción.
   def other_sense
     term = find_term || return
-    result = SenseRejection.call(term: term, user_language: @user_language, native_language: @native_language)
+    result = SenseRejection.call(term: term, user_language: @user_language, native_language: @native_language,
+                                 response_id: params[:response_id])
     return render json: { error: "No hay acepción reusada que rechazar" }, status: :unprocessable_content if result.nil?
 
     render json: search_json(result)
