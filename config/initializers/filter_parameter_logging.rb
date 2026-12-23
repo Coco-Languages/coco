@@ -6,3 +6,7 @@
 Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc
 ]
+
+# Lo que el usuario busca y lee no va a los logs (revisión de Michael a coco#90): la palabra, su
+# oración (context, context_sentence) y los textos pegados (body). Puede ser un chat privado.
+Rails.application.config.filter_parameters += [ :word, :context, :body ]

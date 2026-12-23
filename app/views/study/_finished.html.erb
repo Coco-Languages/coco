@@ -26,7 +26,7 @@
     </div>
     <div class="study-fin-actions cel-up cel-d4">
       <% if new_words_left.positive? %>
-        <%= link_to t(".continue_understand"), new_text_path, class: "cc-btn cc-btn-primary cc-btn-lg cc-btn-full" %>
+        <%= link_to t(".continue_understand"), new_content_path, class: "cc-btn cc-btn-primary cc-btn-lg cc-btn-full" %>
         <%= link_to t(".home"), root_path, class: "cc-btn cc-btn-ghost cc-btn-lg cc-btn-full" %>
       <% else %>
         <%= link_to t(".home"), root_path, class: "cc-btn cc-btn-primary cc-btn-lg cc-btn-full" %>
@@ -42,7 +42,7 @@
     <p class="cc-overline study-fin-overline"><%= t(".close_the_day") %></p>
     <div class="cc-list" role="list">
       <div role="listitem">
-        <%= link_to new_text_path, class: "cc-lrow study-fin-row" do %>
+        <%= link_to new_content_path, class: "cc-lrow study-fin-row" do %>
           <span class="cc-lrow-text">
             <span class="study-fin-row-head"><span class="cc-lrow-title"><%= t("searches.new.today.understand") %></span><span class="study-fin-count"><b><%= activity.new_words_count %></b>/<%= activity.new_words_goal %></span></span>
             <span class="cc-progress cc-progress-sky"><span class="cc-progress-track" role="progressbar" aria-label="<%= t("searches.new.today.understand_aria") %>" aria-valuemin="0" aria-valuemax="<%= activity.new_words_goal %>" aria-valuenow="<%= [activity.new_words_count, activity.new_words_goal].min %>" aria-valuetext="<%= activity.new_words_count %>/<%= activity.new_words_goal %>"><span class="cc-progress-fill" style="width: <%= [100 * activity.new_words_count / [activity.new_words_goal, 1].max, 100].min %>%"></span></span></span>
@@ -60,7 +60,7 @@
     </div>
     <div class="study-fin-actions">
       <% if new_words_left.positive? %>
-        <%= link_to t(".continue_understand"), new_text_path, class: "cc-btn cc-btn-primary cc-btn-lg cc-btn-full" %>
+        <%= link_to t(".continue_understand"), new_content_path, class: "cc-btn cc-btn-primary cc-btn-lg cc-btn-full" %>
         <%= link_to t(".home"), root_path, class: "cc-btn cc-btn-ghost cc-btn-lg cc-btn-full" %>
       <% else %>
         <%= link_to t(".home"), root_path, class: "cc-btn cc-btn-primary cc-btn-lg cc-btn-full" %>

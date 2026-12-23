@@ -3,7 +3,7 @@
 #   Una palabra que guardaste y a la que además le hiciste carta hoy cuenta una vez; pasar a tu mazo
 #   una que ya estaba en tu lista (de otro día) cuenta hoy. Una carta propia sin palabra cuenta sola.
 # - La racha premia la constancia, no la meta: cuenta cualquier día con algo de aprendizaje
-#   (guardar en la lista, hacer una carta, repasar una carta, pegar un texto en Leer), en cualquier idioma.
+#   (guardar en la lista, hacer una carta, repasar una carta, agregar un contenido en Consumir), en cualquier idioma.
 # Los días son días de estudio (empiezan a las 4 am en tu zona, Fsrs.study_date), como el repaso.
 class DailyActivity
   DEFAULT_NEW_WORDS_GOAL = 7
@@ -75,7 +75,7 @@ class DailyActivity
       [CapturedTerm.where(user_id: user.id).where.not(listed_at: nil), "captured_terms.listed_at"],
       [Flashcard.where(user_id: user.id), "flashcards.created_at"],
       [FlashcardRepetition.joins(:flashcard).where(flashcards: { user_id: user.id }), "flashcard_repetitions.created_at"],
-      [UserText.where(user_id: user.id), "texts.created_at"]
+      [UserContent.where(user_id: user.id), "user_contents.created_at"]
     ]
   end
 

@@ -9,7 +9,7 @@
     <% if sentence.present? %>
       <span class="aidict-your-sentence-label"><%= t("terms.show.your_sentence") %></span> “<%= sentence %>” <%= render "dictionary/speak", text: sentence %>
     <% end %>
-    <%= button_to t("terms.show.read_this"), texts_path, params: { text: { body: read } },
+    <%= button_to t("terms.show.read_this"), contents_path, params: { content: { body: read } },
                   class: "aidict-read-this", form_class: "aidict-read-this-form" %>
   </div>
 <% end %>

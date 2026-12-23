@@ -7,7 +7,7 @@
     El #search-page es el .home entero: la cabeza de la respuesta (SearchStreamsController) cambia lo de
     adentro, y si la IA falla después, se reemplaza el .home completo (Michael, revisión de coco#89). %>
 <% content_for :home, true %>
-<% searching = params[:word].present? || params[:context].present? || params[:focus].present? %>
+<% searching = params[:word].present? || @context.present? || params[:focus].present? %>
 <% pct = ->(done, total) { total.positive? ? [(100.0 * done / total).round, 100].min : 0 } %>
 <div class="home cc-on-image aidict-page <%= "home--searching" if searching %>" id="search-page" data-controller="home carousel" data-carousel-seconds-value="30">
   <div class="home-photos" aria-hidden="true">
@@ -50,7 +50,7 @@
       <h2 class="cc-panel-title"><%= t(".today.title") %></h2>
 
       <%# Entender: las palabras nuevas de hoy contra tu meta; abre Leer (Michael, 20/12) %>
-      <%= link_to new_text_path, class: "home-row" do %>
+      <%= link_to new_content_path, class: "home-row" do %>
         <span class="cc-progress cc-progress-sky">
           <span class="cc-progress-head"><span><%= t(".today.understand") %></span><b><%= @activity.new_words_count %>/<%= @activity.new_words_goal %></b></span>
           <span class="cc-progress-track" role="progressbar" aria-label="<%= t(".today.understand_aria") %>" aria-valuemin="0" aria-valuemax="<%= @activity.new_words_goal %>" aria-valuenow="<%= [@activity.new_words_count, @activity.new_words_goal].min %>" aria-valuetext="<%= @activity.new_words_count %>/<%= @activity.new_words_goal %>"><span class="cc-progress-fill" style="width: <%= pct.(@activity.new_words_count, @activity.new_words_goal) %>%"></span></span>

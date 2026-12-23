@@ -84,4 +84,12 @@ class ApplicationController < ActionController::Base
     @review_progress = current_language.flashcards.day_progress
     @language_map = LanguageMap.new(current_language)
   end
+
+  # Un contenido de Consumir que llega por id (?contenido=, el campo oculto de la búsqueda): solo si está
+  # en tu biblioteca y es del idioma que estudias; si no, nil, como si no hubiera llegado.
+  def library_content(id)
+    return if id.blank?
+
+    current_user.contents.where(language_id: current_language.language_id).find_by(id: id)
+  end
 end
