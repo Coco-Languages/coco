@@ -19,6 +19,12 @@ class Content < ApplicationRecord
   validates :title, presence: true
 
   before_validation :title_from_body
+  # lo que `user` consume (input) en ese idioma, lo último que agregó primero: Consumir y «Sigue explorando»
+  scope :inputs_of, lambda { |user, language_id|
+    joins(:user_contents).where(user_contents: { user_id: user.id, kind: "input" }, language_id: language_id)
+                         .order("user_contents.created_at DESC")
+  }
+
   normalizes :body, with: ->(body) { body.strip } # también en find_by: el mismo texto se encuentra
 
   # El texto en párrafos; cada párrafo, en piezas [tipo, texto, oración]: :word para lo que se toca
@@ -48,6 +54,15 @@ class Content < ApplicationRecord
         pieces
       end
     end
+  end
+
+  # Un pedazo para asomarse («Sigue explorando»): el texto en una línea, sin el título si el título salió
+  # de sus primeras palabras.
+  def excerpt(length = 160)
+    text = body.to_s.squish
+    auto_title = title.to_s.delete_suffix("…")
+    text = text.delete_prefix(auto_title).sub(/\A[\s.,;:!?…-]+/, "") if auto_title.present? && text.start_with?(auto_title) && text.length > auto_title.length
+    text.truncate(length, separator: " ", omission: "…")
   end
 
   # La oración número `index` (la que se manda como contexto a la búsqueda), o nil.

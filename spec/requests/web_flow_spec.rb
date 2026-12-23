@@ -372,10 +372,21 @@ RSpec.describe "App web", type: :request do
     expect(Nokogiri::HTML(response.body).at_css("textarea[name=context]")["autofocus"]).to be_nil
   end
 
-  it "una búsqueda fallida vuelve al formulario con lo escrito" do
+  it "una búsqueda fallida vuelve al formulario con lo escrito, sin la oración en la URL y con su contenido" do
     allow(AiDictionary).to receive(:lookup).and_raise(AiDictionary::Error, "boom")
-    post "/buscar", params: { word: "llevar", context: "", mode: "meaning" }
-    expect(response).to redirect_to(root_path(word: "llevar", context: "", mode: "meaning"))
+    song = create(:content, user: user, language: role.language, body: "Me llevé tu corazón.")
+    post "/buscar", params: { word: "llevar", context: "Me llevé tu corazón.", mode: "meaning", contenido: song.id }
+    expect(response).to have_http_status(:unprocessable_content) # no redirige: nada en la URL
+    form = Nokogiri::HTML(response.body)
+    expect(form.at_css("input[name=word]")["value"]).to eq("llevar")
+    expect(form.at_css("textarea[name=context]").text.strip).to eq("Me llevé tu corazón.")
+    expect(form.at_css("input[type=hidden][name=contenido]")["value"]).to eq(song.id.to_s) # reintentar guarda de dónde salió
+    expect(response.body).to include("aidict-error")
+
+    # con el stream: el formulario vuelve a abrirse con lo mismo (la cabeza ya se había mostrado)
+    allow(AiDictionary).to receive(:lookup) { |**, &block| block&.call({ "unit" => "llevar" }); raise AiDictionary::Error, "boom" }
+    post "/buscar/vivo", params: { word: "llevar", context: "Me llevé tu corazón.", mode: "meaning", contenido: song.id }
+    expect(Nokogiri::HTML(response.body.scan(%r{<template>(.*?)</template>}m).flatten.join).at_css("input[name=contenido]")["value"]).to eq(song.id.to_s)
   end
 
   it "fijar el nivel recalcula el veredicto" do

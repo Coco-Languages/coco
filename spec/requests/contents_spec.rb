@@ -45,6 +45,76 @@ RSpec.describe "Consumir", type: :request do
     expect(page.css(".read-text p").size).to eq(2)
   end
 
+  # Michael, 23/12/2026: desde una palabra no había cómo volver al texto (en el iPhone no hay "atrás"
+  # del navegador, y el botón de la página llevaba a la lista)
+  it "de una palabra a su página y de vuelta al texto, en su oración; guardar en la lista no lo pierde" do
+    post "/consumir", params: { content: { body: "Hoy llueve. Me llevé el paraguas." } }
+    text = Content.last
+    get "/consumir/#{text.id}"
+    page = Nokogiri::HTML(response.body)
+    expect(page.css(".read-anchor").map { |a| a["id"] }).to eq(%w[frase-0 frase-1])
+    link = page.css("a.read-word").find { |a| a.text == "llevé" }
+
+    get link["href"]
+    form = Nokogiri::HTML(response.body)
+    expect(form.at_css("input[type=hidden][name=frase]")["value"]).to eq("1")
+    post "/buscar", params: { word: "llevé", context: "Me llevé el paraguas.", mode: "meaning", contenido: text.id, frase: 1 }
+    term = CapturedTerm.last
+    expect(response.location).to include("contenido=#{text.id}", "frase=1")
+    follow_redirect!
+    back = Nokogiri::HTML(response.body).at_css("a.aidict-btn-back")
+    expect(back["href"]).to eq("/consumir/#{text.id}#frase-1")
+    expect(back.text).to include("Hoy llueve. Me llevé el")
+
+    # guardar en la lista: sigues en la misma búsqueda, con el mismo "atrás"
+    patch "/terminos/#{term.id}/lista", params: { buscado: "llevé", contenido: text.id, frase: 1 }
+    follow_redirect!
+    expect(Nokogiri::HTML(response.body).at_css("a.aidict-btn-back")["href"]).to eq("/consumir/#{text.id}#frase-1")
+
+    # sin venir de un texto (o con uno ajeno), a la lista como siempre
+    theirs = create(:content, user: create(:user), language: language, body: "Ajeno.")
+    get "/terminos/#{term.id}", params: { buscado: "llevé", contenido: theirs.id, frase: 0 }
+    expect(Nokogiri::HTML(response.body).at_css("a.aidict-btn-back")).to be_nil # una búsqueda sin texto: la barra de buscar
+    get "/terminos/#{term.id}"
+    expect(Nokogiri::HTML(response.body).at_css("a.aidict-btn-back")["href"]).to eq("/lista")
+  end
+
+  # Michael, 23/12/2026: «Que al abrir Coco te den ganas de asomarte al mundo»
+  it "«Sigue explorando» en el inicio: un ejemplo si no tienes nada; después, lo último que agregaste" do
+    get "/" # chino: Coco no tiene ejemplo; solo "pega algo nuevo"
+    row = Nokogiri::HTML(response.body).at_css(".home-explore")
+    expect(row.at_css(".cc-panel-title").text).to eq("Keep exploring")
+    expect(row.css(".home-explore-card").map { |c| c["class"] }).to eq([ "home-explore-card home-explore-card--add" ])
+
+    role.update!(language: create(:language, :español))
+    get "/"
+    row = Nokogiri::HTML(response.body).at_css(".home-explore")
+    sample = SampleContent.for(language)
+    expect(row.at_css(".home-explore-name").text).to eq(sample.title)
+    expect(row.at_css(".home-explore-chip").text).to eq("Sample")
+
+    # tocar el ejemplo lo agrega a tu biblioteca y lo abre
+    form = row.at_css("form")
+    fields = form.css("input[type=hidden]").to_h { |f| [ f["name"], f["value"] ] }
+    expect { post form["action"], params: fields }.to change(Content, :count).by(1)
+    expect(response).to redirect_to("/consumir/#{Content.last.id}")
+    expect(Content.last).to have_attributes(title: sample.title, source: "Coco", added_by: user)
+
+    travel 1.minute do
+      post "/consumir", params: { content: { body: "Hoy llueve mucho en la ciudad. Me llevé el paraguas.", source: "Mi diario" } }
+    end
+    create(:content, user: user, language: create(:language, :francés), body: "Il pleut.") # otro idioma: no sale
+    get "/"
+    row = Nokogiri::HTML(response.body).at_css(".home-explore")
+    cards = row.css("a.home-explore-card:not(.home-explore-card--add)")
+    expect(cards.map { |c| c.at_css(".home-explore-name").text }).to eq([ "Hoy llueve mucho en la ciudad.…", sample.title ])
+    expect(cards.first["href"]).to eq("/consumir/#{Content.inputs_of(user, language.id).first.id}")
+    expect(cards.first.at_css(".home-explore-excerpt").text).to eq("Me llevé el paraguas.") # sin repetir el título
+    expect(cards.first.at_css(".home-explore-source").text).to eq("Mi diario")
+    expect(row.at_css(".home-explore-chip")).to be_nil # ya no hay ejemplo
+    expect(row.at_css("a.home-explore-card--add")["href"]).to eq("/consumir")
+  end
+
   it "sin texto no guarda y lo dice; solo ves tus textos" do
     post "/consumir", params: { content: { body: "  " } }
     expect(response).to have_http_status(:unprocessable_entity)
