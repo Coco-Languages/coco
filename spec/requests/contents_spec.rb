@@ -45,6 +45,40 @@ RSpec.describe "Consumir", type: :request do
     expect(page.css(".read-text p").size).to eq(2)
   end
 
+  # Michael, 23/12/2026: desde una palabra no había cómo volver al texto (en el iPhone no hay "atrás"
+  # del navegador, y el botón de la página llevaba a la lista)
+  it "de una palabra a su página y de vuelta al texto, en su oración; guardar en la lista no lo pierde" do
+    post "/consumir", params: { content: { body: "Hoy llueve. Me llevé el paraguas." } }
+    text = Content.last
+    get "/consumir/#{text.id}"
+    page = Nokogiri::HTML(response.body)
+    expect(page.css(".read-anchor").map { |a| a["id"] }).to eq(%w[frase-0 frase-1])
+    link = page.css("a.read-word").find { |a| a.text == "llevé" }
+
+    get link["href"]
+    form = Nokogiri::HTML(response.body)
+    expect(form.at_css("input[type=hidden][name=frase]")["value"]).to eq("1")
+    post "/buscar", params: { word: "llevé", context: "Me llevé el paraguas.", mode: "meaning", contenido: text.id, frase: 1 }
+    term = CapturedTerm.last
+    expect(response.location).to include("contenido=#{text.id}", "frase=1")
+    follow_redirect!
+    back = Nokogiri::HTML(response.body).at_css("a.aidict-btn-back")
+    expect(back["href"]).to eq("/consumir/#{text.id}#frase-1")
+    expect(back.text).to include("Hoy llueve. Me llevé el")
+
+    # guardar en la lista: sigues en la misma búsqueda, con el mismo "atrás"
+    patch "/terminos/#{term.id}/lista", params: { buscado: "llevé", contenido: text.id, frase: 1 }
+    follow_redirect!
+    expect(Nokogiri::HTML(response.body).at_css("a.aidict-btn-back")["href"]).to eq("/consumir/#{text.id}#frase-1")
+
+    # sin venir de un texto (o con uno ajeno), a la lista como siempre
+    theirs = create(:content, user: create(:user), language: language, body: "Ajeno.")
+    get "/terminos/#{term.id}", params: { buscado: "llevé", contenido: theirs.id, frase: 0 }
+    expect(Nokogiri::HTML(response.body).at_css("a.aidict-btn-back")).to be_nil # una búsqueda sin texto: la barra de buscar
+    get "/terminos/#{term.id}"
+    expect(Nokogiri::HTML(response.body).at_css("a.aidict-btn-back")["href"]).to eq("/lista")
+  end
+
   it "sin texto no guarda y lo dice; solo ves tus textos" do
     post "/consumir", params: { content: { body: "  " } }
     expect(response).to have_http_status(:unprocessable_entity)
