@@ -435,7 +435,8 @@ RSpec.describe "App web", type: :request do
     delete "/cartas/#{second.id}"
     expect(term.reload).to be_state_on_list # era la última: vuelve a la lista
 
-    other = create(:user_language, :student).flashcards.create!(card_type: :definition, front: "x", back: "y")
+    # de otra persona (el factory sin user toma User.first, que es quien entra: sería suya, en otro idioma activo)
+    other = create(:user_language, :student, user: create(:user)).flashcards.create!(card_type: :definition, front: "x", back: "y")
     delete "/cartas/#{other.id}"
     expect(response).to have_http_status(:not_found) # solo las tuyas
     expect(other.reload).to be_present
