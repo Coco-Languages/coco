@@ -14,6 +14,7 @@ class Content < ApplicationRecord
   belongs_to :added_by, class_name: "User", optional: true # quien lo subió, no su autor; nil si se borró esa cuenta
   has_many :user_contents, dependent: :destroy
   has_many :ai_responses, dependent: :nullify
+  has_many :flashcards, dependent: :nullify
 
   validates :body, presence: true, length: { maximum: MAX_LENGTH }
   validates :title, presence: true

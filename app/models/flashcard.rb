@@ -11,6 +11,8 @@ class Flashcard < ApplicationRecord
   belongs_to :user
   belongs_to :language
   belongs_to :captured_term, optional: true
+  # el contenido de Consumir de donde salió su búsqueda (nil: de otra parte o carta propia)
+  belongs_to :content, optional: true
   has_many :repetitions, class_name: 'FlashcardRepetition', dependent: :destroy
 
   # definition         => frente: definición en meta (la traducción es pista, CardHints); dorso: el término
@@ -22,6 +24,14 @@ class Flashcard < ApplicationRecord
   enum :state, { learning: 1, review: 2, relearning: 3 }, prefix: :srs
 
   validates :front, :back, presence: true
+
+  # La búsqueda de donde sale la carta (CapturedTerm#search_response): su oración y su contenido. Sin
+  # oración, la carta queda sin oración: nil es nil, no se toma la de la entrada (Opción A, Michael,
+  # 23/12/2026). El contenido ya se validó al buscar (solo uno de tu biblioteca y tu idioma).
+  def source_response=(response)
+    self.context = response&.meta.to_h["context_sentence"].presence
+    self.content_id = response&.content_id
+  end
 
   before_create :set_srs_defaults
   after_destroy :return_term_to_list

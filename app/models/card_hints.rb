@@ -109,7 +109,7 @@ class CardHints
   # páginas públicas, todos de esta acepción. Una oración donde no se encuentra la palabra se salta
   # (nunca se muestra sin tapar).
   def sentences
-    excluded = [ @term.context, @card.front, (@card.back if @card.type_phrase_translation?) ].compact_blank
+    excluded = [ @card.context, @term.context, @card.front, (@card.back if @card.type_phrase_translation?) ].compact_blank
     (ai_sentences + real_sentences).compact_blank.uniq { |sentence| key(sentence) }
                                    .reject { |sentence| excluded.any? { |other| same?(sentence, other) } }
                                    .filter_map { |sentence| blank_sentence(sentence) }

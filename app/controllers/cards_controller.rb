@@ -17,7 +17,8 @@ class CardsController < ApplicationController
     term = current_language.captured_terms.find(params[:term_id])
     card = current_language.flashcards.new(captured_term: term, card_type: params[:card_type],
                                        front: params[:front], back: params[:back],
-                                       extra: params[:extra]&.to_unsafe_h || {})
+                                       extra: params[:extra]&.to_unsafe_h || {},
+                                       source_response: term.search_response(params[:response_id]))
     if card.save
       changes = { state: :learned }
       # la nota es de la entrada, no de la carta: la comparten todas sus cartas
