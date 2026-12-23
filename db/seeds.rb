@@ -44,8 +44,8 @@ elsif learning.captured_terms.none?
 end
 
 # Un texto para Leer, con palabras que ya están en la lista y en el mazo (subrayadas)
-unless UserText.where(user: user, language: spanish).exists?
-  UserText.create!(user: user, language: spanish, kind: "read", source: "Coco", body: <<~TEXT)
+unless user.contents.where(language: spanish).exists?
+  Content.create!(language: spanish, added_by: user, user_contents: [ UserContent.new(user: user, kind: "input") ], source: "Coco", body: <<~TEXT)
     Un domingo cualquiera
 
     Los domingos salgo temprano a caminar, cuando el aire todavía está fresco y el lago se ve prístino.

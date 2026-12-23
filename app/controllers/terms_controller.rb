@@ -11,15 +11,21 @@ class TermsController < ApplicationController
   def show
     @summary = TermSummary.for(@term, current_language)
     initial = @term.ai_responses.select { |r| r.question.nil? }
+    # Recién buscado, la respuesta exacta de ESTA búsqueda (?respuesta=, de CaptureSearch): también
+    # cuando se reusó una fila vieja (buscar A, luego B, luego A otra vez vuelve a la fila de A, que no
+    # es la última). Solo una de esta entrada. De ella salen la oración, "Leer este texto" y las
+    # cartas, siempre la misma (revisión de Michael a coco#90).
+    searched = initial.find { |r| r.id == params[:respuesta].to_i } if params[:respuesta].present?
     # la respuesta que se ve; su id viaja en "Añadir al mazo" para que las cartas salgan de ESTA
-    @response_record = initial.min_by(&:created_at)
+    @response_record = searched || initial.min_by(&:created_at)
     @response = @response_record&.response_json
-    latest = initial.max_by(&:created_at)
-    # recién buscado: la traducción de la forma de ESTA búsqueda ("fui" → "I went"), que es la última
-    @form_translation = params[:buscado] ? latest&.response_json&.dig("form_translation") : @summary["form_translation"]
+    # sin ?respuesta= (el POST de antes, "¿No es este sentido?"): la última, como antes
+    this_search = searched || initial.max_by(&:created_at)
+    # recién buscado: la traducción de la forma de ESTA búsqueda ("fui" → "I went")
+    @form_translation = params[:buscado] ? this_search&.response_json&.dig("form_translation") : @summary["form_translation"]
     # la oración: recién buscado, la de ESTA búsqueda (la entrada guarda la de la primera captura);
     # en la lista, la de la entrada. Sin ella, a los minutos ya no recuerdas dónde la viste.
-    @context = params[:buscado] ? latest&.meta&.dig("context_sentence") : @term.context
+    @context = params[:buscado] ? this_search&.meta&.dig("context_sentence") : @term.context
     @sense = Sense.summary_for(@term, current_user)
   end
 

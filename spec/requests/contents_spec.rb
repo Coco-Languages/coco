@@ -1,0 +1,108 @@
+require "rails_helper"
+
+# Consumir: pegar un texto y tocar sus palabras; las de tu mazo, marcadas sin IA.
+RSpec.describe "Consumir", type: :request do
+  let!(:user) { create(:user, email: "michael@example.com", password: "secreto123") }
+  let!(:role) { create(:user_language, :student, user: user, fluency_level: 4) }
+  let(:language) { role.language }
+
+  before do
+    user.user_languages.create!(native: true, language: create(:language, :inglés))
+    post "/entrar", params: { email: "michael@example.com", password: "secreto123" }
+  end
+
+  it "pega un texto, lo muestra con cada palabra tocable (con su oración) y marca las de tu mazo" do
+    lemma = Lemma.for!(language, "correr")
+    Inflection.create!(language: language, form: "corriste", lemma: lemma, source: "list")
+    term = role.captured_terms.create!(term: "correr", form: "corriste", state: "learned")
+    role.flashcards.create!(captured_term: term, card_type: "definition", front: "correr", back: "to run")
+
+    get "/consumir"
+    expect(response.body).to include("Paste something real")
+
+    post "/consumir", params: { content: { body: "¿Corriste ayer? Sí, corrí mucho.\nY hoy descanso." } }
+    text = Content.last
+    expect(response).to redirect_to("/consumir/#{text.id}")
+    expect(text).to have_attributes(added_by: user, language: language, title: "¿Corriste ayer? Sí, corrí mucho.")
+    expect(text.user_contents.sole).to have_attributes(user: user, kind: "input")
+
+    get "/consumir/#{text.id}"
+    page = Nokogiri::HTML(response.body)
+    words = page.css("a.read-word")
+    expect(words.map(&:text)).to eq(%w[Corriste ayer Sí corrí mucho Y hoy descanso])
+    # la palabra lleva el texto y el número de su oración, no la oración (revisión de Michael a coco#90)
+    href = CGI.unescape(words.first["href"])
+    expect(href).to include("word=Corriste", "contenido=#{text.id}", "frase=0", "go=1")
+    expect(href).not_to include("context")
+    expect(CGI.unescape(words.last["href"])).to include("frase=2")
+    # el inicio saca la oración del texto y la deja en el formulario, con el texto en un campo oculto
+    get words.last["href"]
+    form = Nokogiri::HTML(response.body)
+    expect(form.at_css("textarea[name=context]").text.strip).to eq("Y hoy descanso.")
+    expect(form.at_css("input[type=hidden][name=contenido]")["value"]).to eq(text.id.to_s)
+    # "Corriste" llega a correr por inflections, y correr está en el mazo; "corrí" no está en la lista
+    expect(page.css("a.read-word--deck").map(&:text)).to eq(%w[Corriste])
+    expect(page.css(".read-text p").size).to eq(2)
+  end
+
+  it "sin texto no guarda y lo dice; solo ves tus textos" do
+    post "/consumir", params: { content: { body: "  " } }
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.body).to include("Paste a text to read it.")
+
+    other = create(:user, email: "otra@example.com", password: "secreto123")
+    theirs = create(:content, user: other, language: language, body: "Hola")
+    get "/consumir/#{theirs.id}"
+    expect(response).to have_http_status(:not_found)
+  end
+
+  it "de una búsqueda a Leer sin volver a pegar: tu oración, o lo que buscaste si es largo; el mismo texto se reabre" do
+    term = role.captured_terms.create!(term: "llevar")
+    term.ai_responses.create!(response_json: {}, meta: { "context_sentence" => "Me llevé el libro a casa." })
+    get "/terminos/#{term.id}", params: { buscado: "llevé" }
+    form = Nokogiri::HTML(response.body).at_css("form.aidict-read-this-form[action='/consumir']")
+    expect(form.at_css("button").text).to eq("Read this text")
+    expect(form.at_css("input[name='content[body]']")["value"]).to eq("Me llevé el libro a casa.")
+
+    expect { post "/consumir", params: { content: { body: "Me llevé el libro a casa." } } }.to change(Content, :count).by(1)
+    text = Content.last
+    expect { post "/consumir", params: { content: { body: " Me llevé el libro a casa.\n" } } }.not_to change(Content, :count)
+    expect(response).to redirect_to("/consumir/#{text.id}")
+
+    # sin oración: solo si lo que buscaste es un pedazo largo
+    bare = role.captured_terms.create!(term: "casa")
+    get "/terminos/#{bare.id}", params: { buscado: "casa" }
+    expect(Nokogiri::HTML(response.body).at_css("form.aidict-read-this-form")).to be_nil
+    get "/terminos/#{bare.id}", params: { buscado: "Se fue a su casa muy tarde" }
+    expect(Nokogiri::HTML(response.body).at_css("form.aidict-read-this-form input[name='content[body]']")["value"]).to eq("Se fue a su casa muy tarde")
+  end
+
+  it "Consumir (la pestaña y el avance de hoy) abre Leer, y pegar un texto cuenta para la racha" do
+    get "/"
+    page = Nokogiri::HTML(response.body)
+    expect(page.at_css(".tabbar a[href='/consumir'] span").text).to eq("Consume")
+    expect(page.at_css(".home-today a.home-row[href='/consumir']")).to be_present
+    expect(page.at_css(".home-streak-count").text.strip).to eq("0 days")
+
+    post "/consumir", params: { content: { body: "Hola, ¿qué tal?" } }
+    get "/consumir/#{Content.last.id}"
+    expect(Nokogiri::HTML(response.body).at_css(".tabbar [aria-current=page] span").text).to eq("Consume")
+    get "/"
+    expect(Nokogiri::HTML(response.body).at_css(".home-streak-count").text.strip).to eq("1 day")
+  end
+
+  it "un texto largo sin puntos no repite su contenido en cada enlace" do
+    body = (%w[palabra otra cosa más] * 880).join(" ") # ~3.500 palabras, casi 20.000 letras, una sola "oración"
+    post "/consumir", params: { content: { body: body } }
+    get "/consumir/#{Content.last.id}"
+    expect(response.body.scan("palabra otra cosa").size).to eq(1) # solo en el título: cada palabra es su propio enlace
+    expect(response.body).not_to include("context=")
+    expect(response.body.bytesize).to be < 1_000_000 # antes: la oración entera en cada enlace, ~80 MB
+  end
+
+  it "la palabra, la oración y el texto no quedan en los logs" do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+    filtered = filter.filter("word" => "llevar", "context" => "Mi chat privado", "content" => { "body" => "Mi chat" }, "contenido" => "12", "frase" => "3")
+    expect(filtered).to eq("word" => "[FILTERED]", "context" => "[FILTERED]", "content" => { "body" => "[FILTERED]" }, "contenido" => "12", "frase" => "3")
+  end
+end

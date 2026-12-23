@@ -311,7 +311,7 @@ en:
     create:
       notice: "Card added to your deck: “%{front}” → “%{back}”"
     blank: The front and back can't be empty.
-  texts:
+  contents:
     new:
       title: Read
       intro: "Paste something real: a song, an article, a chat. Then tap any word to see what it means there."

@@ -311,7 +311,7 @@ es:
     create:
       notice: "Carta añadida a tu mazo: “%{front}” → “%{back}”"
     blank: El frente y el dorso no pueden quedar vacíos.
-  texts:
+  contents:
     new:
       title: Leer
       intro: "Pega algo real: una canción, un artículo, un chat. Después toca cualquier palabra para ver qué quiere decir ahí."

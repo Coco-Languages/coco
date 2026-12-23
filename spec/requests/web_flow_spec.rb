@@ -84,7 +84,7 @@ RSpec.describe "App web", type: :request do
 
     post "/buscar", params: { word: "llevar", context: "Llevo dos horas esperando.", mode: "meaning" }
     term = CapturedTerm.last
-    expect(response).to redirect_to(term_path(term, buscado: "llevar", de_una: 1))
+    expect(response).to redirect_to(term_path(term, buscado: "llevar", de_una: 1, respuesta: term.ai_responses.sole.id))
     follow_redirect!
     expect(response.body).to include("test gloss for llevar", "significado de prueba", "Gap in your map")
     expect(response.body).to include("Your sentence:") # la oración que escribiste, fuera de la tarjeta
@@ -169,7 +169,7 @@ RSpec.describe "App web", type: :request do
     expect(page.at_css(".study-fin--celebrate .study-fin-title").text.squish).to eq("That's 1 day in a row!")
     expect(page.at_css(".study-fin--celebrate .study-fin-text").text).to eq("You reviewed 2 cards. Today counts toward your streak.")
     expect(page.css(".study-fin-week .cc-streak-day.is-today.is-done").size).to eq(1)
-    expect(page.at_css(".study-fin-actions a[href='/leer']").text).to eq("Continue with Consume") # a Consumir le falta
+    expect(page.at_css(".study-fin-actions a[href='/consumir']").text).to eq("Continue with Consume") # a Consumir le falta
     expect(page.text).not_to include("all three") # la regla de Michael: la racha no pide las tres metas
     assert_select ".tabbar", 0 # sesión enfocada
 

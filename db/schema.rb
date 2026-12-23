@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -21,8 +21,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000002) do
     t.jsonb "meta", default: {}, null: false, comment: "Traza de la búsqueda: modelo, segundos y tokens de cada llamada, camino (recycled_from, reused_sense, picker_*, translator_*, late_picker_*), sense_id, lookup_key, lo buscado y su oración. Ver SearchTrace"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "content_id", comment: "El contenido de Consumir donde tocaste la palabra, si la búsqueda salió de ahí (solo uno de tu biblioteca). nil = búsqueda suelta, extensión o Atajo. Una búsqueda idéntica que reusa la fila guarda el de la primera vez (Michael, 23/12/2026)"
     t.index "((meta ->> 'lookup_key'::text))", name: "index_ai_responses_on_lookup_key"
     t.index ["captured_term_id"], name: "index_ai_responses_on_captured_term_id"
+    t.index ["content_id"], name: "index_ai_responses_on_content_id"
   end
 
   create_table "captured_terms", force: :cascade do |t|
@@ -46,6 +48,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000002) do
     t.index ["sense_id"], name: "index_captured_terms_on_sense_id"
     t.index ["user_id", "language_id", "state"], name: "index_captured_terms_on_user_id_and_language_id_and_state"
     t.index ["user_id"], name: "index_captured_terms_on_user_id"
+  end
+
+  create_table "contents", comment: "Algo que se consume o se produce en un idioma (Michael, 23/12/2026: Coco es multimedia). Hoy, el texto que pegas en Consumir (una letra, un artículo, un chat); más adelante, la transcripción de un audio o video. Es compartible: la relación de cada persona con él va en user_contents, así que tu output puede ser el input de otro sin copiar el texto", force: :cascade do |t|
+    t.bigint "language_id", null: false, comment: "El idioma del contenido (el que se aprende con él)"
+    t.bigint "added_by_id", comment: "Quién lo subió a Coco. No es su autor (el cantante de una canción, quien escribió el artículo): eso irá en su propia columna (Michael, 23/12/2026). nil si esa cuenta se borró y el contenido sigue en la biblioteca de otros"
+    t.string "title", null: false, comment: "Sale de las primeras palabras si no se escribe uno"
+    t.text "body", null: false, comment: "El texto tal cual se pegó (letra de canción, artículo, transcripción, chat)"
+    t.string "source", comment: "De dónde viene, opcional: un enlace o un nombre ('Bad Bunny, Tití me preguntó')"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["added_by_id"], name: "index_contents_on_added_by_id"
+    t.index ["language_id"], name: "index_contents_on_language_id"
   end
 
   create_table "flashcard_repetitions", force: :cascade do |t|
@@ -187,18 +201,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000002) do
     t.index ["merged_into_id"], name: "index_senses_on_merged_into_id"
   end
 
-  create_table "texts", comment: "Lo que el usuario pega para leer (Leer) y, más adelante, lo que escribe (Escribir): una sola tabla para los dos pasos del ciclo (coco-hq docs/mvp.md, OK de esquema de Michael 12/12)", force: :cascade do |t|
+  create_table "user_contents", comment: "La relación de una persona con un contenido: está en su biblioteca, y lo consume (input) o lo produjo (output). Compartir = otra fila para otra persona con el mismo contenido. Los borradores, las correcciones y el feedback de quien escribe irán aquí, privados (Michael, 23/12/2026)", force: :cascade do |t|
     t.bigint "user_id", null: false
-    t.bigint "language_id", null: false, comment: "El idioma META del texto (el que aprendes), como captured_terms"
-    t.string "kind", default: "read", null: false, comment: "'read' = lo pegaste para leerlo (Leer); 'write' = lo escribiste tú (Escribir, todavía no existe)"
-    t.string "title", null: false, comment: "Sale de las primeras palabras si no se escribe uno"
-    t.text "body", null: false, comment: "El texto tal cual se pegó (letra de canción, artículo, transcripción, chat)"
-    t.string "source", comment: "De dónde viene, opcional: un enlace o un nombre ('Bad Bunny, Tití me preguntó')"
-    t.datetime "created_at", null: false
+    t.bigint "content_id", null: false
+    t.string "kind", default: "input", null: false, comment: "'input' = lo consumes (Consumir; hoy, texto pegado); 'output' = lo produjiste tú (Comunicarte, todavía no existe)"
+    t.datetime "created_at", null: false, comment: "Cuándo lo agregaste a tu biblioteca: cuenta como día de aprendizaje (DailyActivity)"
     t.datetime "updated_at", null: false
-    t.index ["language_id"], name: "index_texts_on_language_id"
-    t.index ["user_id", "language_id", "created_at"], name: "index_texts_on_user_id_and_language_id_and_created_at"
-    t.index ["user_id"], name: "index_texts_on_user_id"
+    t.index ["content_id"], name: "index_user_contents_on_content_id"
+    t.index ["user_id", "content_id"], name: "index_user_contents_on_user_id_and_content_id", unique: true
+    t.index ["user_id", "created_at"], name: "index_user_contents_on_user_id_and_created_at"
   end
 
   create_table "user_languages", force: :cascade do |t|
@@ -226,9 +237,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000002) do
   end
 
   add_foreign_key "ai_responses", "captured_terms"
+  add_foreign_key "ai_responses", "contents", on_delete: :nullify
   add_foreign_key "captured_terms", "languages"
   add_foreign_key "captured_terms", "senses", on_delete: :nullify
   add_foreign_key "captured_terms", "users"
+  add_foreign_key "contents", "languages"
+  add_foreign_key "contents", "users", column: "added_by_id", on_delete: :nullify
   add_foreign_key "flashcard_repetitions", "flashcards", on_delete: :cascade
   add_foreign_key "flashcards", "captured_terms", on_delete: :nullify
   add_foreign_key "flashcards", "languages"
@@ -249,8 +263,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000002) do
   add_foreign_key "senses", "languages"
   add_foreign_key "senses", "lemmas"
   add_foreign_key "senses", "senses", column: "merged_into_id"
-  add_foreign_key "texts", "languages"
-  add_foreign_key "texts", "users"
+  add_foreign_key "user_contents", "contents"
+  add_foreign_key "user_contents", "users"
   add_foreign_key "user_languages", "languages"
   add_foreign_key "user_languages", "users"
 end

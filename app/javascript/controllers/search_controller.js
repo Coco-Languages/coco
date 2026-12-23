@@ -13,7 +13,19 @@ import { Turbo } from "@hotwired/turbo-rails"
 // porque la cabeza reemplaza el formulario y su controlador. "search:cancel" la aborta: lo que
 // llegue tarde ya no se pinta (ni la cabeza ni el "visit"), no cae al POST de siempre, y se puede
 // buscar otra vez enseguida.
+//
+// Irse a otra página mientras llega (revisión de Michael a coco#90: "atrás" desde una búsqueda que
+// arrancó en Consumir) también la aborta: el "visit" tardío no te jala de vuelta. Solo el "visit" de
+// la propia búsqueda (search.leaving) no cuenta como irse.
 let current = null
+
+export function abandon() {
+  if (!current || current.leaving) return
+  current.controller.abort()
+  current = null
+}
+globalThis.addEventListener?.("popstate", abandon)
+globalThis.document?.addEventListener("turbo:visit", abandon)
 
 export default class extends Controller {
   static targets = ["tab", "word", "context", "contextLabel", "contextHelp"]
@@ -27,6 +39,10 @@ export default class extends Controller {
     const url = new URL(window.location.href)
     url.searchParams.delete("go")
     history.replaceState(history.state, "", url)
+    // la página del término reemplaza este paso en el historial: un solo "atrás" vuelve al texto
+    const replace = document.createElement("input")
+    Object.assign(replace, { type: "hidden", name: "reemplazar", value: "1" })
+    this.element.append(replace)
     this.element.requestSubmit()
   }
 
@@ -87,7 +103,9 @@ export default class extends Controller {
         let end
         while (!search.controller.signal.aborted && (end = buffer.indexOf("</turbo-stream>")) !== -1) {
           const cut = end + "</turbo-stream>".length
-          Turbo.renderStreamMessage(buffer.slice(0, cut))
+          const chunk = buffer.slice(0, cut)
+          if (chunk.includes('action="visit"')) search.leaving = true // la búsqueda misma se va a su página
+          Turbo.renderStreamMessage(chunk)
           buffer = buffer.slice(cut)
           started = true
           button.classList.remove("aidict-btn-search--busy") // ahora late "Llega el matiz…"
