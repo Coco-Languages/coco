@@ -239,7 +239,7 @@ RSpec.describe 'FlashcardsController', type: :request do
 
     # Opción A (Michael, 23/12/2026): la carta guarda la oración y el contenido de la búsqueda de donde
     # salió, no los de la entrada. Sin oración, sin oración (nil es nil).
-    it 'guarda la oración y el contenido de la búsqueda de la candidata, no los de la entrada' do
+    it 'guarda la oración de la búsqueda de la candidata, no la de la entrada; sin contenido (la extensión busca fuera de Consumir)' do
       ct = captured_with(target_data)
       ct.update!(context: 'Primera oración.')
       ct.ai_responses.first.update!(meta: { 'context_sentence' => 'Primera oración.' })
@@ -253,7 +253,8 @@ RSpec.describe 'FlashcardsController', type: :request do
       expect(candidate[:response_id]).to eq(second.id)
 
       post '/api/v1/flashcards', params: candidate.slice(:card_type, :front, :back, :response_id).merge(captured_term_id: ct.id), headers: headers
-      expect(Flashcard.last).to have_attributes(context: 'La de la canción.', content_id: song.id)
+      # la respuesta salió de una canción, pero esta búsqueda no: la carta no es de la canción
+      expect(Flashcard.last).to have_attributes(context: 'La de la canción.', content_id: nil)
 
       post '/api/v1/flashcards', params: { captured_term_id: ct.id, card_type: 'definition', front: 'a', back: 'b', response_id: bare.id }, headers: headers
       expect(Flashcard.last).to have_attributes(context: nil, content_id: nil) # no toma 'Primera oración.' de la entrada

@@ -25,7 +25,10 @@ class Api::V1::FlashcardsController < Api::BaseController
       front: params[:front],
       back: params[:back],
       extra: params[:extra].presence || {},
-      source_response: term&.search_response(params[:response_id])
+      source_response: term&.search_response(params[:response_id]),
+      # sin contenido: la extensión busca fuera de Consumir, y la carta es de ESTA búsqueda, no del
+      # contenido que una respuesta reusada traiga de antes (revisión de Michael a coco#99)
+      content: nil
     )
 
     return render json: { error: flashcard.errors.full_messages.to_sentence }, status: :unprocessable_content unless flashcard.save

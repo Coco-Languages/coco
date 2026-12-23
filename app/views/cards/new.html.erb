@@ -32,6 +32,7 @@
             <span class="aidict-cardopt-help"><%= t(kind, scope: "cards.help") %></span>
             <%= f.hidden_field :card_type, value: card[:card_type] %>
             <%= hidden_field_tag :response_id, card[:response_id], id: nil %>
+            <% @trail&.each do |key, value| %><%= hidden_field_tag key, value, id: nil %><% end %>
             <% card[:extra].each do |key, value| %><%= hidden_field_tag "extra[#{key}]", value %><% end %>
             <%= f.submit t(".submit"), class: "aidict-btn-primary", data: { turbo_submits_with: t(".submitting") } %>
           <% end %>

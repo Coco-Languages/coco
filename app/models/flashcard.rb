@@ -25,12 +25,12 @@ class Flashcard < ApplicationRecord
 
   validates :front, :back, presence: true
 
-  # La búsqueda de donde sale la carta (CapturedTerm#search_response): su oración y su contenido. Sin
-  # oración, la carta queda sin oración: nil es nil, no se toma la de la entrada (Opción A, Michael,
-  # 23/12/2026). El contenido ya se validó al buscar (solo uno de tu biblioteca y tu idioma).
+  # La búsqueda de donde sale la carta (CapturedTerm#search_response): su oración. Sin oración, la carta
+  # queda sin oración: nil es nil, no se toma la de la entrada (Opción A, Michael, 23/12/2026). El
+  # contenido NO sale de aquí: una respuesta reusada guarda el de la primera vez, y la carta es del
+  # contenido donde la hiciste (lo pone quien la crea, validado; revisión de Michael a coco#99).
   def source_response=(response)
     self.context = response&.meta.to_h["context_sentence"].presence
-    self.content_id = response&.content_id
   end
 
   before_create :set_srs_defaults

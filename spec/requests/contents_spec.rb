@@ -79,6 +79,50 @@ RSpec.describe "Consumir", type: :request do
     expect(Nokogiri::HTML(response.body).at_css("a.aidict-btn-back")["href"]).to eq("/lista")
   end
 
+  # Revisión de Michael a coco#99: la misma oración en dos contenidos reusa la respuesta de la primera
+  # vez (que guarda el primer contenido). La carta es del contenido donde la hiciste.
+  it "la carta es del contenido de ESTA búsqueda, aunque la respuesta venga de otro (o de ninguno)" do
+    sentence = "Me llevé el paraguas."
+    first_song = create(:content, user: user, language: language, body: "Primera canción. #{sentence}")
+    second_song = create(:content, user: user, language: language, body: "Segunda canción. #{sentence}")
+    make_card = lambda do |params|
+      post "/buscar", params: { word: "llevé", context: sentence, mode: "meaning" }.merge(params)
+      follow_redirect!
+      link = Nokogiri::HTML(response.body).at_css("a.aidict-btn-primary[href*='/carta']")["href"]
+      get link
+      form = Nokogiri::HTML(response.body).at_css("form.aidict-cardopt")
+      fields = form.css("input[type=hidden], textarea").to_h { |f| [ f["name"], f["value"] || f.text ] }
+      post form["action"], params: fields
+      card = Flashcard.last
+      card.destroy # la entrada vuelve a la lista para la siguiente
+      [ card, response ]
+    end
+
+    card, = make_card.call(contenido: first_song.id, frase: 1)
+    expect(card.content).to eq(first_song)
+    expect(AiResponse.count).to eq(1)
+
+    card, done = make_card.call(contenido: second_song.id, frase: 1) # reusa la respuesta de la primera canción
+    expect(AiResponse.count).to eq(1)
+    expect(card.content).to eq(second_song)
+    expect(card.context).to eq(sentence)
+    expect(done).to redirect_to("/consumir/#{second_song.id}#frase-1") # de vuelta a leer
+
+    card, = make_card.call({}) # la misma oración, buscada suelta en el diccionario
+    expect(card.content).to be_nil
+
+    # un contenido ajeno no cuenta
+    theirs = create(:content, user: create(:user), language: language, body: sentence)
+    card, = make_card.call(contenido: theirs.id)
+    expect(card.content).to be_nil
+
+    # desde la lista (sin búsqueda): el de la respuesta, donde se hizo esa búsqueda
+    term = CapturedTerm.last
+    get "/terminos/#{term.id}/carta"
+    post "/terminos/#{term.id}/carta", params: { card_type: "definition", front: "a", back: "b", response_id: AiResponse.last.id }
+    expect(Flashcard.last.content).to eq(first_song)
+  end
+
   it "sin texto no guarda y lo dice; solo ves tus textos" do
     post "/consumir", params: { content: { body: "  " } }
     expect(response).to have_http_status(:unprocessable_entity)
