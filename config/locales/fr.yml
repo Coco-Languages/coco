@@ -50,6 +50,10 @@ fr:
       same_language: La langue que tu apprends doit être différente de la tienne.
       check_data: Vérifie tes informations.
   searches:
+    explore:
+      title: "Continue d’explorer"
+      sample: "Exemple"
+      add: "Colle quelque chose de nouveau"
     language_map:
       title: Ta carte de la langue
       pick: Choisis un niveau de la carte

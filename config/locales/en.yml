@@ -51,6 +51,10 @@ en:
       same_language: The language you learn has to be different from yours.
       check_data: Check your details.
   searches:
+    explore:
+      title: "Keep exploring"
+      sample: "Sample"
+      add: "Paste something new"
     language_map:
       title: Your language map
       pick: Choose a level of the map
