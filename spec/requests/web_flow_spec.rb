@@ -82,7 +82,7 @@ RSpec.describe "App web", type: :request do
 
     post "/buscar", params: { word: "llevar", context: "Llevo dos horas esperando.", mode: "meaning" }
     term = CapturedTerm.last
-    expect(response).to redirect_to(term_path(term, buscado: "llevar", de_una: 1))
+    expect(response).to redirect_to(term_path(term, buscado: "llevar", de_una: 1, respuesta: term.ai_responses.sole.id))
     follow_redirect!
     expect(response.body).to include("test gloss for llevar", "significado de prueba", "Gap in your map")
     expect(response.body).to include("Your sentence:") # la oración que escribiste, fuera de la tarjeta

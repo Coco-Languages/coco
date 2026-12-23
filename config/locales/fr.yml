@@ -194,7 +194,7 @@ fr:
     create:
       notice: "Carte ajoutée à ton paquet : « %{front} » → « %{back} »"
     blank: Le recto et le verso ne peuvent pas être vides.
-  texts:
+  contents:
     new:
       title: Lire
       intro: "Colle quelque chose de réel : une chanson, un article, un chat. Puis touche n'importe quel mot pour voir ce qu'il veut dire là."

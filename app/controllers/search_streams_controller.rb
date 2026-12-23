@@ -16,7 +16,7 @@ class SearchStreamsController < ApplicationController
     result = CaptureSearch.new(
       user_language: current_language, native_language: native_language,
       params: { word_or_phrase: word, context_sentence: params[:context].to_s.strip,
-                mode_hint: params[:mode].presence || "meaning" }
+                mode_hint: params[:mode].presence || "meaning", content_id: library_content(params[:contenido])&.id }
     ).call do |head|
       # la página entera, con el esqueleto de la del término: al llegar esa, la cabeza no se mueve
       write(helpers.turbo_stream.update("search-page", render_to_string(partial: "searches/head", formats: :html, locals: { head: head, searched: word, no_context: params[:context].blank? })))
@@ -24,8 +24,13 @@ class SearchStreamsController < ApplicationController
     end
     # de_una: la respuesta llegó entera, sin cabeza antes (acepción reusada o reciclada); la página
     # la muestra igual en capas (terms/show)
-    write(helpers.turbo_stream_action_tag(:visit, url: term_path(result.term, buscado: word, sin_oracion: (1 if params[:context].blank?),
-                                                                 de_una: (1 unless @head_shown))))
+    # respuesta: la respuesta exacta de ESTA búsqueda (también si se reusó una fila vieja), para que la
+    # página muestre su oración y las cartas salgan de ella (revisión de Michael a coco#90).
+    # visit-action replace: la búsqueda que arrancó sola (?go=1, desde Consumir o el Atajo) no deja su
+    # paso en el historial, así un solo "atrás" vuelve al texto.
+    url = term_path(result.term, buscado: word, sin_oracion: (1 if params[:context].blank?), de_una: (1 unless @head_shown),
+                                 respuesta: result.response&.id)
+    write(helpers.turbo_stream_action_tag(:visit, url: url, "visit-action": ("replace" if params[:reemplazar].present?)))
   rescue AiDictionary::Error => e
     Rails.logger.error("AiDictionary error: #{e.message}")
     Rails.error.report(e, handled: true)

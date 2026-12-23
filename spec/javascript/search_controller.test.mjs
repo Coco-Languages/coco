@@ -6,7 +6,7 @@ import { register } from "node:module"
 
 register("./stubs/loader.mjs", import.meta.url)
 const { rendered } = await import("./stubs/turbo.mjs")
-const { default: SearchController } = await import("../../app/javascript/controllers/search_controller.js")
+const { default: SearchController, abandon } = await import("../../app/javascript/controllers/search_controller.js")
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const stream = (word) => `<turbo-stream action="update" target="search-page"><template>${word}</template></turbo-stream>` +
@@ -88,3 +88,20 @@ test("cancelar sin búsqueda en curso no hace nada", () => {
   const c = controller()
   assert.doesNotThrow(() => c.cancel())
 })
+
+// "atrás" (o irse a otra página) mientras la búsqueda espera: el visit tardío no te jala de vuelta
+// (revisión de Michael a coco#90), y se puede buscar enseguida.
+test("irse antes de la respuesta: no pinta nada tarde y deja buscar otra vez", async () => {
+  globalThis.fetch = fakeFetch([60, 0])
+  const c = controller()
+  const first = c.submit(submitEvent())
+  await sleep(10)
+  abandon() // popstate o turbo:visit de otra página
+  const second = c.submit(submitEvent())
+  await Promise.all([first, second])
+  await sleep(80)
+  assert.equal(requests.length, 2)
+  assert.deepEqual(c.element.notices, [], "la segunda no se toma como repetida")
+  assert.ok(rendered.every((html) => html.includes("busqueda2")), "lo de la primera nunca se pinta")
+})
+

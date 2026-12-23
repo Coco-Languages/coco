@@ -1,4 +1,4 @@
-/* Leer (texts/new y texts/show): el texto se lee en la serif del sistema de diseño (text-reading) y
+/* Leer (contents/new y contents/show): el texto se lee en la serif del sistema de diseño (text-reading) y
    cada palabra es un enlace que no parece enlace hasta que lo tocas. Las de tu mazo, subrayadas. */
 .read-intro, .read-source, .read-legend { font: var(--text-body); color: var(--ink-muted); margin: 0 0 var(--space-4); }
 .read-legend { font-size: 15px; }

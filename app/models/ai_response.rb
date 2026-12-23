@@ -1,5 +1,6 @@
 class AiResponse < ApplicationRecord
   belongs_to :captured_term
+  belongs_to :content, optional: true # el contenido de Consumir donde se tocó la palabra (si salió de ahí)
 
   # question nil = la definición inicial generada al capturar el término.
   # question presente = pregunta de follow-up del usuario sobre esa definición.
