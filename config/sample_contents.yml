@@ -1,0 +1,69 @@
+# «Sigue explorando» (searches/_explore): lo que ve en el inicio quien todavía no agregó nada en Consumir,
+# uno por idioma meta (Language::OFFERED). Textos originales escritos para Coco, sin derechos de nadie más.
+# Tocarlo lo agrega a tu biblioteca y lo abre (ContentsController#create), como si lo hubieras pegado.
+es:
+  title: "«Ahorita»: la palabra más elástica de México"
+  source: "Coco"
+  body: |
+    En México, «ahorita» parece fácil: es «ahora» con un diminutivo. Pero no siempre quiere decir lo mismo.
+
+    Si tu amiga te dice «ahorita voy», puede estar saliendo de su casa en este momento. O puede llegar en una hora. O puede que no llegue. Todo depende del tono, de la cara y de quién lo diga.
+
+    «Ahorita no, joven» es una forma amable de decir que no. «Ahorita mismo» sí quiere decir ya. Y «al ratito» suele ser más tarde que «ahorita».
+
+    Los mexicanos lo entienden sin pensar. Quienes aprenden español tardan un poco más. Si lo escuchas, mira a la persona y pregúntate: ¿cuánto tiempo es «ahorita» aquí?
+en:
+  title: "How «OK» took over the world"
+  source: "Coco"
+  body: |
+    It might be the most used word on the planet, and it started as a joke.
+
+    In 1839, newspapers in Boston loved silly abbreviations. Writers would misspell a phrase on purpose and then shorten it. «All correct» became «oll korrect», and «oll korrect» became «O.K.»
+
+    Most of those jokes disappeared within a few years. This one didn't. A presidential campaign picked it up, telegraph operators found it handy, and soon people were saying it out loud.
+
+    Today you can hear «OK» in Tokyo, Lagos and Buenos Aires. It can mean yes, fine, I understand, or simply let's move on. Not bad for a typo.
+fr:
+  title: "La baguette, un savoir-faire du patrimoine mondial"
+  source: "Coco"
+  body: |
+    En France, on achète environ six milliards de baguettes par an. Le matin, à midi ou juste avant le dîner, il y a souvent une petite queue devant la boulangerie.
+
+    Une vraie baguette a peu d'ingrédients : de la farine, de l'eau, du sel et de la levure. Le secret est dans le temps et dans les mains du boulanger.
+
+    En 2022, l'UNESCO a inscrit le savoir-faire artisanal de la baguette au patrimoine culturel immatériel de l'humanité. Ce n'est pas le pain lui-même qui est protégé, mais les gestes et la culture autour de lui.
+
+    Et vous, vous mangez le croûton sur le chemin du retour ?
+pt:
+  title: "Saudade: a palavra que não cabe em outra língua"
+  source: "Coco"
+  body: |
+    Dizem que «saudade» não tem tradução. Não é bem tristeza, nem só lembrança. É sentir falta de alguém, de um lugar ou de um tempo, com carinho.
+
+    Você pode ter saudade da sua avó, da comida da sua mãe ou daquela viagem com os amigos. Às vezes, dá até saudade de algo que ainda não aconteceu.
+
+    No Brasil, as pessoas dizem «estou com saudade de você» ou, mais curto, «saudade!». Em Portugal, o fado canta a saudade há quase dois séculos.
+
+    Não é uma palavra pesada. Quem sente saudade sabe que aquilo foi bom.
+it:
+  title: "Parlare con le mani"
+  source: "Coco"
+  body: |
+    In Italia si parla anche con le mani. Non è solo un modo di dire: molti gesti hanno un significato preciso, e tutti lo capiscono.
+
+    Le dita unite verso l'alto, con la mano che va su e giù, vogliono dire «ma che vuoi?» o «ma cosa dici?». Un dito che gira sulla guancia vuol dire che qualcosa è buonissimo. La mano aperta sotto il mento che va avanti significa «non m'importa».
+
+    Alcuni studiosi ne hanno contati più di duecentocinquanta. I bambini li imparano prima di leggere.
+
+    Se guardi un film italiano, prova a togliere l'audio per un minuto. Capirai più di quanto pensi.
+de:
+  title: "Wörter wie Züge"
+  source: "Coco"
+  body: |
+    Im Deutschen kann man Wörter einfach aneinanderhängen, wie Wagen an einen Zug. Aus «Hand» und «Schuh» wird «Handschuh». Aus «Kühl» und «Schrank» wird «Kühlschrank».
+
+    Das klingt am Anfang schwierig, ist aber eigentlich praktisch. Wenn du die Teile kennst, verstehst du oft das ganze Wort. Ein «Regenschirm» schützt dich vor dem Regen, und ein «Fingerhut» ist ein kleiner Hut für den Finger.
+
+    Manchmal werden die Züge sehr lang, besonders in Gesetzen und Behörden. Aber keine Angst: Im Alltag reichen meistens zwei oder drei Wagen.
+
+    Welches lange Wort hast du heute schon gesehen?

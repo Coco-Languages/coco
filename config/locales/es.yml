@@ -51,6 +51,10 @@ es:
       same_language: El idioma que aprendes tiene que ser distinto del tuyo.
       check_data: Revisa los datos.
   searches:
+    explore:
+      title: "Sigue explorando"
+      sample: "Ejemplo"
+      add: "Pega algo nuevo"
     language_map:
       title: Tu mapa del idioma
       pick: Elige un nivel del mapa
