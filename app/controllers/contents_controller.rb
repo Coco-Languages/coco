@@ -37,12 +37,12 @@ class ContentsController < ApplicationController
 
   # lo que consumes en tu biblioteca, en el idioma activo
   def library
-    current_user.contents.where(language_id: current_language.language_id, user_contents: { kind: "input" })
+    Content.inputs_of(current_user, current_language.language_id)
   end
 
   # la lista de los últimos solo muestra título y cuándo lo agregaste: sin traer los textos enteros
   def recent_contents
-    library.reorder("user_contents.created_at DESC").select(:id, :title, "user_contents.created_at AS added_at").limit(20)
+    library.select(:id, :title, "user_contents.created_at AS added_at").limit(20)
   end
 
   def content_params

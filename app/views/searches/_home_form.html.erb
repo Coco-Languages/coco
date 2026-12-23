@@ -15,7 +15,8 @@
 <% focus_context = autofocus && params[:focus] == "context" %>
 <%= form_with url: search_path, class: "aidict-form home-form", data: { controller: "search", action: "submit->search#submit search:cancel->search#cancel", search_go_value: params[:go].present? && params[:word].present?,
                   search_stream_url_value: search_stream_path, search_submitting_value: t("searches.form.submitting"), search_in_progress_value: t("searches.form.in_progress") } do |f| %>
-  <% if @from_content %><%= hidden_field_tag :contenido, @from_content.id %><% end %>
+  <%# de qué contenido y de qué oración salió la búsqueda: la página del término vuelve ahí %>
+  <% if @from_content %><%= hidden_field_tag :contenido, @from_content.id %><%= hidden_field_tag :frase, params[:frase] if params[:frase].present? %><% end %>
   <div class="home-form-top">
     <div class="cc-seg home-seg" role="radiogroup" aria-label="<%= t("searches.home_form.kind") %>">
       <% modes.each do |key, texts| %>

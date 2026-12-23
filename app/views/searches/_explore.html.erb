@@ -1,0 +1,27 @@
+<%# «Sigue explorando» (Michael, 23/12/2026; primera prueba, sin diseño de Paco todavía): lo último que
+    agregaste en Consumir, en una fila que se desliza (la siguiente tarjeta asoma para que se note), para que
+    al abrir Coco ya haya algo esperándote. Sin nada tuyo, un ejemplo de Coco en tu idioma: tocarlo lo
+    agrega a tu biblioteca y lo abre. Más adelante aquí cabrán videos, pódcasts o gente con quien hablar. %>
+<section class="home-explore" aria-labelledby="home-explore-title">
+  <h2 class="cc-panel-title" id="home-explore-title"><%= t(".title") %></h2>
+  <div class="home-explore-row">
+    <% @recent_inputs.each do |content| %>
+      <%= link_to content_path(content), class: "cc-panel cc-panel-glass home-explore-card" do %>
+        <span class="home-explore-name"><%= content.title %></span>
+        <span class="home-explore-excerpt"><%= content.excerpt %></span>
+        <% if content.source.present? %><span class="home-explore-source"><%= content.source %></span><% end %>
+      <% end %>
+    <% end %>
+    <% if @sample_content %>
+      <%= button_to contents_path, params: { content: @sample_content.to_h }, class: "cc-panel cc-panel-glass home-explore-card",
+                    form_class: "home-explore-form" do %>
+        <span class="cc-chip cc-chip-glass home-explore-chip"><%= t(".sample") %></span>
+        <span class="home-explore-name"><%= @sample_content.title %></span>
+        <span class="home-explore-excerpt"><%= @sample_content.body.squish.truncate(160, separator: " ", omission: "…") %></span>
+      <% end %>
+    <% end %>
+    <%= link_to new_content_path, class: "home-explore-card home-explore-card--add" do %>
+      <%= icon("add") %><span><%= t(".add") %></span>
+    <% end %>
+  </div>
+</section>

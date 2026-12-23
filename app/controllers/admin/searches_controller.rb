@@ -31,7 +31,7 @@ class Admin::SearchesController < ApplicationController
     @summary = TermSummary.for(@term, @owner_language || UserLanguage.new(language: @term.language))
     @response = @trace_response.response_json
     @searched = @trace_response.meta.to_h["searched_term"].presence || @term.term
-    @sense = Sense.summary_for(@term, @term.user)
+    @sense = Sense.summary_for(@term, @term.user, @trace_response)
   end
 
   private

@@ -6,6 +6,11 @@
     "grass-fed"). La caché sigue para el botón Atrás. %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-preview") if params[:buscado] %>
 <div class="aidict-page" id="search-page">
+  <%# venías de un texto de Consumir: volver a él, en la oración que tocaste. En el iPhone (la app de la
+      pantalla de inicio) no hay "atrás" del navegador (Michael, 23/12/2026) %>
+  <% if @back_to_content %>
+    <%= link_to t(".back_to_text", title: @search_content.title.truncate(32)), @back_to_content, class: "aidict-btn-back" %>
+  <% end %>
   <% if params[:buscado] %>
     <%# con la respuesta en pantalla, el buscador es una barra: se abre al tocarla %>
     <details class="aidict-newsearch" data-controller="newsearch" data-action="toggle->newsearch#focus">
@@ -59,7 +64,9 @@
     <% end %>
 
     <% if @sense&.dig("rejectable") %>
+      <%# la respuesta que se ve, y si venías de buscar, de qué contenido (vacío = de ninguno) %>
       <%= button_to t("dictionary.sense.other_sense"), other_sense_term_path(@term), method: :patch, class: "aidict-btn-other-sense",
+                    params: { respuesta: @response_record&.id, contenido: (@search_content&.id.to_s if params[:buscado]) }.compact,
                     form: { data: { turbo_submits_with: t("dictionary.sense.searching_other_sense") } } %>
     <% end %>
 
@@ -76,7 +83,8 @@
           <% if @term.state_on_list? %>
             <button class="aidict-btn-add aidict-btn-add--done" disabled><%= t(".on_list") %></button>
           <% else %>
-            <%= button_to t(".add_to_list"), add_to_list_term_path(@term), method: :patch, class: "aidict-btn-add" %>
+            <%= button_to t(".add_to_list"), add_to_list_term_path(@term), method: :patch, class: "aidict-btn-add",
+                          params: request.query_parameters.slice("buscado", "respuesta", "contenido", "frase", "sin_oracion") %>
           <% end %>
         <% end %>
       <% end %>

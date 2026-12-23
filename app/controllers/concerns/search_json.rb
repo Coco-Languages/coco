@@ -18,7 +18,7 @@ module SearchJson
   def search_json(result)
     { captured_term: TermSummary.for(result.term, @user_language), response: result.data,
       response_id: result.response&.id,
-      sense: Sense.summary_for(result.term.reload, current_user),
+      sense: Sense.summary_for(result.term.reload, current_user, result.response),
       language_names: { target: result.term.language.endonym, native: current_user.native_language&.endonym },
       language_codes: { target: result.term.language.code, native: current_user.native_language&.code } }
   end
