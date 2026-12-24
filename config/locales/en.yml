@@ -493,6 +493,7 @@ en:
           new_sense: full call → new sense
           existing_sense: full call → existing sense
           no_sense: full call, no sense
+        lookup_only: "lookup only, no entry"
         all_searches: "All searches"
         reports:
           one: "1 unreviewed report"

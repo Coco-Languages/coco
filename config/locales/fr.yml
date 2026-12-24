@@ -491,6 +491,7 @@ fr:
           new_sense: appel complet → nouveau sens
           existing_sense: appel complet → sens existant
           no_sense: appel complet, sans sens
+        lookup_only: "consultation seule, sans entrée"
         all_searches: "Toutes les recherches"
         reports:
           one: "1 signalement non revu"

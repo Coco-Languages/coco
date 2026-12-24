@@ -69,7 +69,7 @@
       <% gloss = trace.answer["short_gloss"].to_h %>
       <div class="admin-search">
         <div class="admin-search-head">
-          <%= link_to meta["searched_term"].presence || term.term, admin_search_path(trace.response), class: "admin-search-word" %>
+          <%= link_to meta["searched_term"].presence || term&.term || "?", admin_search_path(trace.response), class: "admin-search-word" %>
           <span class="admin-search-path admin-search-path--<%= trace.path %>"><%= t(".paths.#{trace.path}") %></span>
           <span class="admin-search-seconds"><%= trace.seconds %> s</span>
         </div>
@@ -77,7 +77,7 @@
           <div class="admin-search-sentence">“<%= meta["context_sentence"] %>”</div>
         <% end %>
         <div class="admin-search-line">
-          <%= term.term %><% if term.form.present? %> (<%= term.form %>)<% end %>
+          <% if term %><%= term.term %><% if term.form.present? %> (<%= term.form %>)<% end %><% else %><%= t(".lookup_only") %><% end %>
           <% if trace.sense %> · <%= t(".sense") %> #<%= trace.sense.id %> <%= trace.sense.lemma_text %><% end %>
           <% if meta["picker_choice"] %> · <%= t(".picker", choice: meta["picker_choice"], candidates: Array(meta["picker_candidates"]).size) %><% end %>
         </div>
@@ -93,15 +93,15 @@
           </div>
         <% end %>
         <% if meta["picker_error"] %><div class="admin-search-error"><%= meta["picker_error"] %></div><% end %>
-        <% flags = trace.flags(duplicate: @duplicates.include?(term.id)) %>
+        <% flags = trace.flags(duplicate: term && @duplicates.include?(term.id)) %>
         <% if flags.any? %>
           <div class="admin-search-flags">
             <% flags.each do |flag| %><span class="admin-search-flag"><%= t(".flags.#{flag}") %></span><% end %>
           </div>
         <% end %>
         <div class="admin-search-foot">
-          <%= trace.response.created_at.utc.strftime("%Y-%m-%d %H:%M UTC") %> · <%= term.user.email %> ·
-          <%= @languages[meta["native_language_id"]]&.code || "?" %> → <%= term.language.code %>
+          <%= trace.response.created_at.utc.strftime("%Y-%m-%d %H:%M UTC") %> · <%= trace.response.user&.email || "?" %> ·
+          <%= @languages[meta["native_language_id"]]&.code || "?" %> → <%= trace.response.language&.code || "?" %>
           <% if meta["context_url"].present? %> · <%= meta["context_url"] %><% end %>
         </div>
       </div>
