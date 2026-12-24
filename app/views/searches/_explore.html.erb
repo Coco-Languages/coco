@@ -1,5 +1,6 @@
 <%# «Sigue explorando» (Michael, 23 y 24/12/2026; primera prueba, sin diseño de Paco todavía): lo último que
-    agregaste en Consumir y, después, las lecturas de Coco que todavía no abriste, en una fila que se desliza.
+    agregaste en Consumir y las lecturas de Coco que todavía no abriste, en una fila que se desliza. Las de
+    Coco van primero, por sus fotos (Michael, 24/12: lo más invitador no puede quedar escondido).
     En el móvil, una tarjeta y la siguiente asoma; en escritorio, tres y unas flechas si hay más
     (shelf_controller.js). Al final, «Pega algo nuevo». Más adelante aquí cabrán videos, pódcasts o gente
     con quien hablar. %>
@@ -12,11 +13,11 @@
     </div>
   </div>
   <div class="shelf-row" data-shelf-target="row" data-action="scroll->shelf#update">
-    <% @recent_inputs.each do |content| %>
-      <%= render "contents/card", item: content, tone: content.id %>
-    <% end %>
     <% @samples.each_with_index do |sample, i| %>
       <%= render "contents/card", item: sample, tone: i + 1 %>
+    <% end %>
+    <% @recent_inputs.each do |content| %>
+      <%= render "contents/card", item: content, tone: content.id %>
     <% end %>
     <%= link_to new_content_path(agregar: 1), class: "content-card content-card--add" do %>
       <%= icon("add") %><span><%= t(".add") %></span>
