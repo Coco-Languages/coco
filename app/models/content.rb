@@ -28,7 +28,7 @@ class Content < ApplicationRecord
   # Para las tarjetas (contents/_card, en el inicio y en la biblioteca): sin traer los textos enteros, con
   # lo justo para el pedazo y el tiempo de lectura.
   scope :for_cards, lambda {
-    select(:id, :title, :source, "LEFT(contents.body, 600) AS body",
+    select(:id, :title, :source, :sample_key, "LEFT(contents.body, 600) AS body",
            "COALESCE(array_length(regexp_split_to_array(btrim(contents.body), '\\s+'), 1), 0) AS word_count")
   }
 
@@ -57,7 +57,7 @@ class Content < ApplicationRecord
 
   # la lectura de Coco de la que salió (SampleContent), si es una
   def sample
-    SampleContent.find_by_title(title) if source == "Coco"
+    SampleContent.find(sample_key) if has_attribute?(:sample_key)
   end
 
   # la foto de portada: hoy solo las lecturas de Coco traen una
