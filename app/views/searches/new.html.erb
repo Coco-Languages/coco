@@ -1,7 +1,7 @@
 <%# El inicio de Paco (coco-hq/design/exports/2026-12-20/home.zip, Main y TabBar), con las decisiones de
     Michael del 20/12/2026 (coco-hq decisions.md): la racha cuenta cualquier día de aprendizaje, Entender
     cuenta las palabras nuevas de hoy contra tu meta, Comunicarte dice "Pronto" hasta que llegue Escribir,
-    y el mapa de "Tu nivel" espera a la frecuencia real. Las fotos se turnan (carousel_controller.js).
+    y «Tu mapa del idioma» (Paco, "Tu nivel") sale con los puntos vacíos hasta la frecuencia real (21/12). Las fotos se turnan (carousel_controller.js).
     La búsqueda empieza como una píldora; al tocarla se abre encima del inicio (home_controller.js). Sin JS,
     la píldora es un enlace a /?focus=1, que llega con la búsqueda abierta.
     El #search-page es el .home entero: la cabeza de la respuesta (SearchStreamsController) cambia lo de
@@ -76,6 +76,8 @@
         </span>
       <% end %>
     </section>
+
+    <%= render "searches/language_map" %>
   </div>
 
   <section class="home-search" aria-label="<%= t(".search.label") %>">
