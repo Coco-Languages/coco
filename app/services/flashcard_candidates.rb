@@ -6,19 +6,22 @@
 #
 # El usuario elige UNA de las candidatas en el modal (ver coco-hq/archive/VERSION1_TASKS.md sección 4).
 class FlashcardCandidates
-  # Devuelve un array de hashes {card_type, front, back, extra} — listos para crear una Flashcard.
-  # response_id: la AiResponse que el usuario está viendo (la extensión muestra la de SU búsqueda,
-  # que puede no ser la primera de la entrada). Sin él, o si no es de esta entrada, la primera.
+  # Devuelve un array de hashes {card_type, front, back, extra, response_id}. response_id = la
+  # respuesta de donde salieron: al crear la carta vuelve con ella, y de ella salen su oración y su
+  # contenido (Flashcard#source_response=). Pedido: la AiResponse que el usuario está viendo (la
+  # extensión muestra la de SU búsqueda, que puede no ser la primera de la entrada). Sin él, o si no
+  # es de esta entrada, la primera (CapturedTerm#search_response).
   def self.for(captured_term, response_id: nil)
-    record = shown_record(captured_term, response_id)
+    record = captured_term.search_response(response_id)
     data = record&.response_json
     return [] if data.blank?
 
-    case data['detected_case']
-    when 'target_language' then from_target(captured_term, data)
-    when 'native_language' then from_native(captured_term, data, record)
-    else [] # other_language / unrecognizable: no hay material para una carta
-    end
+    cards = case data['detected_case']
+            when 'target_language' then from_target(captured_term, data)
+            when 'native_language' then from_native(captured_term, data, record)
+            else [] # other_language / unrecognizable: no hay material para una carta
+            end
+    cards.map { |card| card.merge(response_id: record.id) }
   end
 
   # El término está en idioma meta ("¿qué quiere decir X?"): hasta 3 candidatas.
@@ -81,7 +84,7 @@ class FlashcardCandidates
   # La nota de uso y la traducción de la opción NO se ven en el frente: son pistas (CardHints).
   # extra["option"] = la opción, para marcar la fila como hecha (TermSummary.option_phrases).
   def self.from_native(captured_term, data, record)
-    sentence = record&.meta.to_h['context_sentence'].presence || captured_term.context.presence
+    sentence = record&.meta.to_h['context_sentence'].presence # la de ESTA búsqueda; sin ella, nil (no la de la entrada: Michael, 23/12/2026)
     per_option = Array(data['translation_options']).each_with_index.filter_map do |option, index|
       next if option['target_phrase'].blank?
 
@@ -127,11 +130,5 @@ class FlashcardCandidates
     (con_termino.presence || valid).min_by { |ex| ex['sentence'].to_s.length }
   end
 
-  # la definición inicial (question: nil); los follow-ups del botón "?" no generan cartas
-  def self.shown_record(captured_term, response_id)
-    initial = captured_term.ai_responses.select { |r| r.question.nil? }
-    (response_id.present? && initial.find { |r| r.id == response_id.to_i }) || initial.min_by(&:created_at)
-  end
-
-  private_class_method :from_target, :from_native, :sentence_card, :pick_example, :shown_record
+  private_class_method :from_target, :from_native, :sentence_card, :pick_example
 end

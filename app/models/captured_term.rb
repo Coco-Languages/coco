@@ -37,4 +37,12 @@ class CapturedTerm < ApplicationRecord
   def add_to_list!
     update!(state: :on_list, listed_at: listed_at || Time.current) unless state_learned?
   end
+
+  # La respuesta de una búsqueda de esta entrada (las preguntas del botón "?" no cuentan): la de
+  # `response_id` si es de aquí, si no la primera. De ella salen las cartas candidatas y la oración y
+  # el contenido de la carta (Flashcard#source_response=), siempre la misma.
+  def search_response(response_id = nil)
+    initial = ai_responses.select { |r| r.question.nil? }
+    (response_id.present? && initial.find { |r| r.id == response_id.to_i }) || initial.min_by(&:created_at)
+  end
 end

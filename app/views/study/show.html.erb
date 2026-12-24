@@ -120,8 +120,8 @@
         <% end %>
 
         <%# la oración donde lo capturaste: siempre visible, la carta sigue atada a su contexto real %>
-        <% if @card.captured_term&.context.present? %>
-          <p class="aidict-card-context">“<%= @card.captured_term.context %>” <%= render "dictionary/speak", text: @card.captured_term.context, lang: @card.captured_term.language.code %></p>
+        <% if @card.context.present? %>
+          <p class="aidict-card-context">“<%= @card.context %>” <%= render "dictionary/speak", text: @card.context, lang: @card.language.code %></p>
         <% end %>
 
         <% if @card.captured_term_id %>

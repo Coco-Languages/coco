@@ -33,13 +33,21 @@ class TermsController < ApplicationController
     # "atrás" vuelve al texto, en la oración que tocaste: en el iPhone (la app de la pantalla de
     # inicio) no hay botón de atrás del navegador (Michael, 23/12/2026)
     @back_to_content = content_path(@search_content, anchor: ("frase-#{params[:frase].to_i}" if params[:frase].present?)) if @search_content
+    # la carta sale de esta respuesta y, si venías de buscar, del contenido de ESTA búsqueda (vacío = de
+    # ninguno), no del que la respuesta traiga de antes (revisión de Michael a coco#99)
+    @card_params = { respuesta: @response_record&.id }
+    if params[:buscado]
+      @card_params.merge!(buscado: params[:buscado], contenido: @search_content&.id.to_s,
+                          frase: (params[:frase] if @search_content).presence, sin_oracion: params[:sin_oracion].presence)
+    end
+    @card_params.compact!
   end
 
   # PATCH /terminos/:id/lista: la captura completa pasa a la lista, sin más decisiones.
   def add_to_list
     @term.add_to_list!
     # sigues en la misma búsqueda (su oración, su contenido y el "atrás" al texto)
-    redirect_to term_path(@term, **params.permit(:buscado, :respuesta, :contenido, :frase, :sin_oracion).to_h.symbolize_keys),
+    redirect_to term_path(@term, **search_trail),
                 notice: t(".notice")
   end
 

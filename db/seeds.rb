@@ -32,7 +32,8 @@ elsif learning.captured_terms.none?
   # las tres primeras al mazo (dos para hoy, una para dentro de unos días); las otras dos, en la lista
   terms.first(3).each_with_index do |term, i|
     candidate = FlashcardCandidates.for(term).first or next
-    card = learning.flashcards.create!(candidate.merge(captured_term: term))
+    card = learning.flashcards.create!(candidate.slice(:card_type, :front, :back, :extra)
+                                         .merge(captured_term: term, source_response: term.search_response(candidate[:response_id])))
     term.update!(state: :learned)
     next unless i == 2
 
