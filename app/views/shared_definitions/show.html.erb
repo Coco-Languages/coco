@@ -1,0 +1,98 @@
+<%# Una definición compartida (SharedDefinition): pública, en el idioma de quien la recibe. La misma
+    tarjeta que la página del término (dictionary/*), sin botones de lista ni mazo: son de quien
+    buscó. Abajo, "¿te quedó claro?" y Coco: la invitación si el link trae una (?i=, Invitation),
+    si no una presentación sin prometer entrar. %>
+<% content_for :title, "#{@shared.term} · Coco" %>
+<% content_for :head do %>
+  <%# solo con el link: fuera de los buscadores %>
+  <meta name="robots" content="noindex, nofollow">
+  <%# la vista previa de WhatsApp / iMessage %>
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Coco">
+  <meta property="og:title" content="<%= @shared.term %>">
+  <meta property="og:description" content="<%= @shared.preview_text %>">
+  <meta property="og:url" content="<%= shared_definition_url(@shared.token) %>">
+  <meta property="og:image" content="<%= request.base_url %>/icon.png">
+<% end %>
+<div class="aidict-page aidict-shared">
+  <% if @sharer %>
+    <%# quien compartió ve primero la definición tal como la verá su amigo (la vista previa), y abajo
+        decide si la manda. Lo suyo sale en SU idioma, no en el del amigo. %>
+    <% I18n.with_locale(@sharer_locale) do %>
+      <div class="aidict-share-top">
+        <%= link_to t(".edit_search"), new_share_path(word: @shared.word, context: @shared.context, language: @shared.language.code, native: @shared.native_language.code), class: "aidict-btn-back" %>
+        <p class="aidict-notice"><%= t(".preview_note", language: I18n.locale == :en ? @shared.native_language.display_name : @shared.native_language.display_name.downcase) %></p>
+      </div>
+    <% end %>
+  <% elsif @shared.sharer_first_name.present? %>
+    <p class="aidict-shared-from"><%= t(".from", name: @shared.sharer_first_name) %></p>
+  <% end %>
+
+  <%= render "terms/your_sentence", sentence: @shared.context, label: t(".sentence") %>
+
+  <% response = @shared.response_json %>
+  <% options_view = response["detected_case"] == "native_language" %>
+  <% lang_view = options_view ? "native" : "both" %>
+  <div class="aidict-result" data-controller="langview" data-lang-view="<%= lang_view %>"
+       data-langview-default-value="<%= lang_view %>" data-langview-key-value="<%= options_view ? "langViewOptions" : "langView" %>">
+    <% unit = response["analyzed_unit"].to_s.strip %>
+    <% searched = CaptureSearch.normalized_term(@shared.word) %>
+    <% form = searched unless unit.present? || searched.casecmp?(@shared.term.to_s) %>
+    <%= render "dictionary/term_head", summary: @shared.summary, response: response, form: form, public: true %>
+    <div class="aidict-more">
+      <%= render "dictionary/lang_toggle", target: @shared.language, native: @shared.native_language, active: lang_view %>
+      <%= render "dictionary/result", response: response %>
+    </div>
+  </div>
+
+  <% if @sharer %>
+    <%# el botón abre la hoja de compartir del teléfono (WhatsApp...); sin ella, copia el link %>
+    <% I18n.with_locale(@sharer_locale) do %>
+      <% url = @invitation ? shared_definition_url(@shared.token, i: @invitation.token) : shared_definition_url(@shared.token) %>
+      <div class="aidict-share-bar" data-controller="share" data-share-url-value="<%= url %>"
+           data-share-title-value="<%= @shared.term %>" data-share-copied-value="<%= t(".copied") %>">
+        <% if current_user.admin? %>
+          <%# una invitación por amigo (Invitation): marcar crea una; "Generar otra" crea otra para el siguiente.
+              Mientras se crea, Compartir se apaga para no mandar el link equivocado (invite_controller). %>
+          <div class="aidict-share-invite" data-controller="invite" data-invite-plain-url-value="<%= shared_definition_path(@shared.token) %>">
+            <%= form_with url: shared_definition_invitation_path(@shared.token), data: { invite_target: "form", action: "turbo:submit-start->invite#busy" } do %><% end %>
+            <%# pelar la cebolla (Michael, 24/12): una línea a la vista, el detalle detrás de ⓘ (el mismo tip que el nivel) %>
+            <div class="aidict-share-check-row">
+              <label class="aidict-share-check">
+                <input type="checkbox" <%= "checked" if @invitation %> data-action="invite#toggle">
+                <span><%= t(".invite") %></span>
+              </label>
+              <span class="aidict-info" tabindex="0" role="note" data-tip="<%= t(".invite_info") %>">ⓘ</span>
+            </div>
+            <% if @invitation %>
+              <p class="aidict-notice"><%= t(".invite_note") %></p>
+              <p class="aidict-notice">
+                <button type="button" class="aidict-btn-link" data-action="invite#another"><%= t(".invite_another") %></button>
+                <span class="aidict-info" tabindex="0" role="note" data-tip="<%= t(".invite_another_info") %>">ⓘ</span>
+              </p>
+            <% end %>
+          </div>
+        <% end %>
+        <button type="button" class="cc-btn cc-btn-primary cc-btn-full" data-action="share#share" data-share-target="button"><%= t(".share") %></button>
+        <p class="aidict-notice"><%= t(".privacy_note") %></p>
+        <input class="cc-field-input aidict-share-url" value="<%= url %>" readonly data-action="click->share#select" aria-label="<%= t(".link") %>">
+      </div>
+    <% end %>
+  <% else %>
+    <%= render "shared_definitions/feedback", shared: @shared %>
+    <div class="aidict-shared-cta">
+      <% if current_user %>
+        <%= link_to t(".search_in_coco"), root_path(word: @shared.word, context: @shared.context), class: "aidict-btn-primary" %>
+      <% elsif @invitation %>
+        <p><strong><%= t(".cta_title", name: @invitation.created_by.name.to_s.split.first || "Coco") %></strong></p>
+        <p><%= t(".cta_body") %></p>
+        <%= link_to t(".cta_accept"), signup_path(d: @shared.token, i: @invitation.token), class: "aidict-btn-primary" %>
+        <%= link_to t(".cta_login"), login_path, class: "aidict-btn-link" %>
+      <% else %>
+        <%# sin invitación: presentar Coco sin prometer que puede entrar ya (beta privada) %>
+        <p><%= t(".intro_body") %></p>
+        <%= link_to t(".cta_login"), login_path, class: "aidict-btn-link" %>
+      <% end %>
+    </div>
+  <% end %>
+</div>
