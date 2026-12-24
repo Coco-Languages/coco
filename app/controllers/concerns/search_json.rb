@@ -2,8 +2,11 @@
 module SearchJson
   private
 
+  # context_url: la extensión manda solo el dominio desde la 0.6.5; las anteriores, la dirección
+  # completa. Se recorta aquí, antes de que nada la use.
   def search_params
     params.permit(:word_or_phrase, :context_sentence, :context_url, :mode_hint, :known_language_hint)
+          .tap { |search| search[:context_url] = Sense.public_origin(search[:context_url]) if search.key?(:context_url) }
   end
 
   # `sense` (puede ser null): la acepción del diccionario de Coco, sus otros ejemplos reales y si

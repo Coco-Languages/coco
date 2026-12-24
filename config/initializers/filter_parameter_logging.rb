@@ -6,3 +6,6 @@
 Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc
 ]
+
+# La dirección de la página que manda una extensión vieja (antes de 0.6.5): al log tampoco llega.
+Rails.application.config.filter_parameters << :context_url

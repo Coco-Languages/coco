@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_000005) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -31,7 +31,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_000002) do
     t.string "term", null: false, comment: "La entrada de la lista: el lema ('correr'), o lo seleccionado si no hay lema"
     t.string "translation", comment: "El gloss ya pegado en una línea, para la lista"
     t.text "context", comment: "La oración donde apareció"
-    t.string "context_url", comment: "Solo el origen http(s) de la página; nil en sitios privados"
+    t.string "context_url", comment: "Solo el origen http(s) de la página (Sense.public_origin); nil en sitios privados"
     t.integer "state", default: 0, null: false, comment: "0 captured, 1 on_list, 2 learned, 3 discarded"
     t.integer "priority_score", comment: "Legado: solo desempate para entradas viejas sin banda"
     t.integer "frequency_level", comment: "Banda de frecuencia de la acepción: número bajo = más frecuente; ordena la lista"

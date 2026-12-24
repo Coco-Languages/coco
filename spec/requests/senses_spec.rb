@@ -229,6 +229,54 @@ RSpec.describe "Diccionario por acepciones", type: :request do
       expect(Sense.public_origin("no es url")).to be_nil
     end
 
+    it "de un sitio privado o de red interna no queda ni el dominio" do
+      %w[https://account.amazon.jobs/es https://mail.yahoo.com/d https://calendar.google.com/x https://codeshare.io/ab
+         https://www.mycoco.us/lista http://192.168.1.4/a http://servidor/a https://chatgpt.com/c/1].each do |url|
+        expect(Sense.public_origin(url)).to be_nil, url
+      end
+      %w[https://medium.com https://happy.com https://www.google.com https://applesfera.com].each do |url|
+        expect(Sense.public_origin("#{url}/a|b?b=1#c")).to eq(url)
+      end
+    end
+
+    it "una extensión vieja manda la dirección completa: en ninguna tabla queda más que el dominio" do
+      search("banco", "Me senté en el banco del parque.", context_url: "https://elpais.com/nota?token=secreto")
+
+      expect(CapturedTerm.last.context_url).to eq("https://elpais.com")
+      expect(AiResponse.last.meta["context_url"]).to eq("https://elpais.com")
+      expect(SenseExample.last.context_url).to eq("https://elpais.com")
+    end
+
+    it "desde un sitio privado no queda nada, y los modelos recortan aunque no pase por la API" do
+      search("banco", "Me senté en el banco del parque.", context_url: "https://mail.google.com/mail/u/0/#inbox/abc")
+      expect(CapturedTerm.last.context_url).to be_nil
+      expect(AiResponse.last.meta).not_to have_key("context_url")
+
+      CapturedTerm.last.update!(context_url: "https://elpais.com/nota?a=1")
+      AiResponse.last.update!(meta: AiResponse.last.meta.merge("context_url" => "https://elpais.com/nota?a=1"))
+      expect(CapturedTerm.last.context_url).to eq("https://elpais.com")
+      expect(AiResponse.last.meta["context_url"]).to eq("https://elpais.com")
+    end
+
+    it "la limpieza de lo ya guardado: dominio, o nada si es privado" do
+      require Rails.root.join("db/migrate/20261224000005_keep_only_page_origin")
+      search("banco", "Me senté en el banco del parque.", context_url: "https://elpais.com/nota")
+      term, response, example = CapturedTerm.last, AiResponse.last, SenseExample.last
+      full = "https://elpais.com/it's?token=secreto"
+      term.update_columns(context_url: full)
+      response.update_columns(meta: response.meta.merge("context_url" => full))
+      ActiveRecord::Migration.suppress_messages { KeepOnlyPageOrigin.new.up }
+      expect([ term.reload.context_url, response.reload.meta["context_url"], example.reload.context_url ]).to all(eq("https://elpais.com"))
+      expect(response.meta["context_sentence"]).to eq("Me senté en el banco del parque.")
+
+      full = "https://chatgpt.com/c/123"
+      term.update_columns(context_url: full)
+      response.update_columns(meta: response.meta.merge("context_url" => full))
+      ActiveRecord::Migration.suppress_messages { KeepOnlyPageOrigin.new.up }
+      expect(term.reload.context_url).to be_nil
+      expect(response.reload.meta).not_to have_key("context_url")
+    end
+
     it "lo capturado en un sitio privado no se le muestra a otros" do
       search("banco", "Me senté en el banco del parque.")
       picker_chooses(1)
