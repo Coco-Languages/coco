@@ -191,6 +191,27 @@ RSpec.describe "Consumir", type: :request do
     expect(page.at_css(".content-grid a.content-card .content-card-title").text).to eq("Mi canción")
   end
 
+  # Revisión de Michael a coco#90 (24/12/2026): por su clave estable, no por el título ni el texto
+  it "una lectura de Coco se reconoce por su clave: tocarla otra vez reabre la tuya, aunque cambie el título" do
+    role.update!(language: create(:language, :español))
+    sample = SampleContent.for(language).first
+    expect { post "/consumir", params: { sample: sample.key } }.to change(Content, :count).by(1)
+    mine = Content.last
+    expect(mine).to have_attributes(sample_key: sample.key, title: sample.title, body: sample.body, added_by: user)
+
+    allow(SampleContent).to receive(:for).and_wrap_original do |original, *args|
+      original.call(*args).map { |s| s.key == sample.key ? s.with(title: "Otro título") : s }
+    end
+    expect { post "/consumir", params: { sample: sample.key } }.not_to change(Content, :count)
+    expect(response).to redirect_to("/consumir/#{mine.id}")
+    get "/consumir"
+    expect(response.body).not_to include("Otro título") # no vuelve a «Descubre»
+
+    # una clave de otro idioma (o inventada) no agrega nada
+    expect { post "/consumir", params: { sample: "fr-baguette" } }.not_to change(Content, :count)
+    expect(response).to redirect_to("/consumir")
+  end
+
   it "sin texto no guarda y lo dice; solo ves tus textos" do
     post "/consumir", params: { content: { body: "  " } }
     expect(response).to have_http_status(:unprocessable_entity)

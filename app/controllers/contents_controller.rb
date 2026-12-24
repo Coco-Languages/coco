@@ -14,6 +14,8 @@ class ContentsController < ApplicationController
   # POST /consumir (también "Leer este texto" desde una búsqueda, terms/_your_sentence). El mismo texto
   # otra vez abre el que ya tienes en tu biblioteca.
   def create
+    return add_sample if params[:sample].present?
+
     if content_params[:body].present? && (same = library.find_by(body: content_params[:body]))
       return redirect_to content_path(same)
     end
@@ -35,6 +37,23 @@ class ContentsController < ApplicationController
   end
 
   private
+
+  # Una lectura de Coco («Descubre», ?sample=<clave>): el texto sale de config/sample_contents.yml, no del
+  # formulario, y solo las del idioma que estudias. Ya agregada (por su clave), se reabre la tuya.
+  def add_sample
+    sample = SampleContent.for(current_language.language).find { |s| s.key == params[:sample] }
+    return redirect_to new_content_path unless sample
+
+    if (same = library.find_by(sample_key: sample.key))
+      return redirect_to content_path(same)
+    end
+
+    content = Content.new(language_id: current_language.language_id, added_by: current_user, sample_key: sample.key,
+                          title: sample.title, body: sample.body, source: sample.source)
+    content.user_contents.build(user: current_user, kind: "input")
+    content.save!
+    redirect_to content_path(content)
+  end
 
   # lo que consumes en tu biblioteca, en el idioma activo
   def library

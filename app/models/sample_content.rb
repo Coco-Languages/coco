@@ -4,15 +4,14 @@
 # 24/12: que sean de verdad interesantes, con foto de portada).
 #
 # Responde lo mismo que un Content en una tarjeta (contents/_card): display_title, excerpt, source,
-# reading_minutes, cover. Una lectura de Coco ya agregada sigue con su portada: Content#cover la busca aquí
-# por título.
+# reading_minutes, cover. Una lectura agregada guarda su clave (contents.sample_key): así sigue con su
+# portada y deja de salir en «Descubre» aunque se corrija su título o su texto.
 class SampleContent
   Sample = Data.define(:key, :title, :body, :source, :photo) do
     def display_title = title
     def excerpt(length = 160) = body.squish.truncate(length, separator: " ", omission: "…")
     def reading_minutes = Content.reading_minutes(body.split.size)
     def cover = SampleContent.cover_path(key)
-    def to_params = { title:, body:, source: }
   end
 
   COVERS = Rails.root.join("app/assets/images/samples")
@@ -27,12 +26,14 @@ class SampleContent
     samples = self.for(language)
     return samples if samples.empty?
 
-    added = Content.inputs_of(user, language.id).where(source: "Coco", title: samples.map(&:title)).pluck(:title)
-    samples.reject { |s| added.include?(s.title) }
+    added = Content.inputs_of(user, language.id).where(sample_key: samples.map(&:key)).pluck(:sample_key)
+    samples.reject { |s| added.include?(s.key) }
   end
 
-  def self.find_by_title(title)
-    all.each_value { |samples| samples.each { |s| return s if s.title == title } }
+  def self.find(key)
+    return if key.blank?
+
+    all.each_value { |samples| samples.each { |s| return s if s.key == key } }
     nil
   end
 

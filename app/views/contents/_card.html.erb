@@ -26,7 +26,7 @@
   </span>
 <% end %>
 <% if sample %>
-  <%= button_to inner, contents_path, params: { content: item.to_params }, class: classes, form_class: "content-card-form" %>
+  <%= button_to inner, contents_path, params: { sample: item.key }, class: classes, form_class: "content-card-form" %>
 <% else %>
   <%= link_to inner, content_path(item), class: classes %>
 <% end %>
