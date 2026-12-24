@@ -259,7 +259,7 @@ RSpec.describe "Diccionario por acepciones", type: :request do
     end
 
     it "la limpieza de lo ya guardado: dominio, o nada si es privado" do
-      require Rails.root.join("db/migrate/20261224000005_keep_only_page_origin")
+      require Rails.root.join("db/migrate/20261224191950_keep_only_page_origin")
       search("banco", "Me senté en el banco del parque.", context_url: "https://elpais.com/nota")
       term, response, example = CapturedTerm.last, AiResponse.last, SenseExample.last
       full = "https://elpais.com/it's?token=secreto"
