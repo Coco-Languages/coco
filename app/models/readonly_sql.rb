@@ -12,7 +12,7 @@
 # las columnas). Una columna sensible nueva (correos, contraseñas, tokens) va aquí.
 class ReadonlySql
   ROLE = "coco_readonly".freeze
-  HIDDEN_COLUMNS = { "users" => %w[email password_digest] }.freeze
+  HIDDEN_COLUMNS = { "users" => %w[email password_digest], "invitations" => %w[token] }.freeze
   MAX_ROWS = 500
   TIMEOUT = "10s".freeze
 

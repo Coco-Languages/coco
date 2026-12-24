@@ -108,7 +108,8 @@ module DictionaryHelper
 
   # El idioma META de lo que se escucha (🔊, dictionary/_speak): el de la entrada, o el activo.
   def speak_lang
-    (@term&.language || current_language&.language)&.code
+    # en una definición compartida, el idioma de la palabra (no el de quien la mira)
+    (@term&.language || @shared&.language || current_language&.language)&.code
   end
 
   # La cabeza de una respuesta en camino (searches/_head), con la forma de TermSummary.

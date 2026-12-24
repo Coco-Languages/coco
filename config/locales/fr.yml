@@ -80,6 +80,7 @@ fr:
         open: Menu
         title: Menu
         extension: L'extension Chrome
+        share: "Partager une définition avec un ami"
         logout: Se déconnecter
       search:
         label: Chercher dans le dictionnaire
@@ -459,6 +460,45 @@ fr:
           translator: traducteur
           full: appel complet
           late_picker: sélecteur tardif
+  shared_definitions:
+    feedback:
+      question: "Cette explication t'a aidé ?"
+      helpful: "👍 Oui"
+      not_helpful: "👎 Pas vraiment"
+      unclear: "Qu'est-ce qui n'était pas clair ? (facultatif)"
+      send: "Envoyer"
+      thanks: "Merci ! Ça nous aide à mieux expliquer."
+    new:
+      title: "Partager une définition"
+      native: "Mon ami parle"
+      language: "Et apprend"
+      swap: "Inverser les langues"
+      word: "Quel mot ou quelle expression veux-tu lui expliquer ?"
+      context: "Dans quel contexte ? (facultatif)"
+      submit: "Voir la définition →"
+      back: "← Accueil"
+    show:
+      sentence: "Dans :"
+      copied: "Lien copié"
+      edit_search: "← Modifier la recherche"
+      preview_note: "Voici comment ton ami la verra, expliquée en %{language}. Pas encore envoyée."
+      privacy_note: "Toute personne ayant le lien peut voir cette définition et la phrase que tu as écrite."
+      invite: "Inviter aussi mon ami sur Coco"
+      invite_note: "Cette invitation ne sert qu'une fois."
+      invite_info: "Toute personne ayant le lien pourra voir la définition, mais une seule pourra s'inscrire sur Coco."
+      invite_another: "Générer une autre invitation"
+      invite_another_info: "Crée un nouveau lien pour inviter une autre personne avec cette même définition. L'invitation précédente reste valable jusqu'à ce que quelqu'un l'utilise."
+      link: "Lien"
+      share: "Partager"
+      from: "%{name} a partagé ceci avec toi"
+      search_in_coco: "Cherche-la dans ton Coco"
+      cta_title: "%{name} t'invite à essayer Coco"
+      cta_body: "Découvre ce que veulent dire les mots dans leur contexte, et apprends à t'en souvenir."
+      cta_accept: "Accepter l'invitation"
+      intro_body: "Cette explication a été faite par Coco, un dictionnaire qui explique les mots dans leur contexte, pour apprendre les langues avec la vraie vie. Pour l'instant, Coco est sur invitation."
+      cta_login: "J'ai déjà un compte"
+    search:
+      same_language: "Choisis deux langues différentes."
   reports:
     form:
       open: "Quelque chose cloche ?"

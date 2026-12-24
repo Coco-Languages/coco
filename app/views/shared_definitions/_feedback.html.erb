@@ -1,0 +1,26 @@
+<%# ¿Le quedó clara a quien la recibió? (SharedDefinitionFeedback, sin cuenta). Un turbo-frame:
+    preguntar → con 👍 gracias; con 👎 el campo opcional de qué no quedó claro → gracias. %>
+<% feedback = local_assigns[:feedback] %>
+<turbo-frame id="shared-feedback" class="aidict-shared-feedback">
+  <% if feedback.nil? %>
+    <%= form_with url: shared_definition_feedback_path(shared.token) do |f| %>
+      <p class="aidict-shared-feedback-q"><%= t("shared_definitions.feedback.question") %></p>
+      <div class="aidict-shared-feedback-buttons">
+        <%= f.button t("shared_definitions.feedback.helpful"), name: "helpful", value: "1", class: "cc-btn cc-btn-outline cc-btn-sm" %>
+        <%= f.button t("shared_definitions.feedback.not_helpful"), name: "helpful", value: "0", class: "cc-btn cc-btn-outline cc-btn-sm" %>
+      </div>
+    <% end %>
+  <% elsif feedback.helpful || local_assigns[:done] %>
+    <p class="aidict-notice"><%= t("shared_definitions.feedback.thanks") %></p>
+  <% else %>
+    <%= form_with url: shared_definition_feedback_note_path(shared.token, feedback.id), method: :patch do |f| %>
+      <div class="cc-field cc-field-multi">
+        <label class="cc-field-label" for="feedback_note"><%= t("shared_definitions.feedback.unclear") %></label>
+        <div class="cc-field-box">
+          <%= f.text_area :note, id: "feedback_note", class: "cc-field-input", rows: 3, maxlength: 2000, autofocus: true %>
+        </div>
+      </div>
+      <%= f.button t("shared_definitions.feedback.send"), class: "cc-btn cc-btn-secondary cc-btn-sm" %>
+    <% end %>
+  <% end %>
+</turbo-frame>
