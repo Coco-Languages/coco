@@ -26,7 +26,40 @@ class Content < ApplicationRecord
                          .order("user_contents.created_at DESC")
   }
 
+  # Para las tarjetas (contents/_card, en el inicio y en la biblioteca): sin traer los textos enteros, con
+  # lo justo para el pedazo y el tiempo de lectura.
+  scope :for_cards, lambda {
+    select(:id, :title, :source, "LEFT(contents.body, 600) AS body",
+           "COALESCE(array_length(regexp_split_to_array(btrim(contents.body), '\\s+'), 1), 0) AS word_count")
+  }
+
   normalizes :body, with: ->(body) { body.strip } # también en find_by: el mismo texto se encuentra
+
+  WORDS_PER_MINUTE = 120 # quien lee en un idioma que aprende va más despacio que un nativo (~200-250)
+
+  def self.reading_minutes(words)
+    [ (words / WORDS_PER_MINUTE.to_f).ceil, 1 ].max
+  end
+
+  def reading_minutes
+    Content.reading_minutes(has_attribute?(:word_count) ? word_count : body.to_s.split.size)
+  end
+
+  # El título salió de las primeras palabras (no le pusiste uno): la tarjeta muestra solo un pedazo del
+  # texto, en vez de partir la primera oración en un título y un subtítulo (Michael, 24/12/2026).
+  def untitled?
+    auto = title.to_s.delete_suffix("…")
+    auto.present? && body.to_s.squish.start_with?(auto)
+  end
+
+  def display_title
+    title unless untitled?
+  end
+
+  # la foto de portada: hoy solo las lecturas de Coco (SampleContent) traen una
+  def cover
+    SampleContent.find_by_title(title)&.cover if source == "Coco"
+  end
 
   # El texto en párrafos; cada párrafo, en piezas [tipo, texto, oración]: :word para lo que se toca
   # (letras y números, con apóstrofo o guion por dentro: "don't", "bien-estar") y :gap para lo demás.
@@ -57,13 +90,10 @@ class Content < ApplicationRecord
     end
   end
 
-  # Un pedazo para asomarse («Sigue explorando»): el texto en una línea, sin el título si el título salió
-  # de sus primeras palabras.
+  # Un pedazo para asomarse (contents/_card): el texto en una línea, desde el principio. Si el texto no
+  # tiene título propio, la tarjeta solo muestra esto.
   def excerpt(length = 160)
-    text = body.to_s.squish
-    auto_title = title.to_s.delete_suffix("…")
-    text = text.delete_prefix(auto_title).sub(/\A[\s.,;:!?…-]+/, "") if auto_title.present? && text.start_with?(auto_title) && text.length > auto_title.length
-    text.truncate(length, separator: " ", omission: "…")
+    body.to_s.squish.truncate(length, separator: " ", omission: "…")
   end
 
   # La oración número `index` (la que se manda como contexto a la búsqueda), o nil.

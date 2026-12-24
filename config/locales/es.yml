@@ -53,8 +53,9 @@ es:
   searches:
     explore:
       title: "Sigue explorando"
-      sample: "Ejemplo"
       add: "Pega algo nuevo"
+      previous: "Anterior"
+      next: "Siguiente"
     language_map:
       title: Tu mapa del idioma
       pick: Elige un nivel del mapa
@@ -202,18 +203,27 @@ es:
     blank: El frente y el dorso no pueden quedar vacíos.
   contents:
     new:
-      title: Leer
-      intro: "Pega algo real: una canción, un artículo, un chat. Después toca cualquier palabra para ver qué quiere decir ahí."
-      body_placeholder: Pega aquí el texto
-      title_placeholder: Título (opcional)
-      source_placeholder: "De dónde es: un enlace o un nombre (opcional)"
-      submit: Leer
-      blank: Pega un texto para leerlo.
-      past: Lo que ya pegaste
+      title: "Consumir"
+      intro_empty: "Tu biblioteca de lo que lees, ves y escuchas. Empieza con una lectura de Coco o pega algo tuyo: una canción, un artículo, un chat."
+      intro: "Lo que lees, ves y escuchas. Toca cualquier palabra para ver qué quiere decir ahí."
+      add: "Agregar contenido"
+      more: "Agregar título y fuente"
+      submit: "Empezar a leer"
+      library: "Tu biblioteca"
+      samples: "De Coco"
+      start: "Para empezar"
+      body_placeholder: "Pega aquí el texto"
+      title_placeholder: "Título"
+      source_placeholder: "De dónde es: un enlace o un nombre"
+      blank: "Pega un texto para leerlo."
     show:
-      new: Pegar otro
+      new: "Biblioteca"
       legend_word: así
       legend: van las palabras que ya están en tu mazo.
+    card:
+      minutes:
+        one: "%{count} min de lectura"
+        other: "%{count} min de lectura"
   study:
     show:
       progress_total:
