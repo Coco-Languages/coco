@@ -21,7 +21,7 @@
     <% I18n.with_locale(@sharer_locale) do %>
       <div class="aidict-share-top">
         <%= link_to t(".edit_search"), new_share_path(word: @shared.word, context: @shared.context, language: @shared.language.code, native: @shared.native_language.code), class: "aidict-btn-back" %>
-        <p class="aidict-notice"><%= t(".preview_note", language: I18n.locale == :en ? @shared.native_language.display_name : @shared.native_language.display_name.downcase) %></p>
+        <p class="aidict-notice"><%= t(".preview_note", language: I18n.locale == :en ? @shared.native_language.display_name : @shared.native_language.display_name.downcase) %><%= " #{t(".not_sent")}" if params[:nuevo] %></p>
       </div>
     <% end %>
   <% elsif @shared.sharer_first_name.present? %>
@@ -55,7 +55,7 @@
           <%# una invitación por amigo (Invitation): marcar crea una; "Generar otra" crea otra para el siguiente.
               Mientras se crea, Compartir se apaga para no mandar el link equivocado (invite_controller). %>
           <div class="aidict-share-invite" data-controller="invite" data-invite-plain-url-value="<%= shared_definition_path(@shared.token) %>">
-            <%= form_with url: shared_definition_invitation_path(@shared.token), data: { invite_target: "form", action: "turbo:submit-start->invite#busy" } do %><% end %>
+            <%= form_with url: shared_definition_invitation_path(@shared.token), data: { invite_target: "form", action: "turbo:submit-start->invite#busy turbo:submit-end->invite#finished" } do %><% end %>
             <%# pelar la cebolla (Michael, 24/12): una línea a la vista, el detalle detrás de ⓘ (el mismo tip que el nivel) %>
             <div class="aidict-share-check-row">
               <label class="aidict-share-check">
@@ -87,11 +87,11 @@
         <p><strong><%= t(".cta_title", name: @invitation.created_by.name.to_s.split.first || "Coco") %></strong></p>
         <p><%= t(".cta_body") %></p>
         <%= link_to t(".cta_accept"), signup_path(d: @shared.token, i: @invitation.token), class: "aidict-btn-primary" %>
-        <%= link_to t(".cta_login"), login_path, class: "aidict-btn-link" %>
+        <%= link_to t(".cta_login"), login_path(d: @shared.token), class: "aidict-btn-link" %>
       <% else %>
         <%# sin invitación: presentar Coco sin prometer que puede entrar ya (beta privada) %>
         <p><%= t(".intro_body") %></p>
-        <%= link_to t(".cta_login"), login_path, class: "aidict-btn-link" %>
+        <%= link_to t(".cta_login"), login_path(d: @shared.token), class: "aidict-btn-link" %>
       <% end %>
     </div>
   <% end %>
