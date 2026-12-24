@@ -1,0 +1,233 @@
+require "rails_helper"
+
+# Compartir una definición: buscar con otro par de idiomas (para un amigo), el link público /d/:token
+# "¿te quedó claro?", y la invitación personal de un solo uso (Invitation, ?i=).
+RSpec.describe "Definiciones compartidas", type: :request do
+  let!(:spanish) { create(:language, :español) }
+  let!(:english) { create(:language, :inglés) }
+  let!(:user) { create(:user, name: "Michael King", email: "michael@example.com", password: "secreto123") }
+
+  before do
+    user.user_languages.create!(native: true, language: english)
+    user.user_languages.create!(active: true, language: spanish, fluency_level: 4)
+    post "/entrar", params: { email: "michael@example.com", password: "secreto123" }
+  end
+
+  it "busca una palabra en inglés explicada en español y abre su página para compartir" do
+    expect(AiDictionary).to receive(:lookup)
+      .with(hash_including(word_or_phrase: "grass-fed", target_language: "Inglés", native_language: "Español"))
+      .and_call_original
+
+    post "/compartir", params: { word: "grass-fed", context: "We only buy grass-fed beef", language: "en", native: "es" }
+
+    shared = SharedDefinition.last
+    expect(response).to redirect_to("/d/#{shared.token}?nuevo=1")
+    expect(shared).to have_attributes(user: user, language: english, native_language: spanish, word: "grass-fed",
+                                      context: "We only buy grass-fed beef")
+    expect(shared.summary["short_gloss"]).to be_present
+    expect(shared.summary).not_to have_key("recommendation")
+    # la entrada queda en tu cuenta, en el idioma de la palabra, sin ir a tu lista
+    expect(shared.captured_term).to have_attributes(user_id: user.id, language_id: english.id, state: "captured")
+    expect(user.user_languages.count).to eq(2) # no te suma "inglés" a tus idiomas (ya es tu nativo)
+
+    follow_redirect!
+    expect(response.body).to include("aidict-share-bar", "grass-fed", "We only buy grass-fed beef",
+                                     "Anyone with the link can see", # en el idioma de quien comparte (inglés), no del amigo
+                                     "/compartir?context=We+only+buy+grass-fed+beef&amp;language=en&amp;native=es&amp;word=grass-fed")
+    expect(shared.reload.views_count).to eq(0) # tú no cuentas como visita
+  end
+
+  it "funciona con un idioma que no es tuyo, sin sumarlo a tus idiomas" do
+    french = create(:language, :francés)
+    post "/compartir", params: { word: "banco", language: "es", native: "fr" }
+    expect(SharedDefinition.last).to have_attributes(language: spanish, native_language: french)
+
+    post "/compartir", params: { word: "chouette", language: "fr", native: "es" }
+    expect(SharedDefinition.last.captured_term.language).to eq(french)
+    expect(user.user_languages.count).to eq(2)
+  end
+
+  it "rechaza el mismo idioma dos veces o uno que no se ofrece" do
+    post "/compartir", params: { word: "hola", language: "es", native: "es" }
+    expect(response).to redirect_to(new_share_path(word: "hola", language: "es", native: "es"))
+    post "/compartir", params: { word: "hola", language: "xx", native: "es" }
+    expect(SharedDefinition.count).to eq(0)
+  end
+
+  it "el formulario sale en el menú del inicio, con tu idioma explicado en el que estudias, y recuerda el último par" do
+    get "/"
+    expect(response.body).to include('href="/compartir"')
+
+    get "/compartir"
+    expect(response.body).to include("My friend speaks", 'data-action="swap#swap"',
+                                     '<option selected="selected" value="en">English</option>',
+                                     'name="native"', '<option selected="selected" value="es">Español</option>')
+
+    post "/compartir", params: { word: "chouette", language: "fr", native: "es" }
+    get "/compartir"
+    expect(response.body).to include('<option selected="selected" value="fr">Français</option>')
+  end
+
+  describe "la página pública" do
+    let(:shared) do
+      post "/compartir", params: { word: "grass-fed", context: "grass-fed beef", language: "en", native: "es" }
+      delete "/salir"
+      SharedDefinition.last
+    end
+
+    it "se ve sin cuenta, en el idioma de quien la recibe, con vista previa e invitación" do
+      get "/d/#{shared.token}"
+
+      expect(response).to have_http_status(:ok)
+      body = response.body
+      expect(body).to include('<html lang="es">', "Michael te compartió esto", 'property="og:title" content="grass-fed"',
+                              'name="robots" content="noindex, nofollow"', "solo por invitación",
+                              'data-speak-lang-value="en"') # la voz, en el idioma de la palabra
+      expect(body).not_to include("aidict-share-bar", "aidict-level-picker")
+      expect(shared.reload.views_count).to eq(1)
+    end
+
+    it "las vistas previas de WhatsApp no cuentan como visita" do
+      get "/d/#{shared.token}", headers: { "User-Agent" => "WhatsApp/2.23.20.0" }
+      expect(shared.reload.views_count).to eq(0)
+    end
+
+    it "un token que no existe es 404" do
+      get "/d/nada"
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "sin invitación, el link no salta el código de invitación (solo preelige los idiomas)" do
+      ENV["INVITE_CODE"], previous = "coco-amigos", ENV["INVITE_CODE"]
+      get "/registro", params: { d: shared.token }
+      expect(response.body).to include("invite_code", '<option selected="selected" value="es">')
+
+      post "/registro", params: { d: shared.token, name: "Amigo", email: "amigo@example.com", password: "secreto123",
+                                  native: "es", learning: "en" }
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(User.find_by(email: "amigo@example.com")).to be_nil
+    ensure
+      ENV["INVITE_CODE"] = previous
+    end
+
+    it "quien la recibe dice si le quedó clara, sin cuenta; con 👎, qué parte no" do
+      get "/d/#{shared.token}"
+      expect(response.body).to include("¿Te quedó claro qué significa?", 'id="shared-feedback"')
+
+      post "/d/#{shared.token}/opinion", params: { helpful: "0" }
+      feedback = shared.feedbacks.last
+      expect(feedback).to have_attributes(helpful: false, note: nil, user_id: nil)
+      expect(response.body).to include("¿Qué parte no te quedó clara?")
+
+      patch "/d/#{shared.token}/opinion/#{feedback.id}", params: { note: "  No entendí lo de grass  " }
+      expect(feedback.reload.note).to eq("No entendí lo de grass")
+      expect(response.body).to include("¡Gracias!")
+
+      post "/d/#{shared.token}/opinion", params: { helpful: "1" }
+      expect(shared.feedbacks.order(:id).last.helpful).to be(true)
+    end
+
+    it "nadie más puede escribir la nota de una opinión ajena" do
+      feedback = shared.feedbacks.create!(helpful: false)
+      patch "/d/#{shared.token}/opinion/#{feedback.id}", params: { note: "spam" }
+      expect(response).to have_http_status(:not_found)
+      expect(feedback.reload.note).to be_nil
+    end
+  end
+
+  describe "invitar al amigo (solo admins)" do
+    around do |example|
+      previous = ENV["ADMIN_EMAILS"], ENV["INVITE_CODE"]
+      ENV["ADMIN_EMAILS"], ENV["INVITE_CODE"] = "michael@example.com", "coco-amigos"
+      example.run
+    ensure
+      ENV["ADMIN_EMAILS"], ENV["INVITE_CODE"] = previous
+    end
+
+    let(:shared) do
+      post "/compartir", params: { word: "grass-fed", context: "grass-fed beef", language: "en", native: "es" }
+      SharedDefinition.last
+    end
+
+    def signup(params)
+      post "/registro", params: { name: "Amigo", password: "secreto123", native: "es", learning: "en" }.merge(params)
+    end
+
+    it "cada casilla marcada es una invitación nueva; el link de la definición sigue sin invitar" do
+      get "/d/#{shared.token}"
+      expect(response.body).to include("Also invite my friend to Coco")
+
+      post "/d/#{shared.token}/invitacion"
+      first = Invitation.last
+      expect(response).to redirect_to("/d/#{shared.token}?i=#{first.token}")
+      post "/d/#{shared.token}/invitacion"
+      second = Invitation.last
+      expect([ first.token, second.token, shared.token ].uniq.size).to eq(3)
+      expect(first).to have_attributes(created_by_id: user.id, shared_definition_id: shared.id, redeemed_at: nil)
+
+      get "/d/#{shared.token}?i=#{second.token}"
+      expect(response.body).to include("?i=#{second.token}", "checked")
+
+      # el link público (el mismo token, reusado por snapshot!) no se vuelve invitación
+      delete "/salir"
+      get "/d/#{shared.token}"
+      expect(response.body).to include("solo por invitación")
+      expect(response.body).not_to include("te ha invitado")
+    end
+
+    it "abrirla y la vista previa de WhatsApp no la gastan; solo el registro, una vez, y vuelve a la definición" do
+      post "/d/#{shared.token}/invitacion"
+      invitation = Invitation.last
+      delete "/salir"
+
+      get "/d/#{shared.token}?i=#{invitation.token}", headers: { "User-Agent" => "WhatsApp/2.23.20.0" }
+      get "/d/#{shared.token}?i=#{invitation.token}"
+      expect(response.body).to include("Michael te ha invitado a probar Coco", "Aceptar invitación", "/registro?d=#{shared.token}&amp;i=#{invitation.token}")
+      get "/registro", params: { d: shared.token, i: invitation.token }
+      expect(response.body).not_to include("invite_code")
+      expect(invitation.reload.redeemed_at).to be_nil
+
+      signup(email: "amigo@example.com", d: shared.token, i: invitation.token)
+      friend = User.find_by(email: "amigo@example.com")
+      expect(response).to redirect_to("/d/#{shared.token}")
+      expect(invitation.reload).to have_attributes(redeemed_by_id: friend.id)
+      expect(invitation.redeemed_at).to be_present
+
+      delete "/salir"
+      get "/d/#{shared.token}?i=#{invitation.token}"
+      expect(response.body).to include("solo por invitación") # la definición se sigue viendo
+      signup(email: "otro@example.com", d: shared.token, i: invitation.token)
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(User.find_by(email: "otro@example.com")).to be_nil
+    end
+
+    it "si dos registros llegan a la vez, solo uno la gasta (y el otro no crea cuenta)" do
+      post "/d/#{shared.token}/invitacion"
+      invitation = Invitation.last
+      delete "/salir"
+      # el otro registro la gastó entre que se cargó y se guardó
+      allow_any_instance_of(Invitation).to receive(:redeem!).and_return(false)
+
+      signup(email: "amigo@example.com", i: invitation.token)
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(User.find_by(email: "amigo@example.com")).to be_nil
+    end
+
+    it "redeem! es atómico" do
+      invitation = Invitation.create!(created_by: user)
+      other = create(:user)
+      expect(invitation.redeem!(other)).to be(true)
+      expect(Invitation.find(invitation.id).redeem!(user)).to be(false)
+      expect(invitation.reload.redeemed_by_id).to eq(other.id)
+    end
+
+    it "quien no es admin no ve la casilla ni puede invitar" do
+      ENV["ADMIN_EMAILS"] = "otra@example.com"
+      get "/d/#{shared.token}"
+      expect(response.body).not_to include("Also invite my friend")
+      post "/d/#{shared.token}/invitacion"
+      expect(response).to have_http_status(:not_found)
+      expect(Invitation.count).to eq(0)
+    end
+  end
+end
