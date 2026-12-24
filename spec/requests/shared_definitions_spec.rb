@@ -81,7 +81,7 @@ RSpec.describe "Definiciones compartidas", type: :request do
       expect(response).to have_http_status(:ok)
       body = response.body
       expect(body).to include('<html lang="es">', "Michael te compartió esto", 'property="og:title" content="grass-fed"',
-                              'name="robots" content="noindex, nofollow"', "/registro?d=#{shared.token}",
+                              'name="robots" content="noindex, nofollow"', "solo por invitación",
                               'data-speak-lang-value="en"') # la voz, en el idioma de la palabra
       expect(body).not_to include("aidict-share-bar", "aidict-level-picker")
       expect(shared.reload.views_count).to eq(1)
@@ -97,16 +97,15 @@ RSpec.describe "Definiciones compartidas", type: :request do
       expect(response).to have_http_status(:not_found)
     end
 
-    it "el link sirve de invitación: registro sin código, con los idiomas ya elegidos" do
-      ENV["INVITE_CODE"], previous = "", ENV["INVITE_CODE"]
+    it "sin invitación, el link no salta el código de invitación (solo preelige los idiomas)" do
+      ENV["INVITE_CODE"], previous = "coco-amigos", ENV["INVITE_CODE"]
       get "/registro", params: { d: shared.token }
-      expect(response.body).not_to include("invite_code")
-      expect(response.body).to include('<option selected="selected" value="es">')
+      expect(response.body).to include("invite_code", '<option selected="selected" value="es">')
 
       post "/registro", params: { d: shared.token, name: "Amigo", email: "amigo@example.com", password: "secreto123",
                                   native: "es", learning: "en" }
-      expect(response).to redirect_to("/")
-      expect(User.find_by(email: "amigo@example.com").active_language.language).to eq(english)
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(User.find_by(email: "amigo@example.com")).to be_nil
     ensure
       ENV["INVITE_CODE"] = previous
     end

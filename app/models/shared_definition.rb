@@ -28,6 +28,12 @@ class SharedDefinition < ApplicationRecord
                .except("recommendation", "fluency_level", "times_seen")
   end
 
+  # ¿El link también invita a Coco (registro sin código)? Desde el 24/12 solo si quien comparte lo
+  # marca, y se usa una vez (Michael). Hasta que exista esa casilla, ningún link invita.
+  def invite_open?
+    false
+  end
+
   # Para la vista previa de WhatsApp (og:description): la traducción y la seña en una línea.
   def preview_text
     gloss = response_json["short_gloss"].is_a?(Hash) ? response_json["short_gloss"] : {}

@@ -1,7 +1,7 @@
 # Crear cuenta. Por ahora solo con el código de invitación (INVITE_CODE): sin código configurado,
 # el registro está cerrado. El registro completo (teléfono, Google) está en coco-hq/BACKLOG.md.
-# Un link de una definición compartida (?d=token, SharedDefinition) también sirve de invitación:
-# el amigo que la recibió entra sin código, con sus idiomas ya elegidos.
+# Un link de una definición compartida (?d=token, SharedDefinition) preelige los idiomas del amigo,
+# y si quien la compartió lo marcó como invitación (#invite_open?), lo deja entrar sin código.
 class RegistrationsController < ApplicationController
   skip_before_action :require_login
   before_action :set_shared
@@ -40,7 +40,7 @@ class RegistrationsController < ApplicationController
   end
 
   def invite_ok?
-    return true if @shared
+    return true if @shared&.invite_open?
 
     code = ENV["INVITE_CODE"].to_s
     code.present? && ActiveSupport::SecurityUtils.secure_compare(code, params[:invite_code].to_s.strip)

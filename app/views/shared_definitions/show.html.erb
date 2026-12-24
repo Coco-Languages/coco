@@ -58,10 +58,14 @@
     <div class="aidict-shared-cta">
       <% if current_user %>
         <%= link_to t(".search_in_coco"), root_path(word: @shared.word, context: @shared.context), class: "aidict-btn-primary" %>
-      <% else %>
+      <% elsif @shared.invite_open? %>
         <p><strong><%= t(".cta_title") %></strong></p>
         <p><%= t(".cta_body") %></p>
         <%= link_to t(".cta_signup"), signup_path(d: @shared.token), class: "aidict-btn-primary" %>
+        <%= link_to t(".cta_login"), login_path, class: "aidict-btn-link" %>
+      <% else %>
+        <%# sin invitación: presentar Coco sin prometer que puede entrar ya (beta privada) %>
+        <p><%= t(".intro_body") %></p>
         <%= link_to t(".cta_login"), login_path, class: "aidict-btn-link" %>
       <% end %>
     </div>

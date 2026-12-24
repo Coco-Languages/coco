@@ -483,6 +483,7 @@ fr:
       cta_title: "Apprends les langues avec la vraie vie, avec Coco"
       cta_body: "Cherche ce que tu lis et entends, garde-le et révise-le quelques minutes par jour."
       cta_signup: "Crée ton compte gratuit"
+      intro_body: "Cette explication a été faite par Coco, un dictionnaire qui explique les mots dans leur contexte, pour apprendre les langues avec la vraie vie. Pour l'instant, Coco est sur invitation."
       cta_login: "J'ai déjà un compte"
     search:
       same_language: "Choisis deux langues différentes."
