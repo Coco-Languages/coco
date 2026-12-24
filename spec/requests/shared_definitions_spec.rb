@@ -172,7 +172,7 @@ RSpec.describe "Definiciones compartidas", type: :request do
       delete "/salir"
       get "/d/#{shared.token}"
       expect(response.body).to include("solo por invitación")
-      expect(response.body).not_to include("¿Quieres recordar esta palabra?")
+      expect(response.body).not_to include("te ha invitado")
     end
 
     it "abrirla y la vista previa de WhatsApp no la gastan; solo el registro, una vez, y vuelve a la definición" do
@@ -182,7 +182,7 @@ RSpec.describe "Definiciones compartidas", type: :request do
 
       get "/d/#{shared.token}?i=#{invitation.token}", headers: { "User-Agent" => "WhatsApp/2.23.20.0" }
       get "/d/#{shared.token}?i=#{invitation.token}"
-      expect(response.body).to include("¿Quieres recordar esta palabra?", "/registro?d=#{shared.token}&amp;i=#{invitation.token}")
+      expect(response.body).to include("Michael te ha invitado a probar Coco", "Aceptar invitación", "/registro?d=#{shared.token}&amp;i=#{invitation.token}")
       get "/registro", params: { d: shared.token, i: invitation.token }
       expect(response.body).not_to include("invite_code")
       expect(invitation.reload.redeemed_at).to be_nil

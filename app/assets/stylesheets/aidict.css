@@ -2040,3 +2040,15 @@
 
 /* Foco visible en todo lo que se toca */
 .aidict-page :is(button, a, input, textarea, select):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+/* "Generar otra invitación": un link dentro del aviso */
+.aidict-share-invite .aidict-btn-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--ink-muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.aidict-share-bar[aria-busy="true"] .cc-btn { opacity: 0.5; cursor: progress; }
