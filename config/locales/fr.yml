@@ -51,9 +51,10 @@ fr:
       check_data: Vérifie tes informations.
   searches:
     explore:
-      title: "Continue d’explorer"
-      sample: "Exemple"
+      title: "Continue d'explorer"
       add: "Colle quelque chose de nouveau"
+      previous: "Précédent"
+      next: "Suivant"
     language_map:
       title: Ta carte de la langue
       pick: Choisis un niveau de la carte
@@ -201,18 +202,27 @@ fr:
     blank: Le recto et le verso ne peuvent pas être vides.
   contents:
     new:
-      title: Lire
-      intro: "Colle quelque chose de réel : une chanson, un article, un chat. Puis touche n'importe quel mot pour voir ce qu'il veut dire là."
-      body_placeholder: Colle le texte ici
-      title_placeholder: Titre (facultatif)
-      source_placeholder: "D'où il vient : un lien ou un nom (facultatif)"
-      submit: Lire
-      blank: Colle un texte pour le lire.
-      past: Ce que tu as déjà collé
+      title: "Consommer"
+      intro_empty: "Ta bibliothèque de ce que tu lis, regardes et écoutes. Commence par une lecture de Coco, ou colle la tienne : une chanson, un article, un chat."
+      intro: "Ce que tu lis, regardes et écoutes. Touche n'importe quel mot pour voir ce qu'il veut dire là."
+      add: "Ajouter un contenu"
+      more: "Ajouter un titre et une source"
+      submit: "Commencer à lire"
+      library: "Ta bibliothèque"
+      samples: "De Coco"
+      start: "Pour commencer"
+      body_placeholder: "Colle le texte ici"
+      title_placeholder: "Titre"
+      source_placeholder: "D'où il vient : un lien ou un nom"
+      blank: "Colle un texte pour le lire."
     show:
-      new: En coller un autre
+      new: "Bibliothèque"
       legend_word: Les mots soulignés
       legend: sont déjà dans ton paquet.
+    card:
+      minutes:
+        one: "%{count} min de lecture"
+        other: "%{count} min de lecture"
   study:
     show:
       progress_total:

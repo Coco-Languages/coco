@@ -53,8 +53,9 @@ en:
   searches:
     explore:
       title: "Keep exploring"
-      sample: "Sample"
       add: "Paste something new"
+      previous: "Previous"
+      next: "Next"
     language_map:
       title: Your language map
       pick: Choose a level of the map
@@ -202,18 +203,27 @@ en:
     blank: The front and back can't be empty.
   contents:
     new:
-      title: Read
-      intro: "Paste something real: a song, an article, a chat. Then tap any word to see what it means there."
-      body_placeholder: Paste the text here
-      title_placeholder: Title (optional)
-      source_placeholder: "Where it's from: a link or a name (optional)"
-      submit: Read
-      blank: Paste a text to read it.
-      past: What you pasted before
+      title: "Consume"
+      intro_empty: "Your library of things to read, watch and listen to. Start with a piece from Coco, or paste your own: a song, an article, a chat."
+      intro: "What you read, watch and listen to. Tap any word to see what it means there."
+      add: "Add content"
+      more: "Add title and source"
+      submit: "Start reading"
+      library: "Your library"
+      samples: "From Coco"
+      start: "Start here"
+      body_placeholder: "Paste the text here"
+      title_placeholder: "Title"
+      source_placeholder: "Where it's from: a link or a name"
+      blank: "Paste a text to read it."
     show:
-      new: Paste another
+      new: "Library"
       legend_word: Underlined
       legend: words are already in your deck.
+    card:
+      minutes:
+        one: "%{count} min read"
+        other: "%{count} min read"
   study:
     show:
       progress_total:
