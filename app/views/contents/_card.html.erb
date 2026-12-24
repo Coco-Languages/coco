@@ -1,7 +1,8 @@
 <%# Una tarjeta de Consumir (Michael, 24/12/2026; primera prueba, sin diseño de Paco todavía): la usan
     «Sigue explorando» en el inicio y tu biblioteca. `item` es un Content de tu biblioteca (abre el texto)
     o una lectura de Coco (SampleContent: tocarla la agrega a tu biblioteca y la abre).
-    Con foto, la foto de portada con un velo abajo para que el texto se lea. Sin foto, una portada
+    Con foto, la foto de portada con un velo abajo, el título y los minutos, sin pedazo del texto (Michael,
+    24/12: que la foto haga el trabajo). Sin foto, una portada
     tipográfica en uno de seis tonos de la paleta (`tone`). Sin título propio, solo un pedazo del texto.
     Más adelante la misma tarjeta podrá ser un video, un pódcast o una canción. %>
 <% sample = item.is_a?(SampleContent::Sample) %>
@@ -14,7 +15,7 @@
   <span class="content-card-text">
     <% if title %>
       <span class="content-card-title"><%= title %></span>
-      <span class="content-card-excerpt"><%= item.excerpt %></span>
+      <% unless cover %><span class="content-card-excerpt"><%= item.excerpt %></span><% end %>
     <% else %>
       <span class="content-card-quote"><%= item.excerpt(220) %></span>
     <% end %>
