@@ -276,6 +276,55 @@ RSpec.describe "Diccionario por acepciones", type: :request do
       expect(json[:sense][:rejectable]).to be(false)
     end
 
+    # Revisión de Michael a coco#90: buscar A, luego B, luego A otra vez vuelve a la fila de A, que no es
+    # la última. Rechazar desde A rechaza A (no B), y la búsqueda nueva conserva el contenido de A.
+    it "rechaza la respuesta que se ve, no la última, y conserva su contenido" do
+      song = create(:content, user: user, language: user_language.language, body: "Fui al banco a sacar dinero.")
+      search("banco", "Fui al banco a sacar dinero.")
+      term = CapturedTerm.last
+      viewed = term.ai_responses.max_by(&:created_at)
+      viewed.update!(content: song)
+      search("banco", "Ya cerró el banco.")
+      later = term.ai_responses.reload.max_by(&:created_at)
+      expect(later).not_to eq(viewed)
+
+      post "/api/v1/captured_terms/#{term.id}/other_sense", params: { response_id: viewed.id }, headers: headers
+
+      expect(response).to have_http_status(:ok)
+      expect(AiResponse.exists?(viewed.id)).to be(false)
+      expect(AiResponse.exists?(later.id)).to be(true) # la otra búsqueda sigue ahí
+      fresh = AiResponse.find(json[:response_id])
+      expect(fresh.meta["context_sentence"]).to eq("Fui al banco a sacar dinero.")
+      expect(fresh.content).to eq(song)
+
+      # una respuesta de otra entrada: nada que rechazar
+      post "/api/v1/captured_terms/#{term.id}/other_sense", params: { response_id: fresh.id }, headers: headers
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    it "web: desde una búsqueda, la búsqueda nueva lleva el contenido de esa búsqueda (o ninguno)" do
+      song = create(:content, user: user, language: user_language.language, body: "Fui al banco a sacar dinero.")
+      post "/entrar", params: { email: user.email, password: "12345678" }
+      post "/buscar", params: { word: "banco", context: "Fui al banco a sacar dinero.", mode: "meaning", contenido: song.id }
+      term = CapturedTerm.last
+      viewed = term.ai_responses.max_by(&:created_at)
+      expect(response).to redirect_to(term_path(term, buscado: "banco", de_una: 1, respuesta: viewed.id, contenido: song.id))
+      follow_redirect!
+      button = Nokogiri::HTML(response.body).at_css("form:has(button.aidict-btn-other-sense)")
+      expect(button.at_css("input[name=contenido]")["value"]).to eq(song.id.to_s)
+
+      # con la frase: después de corregir, "atrás" sigue volviendo a esa oración del texto
+      get term_path(term, buscado: "banco", de_una: 1, respuesta: viewed.id, contenido: song.id, frase: 2)
+      button = Nokogiri::HTML(response.body).at_css("form:has(button.aidict-btn-other-sense)")
+      expect(button.at_css("input[name=frase]")["value"]).to eq("2")
+      patch "/terminos/#{term.id}/otro-sentido", params: { respuesta: viewed.id, contenido: song.id, frase: 2 }
+      fresh = AiResponse.order(:created_at).last
+      expect(fresh.content).to eq(song)
+      expect(response).to redirect_to(term_path(fresh.captured_term, buscado: "banco", de_una: 1, respuesta: fresh.id, contenido: song.id, frase: 2))
+      follow_redirect!
+      expect(Nokogiri::HTML(response.body).at_css("a.aidict-btn-back")["href"]).to eq("/consumir/#{song.id}#frase-2")
+    end
+
     it "si la entrada estaba en tu lista, la nueva hereda la lista; con preguntas de seguimiento no se borra" do
       search("banco", "Fui al banco a sacar dinero.")
       term = CapturedTerm.last
@@ -323,7 +372,7 @@ RSpec.describe "Diccionario por acepciones", type: :request do
       expect(term.ai_responses.reload.max_by(&:created_at).meta).to include("rejected_sense_id" => original.id, "only_sense" => true)
 
       post "/entrar", params: { email: user.email, password: "12345678" }
-      get "/terminos/#{term.id}"
+      get "/terminos/#{term.id}", params: { buscado: "banco", respuesta: term.ai_responses.max_by(&:created_at).id }
       expect(response.body).to include("We found no other meaning of this word that fits this sentence.")
     end
 
@@ -339,10 +388,13 @@ RSpec.describe "Diccionario por acepciones", type: :request do
       follow_redirect!
       expect(response.body).to include("Other real examples", "Me senté en el banco del parque.", "Not this meaning?")
 
-      patch "/terminos/#{term.id}/otro-sentido"
+      # el botón lleva la respuesta que se ve (revisión de Michael a coco#90: A → B → A)
+      button = Nokogiri::HTML(response.body).at_css("form.button_to:has(.aidict-btn-other-sense), form:has(button.aidict-btn-other-sense)")
+      expect(button.at_css("input[name=respuesta]")["value"]).to eq(term.ai_responses.max_by(&:created_at).id.to_s)
+      patch "/terminos/#{term.id}/otro-sentido", params: { respuesta: button.at_css("input[name=respuesta]")["value"], contenido: "" }
       new_term = CapturedTerm.last
       expect(new_term.sense).not_to eq(term.sense)
-      expect(response).to redirect_to(term_path(new_term, buscado: "banco", de_una: 1))
+      expect(response).to redirect_to(term_path(new_term, buscado: "banco", de_una: 1, respuesta: new_term.ai_responses.sole.id))
       # la entrada tenía otra búsqueda válida (la del parque): se queda, sin la equivocada
       expect(term.reload.ai_responses.count).to eq(1)
     end

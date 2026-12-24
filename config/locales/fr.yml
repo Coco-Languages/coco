@@ -50,6 +50,11 @@ fr:
       same_language: La langue que tu apprends doit être différente de la tienne.
       check_data: Vérifie tes informations.
   searches:
+    explore:
+      title: "Continue d'explorer"
+      add: "Colle quelque chose de nouveau"
+      previous: "Précédent"
+      next: "Suivant"
     language_map:
       title: Ta carte de la langue
       pick: Choisis un niveau de la carte
@@ -144,7 +149,9 @@ fr:
       top: Le plus important maintenant
       rest: Tout le reste
     show:
+      read_this: Lire ce texte
       back: "← Retour à la liste"
+      back_to_text: "← Retour à « %{title} »"
       new_search: "Chercher un autre mot…"
       your_sentence: "Ta phrase :"
       searched_phrase_html: Tu as cherché <strong>%{searched}</strong>, mais ici ça fait partie de <strong>%{unit}</strong>. C'est ce qui est expliqué ci-dessous.
@@ -194,6 +201,29 @@ fr:
     create:
       notice: "Carte ajoutée à ton paquet : « %{front} » → « %{back} »"
     blank: Le recto et le verso ne peuvent pas être vides.
+  contents:
+    new:
+      title: "Consommer"
+      intro_empty: "Ta bibliothèque de ce que tu lis, regardes et écoutes. Commence par une lecture de Coco, ou colle la tienne : une chanson, un article, un chat."
+      intro: "Ce que tu lis, regardes et écoutes. Touche n'importe quel mot pour voir ce qu'il veut dire là."
+      add: "Ajouter un contenu"
+      more: "Ajouter un titre et une source"
+      submit: "Commencer à lire"
+      library: "Ta bibliothèque"
+      discover: "Découvrir"
+      body_placeholder: "Colle le texte ici"
+      title_placeholder: "Titre"
+      source_placeholder: "D'où il vient : un lien ou un nom"
+      blank: "Colle un texte pour le lire."
+    show:
+      photo: "Photo : %{name} sur Unsplash"
+      new: "Bibliothèque"
+      legend_word: Les mots soulignés
+      legend: sont déjà dans ton paquet.
+    card:
+      minutes:
+        one: "%{count} min de lecture"
+        other: "%{count} min de lecture"
   study:
     show:
       progress_total:

@@ -50,15 +50,15 @@
     <% if current_user %>
       <%# La barra de pestañas de Paco (TabBar.dc.html, 20/12/2026): Inicio, Mi lista y las tres puertas
           del ciclo. Comunicarte dice "Pronto" hasta que llegue Escribir (Michael, 20/12). Entender abre
-          la búsqueda (y el resultado de una búsqueda es Entender). %>
-      <% tab = if params[:buscado] then :understand
+          Leer (Michael, 20/12); el resultado de una búsqueda también es Entender. %>
+      <% tab = if params[:buscado] || controller_name == "contents" then :understand
                elsif controller_name == "searches" then :home
                elsif controller_name.in?(%w[terms cards]) then :list
                elsif controller_name == "study" then :review
                end %>
       <nav class="tabbar cc-tabbar" aria-label="<%= t("nav.main") %>">
         <div class="cc-tabbar-items">
-          <% [[:home, "home", root_path], [:list, "my-list", terms_path], [:understand, "consume", root_path(focus: 1)],
+          <% [[:home, "home", root_path], [:list, "my-list", terms_path], [:understand, "consume", new_content_path],
               [:communicate, "practice", nil], [:review, "study", study_path]].each do |key, icon_name, path| %>
             <% if path %>
               <%= link_to path, class: ["cc-tab tabbar-item", ("tabbar-item--active" if tab == key)], "aria-selected": (tab == key).to_s, "aria-current": ("page" if tab == key) do %>

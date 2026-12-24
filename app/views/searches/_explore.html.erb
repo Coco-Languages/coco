@@ -1,0 +1,26 @@
+<%# «Sigue explorando» (Michael, 23 y 24/12/2026; primera prueba, sin diseño de Paco todavía): lo último que
+    agregaste en Consumir y las lecturas de Coco que todavía no abriste, en una fila que se desliza. Las de
+    Coco van primero, por sus fotos (Michael, 24/12: lo más invitador no puede quedar escondido).
+    En el móvil, una tarjeta y la siguiente asoma; en escritorio, tres y unas flechas si hay más
+    (shelf_controller.js). Al final, «Pega algo nuevo». Más adelante aquí cabrán videos, pódcasts o gente
+    con quien hablar. %>
+<section class="home-explore shelf" aria-labelledby="home-explore-title" data-controller="shelf">
+  <div class="shelf-head">
+    <h2 class="cc-panel-title" id="home-explore-title"><%= t(".title") %></h2>
+    <div class="shelf-arrows" data-shelf-target="arrows" hidden>
+      <button type="button" class="cc-iconbtn cc-iconbtn-glass" aria-label="<%= t(".previous") %>" data-shelf-target="prev" data-action="shelf#previous"><%= icon("back") %></button>
+      <button type="button" class="cc-iconbtn cc-iconbtn-glass" aria-label="<%= t(".next") %>" data-shelf-target="next" data-action="shelf#next"><%= icon("forward") %></button>
+    </div>
+  </div>
+  <div class="shelf-row" data-shelf-target="row" data-action="scroll->shelf#update">
+    <% @samples.each_with_index do |sample, i| %>
+      <%= render "contents/card", item: sample, tone: i + 1 %>
+    <% end %>
+    <% @recent_inputs.each do |content| %>
+      <%= render "contents/card", item: content, tone: content.id %>
+    <% end %>
+    <%= link_to new_content_path(agregar: 1), class: "content-card content-card--add" do %>
+      <%= icon("add") %><span><%= t(".add") %></span>
+    <% end %>
+  </div>
+</section>

@@ -2,14 +2,21 @@
 # misma palabra en la misma oración con la llamada completa (acepción nueva), y la búsqueda
 # equivocada se borra: no cuenta como encuentro ni queda como ejemplo de la acepción ajena.
 class SenseRejection
-  # Devuelve el CaptureSearch::Result nuevo, o nil si la última respuesta del término no salió de
-  # reusar una acepción (no hay nada que rechazar). Lanza AiDictionary::Error si la IA falla.
+  # Devuelve el CaptureSearch::Result nuevo, o nil si la respuesta no salió de reusar una acepción
+  # (no hay nada que rechazar). Lanza AiDictionary::Error si la IA falla.
+  #
+  # response_id: la respuesta que el usuario está viendo (buscar A, luego B, luego A otra vez vuelve a
+  # la fila de A, que no es la última: revisión de Michael a coco#90). Solo una de esta entrada; si no
+  # es de aquí, nada que rechazar. Sin él (una extensión de antes), la última, como antes.
+  # content_id: el contenido de donde salió la búsqueda nueva. :keep = el de la respuesta rechazada.
+  # Quien llama lo valida (solo uno de tu biblioteca y tu idioma).
   #
   # Con lock en la entrada: un doble toque (la extensión no deshabilita el botón) crearía dos
   # acepciones y dos entradas; el segundo espera y ya no encuentra nada que rechazar.
-  def self.call(term:, user_language:, native_language:)
+  def self.call(term:, user_language:, native_language:, response_id: nil, content_id: :keep)
     term.with_lock do
-      rejected = term.ai_responses.reload.select { |r| r.question.nil? }.max_by(&:created_at)
+      initial = term.ai_responses.reload.select { |r| r.question.nil? }
+      rejected = response_id.present? ? initial.find { |r| r.id == response_id.to_i } : initial.max_by(&:created_at)
       next nil unless rejected&.meta.to_h["reused_sense"]
 
       meta = rejected.meta
@@ -18,7 +25,8 @@ class SenseRejection
         params: { word_or_phrase: meta["searched_term"], context_sentence: meta["context_sentence"],
                   context_url: meta["context_url"], mode_hint: meta["mode_hint"],
                   known_language_hint: meta["known_language_hint"], force_new_sense: true,
-                  rejected_sense_id: meta["sense_id"] }
+                  rejected_sense_id: meta["sense_id"],
+                  content_id: content_id == :keep ? rejected.content_id : content_id }
       ).call
 
       SenseExample.where(ai_response_id: rejected.id).destroy_all
