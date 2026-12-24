@@ -1,26 +1,24 @@
-<%# «Sigue explorando» (Michael, 23/12/2026; primera prueba, sin diseño de Paco todavía): lo último que
-    agregaste en Consumir, en una fila que se desliza (la siguiente tarjeta asoma para que se note), para que
-    al abrir Coco ya haya algo esperándote. Sin nada tuyo, un ejemplo de Coco en tu idioma: tocarlo lo
-    agrega a tu biblioteca y lo abre. Más adelante aquí cabrán videos, pódcasts o gente con quien hablar. %>
-<section class="home-explore" aria-labelledby="home-explore-title">
-  <h2 class="cc-panel-title" id="home-explore-title"><%= t(".title") %></h2>
-  <div class="home-explore-row">
+<%# «Sigue explorando» (Michael, 23 y 24/12/2026; primera prueba, sin diseño de Paco todavía): lo último que
+    agregaste en Consumir y, después, las lecturas de Coco que todavía no abriste, en una fila que se desliza.
+    En el móvil, una tarjeta y la siguiente asoma; en escritorio, tres y unas flechas si hay más
+    (shelf_controller.js). Al final, «Pega algo nuevo». Más adelante aquí cabrán videos, pódcasts o gente
+    con quien hablar. %>
+<section class="home-explore shelf" aria-labelledby="home-explore-title" data-controller="shelf">
+  <div class="shelf-head">
+    <h2 class="cc-panel-title" id="home-explore-title"><%= t(".title") %></h2>
+    <div class="shelf-arrows" data-shelf-target="arrows" hidden>
+      <button type="button" class="cc-iconbtn cc-iconbtn-glass" aria-label="<%= t(".previous") %>" data-shelf-target="prev" data-action="shelf#previous"><%= icon("back") %></button>
+      <button type="button" class="cc-iconbtn cc-iconbtn-glass" aria-label="<%= t(".next") %>" data-shelf-target="next" data-action="shelf#next"><%= icon("forward") %></button>
+    </div>
+  </div>
+  <div class="shelf-row" data-shelf-target="row" data-action="scroll->shelf#update">
     <% @recent_inputs.each do |content| %>
-      <%= link_to content_path(content), class: "cc-panel cc-panel-glass home-explore-card" do %>
-        <span class="home-explore-name"><%= content.title %></span>
-        <span class="home-explore-excerpt"><%= content.excerpt %></span>
-        <% if content.source.present? %><span class="home-explore-source"><%= content.source %></span><% end %>
-      <% end %>
+      <%= render "contents/card", item: content, tone: content.id %>
     <% end %>
-    <% if @sample_content %>
-      <%= button_to contents_path, params: { content: @sample_content.to_h }, class: "cc-panel cc-panel-glass home-explore-card",
-                    form_class: "home-explore-form" do %>
-        <span class="cc-chip cc-chip-glass home-explore-chip"><%= t(".sample") %></span>
-        <span class="home-explore-name"><%= @sample_content.title %></span>
-        <span class="home-explore-excerpt"><%= @sample_content.body.squish.truncate(160, separator: " ", omission: "…") %></span>
-      <% end %>
+    <% @samples.each_with_index do |sample, i| %>
+      <%= render "contents/card", item: sample, tone: i + 1 %>
     <% end %>
-    <%= link_to new_content_path, class: "home-explore-card home-explore-card--add" do %>
+    <%= link_to new_content_path(agregar: 1), class: "content-card content-card--add" do %>
       <%= icon("add") %><span><%= t(".add") %></span>
     <% end %>
   </div>

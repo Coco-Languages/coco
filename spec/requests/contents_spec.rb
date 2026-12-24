@@ -18,7 +18,7 @@ RSpec.describe "Consumir", type: :request do
     role.flashcards.create!(captured_term: term, card_type: "definition", front: "correr", back: "to run")
 
     get "/consumir"
-    expect(response.body).to include("Paste something real")
+    expect(Nokogiri::HTML(response.body).at_css("h1").text).to eq("Consume")
 
     post "/consumir", params: { content: { body: "¿Corriste ayer? Sí, corrí mucho.\nY hoy descanso." } }
     text = Content.last
@@ -79,40 +79,65 @@ RSpec.describe "Consumir", type: :request do
     expect(Nokogiri::HTML(response.body).at_css("a.aidict-btn-back")["href"]).to eq("/lista")
   end
 
-  # Michael, 23/12/2026: «Que al abrir Coco te den ganas de asomarte al mundo»
-  it "«Sigue explorando» en el inicio: un ejemplo si no tienes nada; después, lo último que agregaste" do
-    get "/" # chino: Coco no tiene ejemplo; solo "pega algo nuevo"
+  # Michael, 23 y 24/12/2026: «Que al abrir Coco te den ganas de asomarte al mundo»
+  it "«Sigue explorando» en el inicio: lo último que agregaste y después las lecturas de Coco que te faltan" do
+    get "/" # chino: Coco no tiene lecturas; solo "pega algo nuevo"
     row = Nokogiri::HTML(response.body).at_css(".home-explore")
     expect(row.at_css(".cc-panel-title").text).to eq("Keep exploring")
-    expect(row.css(".home-explore-card").map { |c| c["class"] }).to eq([ "home-explore-card home-explore-card--add" ])
+    expect(row.css(".content-card").map { |c| c["class"] }).to eq([ "content-card content-card--add" ])
+    expect(row.at_css("a.content-card--add")["href"]).to eq("/consumir?agregar=1")
 
     role.update!(language: create(:language, :español))
     get "/"
     row = Nokogiri::HTML(response.body).at_css(".home-explore")
-    sample = SampleContent.for(language)
-    expect(row.at_css(".home-explore-name").text).to eq(sample.title)
-    expect(row.at_css(".home-explore-chip").text).to eq("Sample")
+    samples = SampleContent.for(language)
+    expect(samples.size).to eq(3)
+    expect(row.css(".content-card-title").map(&:text)).to eq(samples.map(&:title))
+    expect(row.at_css(".content-card-meta").text.squish).to eq("Coco 2 min read") # el punto del medio lo pone el CSS
 
-    # tocar el ejemplo lo agrega a tu biblioteca y lo abre
+    # tocar una lectura la agrega a tu biblioteca y la abre; ya no sale como lectura de Coco
     form = row.at_css("form")
     fields = form.css("input[type=hidden]").to_h { |f| [ f["name"], f["value"] ] }
     expect { post form["action"], params: fields }.to change(Content, :count).by(1)
     expect(response).to redirect_to("/consumir/#{Content.last.id}")
-    expect(Content.last).to have_attributes(title: sample.title, source: "Coco", added_by: user)
+    expect(Content.last).to have_attributes(title: samples.first.title, source: "Coco", added_by: user)
 
     travel 1.minute do
-      post "/consumir", params: { content: { body: "Hoy llueve mucho en la ciudad. Me llevé el paraguas.", source: "Mi diario" } }
+      post "/consumir", params: { content: { body: "Hoy llueve mucho en la ciudad. Me llevé el paraguas.", source: "https://www.eldiario.es/algo" } }
     end
     create(:content, user: user, language: create(:language, :francés), body: "Il pleut.") # otro idioma: no sale
     get "/"
     row = Nokogiri::HTML(response.body).at_css(".home-explore")
-    cards = row.css("a.home-explore-card:not(.home-explore-card--add)")
-    expect(cards.map { |c| c.at_css(".home-explore-name").text }).to eq([ "Hoy llueve mucho en la ciudad.…", sample.title ])
-    expect(cards.first["href"]).to eq("/consumir/#{Content.inputs_of(user, language.id).first.id}")
-    expect(cards.first.at_css(".home-explore-excerpt").text).to eq("Me llevé el paraguas.") # sin repetir el título
-    expect(cards.first.at_css(".home-explore-source").text).to eq("Mi diario")
-    expect(row.at_css(".home-explore-chip")).to be_nil # ya no hay ejemplo
-    expect(row.at_css("a.home-explore-card--add")["href"]).to eq("/consumir")
+    links = row.css("a.content-card:not(.content-card--add)")
+    expect(links.map { |c| c["href"] }).to eq(Content.inputs_of(user, language.id).map { |c| "/consumir/#{c.id}" })
+    # sin título propio, un solo pedazo del texto (no la primera oración partida en título y subtítulo)
+    expect(links.first.at_css(".content-card-title")).to be_nil
+    expect(links.first.at_css(".content-card-quote").text).to eq("Hoy llueve mucho en la ciudad. Me llevé el paraguas.")
+    expect(links.first.at_css(".content-card-source").text).to eq("eldiario.es") # de un enlace, solo el sitio
+    expect(links.last.at_css(".content-card-title").text).to eq(samples.first.title)
+    # las lecturas que faltan van después, como botones que la agregan
+    expect(row.css("form .content-card-title").map(&:text)).to eq(samples.drop(1).map(&:title))
+  end
+
+  it "Consumir es tu biblioteca: agregar algo nuevo a un toque, y las lecturas de Coco para empezar" do
+    role.update!(language: create(:language, :español))
+    get "/consumir"
+    page = Nokogiri::HTML(response.body)
+    expect(page.at_css("details.library-add")["open"]).to be_nil
+    expect(page.at_css(".library-add summary").text.squish).to eq("Add content")
+    expect(page.at_css(".library-more summary").text).to eq("Add title and source")
+    expect(page.at_css("input[type=submit]")["value"]).to eq("Start reading")
+    expect(page.css(".library-title").map(&:text)).to eq([ "Start here" ]) # nada tuyo todavía
+    expect(page.css(".content-grid .content-card-title").size).to eq(3)
+
+    get "/consumir?agregar=1" # «Pega algo nuevo» del inicio: llega con el formulario abierto
+    expect(Nokogiri::HTML(response.body).at_css("details.library-add")["open"]).not_to be_nil
+
+    post "/consumir", params: { content: { body: "Hola", title: "Mi canción" } }
+    get "/consumir"
+    page = Nokogiri::HTML(response.body)
+    expect(page.css(".library-title").map(&:text)).to eq([ "Your library", "From Coco" ])
+    expect(page.at_css(".content-grid a.content-card .content-card-title").text).to eq("Mi canción")
   end
 
   it "sin texto no guarda y lo dice; solo ves tus textos" do
