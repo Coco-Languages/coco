@@ -20,6 +20,7 @@ Two doors, same services:
 bin/rails db:create db:migrate db:seed   # dev user: dev@coco.test / cocococo
 bin/dev                                   # or bin/rails server
 bin/rspec                                 # all specs (~2 s)
+bin/check-migrations                      # new migration numbers don't clash with main or another open PR (runs in CI)
 ```
 
 In development without `ANTHROPIC_API_KEY`, `AiDictionary` returns the canned test answer, so the whole flow can be clicked through for free.
@@ -33,6 +34,7 @@ In development without `ANTHROPIC_API_KEY`, `AiDictionary` returns the canned te
 
 ## Gotchas
 
+- **Migration numbers come from `bin/rails g migration`, never typed by hand** (since 2026-12-24). Two open PRs both used `20261224000003`: Rails only stores the number, so a database that ran one silently skips the other. CI fails a PR whose number is not a real time or is already used in `main` or another open PR (`bin/check-migrations`). To renumber one that some database may have run: new time, and make `up` do nothing if it's already applied.
 - **No `LanguageRole`** (refactored out 2026-10-26). The list and the deck belong to `user_id` + `language_id` (the *target* language of the search). `UserLanguage` is just "my languages" (native, active, `fluency_level`); `user_language.captured_terms` / `.flashcards` are instance-scoped associations (`where(user_id:)` on `language_id`) so creating through them fills both keys. Don't eager-load them.
 - **The extension's API still says `language_role_id` / `language_roles`** (old contract). Those are `UserLanguage` ids now. An id that isn't the user's falls back to the active language (the extension remembers it across logins and servers).
 - **Web session lasts a year** (`config/initializers/session_store.rb`, `expire_after: 1.year`, renewed on every request). Without it the cookie had no expiry and the iPhone PWA dropped it whenever iOS closed the app. Keep the key `_coco_session` (changing it signs everyone out). The extension's JWT is separate: 1-year `exp` (`ApiToken::EXPIRATION`), fixed from login, not renewed.
