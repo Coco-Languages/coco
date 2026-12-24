@@ -2,6 +2,8 @@
 # privacidad (Michael, 2026-12-24). La extensión mandaba la dirección completa y quedaba en la
 # entrada y en la traza de la búsqueda. Limpia lo ya guardado: dominio, o nada si el sitio es privado.
 # La regla va copiada (la de Sense.public_origin de hoy), para que la migración no cambie con el código.
+# Era 20261224000005, el mismo número que una migración de coco#99: con la hora real ya no chocan.
+# Correrla otra vez no cambia nada (lo que ya es solo un dominio se queda igual).
 class KeepOnlyPageOrigin < ActiveRecord::Migration[8.1]
   PRIVATE_HOSTS = /(\A|\.)((mail|webmail|accounts?|login|app|platform|admin|dashboard|intranet)\.|
                     (docs|drive|calendar|chat|keep|meet|gemini)\.google|outlook\.(live|office)|office|
