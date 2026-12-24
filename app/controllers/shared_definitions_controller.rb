@@ -22,10 +22,10 @@ class SharedDefinitionsController < ApplicationController
     @shared = shared
     @sharer = current_user && current_user.id == @shared.user_id
     # lo de quien compartió (vista previa, botón) va en su idioma de interfaz, no en el del amigo
-    @sharer_locale = supported_locale(cookies[:locale]) || supported_locale(current_user.native_language&.code) || I18n.locale if @sharer
+    @sharer_locale = supported_locale(params[:locale]) || supported_locale(cookies[:locale]) || supported_locale(current_user.native_language&.code) || I18n.locale if @sharer
     # ?i=: la invitación personal que viaja con este link; abrirla (o su vista previa) no la gasta
     @invitation = @shared.invitations.open.find_by(token: params[:i].to_s) if params[:i].present?
-    @shared.increment!(:views_count) unless @sharer || request.headers["Purpose"] == "prefetch" || bot?
+    @shared.increment!(:views_count) unless @sharer || prefetch? || bot?
   end
 
   # POST /d/:token/invitacion: "Invitar también a mi amigo a Coco". Cada vez, una invitación nueva
@@ -119,6 +119,11 @@ class SharedDefinitionsController < ApplicationController
     native = SharedDefinition.where(token: params[:token].to_s).joins(:native_language).pick("languages.code")
     locale = supported_locale(params[:locale]) || supported_locale(native) || browser_locale || I18n.default_locale
     I18n.with_locale(locale, &action)
+  end
+
+  # El navegador (o Turbo) que carga la página por adelantado tampoco es una visita.
+  def prefetch?
+    %w[Purpose Sec-Purpose X-Sec-Purpose].any? { |name| request.headers[name].to_s.include?("prefetch") }
   end
 
   # Las vistas previas de WhatsApp, iMessage, etc. no son visitas.

@@ -1,8 +1,10 @@
 class ApplicationController < ActionController::Base
   include UiLocale
 
-  # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
-  allow_browser versions: :modern
+  # Lo que Coco usa de verdad (import maps, CSS :has), no el `:modern` de Rails, que pide iOS 17.2 y
+  # Chrome 120: un iPhone 8 o X se queda en iOS 16.7, y a quien le mandan una definición le salía
+  # "navegador no compatible".
+  allow_browser versions: { safari: 16.4, chrome: 109, firefox: 121, opera: 95, ie: false }
 
   # Changes to the importmap will invalidate the etag for HTML responses
   stale_when_importmap_changes
