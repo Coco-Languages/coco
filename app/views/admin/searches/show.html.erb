@@ -3,7 +3,7 @@
 <div class="aidict-page">
   <%= link_to t(".back"), admin_searches_path, class: "aidict-btn-back" %>
   <p class="aidict-notice">
-    <%= t(".seen_by", email: @term.user.email, time: @trace_response.created_at.utc.strftime("%Y-%m-%d %H:%M UTC")) %>
+    <%= t(".seen_by", email: @trace_response.user&.email || "?", time: @trace_response.created_at.utc.strftime("%Y-%m-%d %H:%M UTC")) %>
     · <%= t(".searched", searched: @searched) %>
   </p>
 
@@ -25,9 +25,9 @@
 
     <%# como en terms/show: la definición completa siempre a la vista, sin pliegue %>
     <div class="aidict-more">
-      <%= render "dictionary/lang_toggle", target: @term.language, active: "both" %>
+      <%= render "dictionary/lang_toggle", target: @language, active: "both" %>
       <%= render "dictionary/result", response: @response %>
-      <%= render "dictionary/sense", sense: @sense, term: @term %>
+      <%= render "dictionary/sense", sense: @sense, term: @term if @term %>
     </div>
   </div>
 </div>

@@ -1,4 +1,4 @@
-# Qué pasó en una búsqueda, leído de su ai_responses.meta (lo escribe CaptureSearch): el camino, y
+# Qué pasó en una búsqueda, leído de su ai_responses.meta (lo escribe DictionaryLookup): el camino, y
 # el modelo, los segundos y los tokens de cada llamada. Lo usa /admin/busquedas.
 class SearchTrace
   # [paso, prefijo en meta]: la llamada completa no lleva prefijo ("model", "seconds", "usage")
@@ -90,7 +90,7 @@ class SearchTrace
   def no_sense?
     searched = meta["searched_term"].to_s.strip
     target_language? && meta["context_sentence"].present? && searched.present? && !searched.match?(/\s/) &&
-      response.captured_term.sense_id.nil?
+      (response.captured_term ? response.captured_term.sense_id : meta["sense_id"]).nil?
   end
 
   # Palabras de menos de 3 letras se saltan: "a", "de" salen en cualquier definición.
@@ -98,7 +98,7 @@ class SearchTrace
     return false unless target_language?
 
     definition = answer.dig("meaning", "target_language_version", "primary_meaning").to_s
-    words = [ answer["lemma"], meta["searched_term"], response.captured_term.form ].compact.map { |w| w.to_s.strip }
+    words = [ answer["lemma"], meta["searched_term"], response.captured_term&.form ].compact.map { |w| w.to_s.strip }
     words.uniq(&:downcase).any? do |word|
       word.length >= 3 && definition.match?(/(?<![[:alpha:]])#{Regexp.escape(word)}(?![[:alpha:]])/i)
     end

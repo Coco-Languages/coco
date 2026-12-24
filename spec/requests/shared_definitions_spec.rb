@@ -26,8 +26,12 @@ RSpec.describe "Definiciones compartidas", type: :request do
                                       context: "We only buy grass-fed beef")
     expect(shared.summary["short_gloss"]).to be_present
     expect(shared.summary).not_to have_key("recommendation")
-    # la entrada queda en tu cuenta, en el idioma de la palabra, sin ir a tu lista
-    expect(shared.captured_term).to have_attributes(user_id: user.id, language_id: english.id, state: "captured")
+    # consultar para otro no es aprender: no te deja entrada, pero sí el registro de la consulta
+    expect(CapturedTerm.count).to eq(0)
+    expect(shared.captured_term).to be_nil
+    expect(shared.ai_response).to have_attributes(user: user, language: english, native_language: spanish,
+                                                  source: "generated", captured_term_id: nil)
+    expect(shared.sense).to eq(Sense.last).and be_present
     expect(user.user_languages.count).to eq(2) # no te suma "inglés" a tus idiomas (ya es tu nativo)
 
     follow_redirect!
@@ -43,8 +47,14 @@ RSpec.describe "Definiciones compartidas", type: :request do
     expect(SharedDefinition.last).to have_attributes(language: spanish, native_language: french)
 
     post "/compartir", params: { word: "chouette", language: "fr", native: "es" }
-    expect(SharedDefinition.last.captured_term.language).to eq(french)
+    expect(SharedDefinition.last).to have_attributes(language: french, native_language: spanish)
+    expect(CapturedTerm.count).to eq(0)
     expect(user.user_languages.count).to eq(2)
+  end
+
+  it "compartir lo mismo otra vez da el mismo link, sin otra consulta" do
+    2.times { post "/compartir", params: { word: "grass-fed", context: "grass-fed beef", language: "en", native: "es" } }
+    expect([ SharedDefinition.count, AiResponse.count, Sense.count, SenseExample.count ]).to eq([ 1, 1, 1, 1 ])
   end
 
   it "rechaza el mismo idioma dos veces o uno que no se ofrece" do

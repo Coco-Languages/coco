@@ -1,7 +1,7 @@
 # Traduce una acepción a otro idioma nativo sin regenerarla: la definición es UNA, en el idioma
 # meta; a cada nativo se le traduce lo que depende de él (el gloss, la versión nativa del
 # significado y la traducción de los ejemplos). Lo demás (definición en meta, ejemplos, banda,
-# registro, región) se copia tal cual. Lo usa CaptureSearch cuando el selector elige una acepción
+# registro, región) se copia tal cual. Lo usa DictionaryLookup cuando el selector elige una acepción
 # que todavía no está en tu idioma. Diseño: coco-hq/docs/diccionario-por-acepciones.md.
 class SenseTranslator
   MODEL_DEFAULT = "claude-haiku-5-5".freeze
@@ -31,6 +31,7 @@ class SenseTranslator
     - example_translations: the natural translation of each example sentence, in the same
       order and the same number as you receive them.
   PROMPT
+  PROMPT_FINGERPRINT = Digest::SHA256.hexdigest(SYSTEM_PROMPT)[0, 12].freeze # la versión, para ai_responses.meta
 
   OUTPUT_SCHEMA = {
     type: "object", additionalProperties: false,
@@ -49,7 +50,7 @@ class SenseTranslator
   end
 
   # Devuelve [data, meta]: data es la parte de ese nativo (la forma de Sense.native_part), lista
-  # para Sense#translate!. Lanza si la API falla: CaptureSearch sigue con la llamada completa.
+  # para Sense#translate!. Lanza si la API falla: DictionaryLookup sigue con la llamada completa.
   def self.translate(sense, native_language)
     source = sense.data
     target = source.dig("meaning", "target_language_version") || {}

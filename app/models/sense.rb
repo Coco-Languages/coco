@@ -130,6 +130,14 @@ class Sense < ApplicationRecord
 
   # contextual_meaning: lo que ESTA oración agrega (de la respuesta mostrada), en idioma meta y en
   # el nativo de quien la buscó.
+  # La respuesta completa con la que nació la acepción (quién la escribió: modelo, prompt), o nil si
+  # se borró. La acepción nace segundos antes que su respuesta (ver SearchTrace#new_sense?); otra
+  # generated posterior con esta acepción solo cayó en ella, no la escribió.
+  def origin_response
+    AiResponse.where(source: "generated", created_at: created_at..(created_at + 10.seconds))
+              .where("meta->>'sense_id' = ?", id.to_s).order(:created_at, :id).first
+  end
+
   def add_example!(user:, sentence:, context_url:, ai_response:, native_language: nil)
     meaning = ai_response&.response_json.to_h["meaning"] || {}
     sense_examples.create!(user: user, sentence: sentence.presence, context_url: self.class.public_origin(context_url),
