@@ -1,7 +1,8 @@
 <%# Consumir: tu biblioteca de lo que lees, ves y escuchas (hoy solo textos). Michael, 24/12/2026: que el
     contenido sea lo principal; pegar algo nuevo, a un toque («Agregar contenido» abre el formulario; el
-    título y la fuente, uno más). Sin nada tuyo, las lecturas de Coco para empezar. Las tarjetas son las
-    de «Sigue explorando» (contents/_card). %>
+    título y la fuente, uno más). Arriba, «Descubre» con las lecturas de Coco que te faltan (Michael, 24/12:
+    primero lo invitador; más adelante cabrá contenido auténtico de otros); debajo, «Tu biblioteca». Las
+    tarjetas son las de «Sigue explorando» (contents/_card). %>
 <% adding = params[:agregar].present? || @content.errors.any? %>
 <div class="aidict-page read library">
   <div class="aidict-header">
@@ -26,6 +27,14 @@
     <% end %>
   </details>
 
+  <% if @samples.any? %>
+    <section class="library-section" aria-labelledby="library-discover">
+      <h2 class="library-title" id="library-discover"><%= t(".discover") %></h2>
+      <div class="content-grid">
+        <% @samples.each_with_index do |sample, i| %><%= render "contents/card", item: sample, tone: i + 1 %><% end %>
+      </div>
+    </section>
+  <% end %>
   <% if @contents.any? %>
     <section class="library-section" aria-labelledby="library-title">
       <h2 class="library-title" id="library-title"><%= t(".library") %></h2>
@@ -35,12 +44,4 @@
     </section>
   <% end %>
 
-  <% if @samples.any? %>
-    <section class="library-section" aria-labelledby="library-samples">
-      <h2 class="library-title" id="library-samples"><%= t(@contents.any? ? ".samples" : ".start") %></h2>
-      <div class="content-grid">
-        <% @samples.each_with_index do |sample, i| %><%= render "contents/card", item: sample, tone: i + 1 %><% end %>
-      </div>
-    </section>
-  <% end %>
 </div>
