@@ -1,5 +1,6 @@
 class AiResponse < ApplicationRecord
   belongs_to :captured_term
+  belongs_to :content, optional: true # el contenido de Consumir donde se tocó la palabra (si salió de ahí)
 
   before_save :keep_only_origin
 

@@ -5,7 +5,7 @@
 <% options = Language::OFFERED.keys.map { |code| [ Language::ENDONYMS.fetch(code, t(code, scope: :languages)), code ] } %>
 <div class="aidict-page">
   <%= link_to t(".back"), root_path, class: "aidict-btn-back" %>
-  <%= form_with url: share_search_path, class: "aidict-share-form", data: { turbo: false, controller: "swap" } do |f| %>
+  <%= form_with url: share_search_path, class: "aidict-share-form", data: { controller: "swap" } do |f| %>
     <h1 class="aidict-title"><%= t(".title") %></h1>
 
     <div class="aidict-share-pair">

@@ -1,8 +1,10 @@
 class ApplicationController < ActionController::Base
   include UiLocale
 
-  # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
-  allow_browser versions: :modern
+  # Lo que Coco usa de verdad (import maps, CSS :has), no el `:modern` de Rails, que pide iOS 17.2 y
+  # Chrome 120: un iPhone 8 o X se queda en iOS 16.7, y a quien le mandan una definición le salía
+  # "navegador no compatible".
+  allow_browser versions: { safari: 16.4, chrome: 109, firefox: 121, opera: 95, ie: false }
 
   # Changes to the importmap will invalidate the etag for HTML responses
   stale_when_importmap_changes
@@ -83,5 +85,17 @@ class ApplicationController < ActionController::Base
     @activity = DailyActivity.new(current_user, current_language)
     @review_progress = current_language.flashcards.day_progress
     @language_map = LanguageMap.new(current_language)
+    # «Sigue explorando»: lo último que agregaste en Consumir y, después, las lecturas de Coco que todavía
+    # no abriste (Michael, 24/12/2026)
+    @recent_inputs = Content.inputs_of(current_user, current_language.language_id).for_cards.limit(10).to_a
+    @samples = SampleContent.not_added_by(current_user, current_language.language)
+  end
+
+  # Un contenido de Consumir que llega por id (?contenido=, el campo oculto de la búsqueda): solo si está
+  # en tu biblioteca y es del idioma que estudias; si no, nil, como si no hubiera llegado.
+  def library_content(id)
+    return if id.blank?
+
+    current_user.contents.where(language_id: current_language.language_id).find_by(id: id)
   end
 end

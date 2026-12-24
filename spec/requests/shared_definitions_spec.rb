@@ -37,6 +37,27 @@ RSpec.describe "Definiciones compartidas", type: :request do
     expect(shared.reload.views_count).to eq(0) # tú no cuentas como visita
   end
 
+  it "«Todavía no se ha mandado» solo sale recién creada, y el pie de idiomas cambia también lo de quien comparte" do
+    post "/compartir", params: { word: "grass-fed", language: "en", native: "es" }
+    follow_redirect!
+    expect(response.body).to include("Not sent yet.")
+    get "/d/#{SharedDefinition.last.token}"
+    expect(response.body).to include("explained in Spanish.")
+    expect(response.body).not_to include("Not sent yet.")
+    get "/d/#{SharedDefinition.last.token}", params: { locale: "fr" }
+    expect(response.body).to include("Voici comment ton ami la verra")
+  end
+
+  it "borrar la cuenta borra sus links, las opiniones y sus invitaciones" do
+    post "/compartir", params: { word: "grass-fed", language: "en", native: "es" }
+    shared = SharedDefinition.last
+    shared.feedbacks.create!(helpful: true)
+    shared.invitations.create!(created_by: user)
+
+    user.destroy!
+    expect([ SharedDefinition.count, SharedDefinitionFeedback.count, Invitation.count ]).to eq([ 0, 0, 0 ])
+  end
+
   it "funciona con un idioma que no es tuyo, sin sumarlo a tus idiomas" do
     french = create(:language, :francés)
     post "/compartir", params: { word: "banco", language: "es", native: "fr" }
@@ -90,6 +111,62 @@ RSpec.describe "Definiciones compartidas", type: :request do
     it "las vistas previas de WhatsApp no cuentan como visita" do
       get "/d/#{shared.token}", headers: { "User-Agent" => "WhatsApp/2.23.20.0" }
       expect(shared.reload.views_count).to eq(0)
+    end
+
+    it "cargarla por adelantado (Chrome, Turbo) no cuenta como visita" do
+      %w[Purpose Sec-Purpose X-Sec-Purpose].each { |name| get "/d/#{shared.token}", headers: { name => "prefetch;prerender" } }
+      expect(shared.reload.views_count).to eq(0)
+    end
+
+    it "se abre en un iPhone que se quedó en iOS 16, y uno sin import maps recibe el aviso" do
+      safari = ->(version) { "Mozilla/5.0 (iPhone; CPU iPhone OS 16_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/#{version} Mobile/15E148 Safari/604.1" }
+      get "/d/#{shared.token}", headers: { "User-Agent" => safari.("16.6") }
+      expect(response).to have_http_status(:ok)
+      get "/d/#{shared.token}", headers: { "User-Agent" => safari.("15.6") }
+      expect(response).to have_http_status(:not_acceptable)
+    end
+
+    it "«Ya tengo cuenta» entra y vuelve a la definición" do
+      get "/d/#{shared.token}"
+      expect(response.body).to include("/entrar?d=#{shared.token}")
+      get "/entrar", params: { d: shared.token }
+      post "/entrar", params: { email: "michael@example.com", password: "secreto123" }
+      expect(response).to redirect_to("/d/#{shared.token}")
+    end
+
+    # el log de verdad, no solo la lista de filtros: la llave va en la ruta y en las redirecciones
+    it "el log de una visita, una opinión, una invitación y el registro no tiene ninguna llave" do
+      ENV["ADMIN_EMAILS"], previous = "michael@example.com", ENV["ADMIN_EMAILS"]
+      log = StringIO.new
+      logger = ActiveSupport::Logger.new(log, level: :info)
+      Rails.logger.broadcast_to(logger)
+      post "/entrar", params: { email: "michael@example.com", password: "secreto123" }
+      post "/compartir", params: { word: "grass-fed", language: "en", native: "es" }
+      follow_redirect!
+      shared = SharedDefinition.last
+      post "/d/#{shared.token}/invitacion"
+      invitation = Invitation.last
+      follow_redirect!
+      delete "/salir"
+      get "/d/#{shared.token}", params: { i: invitation.token }
+      post "/d/#{shared.token}/opinion", params: { helpful: "0" }
+      get "/registro", params: { d: shared.token, i: invitation.token }
+      post "/registro", params: { d: shared.token, i: invitation.token, name: "Amigo", email: "amigo@example.com",
+                                  password: "secreto123", native: "es", learning: "en" }
+      expect(response).to redirect_to("/d/#{shared.token}")
+
+      expect(log.string).to include('Started GET "/d/[FILTERED]', 'Started POST "/d/[FILTERED]/invitacion"', "/d/[FILTERED]?nuevo=1")
+      tokens = SharedDefinition.pluck(:token) + Invitation.pluck(:token)
+      expect(tokens.select { |token| log.string.include?(token) }).to eq([])
+    ensure
+      Rails.logger.stop_broadcasting_to(logger)
+      ENV["ADMIN_EMAILS"] = previous
+    end
+
+    it "los tokens del link no quedan en el log" do
+      filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+      expect(filter.filter("i" => "abc", "d" => "def", "native" => "es", "id" => "7"))
+        .to eq("i" => "[FILTERED]", "d" => "[FILTERED]", "native" => "es", "id" => "7")
     end
 
     it "un token que no existe es 404" do

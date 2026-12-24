@@ -171,10 +171,12 @@ class Sense < ApplicationRecord
   # Lo que la UI necesita de la acepción de una entrada: la API (`sense`) y la página del término.
   # rejectable = la respuesta salió de reusar la acepción, así que "¿No es este sentido?" aplica.
   # only_sense = se rechazó y la IA dijo que no hay otra acepción que encaje en la oración.
-  def self.summary_for(term, user)
+  # response: la respuesta que se está viendo (de ella sale si se puede rechazar y qué oración no se
+  # repite entre los ejemplos). Sin ella, la última de la entrada.
+  def self.summary_for(term, user, response = nil)
     return nil if term.sense.nil?
 
-    latest = term.ai_responses.select { |r| r.question.nil? }.max_by(&:created_at)
+    latest = response || term.ai_responses.select { |r| r.question.nil? }.max_by(&:created_at)
     { "id" => term.sense_id,
       "rejectable" => latest&.meta.to_h["reused_sense"] == true,
       "only_sense" => latest&.meta.to_h["only_sense"] == true,

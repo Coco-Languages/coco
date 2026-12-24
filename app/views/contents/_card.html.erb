@@ -1,0 +1,32 @@
+<%# Una tarjeta de Consumir (Michael, 24/12/2026; primera prueba, sin diseño de Paco todavía): la usan
+    «Sigue explorando» en el inicio y tu biblioteca. `item` es un Content de tu biblioteca (abre el texto)
+    o una lectura de Coco (SampleContent: tocarla la agrega a tu biblioteca y la abre).
+    Con foto, la foto de portada con un velo abajo, el título y los minutos, sin pedazo del texto (Michael,
+    24/12: que la foto haga el trabajo). Sin foto, una portada
+    tipográfica en uno de seis tonos de la paleta (`tone`). Sin título propio, solo un pedazo del texto.
+    Más adelante la misma tarjeta podrá ser un video, un pódcast o una canción. %>
+<% sample = item.is_a?(SampleContent::Sample) %>
+<% cover = item.cover %>
+<% title = item.display_title %>
+<% source = item.source.to_s.match?(%r{\Ahttps?://}i) ? URI.parse(item.source).host.to_s.delete_prefix("www.") : item.source rescue item.source %>
+<% classes = [ "content-card", "content-card--tone-#{tone % 6}", ("content-card--cover" if cover), ("content-card--untitled" unless title) ] %>
+<% inner = capture do %>
+  <% if cover %><%= image_tag cover, alt: "", class: "content-card-image", loading: "lazy", decoding: "async" %><% end %>
+  <span class="content-card-text">
+    <% if title %>
+      <span class="content-card-title"><%= title %></span>
+      <% unless cover %><span class="content-card-excerpt"><%= item.excerpt %></span><% end %>
+    <% else %>
+      <span class="content-card-quote"><%= item.excerpt(220) %></span>
+    <% end %>
+    <span class="content-card-meta">
+      <% if source.present? %><span class="content-card-source"><%= source %></span><% end %>
+      <span><%= t("contents.card.minutes", count: item.reading_minutes) %></span>
+    </span>
+  </span>
+<% end %>
+<% if sample %>
+  <%= button_to inner, contents_path, params: { sample: item.key }, class: classes, form_class: "content-card-form" %>
+<% else %>
+  <%= link_to inner, content_path(item), class: classes %>
+<% end %>
