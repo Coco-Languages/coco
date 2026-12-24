@@ -5,6 +5,7 @@
 class SharedDefinition < ApplicationRecord
   belongs_to :user
   belongs_to :captured_term, optional: true
+  belongs_to :sense, optional: true # la de ese momento, aunque luego se fusione
   belongs_to :language # el de la palabra
   belongs_to :native_language, class_name: "Language" # en el que se explica: el de quien la recibe
 
@@ -20,7 +21,7 @@ class SharedDefinition < ApplicationRecord
     existing = where(user: user, captured_term: term, context: context, native_language: native_language).first if term
     return existing if existing && existing.response_json == data
 
-    create!(user: user, captured_term: term, word: word, context: context, language: language,
+    create!(user: user, captured_term: term, sense_id: term&.sense_id, word: word, context: context, language: language,
             native_language: native_language, response_json: data, summary: summary_for(data, word))
   end
 

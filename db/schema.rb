@@ -215,6 +215,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_000002) do
   create_table "shared_definitions", comment: "Una definición compartida con un link público (/d/:token), p. ej. buscada para un amigo. Copia congelada: las acepciones se fusionan y las respuestas cambian, el link no", force: :cascade do |t|
     t.bigint "user_id", null: false, comment: "Quien la compartió"
     t.bigint "captured_term_id", comment: "La entrada de quien compartió de donde salió; nil si se borró"
+    t.bigint "sense_id", comment: "La acepción que se explicó, tal como era al compartir (no sigue las fusiones: para eso, senses.merged_into_id). nil si la búsqueda no tuvo acepción (sin oración, frase entera, error del elegidor)"
     t.string "token", null: false, comment: "La parte secreta del link /d/:token (has_secure_token): sin él la página no se encuentra"
     t.bigint "language_id", null: false, comment: "El idioma de la palabra (el meta de la búsqueda)"
     t.bigint "native_language_id", null: false, comment: "El idioma en que se explica: el de quien la recibe. La página pública sale en ese idioma si la interfaz lo tiene"
@@ -228,6 +229,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_000002) do
     t.index ["captured_term_id"], name: "index_shared_definitions_on_captured_term_id"
     t.index ["language_id"], name: "index_shared_definitions_on_language_id"
     t.index ["native_language_id"], name: "index_shared_definitions_on_native_language_id"
+    t.index ["sense_id"], name: "index_shared_definitions_on_sense_id"
     t.index ["token"], name: "index_shared_definitions_on_token", unique: true
     t.index ["user_id"], name: "index_shared_definitions_on_user_id"
   end
@@ -288,6 +290,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_000002) do
   add_foreign_key "shared_definitions", "captured_terms", on_delete: :nullify
   add_foreign_key "shared_definitions", "languages"
   add_foreign_key "shared_definitions", "languages", column: "native_language_id"
+  add_foreign_key "shared_definitions", "senses"
   add_foreign_key "shared_definitions", "users"
   add_foreign_key "user_languages", "languages"
   add_foreign_key "user_languages", "users"
