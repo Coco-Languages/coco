@@ -12,6 +12,9 @@ class User < ApplicationRecord
   has_many :reports, dependent: :destroy
   has_many :user_contents, dependent: :destroy # tu biblioteca de Consumir (y Comunicarte); un contenido que ya no tiene nadie se borra
   has_many :contents, through: :user_contents
+  # borrar la cuenta borra los links que compartió y sus invitaciones (página de privacidad)
+  has_many :shared_definitions, dependent: :destroy
+  has_many :invitations, foreign_key: :created_by_id, dependent: :destroy
 
   normalizes :email, with: ->(email) { email.strip.downcase }
   validates :email, presence: true, uniqueness: true
