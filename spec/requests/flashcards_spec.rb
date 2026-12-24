@@ -70,8 +70,9 @@ RSpec.describe 'FlashcardsController', type: :request do
 
       get "/api/v1/captured_terms/#{captured_with(data, term: 'I didn’t come prepared').id}/flashcard_candidates", headers: headers
 
+      term = CapturedTerm.last
       expect(json[:candidates]).to eq([ { card_type: 'phrase_translation', front: 'No vine preparado.',
-                                          back: 'I didn’t come prepared', extra: {} } ])
+                                          back: 'I didn’t come prepared', extra: {}, response_id: term.ai_responses.sole.id } ])
     end
 
     it 'prefiere un ejemplo que contenga el término' do
@@ -234,6 +235,39 @@ RSpec.describe 'FlashcardsController', type: :request do
       post '/api/v1/flashcards', params: { captured_term_id: ct.id, card_type: 'term_translation', front: 'c', back: 'd',
                                            note: '  suena a México  ' }, headers: headers
       expect(ct.reload.note).to eq('suena a México')
+    end
+
+    # Opción A (Michael, 23/12/2026): la carta guarda la oración y el contenido de la búsqueda de donde
+    # salió, no los de la entrada. Sin oración, sin oración (nil es nil).
+    it 'guarda la oración de la búsqueda de la candidata, no la de la entrada; sin contenido (la extensión busca fuera de Consumir)' do
+      ct = captured_with(target_data)
+      ct.update!(context: 'Primera oración.')
+      ct.ai_responses.first.update!(meta: { 'context_sentence' => 'Primera oración.' })
+      song = create(:content, user: user, language: language_role.language, body: 'Una canción.')
+      second = ct.ai_responses.create!(question: nil, response_json: target_data, created_at: 1.minute.from_now,
+                                       meta: { 'context_sentence' => 'La de la canción.' }, content: song)
+      bare = ct.ai_responses.create!(question: nil, response_json: target_data, created_at: 2.minutes.from_now, meta: {})
+
+      get "/api/v1/captured_terms/#{ct.id}/flashcard_candidates", params: { response_id: second.id }, headers: headers
+      candidate = json[:candidates].first
+      expect(candidate[:response_id]).to eq(second.id)
+
+      post '/api/v1/flashcards', params: candidate.slice(:card_type, :front, :back, :response_id).merge(captured_term_id: ct.id), headers: headers
+      # la respuesta salió de una canción, pero esta búsqueda no: la carta no es de la canción
+      expect(Flashcard.last).to have_attributes(context: 'La de la canción.', content_id: nil)
+
+      post '/api/v1/flashcards', params: { captured_term_id: ct.id, card_type: 'definition', front: 'a', back: 'b', response_id: bare.id }, headers: headers
+      expect(Flashcard.last).to have_attributes(context: nil, content_id: nil) # no toma 'Primera oración.' de la entrada
+
+      # una extensión vieja sin response_id: la primera búsqueda, como sus candidatas
+      post '/api/v1/flashcards', params: { captured_term_id: ct.id, card_type: 'definition', front: 'a', back: 'b' }, headers: headers
+      expect(Flashcard.last.context).to eq('Primera oración.')
+
+      # una respuesta de otra entrada no cuenta: la primera de esta
+      other = captured_with(target_data, term: 'otro')
+      foreign = other.ai_responses.create!(question: nil, response_json: target_data, meta: { 'context_sentence' => 'Ajena.' }, content: song)
+      post '/api/v1/flashcards', params: { captured_term_id: ct.id, card_type: 'definition', front: 'a', back: 'b', response_id: foreign.id }, headers: headers
+      expect(Flashcard.last).to have_attributes(context: 'Primera oración.', content_id: nil)
     end
 
     it 'rechaza un card_type inválido' do
@@ -435,11 +469,11 @@ RSpec.describe 'FlashcardsController', type: :request do
   end
 
   describe 'contexto original en la carta' do
-    it 'la oración de la captura viaja en el payload de estudio, no detrás del "Ver más"' do
+    it 'la oración de la carta viaja en el payload de estudio, no detrás del "Ver más"' do
       ct = captured_with(target_data)
-      ct.update!(context: 'Me senté en el banco del parque a esperarla.')
+      ct.update!(context: 'La oración de la primera búsqueda.')
       language_role.flashcards.create!(card_type: 'definition', front: 'a', back: 'b',
-                                       captured_term: ct)
+                                       captured_term: ct, context: 'Me senté en el banco del parque a esperarla.')
 
       get '/api/v1/flashcards/due', headers: headers
 

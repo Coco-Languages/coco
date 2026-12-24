@@ -113,12 +113,26 @@ RSpec.describe "App web", type: :request do
 
     get "/terminos/#{term.id}/carta"
     expect(response.body).to include("Definition", "Translation", "Phrase")
+    # la carta sale de la búsqueda que se veía (sin ?respuesta=, la primera): su id viaja en el formulario
+    first = term.ai_responses.min_by(&:created_at)
+    expect(Nokogiri::HTML(response.body).css("form.aidict-cardopt input[name=response_id]").map { |i| i["value"] }.uniq).to eq([ first.id.to_s ])
 
     post "/terminos/#{term.id}/carta",
-         params: { card_type: "definition", front: "(sentido de prueba)", back: "llevar", extra: { hint: "carry" } }
+         params: { card_type: "definition", front: "(sentido de prueba)", back: "llevar", extra: { hint: "carry" }, response_id: first.id }
     expect(term.reload).to be_state_learned
     card = Flashcard.last
     expect(card.extra).to eq("hint" => "carry")
+    expect(card.context).to eq("Llevo dos horas esperando.")
+
+    # Opción A (Michael, 23/12/2026): desde la otra búsqueda, la carta guarda SU oración
+    second = term.ai_responses.create!(response_json: first.response_json, meta: first.meta.merge("context_sentence" => "Me lo llevé."),
+                                       created_at: 1.minute.from_now)
+    get "/terminos/#{term.id}/carta?respuesta=#{second.id}"
+    expect(Nokogiri::HTML(response.body).at_css("form.aidict-cardopt input[name=response_id]")["value"]).to eq(second.id.to_s)
+    post "/terminos/#{term.id}/carta", params: { card_type: "term_translation", front: "carry", back: "llevar", response_id: second.id }
+    expect(Flashcard.last.context).to eq("Me lo llevé.")
+    Flashcard.last.destroy
+    term.update!(state: :learned)
 
     get "/estudiar"
     expect(response.body).to include("(sentido de prueba)", "Llevo dos horas esperando.", "Forgot", "Barely got it", "Got it")
@@ -360,24 +374,24 @@ RSpec.describe "App web", type: :request do
   describe "idioma de la interfaz" do
     it "sigue el idioma nativo (inglés aquí)" do
       get "/lista"
-      expect(response.body).to include('lang="en"', "Captured terms", "My level in", "A few words show up far more")
+      expect(response.body).to include('lang="en"', "My list", "My level in", "A few words show up far more")
     end
 
     it "un nativo de español la ve en español" do
       user.user_languages.find_by(native: true).update!(language: create(:language, :español))
       get "/lista"
-      expect(response.body).to include('lang="es"', "Términos capturados", "Mi nivel en")
+      expect(response.body).to include('lang="es"', "Mi lista", "Mi nivel en")
     end
 
     it "un nativo de francés la ve en francés" do
       user.user_languages.find_by(native: true).update!(language: create(:language, :francés))
       get "/lista"
-      expect(response.body).to include('lang="fr"', "Termes capturés", "Mon niveau en")
+      expect(response.body).to include('lang="fr"', "Ma liste", "Mon niveau en")
     end
 
     it "?locale= la cambia y se queda en una cookie" do
       get "/lista", params: { locale: "es" }
-      expect(response.body).to include("Términos capturados")
+      expect(response.body).to include("Mi lista")
       # el selector dice qué cambia y marca el actual
       expect(response.body).to include("Idioma de la interfaz:", '<span class="aidict-locale-switch-current" aria-current="true">Español</span>')
       get "/estudiar"

@@ -18,6 +18,7 @@ namespace :import do
     old.establish_connection(ENV.fetch("OLD_DATABASE_URL"))
     rows = ->(sql) { old.connection.select_all(sql).to_a }
     json = ->(value) { value.is_a?(String) ? JSON.parse(value) : (value || {}) }
+    only_origin = ->(meta) { meta.key?("context_url") ? meta.merge("context_url" => Sense.public_origin(meta["context_url"])).compact : meta }
     stamp = ->(row) { { created_at: row["created_at"] || Time.current, updated_at: row["updated_at"] || Time.current } }
 
     ActiveRecord::Base.transaction do
@@ -51,15 +52,18 @@ namespace :import do
         next unless (o = owner[t["language_role_id"]])
 
         o.merge(id: t["id"], term: t["term"], translation: t["translation"], context: t["context"],
-                context_url: t["context_url"], state: t["state"], priority_score: t["priority_score"],
+                context_url: Sense.public_origin(t["context_url"]), state: t["state"], priority_score: t["priority_score"],
                 frequency_level: t["frequency_level"], transparency: t["transparency"]).merge(stamp.(t))
       end
       CapturedTerm.insert_all!(terms) if terms.any?
       term_ids = terms.map { |t| t[:id] }.to_set
+      term_owner = terms.to_h { |t| [ t[:id], t.slice(:user_id, :language_id) ] }
 
       responses = rows.("SELECT * FROM ai_responses").select { |r| term_ids.include?(r["captured_term_id"]) }.map do |r|
+        meta = only_origin.(json.(r["meta"]))
         { id: r["id"], captured_term_id: r["captured_term_id"], question: r["question"],
-          response_json: json.(r["response_json"]), meta: json.(r["meta"]) }.merge(stamp.(r))
+          response_json: json.(r["response_json"]), meta: meta,
+          source: meta.to_h["recycled_from"] ? "recycled" : "generated" }.merge(term_owner[r["captured_term_id"]]).merge(stamp.(r))
       end
       AiResponse.insert_all!(responses) if responses.any?
 

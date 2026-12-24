@@ -23,7 +23,8 @@ class Report < ApplicationRecord
       "gloss" => gloss["translation"], "disambiguator" => gloss["disambiguator"],
       "searched_term" => response&.meta.to_h["searched_term"]
     }
-    snapshot.merge!("card_type" => card.card_type, "front" => card.front, "back" => card.back, "extra" => card.extra) if card
+    snapshot.merge!("card_type" => card.card_type, "front" => card.front, "back" => card.back, "extra" => card.extra,
+                    "card_context" => card.context) if card
     create!(user: user, source: source, note: note.to_s.strip.presence, captured_term: term, flashcard: card,
             ai_response: response, snapshot: snapshot.compact)
   end

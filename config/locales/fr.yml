@@ -145,10 +145,19 @@ fr:
       failed: La recherche a échoué. Réessaie.
   terms:
     index:
-      title: Termes capturés
-      empty: Ta liste est vide. Cherche quelque chose dans le dictionnaire et appuie sur « Ajouter à ma liste ».
+      title: Ma liste
+      count:
+        one: 1 mot enregistré
+        other: "%{count} mots enregistrés"
+      empty_title: Pas encore de mots enregistrés
+      empty_body: Ceux que tu ajoutes depuis le dictionnaire apparaîtront ici, classés selon ce qui te sert le plus maintenant.
+      empty_action: Chercher un mot
       top: Le plus important maintenant
       rest: Tout le reste
+      freq_aria: "Fréquence : %{level}. Touche pour voir ce que ça veut dire"
+      freq_of: Fréquence de
+      freq_why: "Coco classe ta liste ainsi : d'abord ce que tu croiseras le plus souvent à ton niveau."
+      freq_ok: Compris
     show:
       read_this: Lire ce texte
       back: "← Retour à la liste"
@@ -436,17 +445,25 @@ fr:
   pages:
     privacy:
       title: "Politique de confidentialité"
-      updated: "Dernière mise à jour : 26 octobre 2026."
+      updated: "Dernière mise à jour : 24 décembre 2026."
       collect_title: "Ce que nous gardons"
-      collect: "Ton nom, ton e-mail, ton mot de passe (chiffré), tes langues et les mots que tu cherches, avec la phrase où tu les as trouvés et le domaine de la page (seulement le domaine, jamais l'adresse complète)."
+      collect: "Ton nom, ton e-mail, ton mot de passe (gardé sous forme de hash : même nous ne pouvons pas le lire), tes langues, ton fuseau horaire, tes cartes et tes révisions, et les mots que tu cherches, avec la phrase où tu les as trouvés et le domaine de la page (seulement le domaine, jamais l'adresse complète). Et aussi ce que tu nous écris quand tu signales un problème. Le serveur enregistre aussi ton adresse IP, ton navigateur et les pages de Coco que tu ouvres."
       use_title: "Pour quoi faire"
-      use: "Seulement pour faire marcher Coco : t'expliquer les mots, les garder dans ta liste et ton paquet, et t'aider à les réviser."
+      use: "Pour faire marcher Coco : t'expliquer les mots, les garder dans ta liste et ton paquet, et t'aider à les réviser. Et pour améliorer les explications, grâce aux signalements et aux avis qu'on nous laisse."
       share_title: "Avec qui"
-      share: "Personne, sauf Anthropic, qui rédige les explications à partir du mot et de sa phrase. Nous ne vendons pas de données et n'affichons pas de publicité."
+      share: "Seulement avec les entreprises qui font marcher Coco : Anthropic, qui rédige les explications à partir du mot et de sa phrase ; Railway, qui héberge l'application ; et Sentry, qui nous signale les erreurs techniques. Nous ne vendons pas de données et n'affichons pas de publicité."
+      visible_title: "Ce que les autres peuvent voir"
+      visible: "Si tu partages une définition, toute personne ayant le lien voit la définition, la phrase que tu as écrite et ton prénom. Et si tu cherches un mot avec l'extension, la phrase de cette page peut servir d'exemple à d'autres personnes qui utilisent Coco, avec le domaine de la page et sans ton nom. Nous écartons les sites privés que nous connaissons, comme l'e-mail ou les chats, et ce que tu écris toi-même dans un champ. Mais Coco ne peut pas savoir si une page n'est visible qu'avec ton compte : là, ne cherche pas de phrases que tu ne voudrais pas montrer."
+      texts_title: "Les textes que tu ajoutes dans Consommer"
+      texts: "Ils restent dans ta bibliothèque, avec le titre et la source que tu leur donnes, et aucune autre personne qui utilise Coco ne les voit. Quand tu y cherches un mot, sa phrase est envoyée à Anthropic, comme pour toute recherche, et elle ne sert jamais d'exemple aux autres. Ils sont supprimés avec ton compte."
+      friends_title: "Si quelqu'un t'a partagé une définition"
+      friends: "Tu peux la voir sans compte. Si tu nous dis si elle était claire, nous gardons ta réponse et ce que tu écris avec cette définition, sans ton nom, sauf si tu es connecté à Coco. Nous comptons aussi le nombre d'ouvertures du lien."
       sites_title: "L'extension Chrome"
-      sites: "L'extension se charge sur toutes les pages pour que tu puisses sélectionner un mot, mais elle n'envoie rien sans que tu le demandes : le texte sélectionné, sa phrase et le domaine de la page. Nous ne gardons pas le domaine des sites privés comme l'e-mail, les chats ou les documents."
+      sites: "L'extension se charge sur toutes les pages pour que tu puisses sélectionner un mot, mais elle n'envoie rien sans que tu le demandes : le texte sélectionné, sa phrase et le domaine de la page. Pour les sites privés que nous connaissons, comme l'e-mail, les chats ou les documents, nous ne gardons même pas le domaine."
+      keep_title: "Combien de temps"
+      keep: "Tes données restent tant que tu as un compte. Ce que tu cherches pour un ami aussi, avec sa phrase, même si ça n'entre pas dans ta liste. Un lien partagé, avec les avis reçus, dure jusqu'à ce que tu nous demandes de le supprimer. Ce que nous supprimons disparaît des sauvegardes en 30 jours maximum. Les journaux du serveur, qui peuvent contenir ce que tu cherches, sont effacés après 30 jours. Anthropic efface ce qu'il reçoit en 30 jours, sauf ce qu'il doit garder pour des raisons légales ou de sécurité, et Sentry efface les erreurs en 90 jours maximum."
       delete_title: "Supprimer tes données"
-      delete: "Écris-nous et nous supprimons ton compte et tout ce que tu as gardé."
+      delete: "Écris-nous et nous supprimons ton compte et tout ce que tu as gardé, y compris les liens que tu as partagés. Les définitions du dictionnaire restent, parce qu'elles ne disent pas à qui elles sont. Écris-nous aussi si tu veux seulement supprimer un lien ou un avis."
       contact_title: "Contact"
       contact: "michaelsking1993@gmail.com"
   admin:
@@ -489,6 +506,7 @@ fr:
           new_sense: appel complet → nouveau sens
           existing_sense: appel complet → sens existant
           no_sense: appel complet, sans sens
+        lookup_only: "consultation seule, sans entrée"
         all_searches: "Toutes les recherches"
         reports:
           one: "1 signalement non revu"

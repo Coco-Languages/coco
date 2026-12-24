@@ -9,7 +9,7 @@ class CapturedTerm < ApplicationRecord
   #
   # Dos "contextos" distintos, no redundantes:
   #   context          = la oración literal donde apareció el término (alimenta al AI)
-  #   context_url      = fuente externa (ej. la URL de la página desde la extensión Chrome)
+  #   context_url      = de qué sitio salió: solo el dominio (Sense.public_origin), nil si es privado
   belongs_to :user
   belongs_to :language # el idioma META de la búsqueda, no el del término
   # la acepción del diccionario de Coco (nil: búsquedas "¿cómo digo?" y entradas viejas)
@@ -17,6 +17,8 @@ class CapturedTerm < ApplicationRecord
   has_many :ai_responses, dependent: :destroy
   # nullify: si se borra la entrada de la lista, la carta sobrevive (pierde el "Ver más")
   has_many :flashcards, dependent: :nullify
+
+  normalizes :context_url, with: ->(url) { Sense.public_origin(url) }
 
   # captured = se buscó/capturó pero no se ha decidido nada; on_list = en la lista de cosas por aprender;
   # learned = ya se procesó (ej. se convirtió en flashcard); discarded = se decidió no aprenderlo.
@@ -34,5 +36,13 @@ class CapturedTerm < ApplicationRecord
   # (Entender y la racha del inicio, DailyActivity): volver a guardarla no la cuenta otra vez.
   def add_to_list!
     update!(state: :on_list, listed_at: listed_at || Time.current) unless state_learned?
+  end
+
+  # La respuesta de una búsqueda de esta entrada (las preguntas del botón "?" no cuentan): la de
+  # `response_id` si es de aquí, si no la primera. De ella salen las cartas candidatas y la oración y
+  # el contenido de la carta (Flashcard#source_response=), siempre la misma.
+  def search_response(response_id = nil)
+    initial = ai_responses.select { |r| r.question.nil? }
+    (response_id.present? && initial.find { |r| r.id == response_id.to_i }) || initial.min_by(&:created_at)
   end
 end

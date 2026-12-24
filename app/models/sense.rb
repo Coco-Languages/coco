@@ -29,11 +29,14 @@ class Sense < ApplicationRecord
   # la acepción ni en sus traducciones. base_meaning es de la acepción.
   CONTEXT_FIELDS = %w[contextual_meaning].freeze
 
-  # Sitios donde lo que se lee es privado (correo, chats, documentos, IAs): una oración capturada
-  # ahí nunca se le muestra a otro usuario, aunque traiga URL.
-  PRIVATE_HOSTS = /(\A|\.)(mail\.google|docs\.google|drive\.google|web\.whatsapp|whatsapp|outlook\.(live|office)|
-                    office|teams\.microsoft|messenger|facebook|instagram|discord|slack|notion|chatgpt|claude|
-                    gemini\.google|telegram|signal|linkedin|localhost|vercel\.app|railway\.app)\b/x
+  # Sitios donde lo que se lee es privado (correo, chats, documentos, IAs, cuentas, el propio Coco):
+  # de ahí no se guarda ni el dominio, y una oración capturada ahí nunca se le muestra a otro usuario.
+  # Espejo en coco-extension/content.js (PRIVATE_HOSTS): lo que cambie aquí cambia allá.
+  PRIVATE_HOSTS = /(\A|\.)((mail|webmail|accounts?|login|app|platform|admin|dashboard|intranet)\.|
+                    (docs|drive|calendar|chat|keep|meet|gemini)\.google|outlook\.(live|office)|office|
+                    teams\.microsoft|copilot\.microsoft|icloud|proton|whatsapp|messenger|facebook|instagram|
+                    discord|slack|telegram|signal|linkedin|notion|chatgpt|claude|perplexity|excalidraw|codeshare|
+                    fiverr|upwork|mycoco|localhost|vercel\.app|railway\.app)\b/x
 
   delegate :text, to: :lemma, prefix: true
 
@@ -130,6 +133,14 @@ class Sense < ApplicationRecord
 
   # contextual_meaning: lo que ESTA oración agrega (de la respuesta mostrada), en idioma meta y en
   # el nativo de quien la buscó.
+  # La respuesta completa con la que nació la acepción (quién la escribió: modelo, prompt), o nil si
+  # se borró. La acepción nace segundos antes que su respuesta (ver SearchTrace#new_sense?); otra
+  # generated posterior con esta acepción solo cayó en ella, no la escribió.
+  def origin_response
+    AiResponse.where(source: "generated", created_at: created_at..(created_at + 10.seconds))
+              .where("meta->>'sense_id' = ?", id.to_s).order(:created_at, :id).first
+  end
+
   def add_example!(user:, sentence:, context_url:, ai_response:, native_language: nil)
     meaning = ai_response&.response_json.to_h["meaning"] || {}
     sense_examples.create!(user: user, sentence: sentence.presence, context_url: self.class.public_origin(context_url),
@@ -138,14 +149,17 @@ class Sense < ApplicationRecord
                            contextual_meaning_native: meaning.dig("native_language_version", "contextual_meaning").presence)
   end
 
-  # De la URL donde se capturó solo se guarda el origen ("https://elpais.com"): la ruta y la query
-  # pueden traer tokens o ids privados. Solo http(s) (un javascript: en un href es XSS) y nunca un
-  # sitio privado (PRIVATE_HOSTS): esos ejemplos quedan sin URL y solo los ve su dueño.
+  # De la página donde se capturó solo se guarda el origen ("https://elpais.com"), en todas las tablas:
+  # la ruta y la query pueden traer tokens o ids privados. Solo http(s) (un javascript: en un href es
+  # XSS), nunca un sitio privado (PRIVATE_HOSTS) ni uno de red interna (una IP, "servidor" sin punto).
   def self.public_origin(url)
-    uri = URI.parse(url.to_s.strip)
-    return nil unless uri.is_a?(URI::HTTP) && uri.host.present? && !uri.host.downcase.match?(PRIVATE_HOSTS)
+    uri = URI.parse(url.to_s.strip[%r{\A[^/]+//[^/?#]+}].to_s) # sin la ruta: un "|" en ella no es error
+    return nil unless uri.is_a?(URI::HTTP) && uri.host.present?
 
-    "#{uri.scheme}://#{uri.host.downcase}"
+    host = uri.host.downcase
+    return nil if host.match?(PRIVATE_HOSTS) || host.exclude?(".") || host.match?(/\A[\d.]+\z/)
+
+    "#{uri.scheme}://#{host}"
   rescue URI::InvalidURIError
     nil
   end

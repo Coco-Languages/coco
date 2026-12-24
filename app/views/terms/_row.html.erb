@@ -1,7 +1,28 @@
-<%= link_to term_path(term["id"]), class: ["aidict-row", ("aidict-row--top" if highlighted)] do %>
-  <span class="aidict-row-term"><%= term["term"] %><% if term["form"].present? %> <span class="aidict-row-form">(<%= term["form"] %>)</span><% end %></span>
-  <%= render "dictionary/gloss", gloss: term["short_gloss"], term: term["term"], fallback: term["translation"], css_class: "aidict-row-gloss" %>
-  <% if term["note"].present? %><span class="aidict-row-note" title="<%= term["note"] %>">✎</span><% end %>
-  <%= render "dictionary/usage_tags", summary: term, only_warnings: true %>
-  <%= render "dictionary/level_badge", summary: term, compact: true %>
-<% end %>
+<%# Una palabra de Mi lista (WordRow de Paco): la palabra y su gloss llevan a su página; debajo, el
+    veredicto (¿vale ahora?), las advertencias de uso y la píldora de frecuencia, que explica la banda. %>
+<% rec = term["recommendation"] || {} %>
+<% info = level_info(term["frequency_level"]) %>
+<div class="cc-wrow" role="listitem">
+  <%= link_to term_path(term["id"]), class: "cc-wrow-hit" do %>
+    <span class="cc-wrow-main">
+      <span class="cc-wrow-term"><%= term["term"] %><% if term["form"].present? %> <span class="mylist-form">(<%= term["form"] %>)</span><% end %></span>
+      <span class="cc-wrow-trans"><%= render "dictionary/gloss", gloss: term["short_gloss"], term: term["term"], fallback: term["translation"], css_class: "mylist-gloss" %></span>
+    </span>
+    <% if term["note"].present? %><span class="mylist-note" title="<%= term["note"] %>">✎</span><% end %>
+    <%= icon("forward") %>
+  <% end %>
+  <div class="cc-wrow-tags">
+    <% if rec["verdict"] %>
+      <span class="cc-chip <%= rec["verdict"] == "deck_now" ? "cc-chip-green" : "cc-chip-orange" %>"><%= verdict_label(rec) %></span>
+    <% end %>
+    <%= render "dictionary/usage_tags", summary: term, only_warnings: true %>
+    <% if info %>
+      <button class="cc-chip cc-chip-neutral cc-wrow-freq" type="button" aria-haspopup="dialog"
+              aria-label="<%= t("terms.index.freq_aria", level: info[:label]) %>"
+              data-action="freqsheet#open" data-freqsheet-title-param="<%= info[:label] %>"
+              data-freqsheet-term-param="<%= term["term"] %>" data-freqsheet-explain-param="<%= info[:explain] %>">
+        <span><%= info[:label] %></span><%= icon("info") %>
+      </button>
+    <% end %>
+  </div>
+</div>

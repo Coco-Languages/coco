@@ -1,10 +1,12 @@
-# Una definición compartida con un link público, /d/:token: la buscaste para un amigo (otro par de
-# idiomas que el tuyo) o la compartiste desde tu página del término. Es una copia congelada de lo
+# Una definición compartida con un link público, /d/:token: la consultaste para un amigo, sin
+# que quedara en tu recorrido (DictionaryLookup, no CaptureSearch). Es una copia congelada de lo
 # que viste: las acepciones se fusionan y las entradas se editan, pero un link ya mandado por
 # WhatsApp no debe cambiar. El link no invita a Coco: la invitación es aparte (Invitation, ?i=).
 class SharedDefinition < ApplicationRecord
   belongs_to :user
+  # reservado para compartir desde una entrada tuya (BACKLOG); consultar para un amigo no crea entrada
   belongs_to :captured_term, optional: true
+  belongs_to :ai_response, optional: true # la consulta que la produjo: modelo, prompt, de dónde salió
   belongs_to :sense, optional: true # la de ese momento, aunque luego se fusione
   belongs_to :language # el de la palabra
   belongs_to :native_language, class_name: "Language" # en el que se explica: el de quien la recibe
@@ -15,14 +17,15 @@ class SharedDefinition < ApplicationRecord
   has_secure_token :token
   validates :word, presence: true
 
-  # Compartir dos veces lo mismo (misma entrada y oración) da el mismo link.
-  def self.snapshot!(user:, term:, data:, word:, context:, language:, native_language:)
-    context = context.presence
-    existing = where(user: user, captured_term: term, context: context, native_language: native_language).first if term
-    return existing if existing && existing.response_json == data
+  # answer: DictionaryLookup::Answer. Compartir dos veces lo mismo da el mismo link.
+  def self.snapshot!(user:, answer:, word:, context:, language:, native_language:)
+    same = { user: user, word: word, context: context.presence, language: language, native_language: native_language }
+    existing = where(same).order(:id).last
+    # la misma consulta (un re-clic) aunque el JSON venga rearmado de la acepción, o el mismo texto
+    return existing if existing && (existing.ai_response_id == answer.response.id || existing.response_json == answer.data)
 
-    create!(user: user, captured_term: term, sense_id: term&.sense_id, word: word, context: context, language: language,
-            native_language: native_language, response_json: data, summary: summary_for(data, word))
+    create!(same.merge(ai_response: answer.response, sense: answer.sense, response_json: answer.data,
+                       summary: summary_for(answer.data, word)))
   end
 
   # La cabeza (dictionary/_term_head) sin veredicto ni "cuántas veces": son de quien buscó, y no
