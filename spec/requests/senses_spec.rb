@@ -313,10 +313,16 @@ RSpec.describe "Diccionario por acepciones", type: :request do
       button = Nokogiri::HTML(response.body).at_css("form:has(button.aidict-btn-other-sense)")
       expect(button.at_css("input[name=contenido]")["value"]).to eq(song.id.to_s)
 
-      patch "/terminos/#{term.id}/otro-sentido", params: { respuesta: viewed.id, contenido: song.id }
+      # con la frase: después de corregir, "atrás" sigue volviendo a esa oración del texto
+      get term_path(term, buscado: "banco", de_una: 1, respuesta: viewed.id, contenido: song.id, frase: 2)
+      button = Nokogiri::HTML(response.body).at_css("form:has(button.aidict-btn-other-sense)")
+      expect(button.at_css("input[name=frase]")["value"]).to eq("2")
+      patch "/terminos/#{term.id}/otro-sentido", params: { respuesta: viewed.id, contenido: song.id, frase: 2 }
       fresh = AiResponse.order(:created_at).last
       expect(fresh.content).to eq(song)
-      expect(response).to redirect_to(term_path(fresh.captured_term, buscado: "banco", de_una: 1, respuesta: fresh.id, contenido: song.id))
+      expect(response).to redirect_to(term_path(fresh.captured_term, buscado: "banco", de_una: 1, respuesta: fresh.id, contenido: song.id, frase: 2))
+      follow_redirect!
+      expect(Nokogiri::HTML(response.body).at_css("a.aidict-btn-back")["href"]).to eq("/consumir/#{song.id}#frase-2")
     end
 
     it "si la entrada estaba en tu lista, la nueva hereda la lista; con preguntas de seguimiento no se borra" do
