@@ -1,27 +1,46 @@
-<%# Consumir: pega algo real (una letra, un artículo, un chat) y tócalo palabra por palabra. %>
-<div class="aidict-page read">
+<%# Consumir: tu biblioteca de lo que lees, ves y escuchas (hoy solo textos). Michael, 24/12/2026: que el
+    contenido sea lo principal; pegar algo nuevo, a un toque («Agregar contenido» abre el formulario; el
+    título y la fuente, uno más). Sin nada tuyo, las lecturas de Coco para empezar. Las tarjetas son las
+    de «Sigue explorando» (contents/_card). %>
+<% adding = params[:agregar].present? || @content.errors.any? %>
+<div class="aidict-page read library">
   <div class="aidict-header">
     <h1 class="aidict-title"><%= t(".title") %></h1>
   </div>
-  <p class="read-intro"><%= t(".intro") %></p>
+  <p class="read-intro"><%= t(@contents.any? ? ".intro" : ".intro_empty") %></p>
 
-  <%= form_with model: @content, scope: :content, url: contents_path, class: "aidict-form read-form" do |f| %>
-    <% if @content.errors.any? %><p class="aidict-error"><%= t(".blank") %></p><% end %>
-    <%= f.text_area :body, class: "aidict-input read-body", rows: 8, placeholder: t(".body_placeholder"), required: true, maxlength: Content::MAX_LENGTH %>
-    <%= f.text_field :title, class: "aidict-input", placeholder: t(".title_placeholder") %>
-    <%= f.text_field :source, class: "aidict-input", placeholder: t(".source_placeholder") %>
-    <%= f.submit t(".submit"), class: "aidict-btn-search" %>
-  <% end %>
+  <details class="library-add" <%= "open" if adding %>>
+    <summary class="cc-btn cc-btn-primary library-add-button"><%= icon("add") %><span><%= t(".add") %></span></summary>
+    <%= form_with model: @content, scope: :content, url: contents_path, class: "aidict-form read-form" do |f| %>
+      <% if @content.errors.any? %><p class="aidict-error"><%= t(".blank") %></p><% end %>
+      <%= f.text_area :body, class: "aidict-input read-body", rows: 8, placeholder: t(".body_placeholder"), required: true,
+                      maxlength: Content::MAX_LENGTH, autofocus: adding, aria: { label: t(".body_placeholder") } %>
+      <details class="library-more" <%= "open" if @content.title.present? || @content.source.present? %>>
+        <summary><%= t(".more") %></summary>
+        <div class="library-more-fields">
+          <%= f.text_field :title, class: "aidict-input", placeholder: t(".title_placeholder"), aria: { label: t(".title_placeholder") } %>
+          <%= f.text_field :source, class: "aidict-input", placeholder: t(".source_placeholder"), aria: { label: t(".source_placeholder") } %>
+        </div>
+      </details>
+      <%= f.submit t(".submit"), class: "cc-btn cc-btn-primary library-submit" %>
+    <% end %>
+  </details>
 
   <% if @contents.any? %>
-    <h2 class="aidict-section-title read-past-title"><%= t(".past") %></h2>
-    <div class="aidict-rows">
-      <% @contents.each do |content| %>
-        <%= link_to content_path(content), class: "aidict-row read-row" do %>
-          <span class="read-row-title"><%= content.title %></span>
-          <span class="read-row-date"><%= content.added_at.in_time_zone.strftime("%-d/%-m") %></span>
-        <% end %>
-      <% end %>
-    </div>
+    <section class="library-section" aria-labelledby="library-title">
+      <h2 class="library-title" id="library-title"><%= t(".library") %></h2>
+      <div class="content-grid">
+        <% @contents.each do |content| %><%= render "contents/card", item: content, tone: content.id %><% end %>
+      </div>
+    </section>
+  <% end %>
+
+  <% if @samples.any? %>
+    <section class="library-section" aria-labelledby="library-samples">
+      <h2 class="library-title" id="library-samples"><%= t(@contents.any? ? ".samples" : ".start") %></h2>
+      <div class="content-grid">
+        <% @samples.each_with_index do |sample, i| %><%= render "contents/card", item: sample, tone: i + 1 %><% end %>
+      </div>
+    </section>
   <% end %>
 </div>

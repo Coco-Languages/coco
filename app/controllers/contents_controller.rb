@@ -4,10 +4,11 @@
 # así que no hay IA nueva aquí. Las que ya están en tu mazo salen marcadas (Content#deck_forms).
 # Pegar crea el contenido y lo pone en tu biblioteca como input (UserContent).
 class ContentsController < ApplicationController
-  # GET /consumir: pegar un texto, y los últimos que agregaste
+  # GET /consumir: tu biblioteca, para agregar algo nuevo (?agregar=1 llega con el formulario abierto) y,
+  # si te faltan, las lecturas de Coco
   def new
     @content = Content.new
-    @contents = recent_contents
+    load_library
   end
 
   # POST /consumir (también "Leer este texto" desde una búsqueda, terms/_your_sentence). El mismo texto
@@ -22,7 +23,7 @@ class ContentsController < ApplicationController
     if @content.save
       redirect_to content_path(@content)
     else
-      @contents = recent_contents
+      load_library
       render :new, status: :unprocessable_entity
     end
   end
@@ -40,9 +41,10 @@ class ContentsController < ApplicationController
     Content.inputs_of(current_user, current_language.language_id)
   end
 
-  # la lista de los últimos solo muestra título y cuándo lo agregaste: sin traer los textos enteros
-  def recent_contents
-    library.select(:id, :title, "user_contents.created_at AS added_at").limit(20)
+  # las tarjetas no traen los textos enteros (Content.for_cards)
+  def load_library
+    @contents = library.for_cards.limit(60).to_a
+    @samples = SampleContent.not_added_by(current_user, current_language.language)
   end
 
   def content_params

@@ -56,4 +56,21 @@ RSpec.describe Content do
 
     expect { jake.user_contents.sole.destroy }.to change(Content, :count).by(-1)
   end
+
+  # las tarjetas de Consumir (contents/_card; Michael, 24/12/2026)
+  it "sin título propio no parte el texto en título y subtítulo; calcula el tiempo de lectura" do
+    language = create(:language, :español)
+    pasted = Content.create!(language: language, body: "Después vuelvo a mi cubil, preparo café y me pongo a leer sin prisa.")
+    expect(pasted.title).to eq("Después vuelvo a mi cubil, preparo…")
+    expect(pasted).to be_untitled
+    expect(pasted.display_title).to be_nil
+    expect(pasted.excerpt).to eq("Después vuelvo a mi cubil, preparo café y me pongo a leer sin prisa.")
+
+    titled = Content.create!(language: language, title: "Mi canción", body: (%w[hola] * 250).join(" "))
+    expect(titled).not_to be_untitled
+    expect(titled.display_title).to eq("Mi canción")
+    expect(titled.reading_minutes).to eq(3) # 250 palabras a 120 por minuto
+    expect(Content.for_cards.find(titled.id).reading_minutes).to eq(3) # sin traer el texto entero
+    expect(Content.for_cards.find(titled.id).body.size).to eq(600)
+  end
 end

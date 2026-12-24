@@ -90,10 +90,10 @@ class ApplicationController < ActionController::Base
     @activity = DailyActivity.new(current_user, current_language)
     @review_progress = current_language.flashcards.day_progress
     @language_map = LanguageMap.new(current_language)
-    # «Sigue explorando»: lo último que agregaste en Consumir (sin traer los textos enteros), o un ejemplo
-    @recent_inputs = Content.inputs_of(current_user, current_language.language_id)
-                            .select(:id, :title, :source, "LEFT(contents.body, 400) AS body").limit(10).to_a
-    @sample_content = SampleContent.for(current_language.language) if @recent_inputs.empty?
+    # «Sigue explorando»: lo último que agregaste en Consumir y, después, las lecturas de Coco que todavía
+    # no abriste (Michael, 24/12/2026)
+    @recent_inputs = Content.inputs_of(current_user, current_language.language_id).for_cards.limit(10).to_a
+    @samples = SampleContent.not_added_by(current_user, current_language.language)
   end
 
   # Un contenido de Consumir que llega por id (?contenido=, el campo oculto de la búsqueda): solo si está
