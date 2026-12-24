@@ -14,7 +14,8 @@ class AddAiResponseToSharedDefinitions < ActiveRecord::Migration[8.1]
     SQL
   end
 
+  # Sin vuelta atrás a propósito: qué consulta produjo cada definición compartida no está en otro lado.
   def down
-    remove_reference :shared_definitions, :ai_response, foreign_key: true
+    raise ActiveRecord::IrreversibleMigration, "Se perdería de qué consulta salió cada definición compartida."
   end
 end

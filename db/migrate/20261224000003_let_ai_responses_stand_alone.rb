@@ -57,14 +57,12 @@ class LetAiResponsesStandAlone < ActiveRecord::Migration[8.1]
     SQL
   end
 
+  # Sin vuelta atrás a propósito: el esquema de antes no admite una consulta sin entrada, así que volver
+  # tendría que borrarlas (y con ellas, de qué consulta salió cada definición compartida).
   def down
-    execute "DELETE FROM ai_responses WHERE captured_term_id IS NULL"
-    remove_index :ai_responses, name: "index_ai_responses_on_meta_sense_id"
-    remove_reference :ai_responses, :origin_response, foreign_key: { to_table: :ai_responses }
-    remove_column :ai_responses, :source
-    remove_reference :ai_responses, :native_language, foreign_key: { to_table: :languages }
-    remove_reference :ai_responses, :language, foreign_key: true
-    remove_reference :ai_responses, :user, foreign_key: true
-    change_column_null :ai_responses, :captured_term_id, false
+    raise ActiveRecord::IrreversibleMigration, <<~MESSAGE
+      Volver atrás borraría las consultas sin entrada (ai_responses con captured_term_id nil).
+      Para deshacer algo, una migración nueva hacia adelante; para recuperar datos, un respaldo de Railway.
+    MESSAGE
   end
 end
