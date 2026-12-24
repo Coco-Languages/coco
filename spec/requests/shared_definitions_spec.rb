@@ -153,7 +153,7 @@ RSpec.describe "Definiciones compartidas", type: :request do
       get "/registro", params: { d: shared.token, i: invitation.token }
       post "/registro", params: { d: shared.token, i: invitation.token, name: "Amigo", email: "amigo@example.com",
                                   password: "secreto123", native: "es", learning: "en" }
-      expect(response).to redirect_to("/d/#{shared.token}")
+      expect(response).to redirect_to("/bienvenida?learn=en&native=es") # la bienvenida (coco#96); al terminar, la definición
 
       expect(log.string).to include('Started GET "/d/[FILTERED]', 'Started POST "/d/[FILTERED]/invitacion"', "/d/[FILTERED]?nuevo=1")
       tokens = SharedDefinition.pluck(:token) + Invitation.pluck(:token)
