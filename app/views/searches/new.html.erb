@@ -11,7 +11,9 @@
 <% pct = ->(done, total) { total.positive? ? [(100.0 * done / total).round, 100].min : 0 } %>
 <div class="home cc-on-image aidict-page <%= "home--searching" if searching %>" id="search-page" data-controller="home carousel" data-carousel-seconds-value="30">
   <div class="home-photos" aria-hidden="true">
-    <% %w[home-1.webp home-2.webp home-3.webp home-landscape.webp].each_with_index do |photo, i| %>
+    <%# de la más clara a la más oscura (Michael, 24/12/2026: al entrar, primero las claras; la noche
+        estrellada, que iba primera, al final). Brillo medio: 120, 100, 92, 64 %>
+    <% %w[home-3.webp home-2.webp home-landscape.webp home-1.webp].each_with_index do |photo, i| %>
       <%= image_tag photo, alt: "", class: ["home-photo", ("is-shown" if i.zero?)], decoding: "async", data: { carousel_target: "photo" } %>
     <% end %>
   </div>
