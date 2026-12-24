@@ -15,13 +15,15 @@ class OnboardingController < ApplicationController
     @learn = I18n.locale.to_s == "en" ? "es" : "en"
   end
 
-  # GET /bienvenida(?native=es)
+  # GET /bienvenida(?native=es&learn=en)
   def show
     return redirect_to root_path if current_language
 
     @native = Onboarding::NATIVES.include?(params[:native]) ? params[:native] : nil
-    # el que aprendes: preelegido si tu idioma lo deja claro (español → inglés); si no, lo eliges tú
-    @learn_selected = Onboarding.default_learn(@native)
+    # el que aprendes: el de la definición compartida de donde llegaste (?learn=, RegistrationsController);
+    # si no, preelegido si tu idioma lo deja claro (español → inglés); si no, lo eliges tú
+    learn = params[:learn] if Onboarding::LEARNS.include?(params[:learn]) && params[:learn] != @native
+    @learn_selected = learn || Onboarding.default_learn(@native)
     @learn = @learn_selected || "en"
   end
 

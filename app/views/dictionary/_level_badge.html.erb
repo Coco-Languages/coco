@@ -21,7 +21,8 @@
     <% end %>
     <%# sin veredicto la razón es lo que hay que hacer ("Fija tu nivel…"): esa sí se ve %>
     <% if rec["reason"] && !rec["verdict"] %><span class="aidict-level-note"><%= rec["reason"] %></span><% end %>
-    <% if !rec["verdict"] && summary["fluency_level"].nil? && summary["frequency_level"] %>
+    <%# en una definición compartida (público) no hay nivel que fijar: no es tu cuenta %>
+    <% if !rec["verdict"] && summary["fluency_level"].nil? && summary["frequency_level"] && !local_assigns[:public] %>
       <%= render "dictionary/level_picker" %>
     <% end %>
   <% end %>

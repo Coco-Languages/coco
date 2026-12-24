@@ -31,7 +31,7 @@
       <div class="ob-grid ob-a ob-d3" role="radiogroup" aria-label="<%= t(".native.title") %>">
         <% Onboarding::NATIVES.each do |code| %>
           <% on = @native == code %>
-          <%= link_to onboarding_path(native: code, locale: code), class: ["ob-option ob-option--native", ("is-on" if on)], role: "radio", "aria-checked": on.to_s do %>
+          <%= link_to onboarding_path(native: code, locale: code, learn: params[:learn].presence), class: ["ob-option ob-option--native", ("is-on" if on)], role: "radio", "aria-checked": on.to_s do %>
             <span class="ob-check"><%= icon("check") if on %></span>
             <span class="ob-option-own" lang="<%= code %>"><%= Language::NATIVE_NAMES.fetch(code) %></span>
             <span class="footnote ob-muted"><%= t("languages.#{code}") %></span>
