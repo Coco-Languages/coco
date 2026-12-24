@@ -138,6 +138,8 @@ RSpec.describe "Consumir", type: :request do
     expect(samples.size).to eq(3)
     expect(row.css(".content-card-title").map(&:text)).to eq(samples.map(&:title))
     expect(row.at_css(".content-card-meta").text.squish).to eq("Coco 2 min read") # el punto del medio lo pone el CSS
+    # con su foto de portada (app/assets/images/samples), y el crédito al pie de la lectura
+    expect(row.css("form .content-card--cover img.content-card-image").size).to eq(3)
 
     # tocar una lectura la agrega a tu biblioteca y la abre; ya no sale como lectura de Coco
     form = row.at_css("form")
@@ -145,6 +147,8 @@ RSpec.describe "Consumir", type: :request do
     expect { post form["action"], params: fields }.to change(Content, :count).by(1)
     expect(response).to redirect_to("/consumir/#{Content.last.id}")
     expect(Content.last).to have_attributes(title: samples.first.title, source: "Coco", added_by: user)
+    follow_redirect!
+    expect(Nokogiri::HTML(response.body).at_css(".read-credit a").text).to eq("Photo: Matthew Stephenson on Unsplash")
 
     travel 1.minute do
       post "/consumir", params: { content: { body: "Hoy llueve mucho en la ciudad. Me llevé el paraguas.", source: "https://www.eldiario.es/algo" } }
