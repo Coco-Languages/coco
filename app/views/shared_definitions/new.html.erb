@@ -1,21 +1,38 @@
-<%# "Compartir una definición con un amigo" (menú del inicio): buscas una palabra con el par de idiomas
-    de tu amigo (la palabra en inglés, explicada en español) y te queda un link para mandarle. No usa
-    el buscador del inicio a propósito: es un experimento aparte (Michael, 2026-12-24). %>
+<%# "Compartir una definición con un amigo" (menú del inicio): pensado desde quien la recibe ("Mi amigo
+    habla… y está aprendiendo…", Michael, 24/12). Primero ves la definición (Ver definición) y después
+    decides si la mandas. No usa el buscador del inicio a propósito: es un experimento aparte. %>
 <% content_for :title, "#{t(".title")} · Coco" %>
+<% options = Language::OFFERED.keys.map { |code| [ Language::ENDONYMS.fetch(code, t(code, scope: :languages)), code ] } %>
 <div class="aidict-page">
   <%= link_to t(".back"), root_path, class: "aidict-btn-back" %>
-  <%= form_with url: share_search_path, class: "aidict-form", data: { turbo: false } do |f| %>
+  <%= form_with url: share_search_path, class: "aidict-share-form", data: { turbo: false, controller: "swap" } do |f| %>
     <h1 class="aidict-title"><%= t(".title") %></h1>
-    <p class="aidict-notice"><%= t(".intro") %></p>
-    <% options = Language::OFFERED.keys.map { |code| [ Language::ENDONYMS.fetch(code, t(code, scope: :languages)), code ] } %>
-    <label class="aidict-level-picker"><span><%= t(".language") %></span>
-      <%= f.select :language, options_for_select(options, @language) %></label>
-    <label class="aidict-level-picker"><span><%= t(".native") %></span>
-      <%= f.select :native, options_for_select(options, @native) %></label>
-    <%= f.text_field :word, value: params[:word], class: "aidict-input aidict-input--word", placeholder: t(".word"),
-                     autofocus: true, autocomplete: "off", autocapitalize: "off", required: true %>
-    <%= f.text_area :context, value: params[:context], class: "aidict-input aidict-input--context", rows: 2,
-                    placeholder: t(".context") %>
-    <%= f.submit t(".submit"), class: "aidict-btn-search", data: { turbo_submits_with: t("searches.form.submitting") } %>
+
+    <div class="aidict-share-pair">
+      <div class="cc-field">
+        <label class="cc-field-label" for="native"><%= t(".native") %></label>
+        <div class="cc-field-box"><%= f.select :native, options_for_select(options, @native), {}, id: "native", class: "cc-field-input", data: { swap_target: "first" } %></div>
+      </div>
+      <button type="button" class="cc-iconbtn cc-iconbtn-plain aidict-share-swap" data-action="swap#swap" aria-label="<%= t(".swap") %>" title="<%= t(".swap") %>">⇅</button>
+      <div class="cc-field">
+        <label class="cc-field-label" for="language"><%= t(".language") %></label>
+        <div class="cc-field-box"><%= f.select :language, options_for_select(options, @language), {}, id: "language", class: "cc-field-input", data: { swap_target: "second" } %></div>
+      </div>
+    </div>
+
+    <div class="cc-field">
+      <label class="cc-field-label" for="word"><%= t(".word") %></label>
+      <div class="cc-field-box">
+        <%= f.text_field :word, value: params[:word], id: "word", class: "cc-field-input",
+                         autofocus: params[:word].blank?, autocomplete: "off", autocapitalize: "off", required: true %>
+      </div>
+    </div>
+    <div class="cc-field cc-field-multi">
+      <label class="cc-field-label" for="context"><%= t(".context") %></label>
+      <div class="cc-field-box">
+        <%= f.text_area :context, value: params[:context], id: "context", class: "cc-field-input", rows: 2 %>
+      </div>
+    </div>
+    <%= f.submit t(".submit"), class: "cc-btn cc-btn-primary cc-btn-full", data: { turbo_submits_with: t("searches.form.submitting") } %>
   <% end %>
 </div>

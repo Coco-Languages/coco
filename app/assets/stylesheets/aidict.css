@@ -1879,12 +1879,34 @@
   margin-top: 28px;
 }
 
-/* Compartir una definición (shared_definitions/show) */
+/* Compartir una definición: el formulario (shared_definitions/new) */
+.aidict-share-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.aidict-share-pair {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.aidict-share-swap {
+  align-self: flex-end;
+  margin: calc(-1 * var(--space-2)) 0;
+}
+
+/* Compartir una definición: la página (shared_definitions/show) */
+.aidict-share-top {
+  margin-bottom: var(--space-4);
+}
+
 .aidict-share-bar {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-bottom: 18px;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
 }
 
 .aidict-share-url {

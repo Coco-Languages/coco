@@ -15,6 +15,8 @@ class SharedDefinitionsController < ApplicationController
   def show
     @shared = shared
     @sharer = current_user && current_user.id == @shared.user_id
+    # lo de quien compartió (vista previa, botón) va en su idioma de interfaz, no en el del amigo
+    @sharer_locale = supported_locale(cookies[:locale]) || supported_locale(current_user.native_language&.code) || I18n.locale if @sharer
     @shared.increment!(:views_count) unless @sharer || request.headers["Purpose"] == "prefetch" || bot?
   end
 

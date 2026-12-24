@@ -15,13 +15,14 @@
 <% end %>
 <div class="aidict-page aidict-shared">
   <% if @sharer %>
-    <%# quien compartió: el botón abre la hoja de compartir del teléfono (WhatsApp...); sin ella, copia el link %>
-    <div class="aidict-share-bar" data-controller="share" data-share-url-value="<%= shared_definition_url(@shared.token) %>"
-         data-share-title-value="<%= @shared.term %>" data-share-copied-value="<%= t(".copied") %>">
-      <p class="aidict-notice"><%= t(".sharer_note", language: @shared.native_language.display_name) %></p>
-      <button type="button" class="aidict-btn-primary" data-action="share#share" data-share-target="button"><%= t(".share") %></button>
-      <input class="aidict-input aidict-share-url" value="<%= shared_definition_url(@shared.token) %>" readonly data-action="click->share#select">
-    </div>
+    <%# quien compartió ve primero la definición tal como la verá su amigo (la vista previa), y abajo
+        decide si la manda. Lo suyo sale en SU idioma, no en el del amigo. %>
+    <% I18n.with_locale(@sharer_locale) do %>
+      <div class="aidict-share-top">
+        <%= link_to t(".edit_search"), new_share_path(word: @shared.word, context: @shared.context, language: @shared.language.code, native: @shared.native_language.code), class: "aidict-btn-back" %>
+        <p class="aidict-notice"><%= t(".preview_note", language: I18n.locale == :en ? @shared.native_language.display_name : @shared.native_language.display_name.downcase) %></p>
+      </div>
+    <% end %>
   <% elsif @shared.sharer_first_name.present? %>
     <p class="aidict-shared-from"><%= t(".from", name: @shared.sharer_first_name) %></p>
   <% end %>
@@ -43,17 +44,26 @@
     </div>
   </div>
 
-  <%# quien compartió no necesita la invitación %>
-  <% unless @sharer %>
-    <div class="aidict-shared-cta">
-    <% if current_user %>
-      <%= link_to t(".search_in_coco"), root_path(word: @shared.word, context: @shared.context), class: "aidict-btn-primary" %>
-    <% else %>
-      <p><strong><%= t(".cta_title") %></strong></p>
-      <p><%= t(".cta_body") %></p>
-      <%= link_to t(".cta_signup"), signup_path(d: @shared.token), class: "aidict-btn-primary" %>
-      <%= link_to t(".cta_login"), login_path, class: "aidict-btn-link" %>
+  <% if @sharer %>
+    <%# el botón abre la hoja de compartir del teléfono (WhatsApp...); sin ella, copia el link %>
+    <% I18n.with_locale(@sharer_locale) do %>
+      <div class="aidict-share-bar" data-controller="share" data-share-url-value="<%= shared_definition_url(@shared.token) %>"
+           data-share-title-value="<%= @shared.term %>" data-share-copied-value="<%= t(".copied") %>">
+        <button type="button" class="cc-btn cc-btn-primary cc-btn-full" data-action="share#share" data-share-target="button"><%= t(".share") %></button>
+        <p class="aidict-notice"><%= t(".privacy_note") %></p>
+        <input class="cc-field-input aidict-share-url" value="<%= shared_definition_url(@shared.token) %>" readonly data-action="click->share#select" aria-label="<%= t(".link") %>">
+      </div>
     <% end %>
-  </div>
-<% end %>
+  <% else %>
+    <div class="aidict-shared-cta">
+      <% if current_user %>
+        <%= link_to t(".search_in_coco"), root_path(word: @shared.word, context: @shared.context), class: "aidict-btn-primary" %>
+      <% else %>
+        <p><strong><%= t(".cta_title") %></strong></p>
+        <p><%= t(".cta_body") %></p>
+        <%= link_to t(".cta_signup"), signup_path(d: @shared.token), class: "aidict-btn-primary" %>
+        <%= link_to t(".cta_login"), login_path, class: "aidict-btn-link" %>
+      <% end %>
+    </div>
+  <% end %>
 </div>

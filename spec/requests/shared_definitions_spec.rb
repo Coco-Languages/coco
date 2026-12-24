@@ -31,7 +31,9 @@ RSpec.describe "Definiciones compartidas", type: :request do
     expect(user.user_languages.count).to eq(2) # no te suma "inglés" a tus idiomas (ya es tu nativo)
 
     follow_redirect!
-    expect(response.body).to include("aidict-share-bar", "grass-fed", "We only buy grass-fed beef")
+    expect(response.body).to include("aidict-share-bar", "grass-fed", "We only buy grass-fed beef",
+                                     "Anyone with the link can see", # en el idioma de quien comparte (inglés), no del amigo
+                                     "/compartir?context=We+only+buy+grass-fed+beef&amp;language=en&amp;native=es&amp;word=grass-fed")
     expect(shared.reload.views_count).to eq(0) # tú no cuentas como visita
   end
 
@@ -57,7 +59,8 @@ RSpec.describe "Definiciones compartidas", type: :request do
     expect(response.body).to include('href="/compartir"')
 
     get "/compartir"
-    expect(response.body).to include('<option selected="selected" value="en">English</option>',
+    expect(response.body).to include("My friend speaks", 'data-action="swap#swap"',
+                                     '<option selected="selected" value="en">English</option>',
                                      'name="native"', '<option selected="selected" value="es">Español</option>')
 
     post "/compartir", params: { word: "chouette", language: "fr", native: "es" }
