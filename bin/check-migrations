@@ -1,0 +1,87 @@
+#!/usr/bin/env ruby
+# Que dos ramas no estrenen el mismo número de migración (pasó dos veces, 2026-12: #99 y #100 con
+# 20261224000003). Rails guarda solo el número en schema_migrations: si una base corrió una, la otra
+# no corre nunca y no avisa. Corre en CI en cada PR; también a mano:
+#
+#   bin/check-migrations
+#
+# Revisa lo que esta rama agrega sobre main:
+#   1. El número es una hora de verdad (bin/rails g migration), no uno puesto a mano (…000003): de
+#      ahí salieron los dos choques. Desde el 25/12/2026; los de antes en PRs abiertos se quedan.
+#   2. Nadie más lo usa con otro nombre: ni main, ni la misma rama, ni otro PR abierto. El PR que
+#      choca con el que ya estaba falla en su propio CI. El mismo archivo en dos PRs apilados está bien.
+#
+# Los PRs abiertos se leen con `gh` (hasta 100). Si GitHub no contesta, falla: sin esa lista no se
+# revisó nada.
+require "json"
+require "open3"
+
+REAL_TIME_SINCE = "20261225"
+REPO = ENV.fetch("GITHUB_REPOSITORY", "Coco-Languages/coco")
+
+def git(*args)
+  out, err, status = Open3.capture3("git", *args)
+  status.success? ? out : abort("git #{args.join(' ')}: #{err}")
+end
+
+def migrations(paths)
+  paths.map { |path| File.basename(path) }.grep(/\A\d+_\w+\.rb\z/)
+end
+
+def added_in(ref)
+  migrations(git("diff", "--name-only", "--no-renames", "--diff-filter=A", "origin/main...#{ref}", "--", "db/migrate").split("\n"))
+end
+
+def number(file) = file[/\A\d+/]
+
+def real_time?(number)
+  return false unless number.size == 14 && !number.end_with?("0000") && !number[8, 4].eql?("0000")
+
+  time = number.unpack("a4a2a2a2a2a2").map(&:to_i)
+  Time.utc(*time).strftime("%Y%m%d%H%M%S") == number
+rescue ArgumentError
+  false
+end
+
+def open_pulls
+  out, err, status = Open3.capture3("gh", "api", "repos/#{REPO}/pulls?state=open&per_page=100", "--jq", "[.[] | {number, branch: .head.ref}]")
+  abort "GitHub no contestó, no se pudieron revisar los otros PRs: #{err}" unless status.success?
+
+  JSON.parse(out.force_encoding("UTF-8"))
+end
+
+git("fetch", "--quiet", "origin", "+refs/heads/main:refs/remotes/origin/main")
+mine = added_in("HEAD")
+if mine.empty?
+  puts "Esta rama no agrega migraciones."
+  exit
+end
+
+errors = mine.reject { |file| number(file) < REAL_TIME_SINCE || real_time?(number(file)) }
+             .map { |file| "#{file}: el número no es una hora real. Usa bin/rails g migration (o `date -u +%Y%m%d%H%M%S`)." }
+
+# dónde está cada archivo con uno de mis números
+others = Hash.new { |hash, file| hash[file] = [] }
+migrations(git("ls-tree", "--name-only", "-r", "origin/main", "db/migrate").split("\n")).each { |file| others[file] << "main" }
+mine.each { |file| others[file] << "esta rama" }
+
+this_pull = ENV["PR_NUMBER"].to_i
+branch = ENV["GITHUB_HEAD_REF"].to_s.empty? ? git("branch", "--show-current").strip : ENV["GITHUB_HEAD_REF"]
+open_pulls.each do |pull|
+  next if pull["number"] == this_pull || pull["branch"] == branch
+
+  ref = "refs/check-migrations/#{pull['number']}"
+  git("fetch", "--quiet", "origin", "+refs/pull/#{pull['number']}/head:#{ref}")
+  added_in(ref).each { |file| others[file] << "##{pull['number']}" }
+end
+
+mine.each do |file|
+  others.each do |other, where|
+    next if other == file || number(other) != number(file)
+
+    errors << "#{file}: mismo número que #{other} (#{where.uniq.join(', ')}). Ponle la hora de ahora a la de esta rama."
+  end
+end
+
+abort errors.uniq.map { |error| "✗ #{error}" }.join("\n") if errors.any?
+puts "✓ #{mine.size} migraciones nuevas, sin choques: #{mine.join(', ')}"
