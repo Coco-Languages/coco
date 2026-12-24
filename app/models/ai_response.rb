@@ -13,6 +13,7 @@ class AiResponse < ApplicationRecord
 
   validates :source, inclusion: { in: SOURCES }
   before_validation :inherit_from_entry, on: :create
+  before_save :keep_only_origin
 
   # La respuesta que escribió este contenido (de ahí salen su modelo y su versión del prompt), o nil
   # si no se sabe.
@@ -25,6 +26,13 @@ class AiResponse < ApplicationRecord
   def inherit_from_entry
     self.user_id ||= captured_term&.user_id
     self.language_id ||= captured_term&.language_id
+  end
+
+  # De la página, solo el dominio (Sense.public_origin), venga de donde venga la búsqueda.
+  def keep_only_origin
+    return unless meta.is_a?(Hash) && meta.key?("context_url")
+
+    self.meta = meta.merge("context_url" => Sense.public_origin(meta["context_url"])).compact
   end
 
   # question nil = la definición inicial generada al buscar.
