@@ -3,7 +3,7 @@
 # #82 tiene 20261224000001 en schema_migrations, así que Rails cree que CreateInvitations ya corrió y
 # nunca crea `invitations` (revisión de Michael a coco#99, 24/12/2026). Aquí se crea si falta, igual que
 # CreateInvitations; en cualquier otra base no hace nada. Las columnas de la carta las cubre
-# 20261224000003, que no hace nada si ya están.
+# 20261224191910, que no hace nada si ya están. (Esta fue 20261224000005, que chocaba con coco#102.)
 #
 # Y el comentario de flashcards.content_id, que decía cómo se decidía antes.
 class RepairCardContextMigrationCollision < ActiveRecord::Migration[8.1]

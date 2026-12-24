@@ -1,7 +1,8 @@
 # La carta guarda su propia oración y el contenido de donde salió (Opción A, Michael, 23/12/2026):
 # una entrada puede tener varias búsquedas con oraciones distintas, y cada carta es de una.
-# Era 20261224000001, que chocó con create_invitations (coco#82): una base que ya la corrió con el número
-# viejo no la vuelve a aplicar (si las columnas ya están, no hace nada).
+# Nació como 20261224000001 (chocó con CreateInvitations, coco#82) y después fue 20261224000003 (chocó con
+# coco#100). Ahora lleva la hora real; una base que ya la corrió con cualquiera de los números viejos no la
+# vuelve a aplicar (si las columnas ya están, no hace nada).
 class AddContextAndContentToFlashcards < ActiveRecord::Migration[8.0]
   def up
     return if column_exists?(:flashcards, :context)
