@@ -391,8 +391,10 @@ fr:
       friends: "Tu peux la voir sans compte. Si tu nous dis si elle était claire, nous gardons ta réponse et ce que tu écris avec cette définition, sans ton nom, sauf si tu es connecté à Coco. Nous comptons aussi le nombre d'ouvertures du lien."
       sites_title: "L'extension Chrome"
       sites: "L'extension se charge sur toutes les pages pour que tu puisses sélectionner un mot, mais elle n'envoie rien sans que tu le demandes : le texte sélectionné, sa phrase et le domaine de la page. Nous ne gardons pas le domaine des sites privés comme l'e-mail, les chats ou les documents."
+      keep_title: "Combien de temps"
+      keep: "Tes données restent tant que tu as un compte. Ce que tu cherches pour un ami aussi, avec sa phrase, même si ça n'entre pas dans ta liste. Un lien partagé, avec les avis reçus, dure jusqu'à ce que tu nous demandes de le supprimer. Ce que nous supprimons peut rester jusqu'à un mois dans les sauvegardes. Les journaux techniques du serveur s'effacent tout seuls après peu de temps."
       delete_title: "Supprimer tes données"
-      delete: "Écris-nous et nous supprimons ton compte et tout ce que tu as gardé, y compris les liens que tu as partagés. Écris-nous aussi si tu veux seulement supprimer un lien ou un avis."
+      delete: "Écris-nous et nous supprimons ton compte et tout ce que tu as gardé, y compris les liens que tu as partagés. Les définitions du dictionnaire restent, parce qu'elles ne disent pas à qui elles sont. Écris-nous aussi si tu veux seulement supprimer un lien ou un avis."
       contact_title: "Contact"
       contact: "michaelsking1993@gmail.com"
   admin:

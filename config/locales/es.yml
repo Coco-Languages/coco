@@ -393,8 +393,10 @@ es:
       friends: "Puedes verla sin cuenta. Si nos dices si te quedó clara, guardamos tu respuesta y lo que escribas junto a esa definición, sin tu nombre, a menos que tengas la sesión iniciada en Coco. También contamos cuántas veces se abre el link."
       sites_title: "La extensión de Chrome"
       sites: "La extensión se carga en todas las páginas para que puedas seleccionar una palabra, pero solo envía algo cuando tú lo pides: el texto seleccionado, su frase y el dominio de la página. No guardamos el dominio de sitios privados como el correo, los chats o los documentos."
+      keep_title: "Cuánto tiempo"
+      keep: "Lo tuyo se queda mientras tengas cuenta. También lo que buscas para un amigo, con su frase, aunque no entre en tu lista. Un link compartido, con las opiniones que recibió, dura hasta que nos pidas borrarlo. Lo que borramos puede seguir hasta un mes en las copias de seguridad. Los registros técnicos del servidor se borran solos al poco tiempo."
       delete_title: "Borrar tus datos"
-      delete: "Escríbenos y borramos tu cuenta y todo lo que guardaste, también los links que compartiste. Si quieres que borremos solo un link o una opinión, escríbenos también."
+      delete: "Escríbenos y borramos tu cuenta y todo lo que guardaste, también los links que compartiste. Las definiciones del diccionario se quedan, porque no dicen de quién son. Si quieres que borremos solo un link o una opinión, escríbenos también."
       contact_title: "Contacto"
       contact: "michaelsking1993@gmail.com"
   admin:

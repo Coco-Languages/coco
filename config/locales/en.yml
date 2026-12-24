@@ -393,8 +393,10 @@ en:
       friends: "You can see it without an account. If you tell us whether it was clear, we store your answer and anything you write with that definition, without your name, unless you're signed in to Coco. We also count how many times the link is opened."
       sites_title: "The Chrome extension"
       sites: "The extension loads on every page so you can select a word, but it only sends something when you ask: the selected text, its sentence and the page's domain. We don't store the domain of private sites such as email, chats or documents."
+      keep_title: "For how long"
+      keep: "Your data stays as long as you have an account. So does what you look up for a friend, with its sentence, even though it doesn't go on your list. A shared link, with the feedback it received, lasts until you ask us to delete it. What we delete can stay in backups for up to a month. The server's technical logs are deleted automatically after a short time."
       delete_title: "Deleting your data"
-      delete: "Write to us and we'll delete your account and everything you saved, including the links you shared. Write to us too if you only want a link or a piece of feedback deleted."
+      delete: "Write to us and we'll delete your account and everything you saved, including the links you shared. The dictionary's definitions stay, because they don't say whose they are. Write to us too if you only want a link or a piece of feedback deleted."
       contact_title: "Contact"
       contact: "michaelsking1993@gmail.com"
   admin:
