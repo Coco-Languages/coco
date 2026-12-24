@@ -60,9 +60,13 @@
               <input type="checkbox" <%= "checked" if @invitation %> data-action="invite#toggle">
               <span><%= t(".invite") %></span>
             </label>
+            <%# siempre a la vista qué hace (Michael, 24/12: hasta él se olvidaba) %>
             <% if @invitation %>
-              <p class="aidict-notice"><%= t(".invite_note") %>
-                <button type="button" class="aidict-btn-link" data-action="invite#another"><%= t(".invite_another") %></button></p>
+              <p class="aidict-notice"><%= t(".invite_note") %></p>
+              <p class="aidict-notice"><button type="button" class="aidict-btn-link" data-action="invite#another"><%= t(".invite_another") %></button>
+                · <%= t(".invite_another_note") %></p>
+            <% else %>
+              <p class="aidict-notice"><%= t(".invite_off_note") %></p>
             <% end %>
           </div>
         <% end %>
