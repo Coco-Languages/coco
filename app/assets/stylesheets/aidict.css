@@ -1949,6 +1949,7 @@
 
 /* "Invitar también a mi amigo a Coco" (solo admins) */
 .aidict-share-invite { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-4); }
+.aidict-share-check-row { display: flex; gap: var(--space-2); align-items: center; }
 .aidict-share-check { display: flex; gap: var(--space-2); align-items: center; cursor: pointer; }
 .aidict-share-check input { width: 18px; height: 18px; accent-color: var(--ink); /* un toggle marcado es crema, no verde */ }
 
@@ -2052,3 +2053,4 @@
   cursor: pointer;
 }
 .aidict-share-bar[aria-busy="true"] .cc-btn { opacity: 0.5; cursor: progress; }
+.aidict-share-invite .aidict-notice { margin: 0; }
