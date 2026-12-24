@@ -1,6 +1,6 @@
 <%# Elegir qué carta sacar. Cada opción es una tarjetita editable: frente arriba, dorso abajo. %>
 <div class="aidict-page">
-  <%= link_to "← #{@term.term}", term_path(@term), class: "aidict-btn-back" %>
+  <%= link_to "← #{@term.term}", term_path(@term, **@trail), class: "aidict-btn-back" %>
   <h1 class="aidict-modal-title"><%= t(".title") %></h1>
 
   <% if @candidates.empty? %>
@@ -32,7 +32,8 @@
             <span class="aidict-cardopt-help"><%= t(kind, scope: "cards.help") %></span>
             <%= f.hidden_field :card_type, value: card[:card_type] %>
             <%= hidden_field_tag :response_id, card[:response_id], id: nil %>
-            <% @trail&.each do |key, value| %><%= hidden_field_tag key, value, id: nil %><% end %>
+            <% @trail.each do |key, value| %><%= hidden_field_tag key, value, id: nil %><% end %>
+            <%= hidden_field_tag :opcion, params[:opcion], id: nil if params[:opcion].present? %>
             <% card[:extra].each do |key, value| %><%= hidden_field_tag "extra[#{key}]", value %><% end %>
             <%= f.submit t(".submit"), class: "aidict-btn-primary", data: { turbo_submits_with: t(".submitting") } %>
           <% end %>

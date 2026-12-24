@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_000004) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_000005) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -101,7 +101,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_000004) do
     t.float "stability", comment: "FSRS: días hasta que la probabilidad de recordarla baja al 90%. nil = nunca estudiada"
     t.float "difficulty", comment: "FSRS: 1 (fácil) a 10 (difícil). nil = nunca estudiada"
     t.text "context", comment: "La oración de la búsqueda de donde salió la carta (la respuesta que se veía al crearla). nil = sin oración: no se toma la de la entrada (Michael, 23/12/2026). Las cartas de antes del 24/12/2026 se rellenaron con la oración de su entrada"
-    t.bigint "content_id", comment: "El contenido de Consumir de donde salió la búsqueda de la carta (ai_responses.content_id de esa respuesta, ya validado como de tu biblioteca). nil = de otra parte"
+    t.bigint "content_id", comment: "El contenido de Consumir de donde salió la carta. Si venías de buscar, el de ESA búsqueda (el contenido que viajó con la búsqueda hasta la carta; vacío = de ninguno), aunque la respuesta la haya reusado de otro texto; desde la lista, el de la respuesta (ai_responses.content_id). Siempre uno de tu biblioteca y tu idioma; nil = de otra parte (revisión de Michael a coco#99)"
     t.index ["captured_term_id"], name: "index_flashcards_on_captured_term_id"
     t.index ["content_id"], name: "index_flashcards_on_content_id"
     t.index ["language_id"], name: "index_flashcards_on_language_id"

@@ -89,6 +89,16 @@ class ApplicationController < ActionController::Base
     @samples = SampleContent.not_added_by(current_user, current_language.language)
   end
 
+  # La búsqueda de donde vienes, tal como llega a la página de la palabra (TermsController#show): lo que
+  # escribiste, la respuesta exacta, el contenido (vacío = de ninguno) y la oración del texto. Viaja por
+  # la lista, la carta (elegirla, volver atrás, un error, otra opción de "¿cómo digo?") y de vuelta, para
+  # que nada termine en la respuesta o el contenido de otra búsqueda (revisión de Michael a coco#99).
+  SEARCH_TRAIL = %i[buscado respuesta contenido frase sin_oracion].freeze
+
+  def search_trail
+    params.permit(*SEARCH_TRAIL).to_h.symbolize_keys
+  end
+
   # Un contenido de Consumir que llega por id (?contenido=, el campo oculto de la búsqueda): solo si está
   # en tu biblioteca y es del idioma que estudias; si no, nil, como si no hubiera llegado.
   def library_content(id)

@@ -84,7 +84,7 @@ class FlashcardCandidates
   # La nota de uso y la traducción de la opción NO se ven en el frente: son pistas (CardHints).
   # extra["option"] = la opción, para marcar la fila como hecha (TermSummary.option_phrases).
   def self.from_native(captured_term, data, record)
-    sentence = record&.meta.to_h['context_sentence'].presence || captured_term.context.presence
+    sentence = record&.meta.to_h['context_sentence'].presence # la de ESTA búsqueda; sin ella, nil (no la de la entrada: Michael, 23/12/2026)
     per_option = Array(data['translation_options']).each_with_index.filter_map do |option, index|
       next if option['target_phrase'].blank?
 
