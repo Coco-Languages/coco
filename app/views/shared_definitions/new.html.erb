@@ -1,0 +1,38 @@
+<%# "Compartir una definición con un amigo" (menú del inicio): pensado desde quien la recibe ("Mi amigo
+    habla… y está aprendiendo…", Michael, 24/12). Primero ves la definición (Ver definición) y después
+    decides si la mandas. No usa el buscador del inicio a propósito: es un experimento aparte. %>
+<% content_for :title, "#{t(".title")} · Coco" %>
+<% options = Language::OFFERED.keys.map { |code| [ Language::ENDONYMS.fetch(code, t(code, scope: :languages)), code ] } %>
+<div class="aidict-page">
+  <%= link_to t(".back"), root_path, class: "aidict-btn-back" %>
+  <%= form_with url: share_search_path, class: "aidict-share-form", data: { turbo: false, controller: "swap" } do |f| %>
+    <h1 class="aidict-title"><%= t(".title") %></h1>
+
+    <div class="aidict-share-pair">
+      <div class="cc-field">
+        <label class="cc-field-label" for="native"><%= t(".native") %></label>
+        <div class="cc-field-box"><%= f.select :native, options_for_select(options, @native), {}, id: "native", class: "cc-field-input", data: { swap_target: "first" } %></div>
+      </div>
+      <button type="button" class="cc-iconbtn cc-iconbtn-plain aidict-share-swap" data-action="swap#swap" aria-label="<%= t(".swap") %>" title="<%= t(".swap") %>">⇅</button>
+      <div class="cc-field">
+        <label class="cc-field-label" for="language"><%= t(".language") %></label>
+        <div class="cc-field-box"><%= f.select :language, options_for_select(options, @language), {}, id: "language", class: "cc-field-input", data: { swap_target: "second" } %></div>
+      </div>
+    </div>
+
+    <div class="cc-field">
+      <label class="cc-field-label" for="word"><%= t(".word") %></label>
+      <div class="cc-field-box">
+        <%= f.text_field :word, value: params[:word], id: "word", class: "cc-field-input",
+                         autofocus: params[:word].blank?, autocomplete: "off", autocapitalize: "off", required: true %>
+      </div>
+    </div>
+    <div class="cc-field cc-field-multi">
+      <label class="cc-field-label" for="context"><%= t(".context") %></label>
+      <div class="cc-field-box">
+        <%= f.text_area :context, value: params[:context], id: "context", class: "cc-field-input", rows: 2 %>
+      </div>
+    </div>
+    <%= f.submit t(".submit"), class: "cc-btn cc-btn-primary cc-btn-full", data: { turbo_submits_with: t("searches.form.submitting") } %>
+  <% end %>
+</div>

@@ -101,6 +101,8 @@
         <% if (extension = ENV["EXTENSION_URL"].presence) %>
           <%= link_to t(".menu.extension"), extension, class: "home-menu-link", target: "_blank", rel: "noopener" %>
         <% end %>
+        <%# un experimento: compartir definiciones vive solo aquí hasta saber si alguien más lo usa (Michael, 24/12) %>
+        <%= link_to t(".menu.share"), new_share_path, class: "home-menu-link" %>
         <%= link_to t("nav.admin"), admin_searches_path, class: "home-menu-link" if current_user.admin? %>
         <%= button_to t(".menu.logout"), logout_path, method: :delete, class: "cc-btn cc-btn-secondary home-menu-logout", form_class: "home-menu-form" %>
       </div>
