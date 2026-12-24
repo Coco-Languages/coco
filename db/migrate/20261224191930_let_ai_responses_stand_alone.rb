@@ -1,7 +1,12 @@
 # Consultar el diccionario ya no obliga a capturar (Michael, 2026-12-24): la AiResponse existe sin
 # entrada y sabe por sí sola quién preguntó, en qué idiomas y de dónde salió el contenido.
+#
+# Era 20261224000003, el mismo número que la migración de la carta de coco#99: con la hora real ya no
+# chocan. Si una base corrió esta con el número viejo, aquí no hace nada (ya tiene ai_responses.source).
 class LetAiResponsesStandAlone < ActiveRecord::Migration[8.1]
   def up
+    return if column_exists?(:ai_responses, :source)
+
     change_column_null :ai_responses, :captured_term_id, true
     change_column_comment :ai_responses, :captured_term_id, "La entrada de quien buscó, si la búsqueda es parte de su recorrido (CaptureSearch); nil = solo una consulta (p. ej. para compartir con un amigo). Borrar la entrada borra sus respuestas"
     add_reference :ai_responses, :user, foreign_key: { on_delete: :cascade }, comment: "Quien consultó; nil = anónimo (hoy no hay consultas anónimas). Borrar al usuario borra sus consultas, que llevan sus oraciones (meta.context_sentence)"

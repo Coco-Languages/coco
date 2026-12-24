@@ -1,5 +1,9 @@
+# Era 20261224000004, el mismo número que la de sample_key de coco#90: con la hora real ya no chocan. Si
+# una base corrió esta con el número viejo, aquí no hace nada.
 class AddAiResponseToSharedDefinitions < ActiveRecord::Migration[8.1]
   def up
+    return if column_exists?(:shared_definitions, :ai_response_id)
+
     add_reference :shared_definitions, :ai_response, foreign_key: { on_delete: :nullify },
                   comment: "La consulta que produjo la explicación compartida: su modelo y prompt (o los de su origin_response), y si fue generated, recycled o sense. response_json sigue siendo la copia congelada"
     # las compartidas antes de separar consultar de capturar: la búsqueda de la misma palabra y oración
