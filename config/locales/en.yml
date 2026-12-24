@@ -261,10 +261,19 @@ en:
       failed: The search failed. Try again.
   terms:
     index:
-      title: Captured terms
-      empty: Your list is empty. Look something up in the dictionary and tap “Add to my list”.
+      title: My list
+      count:
+        one: 1 saved word
+        other: "%{count} saved words"
+      empty_title: No saved words yet
+      empty_body: The ones you add from the dictionary show up here, sorted by what pays off most for you now.
+      empty_action: Look up a word
       top: Most important now
       rest: Everything else
+      freq_aria: "Frequency: %{level}. Tap to see what it means"
+      freq_of: Frequency of
+      freq_why: "Coco sorts your list by this: first what you'll run into most at your level."
+      freq_ok: Got it
     show:
       read_this: Read this text
       back: "← Back to the list"

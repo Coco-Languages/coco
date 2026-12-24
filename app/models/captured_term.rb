@@ -9,7 +9,7 @@ class CapturedTerm < ApplicationRecord
   #
   # Dos "contextos" distintos, no redundantes:
   #   context          = la oración literal donde apareció el término (alimenta al AI)
-  #   context_url      = fuente externa (ej. la URL de la página desde la extensión Chrome)
+  #   context_url      = de qué sitio salió: solo el dominio (Sense.public_origin), nil si es privado
   belongs_to :user
   belongs_to :language # el idioma META de la búsqueda, no el del término
   # la acepción del diccionario de Coco (nil: búsquedas "¿cómo digo?" y entradas viejas)
@@ -17,6 +17,8 @@ class CapturedTerm < ApplicationRecord
   has_many :ai_responses, dependent: :destroy
   # nullify: si se borra la entrada de la lista, la carta sobrevive (pierde el "Ver más")
   has_many :flashcards, dependent: :nullify
+
+  normalizes :context_url, with: ->(url) { Sense.public_origin(url) }
 
   # captured = se buscó/capturó pero no se ha decidido nada; on_list = en la lista de cosas por aprender;
   # learned = ya se procesó (ej. se convirtió en flashcard); discarded = se decidió no aprenderlo.

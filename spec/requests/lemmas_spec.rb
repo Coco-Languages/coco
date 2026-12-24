@@ -376,7 +376,7 @@ RSpec.describe "Lemas", type: :request do
 
       CapturedTerm.last.add_to_list!
       get "/lista"
-      expect(response.body).to include("correr <span class=\"aidict-row-form\">(corriste)</span>")
+      expect(response.body).to include("correr <span class=\"mylist-form\">(corriste)</span>")
     end
   end
 end
