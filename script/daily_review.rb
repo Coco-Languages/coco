@@ -29,7 +29,7 @@ SQL
 
 rows = prod_sql(<<~SQL)
   SELECT r.id, r.meta, r.response_json, r.created_at, t.id AS term_id, t.user_id, t.sense_id, t.form, t.term
-  FROM ai_responses r JOIN captured_terms t ON t.id = r.captured_term_id
+  FROM ai_responses r LEFT JOIN captured_terms t ON t.id = r.captured_term_id
   WHERE r.question IS NULL AND r.created_at > now() - interval '#{HOURS} hours'
   ORDER BY r.id
 SQL
@@ -43,9 +43,10 @@ duplicates = prod_sql(<<~SQL).map { |row| row["id"] }.to_set
 SQL
 
 flagged = rows.filter_map do |row|
-  term = Term.new(row["term_id"], row["user_id"], row["sense_id"], row["form"], row["term"])
+  # sin entrada: solo una consulta (DictionaryLookup sin capturar)
+  term = Term.new(row["term_id"], row["user_id"], row["sense_id"], row["form"], row["term"]) if row["term_id"]
   response = Response.new(row["id"], json(row["meta"]), json(row["response_json"]), term, Time.zone.parse(row["created_at"]))
-  flags = SearchTrace.new(response).flags(duplicate: duplicates.include?(term.id))
+  flags = SearchTrace.new(response).flags(duplicate: term.present? && duplicates.include?(term.id))
   [ response, flags ] if flags.any?
 end
 
@@ -73,7 +74,7 @@ puts "(ninguna)\n" if flagged.empty?
 flagged.each do |response, flags|
   meta, answer = response.meta, response.response_json
   gloss = answer["short_gloss"].to_h
-  puts "- ai_response #{response.id} · **#{meta['searched_term']}** → #{response.captured_term.term} · #{flags.join(', ')} · " \
+  puts "- ai_response #{response.id} · **#{meta['searched_term']}** → #{response.captured_term&.term || "(solo consulta)"} · #{flags.join(', ')} · " \
        "#{[ gloss['disambiguator'], gloss['translation'] ].compact.join(' · ')}" \
        "#{" · “#{meta['context_sentence']}”" if meta['context_sentence'].present?}" \
        "#{" · picker_error: #{meta['picker_error']}" if meta['picker_error']}" \

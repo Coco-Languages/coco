@@ -18,7 +18,7 @@ class SearchStats
       counts = scope.group(Arel.sql(PATH_SQL)).count
       { total: counts.values.sum, full: counts["full"].to_i, reused: counts["reused"].to_i,
         recycled: counts["recycled"].to_i,
-        users: scope.joins(:captured_term).distinct.count("captured_terms.user_id") }
+        users: scope.distinct.count(:user_id) }
     end
   end
 
