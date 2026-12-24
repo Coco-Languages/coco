@@ -37,6 +37,7 @@ Rails.application.routes.draw do
   get "/compartir" => "shared_definitions#new", as: :new_share # "Compartir una definición con un amigo" (menú del inicio)
   post "/compartir" => "shared_definitions#search", as: :share_search # la búsqueda con otro par de idiomas
   get "/estudiar" => "study#show", as: :study
+  resources :contents, path: "consumir", only: %i[new create show], path_names: { new: "" } # Consumir (ContentsController, Content)
   patch "/estudiar/:id" => "study#grade", as: :grade
   patch "/nivel" => "levels#update", as: :level
   post "/reportes" => "reports#create", as: :reports # "Algo raro" (Report)

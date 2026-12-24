@@ -22,9 +22,22 @@ export default class extends Controller {
     this.formTarget.requestSubmit()
   }
 
+  // Si salió bien llega la página nueva; si falló (sin conexión), todo vuelve a como estaba.
+  finished(event) {
+    if (event.detail.success) return
+
+    this.lock(false)
+    const check = this.element.querySelector("input[type=checkbox]")
+    check.checked = check.defaultChecked
+  }
+
   busy() {
+    this.lock(true)
+  }
+
+  lock(on) {
     const bar = this.element.closest(".aidict-share-bar")
-    bar.querySelectorAll("button, input").forEach((el) => { el.disabled = true })
-    bar.setAttribute("aria-busy", "true")
+    bar.querySelectorAll("button, input").forEach((el) => { el.disabled = on })
+    bar.setAttribute("aria-busy", on)
   }
 }

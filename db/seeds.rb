@@ -42,3 +42,16 @@ elsif learning.captured_terms.none?
   # las otras dos, a la lista hoy: el avance del inicio (Entender) y la racha tienen algo que contar
   terms.last(2).each(&:add_to_list!)
 end
+
+# Un texto para Leer, con palabras que ya están en la lista y en el mazo (subrayadas)
+unless user.contents.where(language: spanish).exists?
+  Content.create!(language: spanish, added_by: user, user_contents: [ UserContent.new(user: user, kind: "input") ], source: "Coco", body: <<~TEXT)
+    Un domingo cualquiera
+
+    Los domingos salgo temprano a caminar, cuando el aire todavía está fresco y el lago se ve prístino.
+    Después vuelvo a mi cubil, preparo café y me pongo a leer sin prisa.
+
+    Mi amigo dice que eso es echar la hueva, pero a mí me parece el mejor plan de la semana. —Ándale,
+    wey, ven conmigo un día —le digo. Él siempre contesta que ya veremos.
+  TEXT
+end

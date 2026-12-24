@@ -6,7 +6,7 @@ import { register } from "node:module"
 
 register("./stubs/loader.mjs", import.meta.url)
 const { rendered } = await import("./stubs/turbo.mjs")
-const { default: SearchController } = await import("../../app/javascript/controllers/search_controller.js")
+const { default: SearchController, abandon } = await import("../../app/javascript/controllers/search_controller.js")
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const stream = (word) => `<turbo-stream action="update" target="search-page"><template>${word}</template></turbo-stream>` +
@@ -37,6 +37,8 @@ function controller() {
     posted: 0,
     notices: [],
     querySelector: (sel) => (sel === "[type=submit]" ? button : null),
+    origin: [],
+    querySelectorAll() { return this.origin },
     append() {},
     submit() { this.posted++ }
   }
@@ -87,4 +89,36 @@ test("Enter otra vez mientras espera: avisa y no pide de nuevo", async () => {
 test("cancelar sin búsqueda en curso no hace nada", () => {
   const c = controller()
   assert.doesNotThrow(() => c.cancel())
+})
+
+// "atrás" (o irse a otra página) mientras la búsqueda espera: el visit tardío no te jala de vuelta
+// (revisión de Michael a coco#90), y se puede buscar enseguida.
+test("irse antes de la respuesta: no pinta nada tarde y deja buscar otra vez", async () => {
+  globalThis.fetch = fakeFetch([60, 0])
+  const c = controller()
+  const first = c.submit(submitEvent())
+  await sleep(10)
+  abandon() // popstate o turbo:visit de otra página
+  const second = c.submit(submitEvent())
+  await Promise.all([first, second])
+  await sleep(80)
+  assert.equal(requests.length, 2)
+  assert.deepEqual(c.element.notices, [], "la segunda no se toma como repetida")
+  assert.ok(rendered.every((html) => html.includes("busqueda2")), "lo de la primera nunca se pinta")
+})
+
+test("cancelar suelta el texto de origen: la búsqueda siguiente no queda atribuida a la canción", () => {
+  const c = controller()
+  const removed = []
+  c.element.origin = ["contenido", "frase", "reemplazar"].map((name) => ({ name, remove() { removed.push(name) } }))
+  c.hasContextTarget = true
+  c.contextTarget = { value: "Me llevé tu corazón." }
+  c.cancel() // sin búsqueda en curso: igual suelta el origen
+  assert.deepEqual(removed, ["contenido", "frase", "reemplazar"])
+  assert.equal(c.contextTarget.value, "")
+
+  c.element.origin = [] // sin origen, no toca la oración que escribiste tú
+  c.contextTarget.value = "Mi oración."
+  c.cancel()
+  assert.equal(c.contextTarget.value, "Mi oración.")
 })
