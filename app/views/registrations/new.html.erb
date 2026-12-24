@@ -13,11 +13,11 @@
       <%= f.select :fluency_level,
                    options_for_select(level_options, params[:fluency_level]),
                    { include_blank: t(".level_unknown") } %></label>
-    <%# llegó desde una definición compartida que también lo invita: ese link es la invitación %>
-    <% if @shared&.invite_open? %>
-      <%= hidden_field_tag :d, @shared.token %>
+    <%# desde una definición compartida (?d=) y/o con una invitación personal (?i=, Invitation) %>
+    <%= hidden_field_tag :d, @shared.token if @shared %>
+    <% if @invitation %>
+      <%= hidden_field_tag :i, @invitation.token %>
     <% else %>
-      <%= hidden_field_tag :d, @shared.token if @shared %>
       <%= f.text_field :invite_code, class: "aidict-input", placeholder: t(".invite_code"), autocapitalize: "off", required: true %>
     <% end %>
     <%= f.submit t(".submit"), class: "aidict-btn-search", data: { turbo_submits_with: t(".submitting") } %>

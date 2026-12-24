@@ -1,7 +1,7 @@
 require "rails_helper"
 
 # Compartir una definición: buscar con otro par de idiomas (para un amigo), el link público /d/:token
-# y el registro con ese link como invitación.
+# "¿te quedó claro?", y la invitación personal de un solo uso (Invitation, ?i=).
 RSpec.describe "Definiciones compartidas", type: :request do
   let!(:spanish) { create(:language, :español) }
   let!(:english) { create(:language, :inglés) }
@@ -108,6 +108,126 @@ RSpec.describe "Definiciones compartidas", type: :request do
       expect(User.find_by(email: "amigo@example.com")).to be_nil
     ensure
       ENV["INVITE_CODE"] = previous
+    end
+
+    it "quien la recibe dice si le quedó clara, sin cuenta; con 👎, qué parte no" do
+      get "/d/#{shared.token}"
+      expect(response.body).to include("¿Te quedó claro qué significa?", 'id="shared-feedback"')
+
+      post "/d/#{shared.token}/opinion", params: { helpful: "0" }
+      feedback = shared.feedbacks.last
+      expect(feedback).to have_attributes(helpful: false, note: nil, user_id: nil)
+      expect(response.body).to include("¿Qué parte no te quedó clara?")
+
+      patch "/d/#{shared.token}/opinion/#{feedback.id}", params: { note: "  No entendí lo de grass  " }
+      expect(feedback.reload.note).to eq("No entendí lo de grass")
+      expect(response.body).to include("¡Gracias!")
+
+      post "/d/#{shared.token}/opinion", params: { helpful: "1" }
+      expect(shared.feedbacks.order(:id).last.helpful).to be(true)
+    end
+
+    it "nadie más puede escribir la nota de una opinión ajena" do
+      feedback = shared.feedbacks.create!(helpful: false)
+      patch "/d/#{shared.token}/opinion/#{feedback.id}", params: { note: "spam" }
+      expect(response).to have_http_status(:not_found)
+      expect(feedback.reload.note).to be_nil
+    end
+  end
+
+  describe "invitar al amigo (solo admins)" do
+    around do |example|
+      previous = ENV["ADMIN_EMAILS"], ENV["INVITE_CODE"]
+      ENV["ADMIN_EMAILS"], ENV["INVITE_CODE"] = "michael@example.com", "coco-amigos"
+      example.run
+    ensure
+      ENV["ADMIN_EMAILS"], ENV["INVITE_CODE"] = previous
+    end
+
+    let(:shared) do
+      post "/compartir", params: { word: "grass-fed", context: "grass-fed beef", language: "en", native: "es" }
+      SharedDefinition.last
+    end
+
+    def signup(params)
+      post "/registro", params: { name: "Amigo", password: "secreto123", native: "es", learning: "en" }.merge(params)
+    end
+
+    it "cada casilla marcada es una invitación nueva; el link de la definición sigue sin invitar" do
+      get "/d/#{shared.token}"
+      expect(response.body).to include("Also invite my friend to Coco")
+
+      post "/d/#{shared.token}/invitacion"
+      first = Invitation.last
+      expect(response).to redirect_to("/d/#{shared.token}?i=#{first.token}")
+      post "/d/#{shared.token}/invitacion"
+      second = Invitation.last
+      expect([ first.token, second.token, shared.token ].uniq.size).to eq(3)
+      expect(first).to have_attributes(created_by_id: user.id, shared_definition_id: shared.id, redeemed_at: nil)
+
+      get "/d/#{shared.token}?i=#{second.token}"
+      expect(response.body).to include("?i=#{second.token}", "checked")
+
+      # el link público (el mismo token, reusado por snapshot!) no se vuelve invitación
+      delete "/salir"
+      get "/d/#{shared.token}"
+      expect(response.body).to include("solo por invitación")
+      expect(response.body).not_to include("¿Quieres recordar esta palabra?")
+    end
+
+    it "abrirla y la vista previa de WhatsApp no la gastan; solo el registro, una vez, y vuelve a la definición" do
+      post "/d/#{shared.token}/invitacion"
+      invitation = Invitation.last
+      delete "/salir"
+
+      get "/d/#{shared.token}?i=#{invitation.token}", headers: { "User-Agent" => "WhatsApp/2.23.20.0" }
+      get "/d/#{shared.token}?i=#{invitation.token}"
+      expect(response.body).to include("¿Quieres recordar esta palabra?", "/registro?d=#{shared.token}&amp;i=#{invitation.token}")
+      get "/registro", params: { d: shared.token, i: invitation.token }
+      expect(response.body).not_to include("invite_code")
+      expect(invitation.reload.redeemed_at).to be_nil
+
+      signup(email: "amigo@example.com", d: shared.token, i: invitation.token)
+      friend = User.find_by(email: "amigo@example.com")
+      expect(response).to redirect_to("/d/#{shared.token}")
+      expect(invitation.reload).to have_attributes(redeemed_by_id: friend.id)
+      expect(invitation.redeemed_at).to be_present
+
+      delete "/salir"
+      get "/d/#{shared.token}?i=#{invitation.token}"
+      expect(response.body).to include("solo por invitación") # la definición se sigue viendo
+      signup(email: "otro@example.com", d: shared.token, i: invitation.token)
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(User.find_by(email: "otro@example.com")).to be_nil
+    end
+
+    it "si dos registros llegan a la vez, solo uno la gasta (y el otro no crea cuenta)" do
+      post "/d/#{shared.token}/invitacion"
+      invitation = Invitation.last
+      delete "/salir"
+      # el otro registro la gastó entre que se cargó y se guardó
+      allow_any_instance_of(Invitation).to receive(:redeem!).and_return(false)
+
+      signup(email: "amigo@example.com", i: invitation.token)
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(User.find_by(email: "amigo@example.com")).to be_nil
+    end
+
+    it "redeem! es atómico" do
+      invitation = Invitation.create!(created_by: user)
+      other = create(:user)
+      expect(invitation.redeem!(other)).to be(true)
+      expect(Invitation.find(invitation.id).redeem!(user)).to be(false)
+      expect(invitation.reload.redeemed_by_id).to eq(other.id)
+    end
+
+    it "quien no es admin no ve la casilla ni puede invitar" do
+      ENV["ADMIN_EMAILS"] = "otra@example.com"
+      get "/d/#{shared.token}"
+      expect(response.body).not_to include("Also invite my friend")
+      post "/d/#{shared.token}/invitacion"
+      expect(response).to have_http_status(:not_found)
+      expect(Invitation.count).to eq(0)
     end
   end
 end

@@ -1,6 +1,7 @@
 <%# Una definición compartida (SharedDefinition): pública, en el idioma de quien la recibe. La misma
     tarjeta que la página del término (dictionary/*), sin botones de lista ni mazo: son de quien
-    buscó. Abajo, la invitación a Coco (el link es la invitación: RegistrationsController). %>
+    buscó. Abajo, "¿te quedó claro?" y Coco: la invitación si el link trae una (?i=, Invitation),
+    si no una presentación sin prometer entrar. %>
 <% content_for :title, "#{@shared.term} · Coco" %>
 <% content_for :head do %>
   <%# solo con el link: fuera de los buscadores %>
@@ -47,21 +48,34 @@
   <% if @sharer %>
     <%# el botón abre la hoja de compartir del teléfono (WhatsApp...); sin ella, copia el link %>
     <% I18n.with_locale(@sharer_locale) do %>
-      <div class="aidict-share-bar" data-controller="share" data-share-url-value="<%= shared_definition_url(@shared.token) %>"
+      <% url = @invitation ? shared_definition_url(@shared.token, i: @invitation.token) : shared_definition_url(@shared.token) %>
+      <div class="aidict-share-bar" data-controller="share" data-share-url-value="<%= url %>"
            data-share-title-value="<%= @shared.term %>" data-share-copied-value="<%= t(".copied") %>">
+        <% if current_user.admin? %>
+          <%# una invitación por amigo: cada vez que se marca, una nueva (Invitation) %>
+          <div class="aidict-share-invite" data-controller="invite" data-invite-plain-url-value="<%= shared_definition_path(@shared.token) %>">
+            <%= form_with url: shared_definition_invitation_path(@shared.token), data: { invite_target: "form" } do %><% end %>
+            <label class="aidict-share-check">
+              <input type="checkbox" <%= "checked" if @invitation %> data-action="invite#toggle">
+              <span><%= t(".invite") %></span>
+            </label>
+            <% if @invitation %><p class="aidict-notice"><%= t(".invite_note") %></p><% end %>
+          </div>
+        <% end %>
         <button type="button" class="cc-btn cc-btn-primary cc-btn-full" data-action="share#share" data-share-target="button"><%= t(".share") %></button>
         <p class="aidict-notice"><%= t(".privacy_note") %></p>
-        <input class="cc-field-input aidict-share-url" value="<%= shared_definition_url(@shared.token) %>" readonly data-action="click->share#select" aria-label="<%= t(".link") %>">
+        <input class="cc-field-input aidict-share-url" value="<%= url %>" readonly data-action="click->share#select" aria-label="<%= t(".link") %>">
       </div>
     <% end %>
   <% else %>
+    <%= render "shared_definitions/feedback", shared: @shared %>
     <div class="aidict-shared-cta">
       <% if current_user %>
         <%= link_to t(".search_in_coco"), root_path(word: @shared.word, context: @shared.context), class: "aidict-btn-primary" %>
-      <% elsif @shared.invite_open? %>
+      <% elsif @invitation %>
         <p><strong><%= t(".cta_title") %></strong></p>
         <p><%= t(".cta_body") %></p>
-        <%= link_to t(".cta_signup"), signup_path(d: @shared.token), class: "aidict-btn-primary" %>
+        <%= link_to t(".cta_signup"), signup_path(d: @shared.token, i: @invitation.token), class: "aidict-btn-primary" %>
         <%= link_to t(".cta_login"), login_path, class: "aidict-btn-link" %>
       <% else %>
         <%# sin invitación: presentar Coco sin prometer que puede entrar ya (beta privada) %>

@@ -463,6 +463,13 @@ en:
           full: full call
           late_picker: late picker
   shared_definitions:
+    feedback:
+      question: "Did this explanation help?"
+      helpful: "👍 Yes"
+      not_helpful: "👎 Not quite"
+      unclear: "What was still unclear? (optional)"
+      send: "Send"
+      thanks: "Thanks! It helps us explain better."
     new:
       title: "Share a definition"
       native: "My friend speaks"
@@ -478,12 +485,14 @@ en:
       edit_search: "← Edit search"
       preview_note: "This is how your friend will see it, explained in %{language}. Not sent yet."
       privacy_note: "Anyone with the link can see this definition and the sentence you included."
+      invite: "Also invite my friend to Coco"
+      invite_note: "This link invites one person: it's used up when they sign up. To invite another friend, untick and tick again."
       link: "Link"
       share: "Share"
       from: "%{name} shared this with you"
       search_in_coco: "Look it up in your Coco"
-      cta_title: "Learn languages from real life with Coco"
-      cta_body: "Look up what you read and hear, save it, and review it a few minutes a day."
+      cta_title: "Want to remember this word?"
+      cta_body: "Save it and Coco will help you review it right before you'd forget it."
       cta_signup: "Create your free account"
       intro_body: "This explanation was made by Coco, a dictionary that explains words in their context, for learning languages from real life. Coco is invite-only for now."
       cta_login: "I already have an account"

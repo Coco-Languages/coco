@@ -463,6 +463,13 @@ es:
           full: completa
           late_picker: selector tardío
   shared_definitions:
+    feedback:
+      question: "¿Te quedó claro qué significa?"
+      helpful: "👍 Sí"
+      not_helpful: "👎 No del todo"
+      unclear: "¿Qué parte no te quedó clara? (opcional)"
+      send: "Enviar"
+      thanks: "¡Gracias! Nos ayuda a explicar mejor."
     new:
       title: "Compartir una definición"
       native: "Mi amigo habla"
@@ -478,12 +485,14 @@ es:
       edit_search: "← Editar búsqueda"
       preview_note: "Así la verá tu amigo, explicada en %{language}. Todavía no se ha mandado."
       privacy_note: "Cualquiera con el link puede ver esta definición y la oración que escribiste."
+      invite: "Invitar también a mi amigo a Coco"
+      invite_note: "Este link invita a una sola persona: se gasta cuando se registra. Para invitar a otro amigo, desmarca y vuelve a marcar."
       link: "Link"
       share: "Compartir"
       from: "%{name} te compartió esto"
       search_in_coco: "Búscala en tu Coco"
-      cta_title: "Aprende idiomas con la vida real, con Coco"
-      cta_body: "Busca lo que lees y oyes, guárdalo y repásalo unos minutos al día."
+      cta_title: "¿Quieres recordar esta palabra?"
+      cta_body: "Guárdala y Coco te ayudará a repasarla justo cuando estés a punto de olvidarla."
       cta_signup: "Crea tu cuenta gratis"
       intro_body: "Esta explicación la hizo Coco, un diccionario que te explica las palabras en su contexto, para aprender idiomas con la vida real. Por ahora Coco es solo por invitación."
       cta_login: "Ya tengo cuenta"

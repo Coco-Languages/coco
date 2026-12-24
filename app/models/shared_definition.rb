@@ -1,12 +1,15 @@
 # Una definición compartida con un link público, /d/:token: la buscaste para un amigo (otro par de
 # idiomas que el tuyo) o la compartiste desde tu página del término. Es una copia congelada de lo
 # que viste: las acepciones se fusionan y las entradas se editan, pero un link ya mandado por
-# WhatsApp no debe cambiar. El link también sirve de invitación (RegistrationsController).
+# WhatsApp no debe cambiar. El link no invita a Coco: la invitación es aparte (Invitation, ?i=).
 class SharedDefinition < ApplicationRecord
   belongs_to :user
   belongs_to :captured_term, optional: true
   belongs_to :language # el de la palabra
   belongs_to :native_language, class_name: "Language" # en el que se explica: el de quien la recibe
+
+  has_many :invitations, dependent: :nullify
+  has_many :feedbacks, class_name: "SharedDefinitionFeedback", dependent: :delete_all
 
   has_secure_token :token
   validates :word, presence: true
@@ -26,12 +29,6 @@ class SharedDefinition < ApplicationRecord
   def self.summary_for(data, word)
     TermSummary.for_head(data, word, Struct.new(:fluency_level).new(nil))
                .except("recommendation", "fluency_level", "times_seen")
-  end
-
-  # ¿El link también invita a Coco (registro sin código)? Desde el 24/12 solo si quien comparte lo
-  # marca, y se usa una vez (Michael). Hasta que exista esa casilla, ningún link invita.
-  def invite_open?
-    false
   end
 
   # Para la vista previa de WhatsApp (og:description): la traducción y la seña en una línea.

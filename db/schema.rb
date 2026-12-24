@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -102,6 +102,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000002) do
     t.index ["lemma_id"], name: "index_inflections_on_lemma_id"
   end
 
+  create_table "invitations", comment: "Una invitación a Coco para una sola persona: registrarse sin INVITE_CODE. Por ahora solo la crea un admin desde la vista previa de una definición compartida", force: :cascade do |t|
+    t.string "token", null: false, comment: "La parte secreta del link (?i=token, has_secure_token). Independiente del token de la definición: la misma definición puede ir a cinco amigos e invitar solo a dos"
+    t.bigint "created_by_id", null: false, comment: "Quien invitó (hoy, un admin de ADMIN_EMAILS)"
+    t.bigint "shared_definition_id", comment: "La definición compartida con la que viaja la invitación; nil = invitación suelta (todavía no se crean)"
+    t.bigint "redeemed_by_id", comment: "Quien se registró con ella. Solo un registro exitoso la gasta (abrir el link o la vista previa de WhatsApp no)"
+    t.datetime "redeemed_at", comment: "Cuándo se usó; nil = sigue abierta. Se marca con un UPDATE ... WHERE redeemed_at IS NULL (atómico: dos registros a la vez, solo uno entra)"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_invitations_on_created_by_id"
+    t.index ["redeemed_by_id"], name: "index_invitations_on_redeemed_by_id"
+    t.index ["shared_definition_id"], name: "index_invitations_on_shared_definition_id"
+    t.index ["token"], name: "index_invitations_on_token", unique: true
+  end
+
   create_table "languages", force: :cascade do |t|
     t.string "name", null: false
     t.string "code"
@@ -187,6 +201,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000002) do
     t.index ["merged_into_id"], name: "index_senses_on_merged_into_id"
   end
 
+  create_table "shared_definition_feedbacks", comment: "Lo que dijo quien recibió una definición compartida: ¿le quedó clara? Sin cuenta. Para mejorar las instrucciones del diccionario (por ahora se mira en la consola)", force: :cascade do |t|
+    t.bigint "shared_definition_id", null: false, comment: "La definición exacta que vio (copia congelada)"
+    t.boolean "helpful", null: false, comment: "true = 👍 sí le quedó claro; false = 👎 no del todo"
+    t.text "note", comment: "Solo con 👎, opcional: qué parte no le quedó clara, en sus palabras"
+    t.bigint "user_id", comment: "Quien opinó si tenía sesión; casi siempre nil (no hace falta cuenta)"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["shared_definition_id"], name: "index_shared_definition_feedbacks_on_shared_definition_id"
+    t.index ["user_id"], name: "index_shared_definition_feedbacks_on_user_id"
+  end
+
   create_table "shared_definitions", comment: "Una definición compartida con un link público (/d/:token), p. ej. buscada para un amigo. Copia congelada: las acepciones se fusionan y las respuestas cambian, el link no", force: :cascade do |t|
     t.bigint "user_id", null: false, comment: "Quien la compartió"
     t.bigint "captured_term_id", comment: "La entrada de quien compartió de donde salió; nil si se borró"
@@ -241,6 +266,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000002) do
   add_foreign_key "flashcards", "users"
   add_foreign_key "inflections", "languages"
   add_foreign_key "inflections", "lemmas", on_delete: :cascade
+  add_foreign_key "invitations", "shared_definitions", on_delete: :nullify
+  add_foreign_key "invitations", "users", column: "created_by_id"
+  add_foreign_key "invitations", "users", column: "redeemed_by_id", on_delete: :nullify
   add_foreign_key "lemmas", "languages"
   add_foreign_key "reports", "ai_responses", on_delete: :nullify
   add_foreign_key "reports", "captured_terms", on_delete: :nullify
@@ -255,6 +283,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000002) do
   add_foreign_key "senses", "languages"
   add_foreign_key "senses", "lemmas"
   add_foreign_key "senses", "senses", column: "merged_into_id"
+  add_foreign_key "shared_definition_feedbacks", "shared_definitions", on_delete: :cascade
+  add_foreign_key "shared_definition_feedbacks", "users", on_delete: :nullify
   add_foreign_key "shared_definitions", "captured_terms", on_delete: :nullify
   add_foreign_key "shared_definitions", "languages"
   add_foreign_key "shared_definitions", "languages", column: "native_language_id"

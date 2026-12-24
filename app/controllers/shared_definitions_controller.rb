@@ -6,18 +6,56 @@
 #           ese par, p. ej. una palabra en inglés explicada en español para un amigo salvadoreño. La
 #           entrada queda en tu cuenta, en el idioma de la palabra, como toda búsqueda (no en tu lista
 #           ni tu mazo), y se abre su página para compartir.
-#   show:   la página pública, en el idioma de quien la recibe, con "Crear cuenta" (el link es la invitación)
+#   show:   la página pública, en el idioma de quien la recibe. Quien la compartió ve una vista previa
+#           y el botón de compartir; un admin puede además invitar a ese amigo a Coco (invite).
+#   invite: crea una Invitation de un solo uso para esa definición y deja el link con ?i=token. El
+#           token de la definición no cambia: el mismo link público sin ?i= sigue sin invitar.
+#   feedback / feedback_note: "¿Te quedó claro?" 👍 / 👎 y, con 👎, qué parte no. Sin cuenta.
 class SharedDefinitionsController < ApplicationController
-  skip_before_action :require_login, only: :show
-  skip_around_action :switch_locale, only: :show
-  around_action :shared_locale, only: :show
+  PUBLIC = %i[show feedback feedback_note].freeze
+  skip_before_action :require_login, only: PUBLIC
+  skip_around_action :switch_locale, only: PUBLIC
+  around_action :shared_locale, only: PUBLIC
+  rate_limit to: 20, within: 10.minutes, only: %i[feedback feedback_note]
 
   def show
     @shared = shared
     @sharer = current_user && current_user.id == @shared.user_id
     # lo de quien compartió (vista previa, botón) va en su idioma de interfaz, no en el del amigo
     @sharer_locale = supported_locale(cookies[:locale]) || supported_locale(current_user.native_language&.code) || I18n.locale if @sharer
+    # ?i=: la invitación personal que viaja con este link; abrirla (o su vista previa) no la gasta
+    @invitation = @shared.invitations.open.find_by(token: params[:i].to_s) if params[:i].present?
     @shared.increment!(:views_count) unless @sharer || request.headers["Purpose"] == "prefetch" || bot?
+  end
+
+  # POST /d/:token/invitacion: "Invitar también a mi amigo a Coco". Cada vez, una invitación nueva
+  # (una por amigo): la misma definición puede ir a cinco amigos e invitar solo a dos.
+  def invite
+    shared_definition = SharedDefinition.find_by!(token: params[:token].to_s, user_id: current_user.id)
+    head :not_found and return unless current_user.admin?
+
+    invitation = shared_definition.invitations.create!(created_by: current_user)
+    redirect_to shared_definition_path(shared_definition.token, i: invitation.token)
+  end
+
+  # POST /d/:token/opinion (helpful: "1" / "0"). Responde el mismo turbo-frame: gracias, o con 👎 el
+  # campo opcional de qué no quedó claro. La sesión recuerda cuáles son suyas, para poder añadir la nota.
+  def feedback
+    @shared = shared
+    @feedback = @shared.feedbacks.create!(helpful: params[:helpful] == "1", user: current_user)
+    (session[:feedback_ids] ||= []) << @feedback.id
+    session[:feedback_ids] = session[:feedback_ids].last(20)
+    render partial: "shared_definitions/feedback", locals: { shared: @shared, feedback: @feedback }
+  end
+
+  # PATCH /d/:token/opinion/:id (note)
+  def feedback_note
+    @shared = shared
+    @feedback = @shared.feedbacks.find(params[:id])
+    head :not_found and return unless Array(session[:feedback_ids]).include?(@feedback.id)
+
+    @feedback.update!(note: params[:note].to_s.strip.first(2000).presence)
+    render partial: "shared_definitions/feedback", locals: { shared: @shared, feedback: @feedback, done: true }
   end
 
   # GET /compartir: por defecto, la palabra en tu idioma explicada en el que estudias (el caso de
