@@ -6,6 +6,26 @@ on:
     branches: [ main ]
 
 jobs:
+  migrations:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Migration numbers don't repeat across open PRs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: ruby bin/check-migrations
+
   test:
     runs-on: ubuntu-24.04 # ubuntu-latest pasó a 26.04 y setup-ruby no tiene 3.3.6 ahí
 
