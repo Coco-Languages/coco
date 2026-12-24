@@ -1,7 +1,7 @@
 <div class="aidict-page privacy">
   <h1 class="aidict-title"><%= t(".title") %></h1>
   <p><%= t(".updated") %></p>
-  <% %w[collect use share sites delete contact].each do |key| %>
+  <% %w[collect use share visible texts friends sites keep delete contact].each do |key| %>
     <h2><%= t(".#{key}_title") %></h2>
     <p><%= t(".#{key}") %></p>
   <% end %>
