@@ -26,6 +26,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_191940) do
     t.bigint "native_language_id", comment: "El idioma en que se explicó"
     t.string "source", default: "generated", null: false, comment: "De dónde salió lo mostrado: generated = llamada completa a la IA; recycled = copia de otra respuesta con la misma llave o el mismo lema; sense = armada de una acepción guardada (con SenseTranslator si faltaba la traducción)"
     t.bigint "origin_response_id", comment: "La generated que escribió este contenido (recycled: la raíz de la cadena; sense: la que dio la acepción). nil en las generated, que son su propio origen, o si no se sabe"
+    t.bigint "content_id", comment: "El contenido de Consumir donde tocaste la palabra, si la búsqueda salió de ahí (solo uno de tu biblioteca). nil = búsqueda suelta, extensión o Atajo. Una búsqueda idéntica que reusa la fila guarda el de la primera vez (Michael, 23/12/2026)"
     t.index "((meta ->> 'lookup_key'::text))", name: "index_ai_responses_on_lookup_key"
     t.index "((meta ->> 'sense_id'::text))", name: "index_ai_responses_on_meta_sense_id"
     t.index ["captured_term_id"], name: "index_ai_responses_on_captured_term_id"
@@ -33,6 +34,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_191940) do
     t.index ["native_language_id"], name: "index_ai_responses_on_native_language_id"
     t.index ["origin_response_id"], name: "index_ai_responses_on_origin_response_id"
     t.index ["user_id"], name: "index_ai_responses_on_user_id"
+    t.index ["content_id"], name: "index_ai_responses_on_content_id"
   end
 
   create_table "captured_terms", force: :cascade do |t|
@@ -56,6 +58,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_191940) do
     t.index ["sense_id"], name: "index_captured_terms_on_sense_id"
     t.index ["user_id", "language_id", "state"], name: "index_captured_terms_on_user_id_and_language_id_and_state"
     t.index ["user_id"], name: "index_captured_terms_on_user_id"
+  end
+
+  create_table "contents", comment: "Algo que se consume o se produce en un idioma (Michael, 23/12/2026: Coco es multimedia). Hoy, el texto que pegas en Consumir (una letra, un artículo, un chat); más adelante, la transcripción de un audio o video. Es compartible: la relación de cada persona con él va en user_contents, así que tu output puede ser el input de otro sin copiar el texto", force: :cascade do |t|
+    t.bigint "language_id", null: false, comment: "El idioma del contenido (el que se aprende con él)"
+    t.bigint "added_by_id", comment: "Quién lo subió a Coco. No es su autor (el cantante de una canción, quien escribió el artículo): eso irá en su propia columna (Michael, 23/12/2026). nil si esa cuenta se borró y el contenido sigue en la biblioteca de otros"
+    t.string "title", null: false, comment: "Sale de las primeras palabras si no se escribe uno"
+    t.text "body", null: false, comment: "El texto tal cual se pegó (letra de canción, artículo, transcripción, chat)"
+    t.string "source", comment: "De dónde viene, opcional: un enlace o un nombre ('Bad Bunny, Tití me preguntó')"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "sample_key", comment: "La lectura de Coco de la que salió este contenido (la clave en config/sample_contents.yml, p. ej. 'es-ahorita'); nil = lo pegó alguien. Con ella sale su foto y deja de salir en «Descubre»"
+    t.index ["added_by_id"], name: "index_contents_on_added_by_id"
+    t.index ["language_id"], name: "index_contents_on_language_id"
   end
 
   create_table "flashcard_repetitions", force: :cascade do |t|
@@ -95,7 +110,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_191940) do
     t.integer "state", default: 1, null: false, comment: "FSRS: 1 learning (nueva o aprendiendo), 2 review (graduada), 3 relearning (fallada, reaprendiendo)"
     t.float "stability", comment: "FSRS: días hasta que la probabilidad de recordarla baja al 90%. nil = nunca estudiada"
     t.float "difficulty", comment: "FSRS: 1 (fácil) a 10 (difícil). nil = nunca estudiada"
+    t.text "context", comment: "La oración de la búsqueda de donde salió la carta (la respuesta que se veía al crearla). nil = sin oración: no se toma la de la entrada (Michael, 23/12/2026). Las cartas de antes del 24/12/2026 se rellenaron con la oración de su entrada"
+    t.bigint "content_id", comment: "El contenido de Consumir de donde salió la búsqueda de la carta (ai_responses.content_id de esa respuesta, ya validado como de tu biblioteca). nil = de otra parte"
     t.index ["captured_term_id"], name: "index_flashcards_on_captured_term_id"
+    t.index ["content_id"], name: "index_flashcards_on_content_id"
     t.index ["language_id"], name: "index_flashcards_on_language_id"
     t.index ["user_id", "language_id", "next_action_date"], name: "idx_on_user_id_language_id_next_action_date_3e868c1759"
     t.index ["user_id"], name: "index_flashcards_on_user_id"
@@ -246,6 +264,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_191940) do
     t.index ["user_id"], name: "index_shared_definitions_on_user_id"
   end
 
+  create_table "user_contents", comment: "La relación de una persona con un contenido: está en su biblioteca, y lo consume (input) o lo produjo (output). Compartir = otra fila para otra persona con el mismo contenido. Los borradores, las correcciones y el feedback de quien escribe irán aquí, privados (Michael, 23/12/2026)", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "content_id", null: false
+    t.string "kind", default: "input", null: false, comment: "'input' = lo consumes (Consumir; hoy, texto pegado); 'output' = lo produjiste tú (Comunicarte, todavía no existe)"
+    t.datetime "created_at", null: false, comment: "Cuándo lo agregaste a tu biblioteca: cuenta como día de aprendizaje (DailyActivity)"
+    t.datetime "updated_at", null: false
+    t.index ["content_id"], name: "index_user_contents_on_content_id"
+    t.index ["user_id", "content_id"], name: "index_user_contents_on_user_id_and_content_id", unique: true
+    t.index ["user_id", "created_at"], name: "index_user_contents_on_user_id_and_created_at"
+  end
+
   create_table "user_languages", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "language_id", null: false
@@ -275,11 +304,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_191940) do
   add_foreign_key "ai_responses", "languages"
   add_foreign_key "ai_responses", "languages", column: "native_language_id"
   add_foreign_key "ai_responses", "users", on_delete: :cascade
+  add_foreign_key "ai_responses", "contents", on_delete: :nullify
   add_foreign_key "captured_terms", "languages"
   add_foreign_key "captured_terms", "senses", on_delete: :nullify
   add_foreign_key "captured_terms", "users"
+  add_foreign_key "contents", "languages"
+  add_foreign_key "contents", "users", column: "added_by_id", on_delete: :nullify
   add_foreign_key "flashcard_repetitions", "flashcards", on_delete: :cascade
   add_foreign_key "flashcards", "captured_terms", on_delete: :nullify
+  add_foreign_key "flashcards", "contents", on_delete: :nullify
   add_foreign_key "flashcards", "languages"
   add_foreign_key "flashcards", "users"
   add_foreign_key "inflections", "languages"
@@ -309,6 +342,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_191940) do
   add_foreign_key "shared_definitions", "languages", column: "native_language_id"
   add_foreign_key "shared_definitions", "senses"
   add_foreign_key "shared_definitions", "users"
+  add_foreign_key "user_contents", "contents"
+  add_foreign_key "user_contents", "users"
   add_foreign_key "user_languages", "languages"
   add_foreign_key "user_languages", "users"
 end

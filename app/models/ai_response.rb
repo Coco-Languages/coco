@@ -9,6 +9,7 @@ class AiResponse < ApplicationRecord
   belongs_to :language, optional: true
   belongs_to :native_language, class_name: "Language", optional: true
   belongs_to :origin_response, class_name: "AiResponse", optional: true
+  belongs_to :content, optional: true # el contenido de Consumir donde se tocó la palabra (si salió de ahí)
 
   validates :source, inclusion: { in: SOURCES }
   before_validation :inherit_from_entry, on: :create

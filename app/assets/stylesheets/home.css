@@ -47,6 +47,15 @@ body:has(.home--searching) .tabbar { display: none; }
 .home-trigger-text { flex: 1; font-size: 17px; line-height: 22px; color: var(--ink-muted); }
 .home-trigger .cc-icon { color: var(--ink); }
 
+/* «Sigue explorando» (searches/_explore): más cerca de la búsqueda que antes (Michael, 24/12/2026), pero con
+   aire para que se vea el paisaje. Las tarjetas son las de Consumir (contents.css). En escritorio la fila
+   sale de la columna y muestra tres tarjetas. */
+.home-explore { margin-top: clamp(48px, 11vh, 120px); }
+.home-explore + .home-streak { margin-top: var(--space-10); }
+@media (min-width: 900px) {
+  .home-explore { --shelf-w: min(1120px, calc(100vw - 2 * var(--space-12))); width: var(--shelf-w); margin-left: calc(50% - var(--shelf-w) / 2); }
+}
+
 .home-streak { display: flex; flex-direction: column; gap: var(--space-4); margin: clamp(96px, 24vh, 240px) var(--space-1) 0; }
 .home-streak-count .cc-icon { width: 14px; height: 14px; color: var(--orange); }
 .home-streak .cc-streak-dot .cc-icon { width: 18px; height: 18px; stroke-width: 2; }

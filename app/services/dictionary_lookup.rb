@@ -273,10 +273,12 @@ class DictionaryLookup
   #
   # origin: la respuesta que escribió el contenido. Su modelo y prompt se copian: si esa consulta se
   # borra (con su entrada), se sigue sabiendo quién escribió esto.
+  # content_id: el contenido de Consumir donde tocaste la palabra (ya validado por el controlador).
   def log(sense, data, meta, source:, origin: nil)
     meta = meta.merge({ "origin_model" => origin.meta["model"], "origin_prompt" => origin.meta["prompt"] }.compact) if origin
     response = AiResponse.create!(question: nil, response_json: data, meta: meta, user: @user, language: @language,
-                                  native_language: @native_language, source: source, origin_response: origin)
+                                  native_language: @native_language, source: source, origin_response: origin,
+                                  content_id: @params[:content_id])
     # sin usuario (consulta anónima) la oración no se vuelve ejemplo: nadie respondería por ella
     sense&.add_example!(user: @user, sentence: @params[:context_sentence], context_url: @params[:context_url],
                         ai_response: response, native_language: @native_language) if @user

@@ -1,0 +1,289 @@
+# Lecturas de Coco: lo que ve quien todavía no agregó nada en Consumir («Sigue explorando» en el inicio y
+# la biblioteca de Consumir), unas por idioma meta (Language::OFFERED). Textos originales escritos para
+# Coco, sin derechos de nadie más. Tocar una la agrega a tu biblioteca y la abre (ContentsController#create),
+# como si la hubieras pegado.
+#
+# Michael, 24/12/2026: que sean de verdad interesantes, con títulos que den curiosidad («¿Cuánto dura un
+# ahorita?»), que alguien quisiera leer hasta en su propio idioma. Un dato curioso, contado corto y claro.
+#
+# key: también nombra su portada, app/assets/images/samples/<key>.webp (foto real elegida a mano; sin el
+# archivo, la tarjeta usa la portada tipográfica). photo: de dónde es la foto. Todas de Unsplash (licencia
+# https://unsplash.com/license: uso libre, sin obligación de dar crédito; lo damos igual al pie de la
+# lectura). Las eligió ChatGPT para Michael (24/12/2026); van recortadas a lo más 1:1 (las altas) o 3:2
+# (las anchas) alrededor del punto que sugirió, a 960 px y WebP calidad 72 (unos 80 KB cada una).
+es:
+  - key: es-ahorita
+    title: "¿Cuánto dura un ahorita?"
+    source: "Coco"
+    photo:
+      by: "Matthew Stephenson"
+      url: "https://unsplash.com/es/fotos/una-colorida-entrada-de-taqueria-V5mN7urzwOc"
+      original: "https://images.unsplash.com/photo-1747835680062-94a22ca03ba7?w=1440&q=85&fit=max&fm=jpg"
+    body: |
+      En México, «ahorita» parece fácil: es «ahora» con un diminutivo. Pero nadie sabe exactamente cuánto dura.
+
+      Si tu amiga te dice «ahorita voy», puede estar saliendo de su casa en este momento. O puede llegar en una hora. O puede que no llegue. Todo depende del tono, de la cara y de quién lo diga.
+
+      «Ahorita no, joven» es una forma amable de decir que no. «Ahorita mismo» sí quiere decir ya. Y «al ratito» suele ser más tarde que «ahorita». Para complicarlo, en otros países «ahorita» puede significar hace un momento: «ahorita la vi».
+
+      Los mexicanos lo entienden sin pensar. Quienes aprenden español tardan un poco más. La próxima vez que lo escuches, mira a la persona y pregúntate: ¿cuánto tiempo es «ahorita» aquí?
+  - key: es-cenar-a-las-diez
+    title: "¿Por qué en España se cena a las diez?"
+    source: "Coco"
+    photo:
+      by: "Serhii Raskolei"
+      url: "https://unsplash.com/photos/a-brightly-lit-cafe-with-outdoor-seating-at-dusk-owFh4K745b0"
+      original: "https://images.unsplash.com/photo-1780656097878-024bce1c9e61?w=1440&q=85&fit=max&fm=jpg"
+    body: |
+      Quien visita España por primera vez se sorprende: los restaurantes están vacíos a las siete y llenos a las diez de la noche. ¿Los españoles comen tarde? Sí y no.
+
+      Si miras el mapa, Madrid está más o menos a la misma longitud que Londres y Lisboa. Pero en España los relojes marcan la hora de Berlín. Así fue desde 1940, cuando el país adelantó la hora para igualarse con Alemania. La guerra terminó, y los relojes nunca volvieron atrás.
+
+      Por eso en verano, en Galicia, todavía hay luz a las diez y media de la noche. Los españoles comen y cenan con el sol más o menos cuando lo hacen sus vecinos. Es el reloj el que va adelantado.
+
+      De vez en cuando se habla de cambiar la hora. Mientras tanto, si vas a España, no tengas prisa por cenar.
+  - key: es-silbo-gomero
+    title: "Una isla donde se habla silbando"
+    source: "Coco"
+    photo:
+      by: "Eugen Sacalî"
+      url: "https://unsplash.com/photos/a-scenic-view-of-a-village-in-the-mountains-m7emeeXSmY8"
+      original: "https://images.unsplash.com/photo-1689633654723-82f9e26228bf?w=1440&q=85&fit=max&fm=jpg"
+    body: |
+      En La Gomera, una de las islas Canarias, hay gente que puede mandar un mensaje de una montaña a otra sin teléfono. Solo con un silbido.
+
+      Se llama silbo gomero. No es un código secreto: es español, pero silbado. El silbo cambia la voz por notas más altas y más bajas que imitan las vocales y las consonantes. Con los dedos en la boca, un buen silbador se oye a varios kilómetros.
+
+      La isla está llena de barrancos profundos. Bajar y subir para llevar un recado podía tomar horas, y el silbido cruzaba el valle en segundos.
+
+      Hace unos años, casi nadie lo aprendía. Desde 1999 se enseña en las escuelas de la isla, y en 2009 la UNESCO lo declaró patrimonio de la humanidad. Hoy muchos niños gomeros saben silbar su nombre.
+en:
+  - key: en-ok
+    title: "How «OK» took over the world"
+    source: "Coco"
+    photo:
+      by: "Christina Victoria Craft"
+      url: "https://unsplash.com/photos/black-typewriter-in-close-up-photography-6B1Ml7L0Db8"
+      original: "https://images.unsplash.com/photo-1592318767925-9a75e8432553?w=1440&q=85&fit=max&fm=jpg"
+    body: |
+      It might be the most used word on the planet, and it started as a joke.
+
+      In 1839, newspapers in Boston loved silly abbreviations. Writers would misspell a phrase on purpose and then shorten it. «All correct» became «oll korrect», and «oll korrect» became «O.K.»
+
+      Most of those jokes disappeared within a few years. This one didn't. A presidential campaign picked it up, telegraph operators found it handy, and soon people were saying it out loud.
+
+      Today you can hear «OK» in Tokyo, Lagos and Buenos Aires. It can mean yes, fine, I understand, or simply let's move on. Not bad for a typo.
+  - key: en-doubt
+    title: "Why is there a «b» in «doubt»?"
+    source: "Coco"
+    photo:
+      by: "Mick Haupt"
+      url: "https://unsplash.com/photos/a-close-up-of-an-open-book-with-words-on-it-24eKMfsUMoI"
+      original: "https://images.unsplash.com/photo-1695238666189-7b681b8ffadb?w=1440&q=85&fit=max&fm=jpg"
+    body: |
+      Nobody says the «b» in «doubt». Nobody ever did. So who put it there?
+
+      In the Middle Ages, the English word was «doute», borrowed from French. It was spelled the way it sounded. Then, in the 1500s, scholars fell in love with Latin. They knew «doute» came from the Latin «dubitare», and they wanted the spelling to show it. So they added a «b».
+
+      They did the same with «debt», from «debitum», and with the «p» in «receipt». The sound never changed, but the spelling did, and it stayed.
+
+      Sometimes they even got it wrong. The «s» in «island» was added because people thought it came from the Latin «insula». It didn't. It came from an old English word with no «s» at all.
+  - key: en-arvo
+    title: "See you this arvo: how Australians shorten everything"
+    source: "Coco"
+    photo:
+      by: "Queensland, Australia"
+      url: "https://unsplash.com/photos/surfer-on-wave-with-city-skyline-9P5xjNzkoGU"
+      original: "https://images.unsplash.com/photo-1789758612468-85e85fc55e26?w=1440&q=85&fit=max&fm=jpg"
+    body: |
+      If an Australian invites you to a «barbie» this «arvo», bring sunscreen. You're going to a barbecue this afternoon.
+
+      Australians love to cut words short and add an «-o» or an «-ie» at the end. Breakfast is «brekkie». Sunglasses are «sunnies». A gas station is a «servo», a paramedic is an «ambo», and McDonald's is simply «Macca's».
+
+      It isn't laziness. These words sound friendly and relaxed, and they make everyday life feel a little less formal. Even politicians use them on television.
+
+      The trick also works with names. Someone called Barry might become «Bazza», and Sharon becomes «Shazza». If an Australian gives you a nickname, take it as a good sign: you're one of the mates now.
+fr:
+  - key: fr-baguette
+    title: "Pourquoi l'UNESCO protège la baguette"
+    source: "Coco"
+    photo:
+      by: "Amin Zabardast"
+      url: "https://unsplash.com/photos/a-pile-of-bread-sitting-on-top-of-a-wooden-table-TM4lD0quDeU"
+      original: "https://images.unsplash.com/photo-1723985004477-0e11c5a75349?w=1440&q=85&fit=max&fm=jpg"
+    body: |
+      En France, on achète environ six milliards de baguettes par an. Le matin, à midi ou juste avant le dîner, il y a souvent une petite queue devant la boulangerie.
+
+      Une vraie baguette a peu d'ingrédients : de la farine, de l'eau, du sel et de la levure. Le secret est dans le temps et dans les mains du boulanger.
+
+      En 2022, l'UNESCO a inscrit le savoir-faire artisanal de la baguette au patrimoine culturel immatériel de l'humanité. Ce n'est pas le pain lui-même qui est protégé, mais les gestes et la culture autour de lui : les boulangeries de quartier, le « Une baguette, s'il vous plaît », le pain sous le bras.
+
+      Et vous, vous mangez le bout de la baguette sur le chemin du retour ?
+  - key: fr-magasiner
+    title: "Au Québec, on ne fait pas du shopping : on magasine"
+    source: "Coco"
+    photo:
+      by: "Moise M"
+      url: "https://unsplash.com/photos/a-group-of-people-at-a-farmers-market-BGTmyYRQQO4"
+      original: "https://images.unsplash.com/photo-1656996955108-a998b92fca16?w=1440&q=85&fit=max&fm=jpg"
+    body: |
+      À Montréal, on ne fait pas du shopping le week-end. On magasine pendant la fin de semaine.
+
+      Au Québec, entouré de millions d'anglophones, le français s'est souvent battu pour garder ses propres mots. On écrit un courriel, pas un e-mail. On cherche du stationnement, pas un parking. Et sur les panneaux rouges de la route, on lit « ARRÊT », pas « STOP ».
+
+      Certains mots ont simplement gardé un sens plus ancien. Au Québec, on déjeune le matin, on dîne à midi et on soupe le soir, comme on le faisait autrefois en France.
+
+      Et si un Québécois vous présente sa blonde, ne regardez pas ses cheveux. C'est sa copine. Elle peut très bien être brune.
+  - key: fr-verlan
+    title: "Le verlan, ou l'art de parler à l'envers"
+    source: "Coco"
+    photo:
+      by: "Is@ Chessyca"
+      url: "https://unsplash.com/photos/a-wall-with-graffiti-ESZPL9O6PXc"
+      original: "https://images.unsplash.com/photo-1664649930851-d23a10370a6c?w=1440&q=85&fit=max&fm=jpg"
+    body: |
+      Dans les rues de Paris, une femme peut devenir une « meuf », et quelque chose de fou peut être « ouf ». C'est du verlan.
+
+      Le mot lui-même est un exemple : « verlan » vient de « l'envers ». On coupe le mot en syllabes, on les inverse, et parfois on change un peu le son. « Louche » devient « chelou », « lourd » devient « relou », « merci » devient « cimer ».
+
+      Au début, le verlan servait à parler sans être compris des adultes ou de la police. Aujourd'hui, beaucoup de ces mots sont dans les chansons, les films et même dans le dictionnaire.
+
+      Et quand un mot en verlan devient trop connu, il arrive qu'on le retourne encore une fois : « meuf » est parfois devenu « feumeu ».
+pt:
+  - key: pt-saudade
+    title: "Saudade, a palavra que não cabe em outra língua"
+    source: "Coco"
+    photo:
+      by: "Jameson Berrios"
+      url: "https://unsplash.com/photos/silhouetted-people-watch-a-sailboat-and-bridge-at-sunset-zuETF2c9vm0"
+      original: "https://images.unsplash.com/photo-1782529651882-581220d7f9d0?w=1440&q=85&fit=max&fm=jpg"
+    body: |
+      Dizem que «saudade» não tem tradução. Não é bem tristeza, nem só lembrança. É sentir falta de alguém, de um lugar ou de um tempo, com carinho.
+
+      Você pode ter saudade da sua avó, da comida da sua mãe ou daquela viagem com os amigos. Às vezes, dá até saudade de algo que ainda não aconteceu.
+
+      No Brasil, as pessoas dizem «estou com saudade de você» ou, mais curto, «saudade!». Em Portugal, o fado canta a saudade há quase dois séculos.
+
+      Não é uma palavra pesada. Quem sente saudade sabe que aquilo foi bom.
+  - key: pt-tordesilhas
+    title: "Por que o Brasil fala português?"
+    source: "Coco"
+    photo:
+      by: "Michael Douglas"
+      url: "https://unsplash.com/photos/a-cobblestone-street-lined-with-tall-buildings-6K4yFEdOjcw"
+      original: "https://images.unsplash.com/photo-1708397586120-4a748e7f6594?w=1440&q=85&fit=max&fm=jpg"
+    body: |
+      Quase toda a América do Sul fala espanhol. O Brasil, o maior país do continente, fala português. A explicação começa numa linha imaginária.
+
+      Em 1494, Portugal e Espanha assinaram o Tratado de Tordesilhas. Os dois reinos dividiram entre si as terras que ainda iam «descobrir»: o que ficasse a oeste da linha seria espanhol, e o que ficasse a leste, português.
+
+      Seis anos depois, Pedro Álvares Cabral chegou ao litoral do Brasil, do lado português da linha. Com o tempo, os colonos foram avançando muito além dela, e o Brasil cresceu até o tamanho que tem hoje.
+
+      O resultado é curioso: hoje há cerca de vinte vezes mais pessoas falando português no Brasil do que em Portugal.
+  - key: pt-apelido
+    title: "No Brasil, todo mundo tem apelido"
+    source: "Coco"
+    photo:
+      by: "Mauro Lima"
+      url: "https://unsplash.com/photos/a-group-of-people-playing-soccer-on-the-beach-at-sunset-0Y_QUx8naV0"
+      original: "https://images.unsplash.com/photo-1674739662489-4c1fe0b2996c?w=1440&q=85&fit=max&fm=jpg"
+    body: |
+      Edson Arantes do Nascimento é um dos nomes mais famosos do mundo. Mas quase ninguém o conhece assim. Para todos, ele é o Pelé.
+
+      No Brasil, os apelidos estão por toda parte. Um presidente é conhecido como Lula, uma apresentadora de TV como Xuxa, e muitos jogadores de futebol usam só o apelido na camisa: Kaká, Ronaldinho, Hulk.
+
+      Muitas vezes o apelido vem de um diminutivo: Joãozinho, Carlinhos, Ju. Outras vezes vem de uma história de infância que ninguém lembra direito.
+
+      Ter um apelido não é falta de respeito. Pelo contrário: quer dizer que as pessoas gostam de você. Se no Brasil alguém começar a te chamar por outro nome, pode sorrir. Você foi adotado.
+it:
+  - key: it-mani
+    title: "Perché gli italiani parlano con le mani"
+    source: "Coco"
+    photo:
+      by: "Natalia Marcelewicz"
+      url: "https://unsplash.com/photos/two-women-standing-on-a-street-corner-talking-to-each-other-0LMuQOwZozk"
+      original: "https://images.unsplash.com/photo-1736081369168-1df3281ffb5c?w=1440&q=85&fit=max&fm=jpg"
+    body: |
+      In Italia si parla anche con le mani. Non è solo un modo di dire: molti gesti hanno un significato preciso, e tutti lo capiscono.
+
+      Le dita unite verso l'alto, con la mano che va su e giù, vogliono dire «ma che vuoi?» o «ma cosa dici?». Un dito che gira sulla guancia vuol dire che qualcosa è buonissimo. La mano aperta sotto il mento che va avanti significa «non m'importa».
+
+      Alcuni studiosi ne hanno contati più di duecentocinquanta. I bambini li imparano prima di leggere.
+
+      Se guardi un film italiano, prova a togliere l'audio per un minuto. Capirai più di quanto pensi.
+  - key: it-caffe
+    title: "Il caffè al bar: le regole che nessuno ti spiega"
+    source: "Coco"
+    photo:
+      by: "René Porter"
+      url: "https://unsplash.com/photos/white-ceramic-mug-under-espresso-maker-SLfK1XEKios"
+      original: "https://images.unsplash.com/photo-1561336259-8e184afdc27d?w=1440&q=85&fit=max&fm=jpg"
+    body: |
+      In Italia, se chiedi «un caffè», ti danno un espresso. Piccolo, forte, e da bere in piedi.
+
+      Al bar, molti italiani non si siedono: bevono il caffè al banco in un paio di minuti, salutano e vanno via. Al tavolo, in molti posti, lo stesso caffè costa di più. In alcuni bar si paga prima alla cassa e poi si dà lo scontrino al barista.
+
+      Il cappuccino ha i suoi orari. È una cosa da colazione, e quasi nessuno lo ordina dopo pranzo o dopo cena.
+
+      A Napoli c'è anche il «caffè sospeso»: paghi due caffè, ne bevi uno, e l'altro resta pagato per chi non può permetterselo. Un piccolo regalo a uno sconosciuto.
+  - key: it-in-bocca-al-lupo
+    title: "«In bocca al lupo!» E tu cosa rispondi?"
+    source: "Coco"
+    photo:
+      by: "Toby Christopher"
+      url: "https://unsplash.com/photos/a-lone-wolf-standing-in-the-middle-of-a-forest-0LBz-24B0ew"
+      original: "https://images.unsplash.com/photo-1694112867341-8a2087c50c64?w=1440&q=85&fit=max&fm=jpg"
+    body: |
+      Prima di un esame o di un colloquio di lavoro, un amico italiano non ti dirà «buona fortuna». Ti dirà: «In bocca al lupo!»
+
+      Non devi ringraziare. La risposta giusta è «Crepi!», cioè «che il lupo muoia». È un po' come dire che il pericolo non ti fa paura.
+
+      Molti pensano che l'espressione venga dai cacciatori: augurare fortuna portava sfortuna, quindi si augurava il contrario. Altri dicono che la lupa porta i suoi cuccioli in bocca per proteggerli, e quindi essere «in bocca al lupo» è stare al sicuro.
+
+      Oggi chi ama gli animali a volte risponde «Viva il lupo!». In ogni caso, se qualcuno te lo dice, vuol dire che fa il tifo per te.
+de:
+  - key: de-rindfleisch
+    title: "Das längste Wort, das es nicht mehr gibt"
+    source: "Coco"
+    photo:
+      by: "Christian Lue"
+      url: "https://unsplash.com/photos/clear-glass-dome-building-seWsl9kjkW8"
+      original: "https://images.unsplash.com/photo-1578548052647-c9985883f37d?w=1440&q=85&fit=max&fm=jpg"
+    body: |
+      Im Deutschen kann man Wörter aneinanderhängen wie Wagen an einen Zug. Aus «Hand» und «Schuh» wird «Handschuh». Aus «kühl» und «Schrank» wird «Kühlschrank».
+
+      Manchmal wird der Zug sehr lang. 1999 bekam ein Gesetz in Mecklenburg-Vorpommern diesen Namen: «Rindfleischetikettierungsüberwachungsaufgabenübertragungsgesetz». 63 Buchstaben. Es ging um die Kontrolle der Etiketten auf Rindfleisch.
+
+      2013 wurde das Gesetz abgeschafft, weil sich die Regeln der EU geändert hatten. Damit verschwand auch eines der längsten Wörter, die je in einem offiziellen Text standen.
+
+      Keine Angst: Wenn du die Teile kennst, verstehst du meistens das ganze Wort. Und im Alltag reichen fast immer zwei oder drei Wagen.
+  - key: de-kaffee-und-kuchen
+    title: "Kaffee und Kuchen: die heilige Stunde am Nachmittag"
+    source: "Coco"
+    photo:
+      by: "Oksana Demenko"
+      url: "https://unsplash.com/photos/coffee-and-cake-on-a-wooden-table-or1Vq7Vy-7w"
+      original: "https://images.unsplash.com/photo-1770729922882-737af20873b0?w=1440&q=85&fit=max&fm=jpg"
+    body: |
+      Sonntag, kurz nach drei. In vielen deutschen Wohnungen steht jetzt eine Kanne Kaffee auf dem Tisch, und daneben ein Kuchen.
+
+      «Kaffee und Kuchen» ist mehr als ein Snack. Die Familie kommt zusammen, die Großeltern sind da, und man redet über die Woche. Oft gibt es Apfelkuchen, Käsekuchen oder eine Schwarzwälder Kirschtorte mit viel Sahne.
+
+      Früher war Kaffee teuer, und der Kuchen am Sonntag war etwas Besonderes. Die Tradition ist geblieben, auch wenn heute viele den Kuchen beim Bäcker kaufen.
+
+      Wenn du am Sonntagnachmittag eingeladen wirst, bring keinen Wein mit. Bring lieber Appetit mit.
+  - key: de-fernweh
+    title: "Fernweh: Heimweh nach Orten, an denen du nie warst"
+    source: "Coco"
+    photo:
+      by: "VINCENZO INZONE"
+      url: "https://unsplash.com/photos/red-train-crosses-a-stone-viaduct-in-the-mountains-Q_gcvVqfYzA"
+      original: "https://images.unsplash.com/photo-1756068834929-8ac6c108ed52?w=1440&q=85&fit=max&fm=jpg"
+    body: |
+      Heimweh kennen viele: Man ist weit weg und vermisst sein Zuhause. Aber die Deutschen haben auch ein Wort für das Gegenteil.
+
+      Fernweh ist der Wunsch, weit weg zu sein. Du sitzt im Büro, draußen regnet es, und plötzlich denkst du an Meer, an Berge, an einen Zug, der irgendwohin fährt. Das ist Fernweh.
+
+      Das Wort ist ganz einfach gebaut: «fern» heißt weit weg, und «Weh» ist ein Schmerz. Ein Schmerz nach der Ferne.
+
+      Im Englischen sagt man oft «wanderlust», auch ein deutsches Wort. Aber auf Deutsch klingt Fernweh ehrlicher: Es geht nicht nur um Lust aufs Reisen. Es tut ein bisschen weh, nicht dort zu sein.

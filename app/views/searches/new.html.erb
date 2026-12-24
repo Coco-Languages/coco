@@ -7,11 +7,13 @@
     El #search-page es el .home entero: la cabeza de la respuesta (SearchStreamsController) cambia lo de
     adentro, y si la IA falla después, se reemplaza el .home completo (Michael, revisión de coco#89). %>
 <% content_for :home, true %>
-<% searching = params[:word].present? || params[:context].present? || params[:focus].present? %>
+<% searching = params[:word].present? || @context.present? || params[:focus].present? %>
 <% pct = ->(done, total) { total.positive? ? [(100.0 * done / total).round, 100].min : 0 } %>
 <div class="home cc-on-image aidict-page <%= "home--searching" if searching %>" id="search-page" data-controller="home carousel" data-carousel-seconds-value="30">
   <div class="home-photos" aria-hidden="true">
-    <% %w[home-1.webp home-2.webp home-3.webp home-landscape.webp].each_with_index do |photo, i| %>
+    <%# de la más clara a la más oscura (Michael, 24/12/2026: al entrar, primero las claras; la noche
+        estrellada, que iba primera, al final). Brillo medio: 120, 100, 92, 64 %>
+    <% %w[home-3.webp home-2.webp home-landscape.webp home-1.webp].each_with_index do |photo, i| %>
       <%= image_tag photo, alt: "", class: ["home-photo", ("is-shown" if i.zero?)], decoding: "async", data: { carousel_target: "photo" } %>
     <% end %>
   </div>
@@ -27,6 +29,8 @@
     <%= link_to root_path(focus: 1), class: "home-trigger cc-field cc-field-search", data: { action: "home#openSearch" } do %>
       <span class="cc-field-box"><span class="home-trigger-text"><%= t(".search.trigger") %></span><%= icon("search") %></span>
     <% end %>
+
+    <%= render "searches/explore" %>
 
     <section class="home-streak" aria-label="<%= t(".streak.title") %>">
       <div class="cc-panel-head">
@@ -49,8 +53,8 @@
     <section class="cc-panel cc-panel-glass home-today" aria-label="<%= t(".today.title") %>">
       <h2 class="cc-panel-title"><%= t(".today.title") %></h2>
 
-      <%# Entender: las palabras nuevas de hoy contra tu meta; abre la búsqueda %>
-      <%= link_to root_path(focus: 1), class: "home-row", data: { action: "home#openSearch" } do %>
+      <%# Entender: las palabras nuevas de hoy contra tu meta; abre Leer (Michael, 20/12) %>
+      <%= link_to new_content_path, class: "home-row" do %>
         <span class="cc-progress cc-progress-sky">
           <span class="cc-progress-head"><span><%= t(".today.understand") %></span><b><%= @activity.new_words_count %>/<%= @activity.new_words_goal %></b></span>
           <span class="cc-progress-track" role="progressbar" aria-label="<%= t(".today.understand_aria") %>" aria-valuemin="0" aria-valuemax="<%= @activity.new_words_goal %>" aria-valuenow="<%= [@activity.new_words_count, @activity.new_words_goal].min %>" aria-valuetext="<%= @activity.new_words_count %>/<%= @activity.new_words_goal %>"><span class="cc-progress-fill" style="width: <%= pct.(@activity.new_words_count, @activity.new_words_goal) %>%"></span></span>

@@ -12,6 +12,11 @@ if ENV["SENTRY_DSN"].present?
     config.breadcrumbs_logger = [ :active_support_logger, :http_logger ]
     # Sin datos personales (IP, cookies, emails): el contexto es el id de usuario, nada más.
     config.send_default_pii = false
+    # La URL de la petición, sin la llave de una definición compartida (share_link_logs.rb).
+    config.before_send = lambda do |event, _hint|
+      event.request.url = ShareLinkLogs.hide(event.request.url) if event.request
+      event
+    end
     # Solo errores, sin trazas de rendimiento (para no gastar la cuota gratis).
     config.traces_sample_rate = 0.0
     # Errores que no son nuestros: un cliente que corta el stream.

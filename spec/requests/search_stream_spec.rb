@@ -18,7 +18,9 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     head, visit = response.body.split("</turbo-stream>").first(2)
     expect(head).to include('action="update"', 'target="search-page"', "test gloss for llevar", "Gap in your map")
     expect(head).not_to include("significado de prueba") # el matiz no va en la cabeza
-    expect(visit).to include('action="visit"', "url=\"#{term_path(term, buscado: 'llevar')}\"")
+    url = term_path(term, buscado: "llevar", respuesta: term.ai_responses.sole.id) # la respuesta exacta de esta búsqueda
+    expect(visit).to include('action="visit"', "url=\"#{ERB::Util.h(url)}\"")
+    expect(visit).not_to include("visit-action") # una búsqueda a mano avanza en el historial
   end
 
   it "una respuesta que llega entera (sin cabeza antes) igual se muestra en capas" do
@@ -26,7 +28,7 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     term = CapturedTerm.last
     post "/buscar/vivo", params: { word: "llevar", context: "Llevo dos horas esperando.", mode: "meaning" } # reciclada
     expect(response.body).not_to include('target="search-page"') # sin cabeza
-    expect(response.body).to include("url=\"#{ERB::Util.h(term_path(term, buscado: 'llevar', de_una: 1))}\"")
+    expect(response.body).to include("url=\"#{ERB::Util.h(term_path(term, buscado: 'llevar', de_una: 1, respuesta: term.ai_responses.sole.id))}\"")
 
     get term_path(term, buscado: "llevar", de_una: 1)
     expect(Nokogiri::HTML(response.body).at_css(".aidict-result")["data-controller"]).to eq("langview layered")
@@ -146,6 +148,52 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     expect(Rails.error).to receive(:report).with(an_instance_of(NoMethodError), handled: false)
     post "/buscar/vivo", params: { word: "llevar" }
     expect(response.body).to include("search-answer", "The search failed")
+  end
+
+  # Revisión de Michael a coco#90: buscar A, luego B, luego A otra vez reusa la fila de A (no inserta),
+  # que no es la última. La página debe mostrar la oración de A y sacar las cartas de A.
+  it "A → B → A: la página usa la respuesta exacta de esta búsqueda" do
+    a = "Llevo dos horas esperando."
+    b = "Me llevé el libro a casa."
+    post "/buscar/vivo", params: { word: "llevar", context: a, mode: "meaning" }
+    term = CapturedTerm.last
+    first = term.ai_responses.sole
+    # B en la misma entrada, más nueva que A
+    term.ai_responses.create!(response_json: first.response_json, meta: first.meta.merge("context_sentence" => b, "lookup_key" => "b"),
+                              created_at: 1.minute.from_now)
+    # A otra vez: CaptureSearch reusa la fila de A (no inserta) y el visit lleva SU id
+    post "/buscar/vivo", params: { word: "llevar", context: a, mode: "meaning" }
+    expect(term.ai_responses.count).to eq(2)
+    url = CGI.unescapeHTML(response.body[/url="([^"]+)"/, 1])
+    expect(url).to include("respuesta=#{first.id}")
+
+    get url
+    page = Nokogiri::HTML(response.body)
+    expect(page.at_css(".aidict-your-sentence").text).to include(a)
+    expect(page.at_css(".aidict-your-sentence").text).not_to include(b)
+    expect(page.at_css("form.aidict-read-this-form input[name='content[body]']")["value"]).to eq(a)
+    expect(page.at_css("a[href*='/carta']")["href"]).to include("respuesta=#{first.id}")
+
+    # una respuesta de otra entrada no se usa: vuelve a lo de siempre
+    other = CapturedTerm.create!(user: create(:user), language: term.language, term: "otra")
+    stranger = other.ai_responses.create!(response_json: {}, meta: { "context_sentence" => "ajena" })
+    get term_path(term, buscado: "llevar", respuesta: stranger.id)
+    expect(response.body).not_to include("ajena")
+  end
+
+  it "desde Consumir: guarda de qué contenido salió (solo si está en tu biblioteca y es de tu idioma) y reemplaza el paso en el historial" do
+    mine = create(:content, user: user, language: role.language, body: "Llevo dos horas esperando.")
+    theirs = create(:content, user: create(:user), language: role.language, body: "Llevo dos horas esperando.")
+    other_language = create(:content, user: user, language: create(:language, :francés), body: "J'attends depuis deux heures.")
+
+    post "/buscar/vivo", params: { word: "llevar", context: "Llevo dos horas esperando.", mode: "meaning", contenido: mine.id, reemplazar: 1 }
+    expect(AiResponse.last.content).to eq(mine)
+    expect(response.body).to include('visit-action="replace"')
+
+    [ theirs, other_language ].each_with_index do |text, i|
+      post "/buscar/vivo", params: { word: "llevar", context: "Otra oración #{i}.", mode: "meaning", contenido: text.id }
+      expect(AiResponse.last.content_id).to be_nil
+    end
   end
 end
 

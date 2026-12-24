@@ -38,10 +38,10 @@ class CaptureSearch
     term = find_or_capture(answer.data, answer.sense)
     # nil también si ya lo habías consultado sin capturar (para un amigo): ahora sí es tuyo
     if answer.response.captured_term_id.nil?
-      answer.response.update!(captured_term: term)
+      answer.response.update!(captured_term: term, content_id: @params[:content_id])
     elsif answer.response.captured_term_id != term.id
       # tu consulta de antes quedó en otra entrada: esta también necesita su respuesta
-      answer.response = answer.response.dup.tap { |copy| copy.update!(captured_term: term, response_json: answer.data) }
+      answer.response = answer.response.dup.tap { |copy| copy.update!(captured_term: term, response_json: answer.data, content_id: @params[:content_id]) }
     end
     term
   end
