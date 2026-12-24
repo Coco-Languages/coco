@@ -9,6 +9,118 @@ fr:
     pt: Portugais
     it: Italien
     de: Allemand
+  onboarding:
+    back: Retour
+    continue: Continuer
+    done: C'est bon
+    tags:
+      expression: Expression
+      noun: Nom
+      verb: Verbe
+    welcome:
+      in_chat: Dans un chat
+      in_show: Dans une série
+      in_song: Dans une chanson
+      title_lead: Apprends avec ce que tu
+      title_word: vis déjà
+      body: Chansons, séries, chats. Ce que tu croises devient ce que tu apprends.
+      signup: Créer un compte
+      login: J'ai déjà un compte
+    show:
+      progress: Progression de l'accueil
+      now_playing: En écoute
+      native:
+        overline: Avant de commencer
+        title: Quelle est ta langue ?
+        body: On te raconte tout dans ta langue.
+      world:
+        title_lead: Une langue s'apprend dans son
+        title_word: monde
+        body: Dans les chansons, les séries et les conversations avec de vraies personnes. C'est là qu'elle reste vraiment.
+      learn:
+        title: Quelle langue veux-tu apprendre ?
+        body: Pour l'instant, l'anglais et l'espagnol.
+        yours: Ta langue
+        more: Plus de langues
+        soon: Bientôt
+      escape:
+        title_lead: Dans la vraie vie, les mots
+        title_word: s'échappent
+        body: Tu entends quelque chose dans une chanson ou une série, ça te plaît… et le lendemain, c'est parti.
+      catch:
+        cards: 3 nouvelles cartes
+        title_lead: Coco rassemble
+        title_word: tout
+        title_end: ce que tu croises
+        body: "Un mot d'une chanson, quelque chose que tu n'as pas su dire : tu le gardes au même endroit, ton coco, pour qu'il ne se perde pas."
+      level:
+        title_lead: Comment va ton
+        title_end: " ?"
+        body: Comme ça, Coco sait quels mots te servent le plus maintenant.
+        label: Niveau
+        pill: "Niveau %{n} · %{cefr}"
+        note: Tu peux le changer quand tu veux.
+        names: [Je pars de zéro, Je connais les bases, Je me présente, Je me débrouille, Je me fais comprendre, Je converse, Je suis n'importe quelle conversation, Presque courant, Courant, Comme un natif]
+      day:
+        title: Une journée avec Coco
+        body: Trois étapes. Fais glisser pour les voir.
+        understand: Consommer
+        understand_text: Lis ou écoute quelque chose de réel qui te plaît. Touche ce que tu ne comprends pas.
+        communicate: Communiquer
+        speaking_soon: Parler, bientôt
+        communicate_text: "Écris quelque chose à toi. Un trou ou une erreur ? C'est comme ça qu'on apprend : ça devient une carte."
+        coco_note: "Coco : au passé, « %{fix} »."
+        review: Réviser
+        review_text: Quelques minutes avec les cartes du jour. Pas une de plus.
+      magic:
+        remember: "Ta mémoire"
+        today: Aujourd'hui
+        day1: "1 jour"
+        week1: "1 semaine"
+        month1: "1 mois"
+        time: "temps"
+        legend_edge: "Juste avant de l’oublier : c’est là que Coco te la montre"
+        legend_forget: "Ce qui se passerait sans la réviser"
+        yours: Il est à toi
+        title_lead: Tu révises juste avant
+        title_word: d'oublier
+        body: "Coco te montre chaque carte juste quand tu es sur le point de l’oublier. À chaque révision, tu mets plus de temps à arriver à ce point, alors tu révises de moins en moins."
+      daily:
+        title_lead: Un peu, mais
+        title_word: chaque jour
+        body_html: "Un peu chaque jour vaut mieux que beaucoup de temps en temps : quelque chose à %{understand}, quelque chose à %{communicate} et tes cartes du jour."
+        understand: consommer
+        communicate: communiquer
+        per_day: nouveaux mots par jour
+        slider: Nouveaux mots par jour
+        your_day: Ta journée te prend
+        understand_min: "Consommer %{n} min"
+        communicate_min: "Communiquer %{n} min"
+        review_min: "Réviser %{n} min"
+        note: C'est ton objectif du jour sur l'accueil. Tu le changes quand tu veux.
+      applang:
+        overline: Une dernière chose
+        title: Tu veux Coco en %{language} ?
+        body: Si tu le lis déjà facilement, c'est de la pratique en plus toute la journée.
+        preview: Ton accueil ressemblerait à ça
+        switch: "Coco en %{language}"
+        switch_label: Coco dans la langue que tu apprends
+        advanced: On l'a activé parce que ton niveau est avancé.
+        change: Tu le changes quand tu veux dans le menu de l'accueil.
+    create:
+      check: Vérifie ta langue et celle que tu apprends.
+    first_card:
+      overline: Ta première carte
+      title_lead: Tu as déjà ton premier
+      title_word: mot
+      body: Garde-le comme ta première carte et révise-le dès aujourd'hui.
+      per_day:
+        one: 1 mot par jour
+        other: "%{count} mots par jour"
+      add: Ajouter ma première carte
+      skip: Je connais déjà cette expression
+    create_first_card:
+      added: "Ta première carte est dans ton paquet. Au suivant : cherche quelque chose que tu veux comprendre aujourd'hui."
   nav:
     main: Principale
     study_now: Étudier maintenant
@@ -23,6 +135,8 @@ fr:
     soon: Bientôt
   sessions:
     new:
+      title: "Ravi de te revoir"
+      body: "Connecte-toi et on reprend où tu t'étais arrêté."
       preview: "Aperçu : connecte-toi avec %{email} / %{password}. Les données sont fictives et les recherches donnent une réponse toute faite."
       email: e-mail
       password: mot de passe
@@ -33,22 +147,24 @@ fr:
       invalid: E-mail ou mot de passe incorrect.
   registrations:
     new:
-      title: Créer un compte
-      name: ton nom
-      email: e-mail
-      password: mot de passe
-      native: Ta langue
-      learning: Tu apprends
-      level: Ton niveau
-      level_unknown: Je ne sais pas encore
-      invite_code: code d'invitation
+      title: Crée ton compte
+      body: Juste l'essentiel. Le reste, tu le choisis dans un instant.
+      name: Prénom
+      name_placeholder: Ana
+      email: E-mail
+      email_placeholder: toi@email.com
+      password: Mot de passe
+      password_placeholder: 8 caractères minimum
+      show: Afficher
+      hide: Masquer
+      invite_code: Code d'invitation
+      invite_placeholder: COCO-0000
+      invite_help: Il est dans l'e-mail avec ton invitation.
       submit: Créer un compte
       submitting: Création…
       have_account: J'ai déjà un compte
     create:
       bad_invite: Ce code d'invitation ne marche pas.
-      same_language: La langue que tu apprends doit être différente de la tienne.
-      check_data: Vérifie tes informations.
   searches:
     explore:
       title: "Continue d'explorer"

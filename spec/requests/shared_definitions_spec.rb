@@ -163,7 +163,7 @@ RSpec.describe "Definiciones compartidas", type: :request do
       get "/registro", params: { d: shared.token, i: invitation.token }
       post "/registro", params: { d: shared.token, i: invitation.token, name: "Amigo", email: "amigo@example.com",
                                   password: "secreto123", native: "es", learning: "en" }
-      expect(response).to redirect_to("/d/#{shared.token}")
+      expect(response).to redirect_to("/bienvenida?learn=en&native=es") # la bienvenida (coco#96); al terminar, la definición
 
       expect(log.string).to include('Started GET "/d/[FILTERED]', 'Started POST "/d/[FILTERED]/invitacion"', "/d/[FILTERED]?nuevo=1")
       tokens = SharedDefinition.pluck(:token) + Invitation.pluck(:token)
@@ -184,10 +184,10 @@ RSpec.describe "Definiciones compartidas", type: :request do
       expect(response).to have_http_status(:not_found)
     end
 
-    it "sin invitación, el link no salta el código de invitación (solo preelige los idiomas)" do
+    it "sin invitación, el link no salta el código de invitación (solo preelige los idiomas en la bienvenida)" do
       ENV["INVITE_CODE"], previous = "coco-amigos", ENV["INVITE_CODE"]
       get "/registro", params: { d: shared.token }
-      expect(response.body).to include("invite_code", '<option selected="selected" value="es">')
+      expect(response.body).to include("invite_code", %(name="d" id="d" value="#{shared.token}"))
 
       post "/registro", params: { d: shared.token, name: "Amigo", email: "amigo@example.com", password: "secreto123",
                                   native: "es", learning: "en" }
@@ -276,7 +276,11 @@ RSpec.describe "Definiciones compartidas", type: :request do
 
       signup(email: "amigo@example.com", d: shared.token, i: invitation.token)
       friend = User.find_by(email: "amigo@example.com")
-      expect(response).to redirect_to("/d/#{shared.token}")
+      # primero la bienvenida (coco#96), con los idiomas de la definición preelegidos; al terminar, la definición
+      expect(response).to redirect_to("/bienvenida?learn=#{shared.language.code}&native=#{shared.native_language.code}")
+      get response.location
+      expect(response.body).to include(%(value="#{shared.language.code}"))
+      expect(session[:after_onboarding]).to eq("/d/#{shared.token}")
       expect(invitation.reload).to have_attributes(redeemed_by_id: friend.id)
       expect(invitation.redeemed_at).to be_present
 

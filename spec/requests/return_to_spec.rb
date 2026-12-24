@@ -11,7 +11,7 @@ RSpec.describe "Volver a la página pedida tras entrar", type: :request do
 
   it "al entrar, vuelve a la URL del Atajo con sus parámetros" do
     get "/?focus=context&word=milagro"
-    expect(response).to redirect_to("/entrar")
+    expect(response).to redirect_to("/hola") # la portada de la bienvenida
 
     post "/entrar", params: { email: "paco@example.com", password: "secreto123" }
     expect(response).to redirect_to("/?focus=context&word=milagro")
@@ -30,12 +30,14 @@ RSpec.describe "Volver a la página pedida tras entrar", type: :request do
     expect(response).to redirect_to("/")
   end
 
-  it "al crear cuenta, también vuelve ahí" do
+  it "al crear cuenta, también vuelve ahí, después de la bienvenida" do
     previous = ENV["INVITE_CODE"]
     ENV["INVITE_CODE"] = "coco-amigos"
     get "/?go=1&word=milagro&context=fue%20un%20milagro"
-    post "/registro", params: { name: "Ana", email: "ana@example.com", password: "secreto123",
-                                native: "en", learning: "es", fluency_level: "3", invite_code: "coco-amigos" }
+    post "/registro", params: { name: "Ana", email: "ana@example.com", password: "secreto123", invite_code: "coco-amigos" }
+    expect(response).to redirect_to("/bienvenida")
+    post "/bienvenida", params: { native: "en", learn: "es", level: "3", daily_new_words_goal: "7", app_in_target: "0" }
+    post "/bienvenida/primera-carta"
     expect(response).to redirect_to("/?go=1&word=milagro&context=fue%20un%20milagro")
   ensure
     ENV["INVITE_CODE"] = previous

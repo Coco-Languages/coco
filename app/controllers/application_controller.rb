@@ -11,6 +11,7 @@ class ApplicationController < ActionController::Base
 
   around_action :switch_locale
   before_action :require_login
+  before_action :require_onboarding
   around_action :use_time_zone
   before_action :tag_error_reports
   helper_method :current_user, :current_language
@@ -67,7 +68,13 @@ class ApplicationController < ActionController::Base
 
     # El Atajo de iOS abre /?word=...&context=...: tras entrar, volver ahí con los parámetros.
     session[:return_to] = request.fullpath if request.get? && request.format.html?
-    redirect_to login_path
+    # quien llega a la app sin cuenta ve primero la portada de la bienvenida (Paco, Bienvenida v4)
+    redirect_to request.path == "/" ? welcome_path : login_path
+  end
+
+  # Una cuenta nueva aún no eligió idiomas ni nivel: primero la bienvenida (OnboardingController).
+  def require_onboarding
+    redirect_to onboarding_path if current_user && current_language.nil? && request.format.html?
   end
 
   # Inicia sesión y devuelve adónde ir: la página que pidió antes de entrar, o la búsqueda.

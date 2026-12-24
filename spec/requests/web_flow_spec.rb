@@ -64,9 +64,11 @@ RSpec.describe "App web", type: :request do
     end
   end
 
-  it "sin sesión manda a entrar" do
+  it "sin sesión, el inicio manda a la portada y lo demás a entrar" do
     delete "/salir"
     get "/"
+    expect(response).to redirect_to("/hola")
+    get "/lista"
     expect(response).to redirect_to("/entrar")
   end
 
@@ -432,8 +434,8 @@ RSpec.describe "App web", type: :request do
       expect(response.body).to include("Idioma de la interfaz:", '<span class="aidict-locale-switch-current" aria-current="true">Español</span>')
       get "/estudiar"
       expect(response.body).to include("Terminaste por hoy")
-      # el selector está al pie de todas las páginas, no solo en la lista
-      expect(response.body).to include("Idioma de la interfaz:")
+      # Repasar es una sesión enfocada: sin pie
+      expect(response.body).not_to include("Idioma de la interfaz:")
       get "/"
       expect(response.body).to include("Idioma de la interfaz:")
     end
