@@ -1,8 +1,12 @@
 # Antes era 20261220000001_create_texts (tabla texts). Va con otra fecha para que una base que ya corrió
 # aquella (en local, mientras coco#90 no estaba mergeado) corra esta igual, sin borrar nada a mano: sus
 # textos pasan a contents + user_contents y texts se borra. En producción texts nunca existió.
+# Una base que corrió la versión intermedia de coco#90 (contents y user_contents con la fecha vieja,
+# 20261220000001, del 23/12/2026 por la tarde) ya tiene las dos tablas, iguales: no se crean otra vez.
 class CreateContents < ActiveRecord::Migration[8.0]
   def up
+    return copy_old_texts_if_any if table_exists?(:contents)
+
     create_table :contents, comment: "Algo que se consume o se produce en un idioma (Michael, 23/12/2026: Coco es multimedia). Hoy, el texto que pegas en Consumir (una letra, un artículo, un chat); más adelante, la transcripción de un audio o video. Es compartible: la relación de cada persona con él va en user_contents, así que tu output puede ser el input de otro sin copiar el texto" do |t|
       t.references :language, null: false, foreign_key: true, comment: "El idioma del contenido (el que se aprende con él)"
       t.references :added_by, foreign_key: { to_table: :users, on_delete: :nullify },
@@ -23,7 +27,7 @@ class CreateContents < ActiveRecord::Migration[8.0]
     add_index :user_contents, %i[user_id content_id], unique: true
     add_index :user_contents, %i[user_id created_at]
 
-    copy_old_texts if table_exists?(:texts)
+    copy_old_texts_if_any
   end
 
   def down
@@ -33,7 +37,9 @@ class CreateContents < ActiveRecord::Migration[8.0]
 
   private
 
-  def copy_old_texts
+  def copy_old_texts_if_any
+    return unless table_exists?(:texts)
+
     select_all("SELECT * FROM texts ORDER BY id").each do |text|
       content_id = select_value(<<~SQL)
         INSERT INTO contents (language_id, added_by_id, title, body, source, created_at, updated_at)
