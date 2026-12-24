@@ -6,3 +6,6 @@
 Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc
 ]
+
+# ?i= y ?d=: los tokens de una invitación y de una definición compartida (el link es la llave).
+Rails.application.config.filter_parameters += [ /\A[id]\z/ ]
