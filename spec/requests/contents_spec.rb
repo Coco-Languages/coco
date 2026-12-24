@@ -112,6 +112,9 @@ RSpec.describe "Consumir", type: :request do
     create(:content, user: user, language: create(:language, :francés), body: "Il pleut.") # otro idioma: no sale
     get "/"
     row = Nokogiri::HTML(response.body).at_css(".home-explore")
+    # primero las lecturas de Coco que faltan (las de foto, lo más invitador), después lo tuyo
+    titles = row.css(".content-card-title, .content-card-quote").map(&:text)
+    expect(titles.first(2)).to eq(samples.drop(1).map(&:title))
     links = row.css("a.content-card:not(.content-card--add)")
     expect(links.map { |c| c["href"] }).to eq(Content.inputs_of(user, language.id).map { |c| "/consumir/#{c.id}" })
     # sin título propio, un solo pedazo del texto (no la primera oración partida en título y subtítulo)
@@ -119,8 +122,8 @@ RSpec.describe "Consumir", type: :request do
     expect(links.first.at_css(".content-card-quote").text).to eq("Hoy llueve mucho en la ciudad. Me llevé el paraguas.")
     expect(links.first.at_css(".content-card-source").text).to eq("eldiario.es") # de un enlace, solo el sitio
     expect(links.last.at_css(".content-card-title").text).to eq(samples.first.title)
-    # las lecturas que faltan van después, como botones que la agregan
     expect(row.css("form .content-card-title").map(&:text)).to eq(samples.drop(1).map(&:title))
+    expect(row.at_css("form .content-card-excerpt")).to be_nil # con foto, sin pedazo del texto
   end
 
   it "Consumir es tu biblioteca: agregar algo nuevo a un toque, y las lecturas de Coco para empezar" do
@@ -131,7 +134,7 @@ RSpec.describe "Consumir", type: :request do
     expect(page.at_css(".library-add summary").text.squish).to eq("Add content")
     expect(page.at_css(".library-more summary").text).to eq("Add title and source")
     expect(page.at_css("input[type=submit]")["value"]).to eq("Start reading")
-    expect(page.css(".library-title").map(&:text)).to eq([ "Start here" ]) # nada tuyo todavía
+    expect(page.css(".library-title").map(&:text)).to eq([ "Discover" ]) # nada tuyo todavía
     expect(page.css(".content-grid .content-card-title").size).to eq(3)
 
     get "/consumir?agregar=1" # «Pega algo nuevo» del inicio: llega con el formulario abierto
@@ -140,7 +143,7 @@ RSpec.describe "Consumir", type: :request do
     post "/consumir", params: { content: { body: "Hola", title: "Mi canción" } }
     get "/consumir"
     page = Nokogiri::HTML(response.body)
-    expect(page.css(".library-title").map(&:text)).to eq([ "Your library", "From Coco" ])
+    expect(page.css(".library-title").map(&:text)).to eq([ "Discover", "Your library" ]) # primero lo invitador
     expect(page.at_css(".content-grid a.content-card .content-card-title").text).to eq("Mi canción")
   end
 
