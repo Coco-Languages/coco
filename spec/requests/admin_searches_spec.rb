@@ -24,6 +24,17 @@ RSpec.describe "Admin: búsquedas", type: :request do
     expect(response.body).to include("admin-search-path--")
   end
 
+  it "muestra también las consultas sin entrada (para un amigo), en la lista y al tocarlas" do
+    with_admins("michael@example.com")
+    post "/compartir", params: { word: "banco", context: "Fui al banco.", language: "es", native: "en" }
+    search = AiResponse.where(captured_term_id: nil).sole
+    get "/admin/busquedas"
+    expect(response.body).to include("Fui al banco.", "lookup only, no entry")
+    get "/admin/busquedas/#{search.id}"
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("banco", "Fui al banco.", "michael@example.com")
+  end
+
   it "al tocar una búsqueda muestra la entrada como la vio su dueño" do
     with_admins("michael@example.com")
     search = AiResponse.where(question: nil).last
