@@ -55,9 +55,14 @@ class Content < ApplicationRecord
     title unless untitled?
   end
 
-  # la foto de portada: hoy solo las lecturas de Coco (SampleContent) traen una
+  # la lectura de Coco de la que salió (SampleContent), si es una
+  def sample
+    SampleContent.find_by_title(title) if source == "Coco"
+  end
+
+  # la foto de portada: hoy solo las lecturas de Coco traen una
   def cover
-    SampleContent.find_by_title(title)&.cover if source == "Coco"
+    sample&.cover
   end
 
   # El texto en párrafos; cada párrafo, en piezas [tipo, texto, oración]: :word para lo que se toca

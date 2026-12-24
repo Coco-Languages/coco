@@ -333,6 +333,7 @@ en:
       source_placeholder: "Where it's from: a link or a name"
       blank: "Paste a text to read it."
     show:
+      photo: "Photo: %{name} on Unsplash"
       new: "Library"
       legend_word: Underlined
       legend: words are already in your deck.

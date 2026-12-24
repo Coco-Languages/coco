@@ -333,6 +333,7 @@ es:
       source_placeholder: "De dónde es: un enlace o un nombre"
       blank: "Pega un texto para leerlo."
     show:
+      photo: "Foto: %{name} en Unsplash"
       new: "Biblioteca"
       legend_word: así
       legend: van las palabras que ya están en tu mazo.

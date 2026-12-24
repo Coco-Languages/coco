@@ -332,6 +332,7 @@ fr:
       source_placeholder: "D'où il vient : un lien ou un nom"
       blank: "Colle un texte pour le lire."
     show:
+      photo: "Photo : %{name} sur Unsplash"
       new: "Bibliothèque"
       legend_word: Les mots soulignés
       legend: sont déjà dans ton paquet.

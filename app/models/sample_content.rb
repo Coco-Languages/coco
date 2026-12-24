@@ -7,7 +7,7 @@
 # reading_minutes, cover. Una lectura de Coco ya agregada sigue con su portada: Content#cover la busca aquí
 # por título.
 class SampleContent
-  Sample = Data.define(:key, :title, :body, :source) do
+  Sample = Data.define(:key, :title, :body, :source, :photo) do
     def display_title = title
     def excerpt(length = 160) = body.squish.truncate(length, separator: " ", omission: "…")
     def reading_minutes = Content.reading_minutes(body.split.size)
@@ -43,7 +43,7 @@ class SampleContent
 
   def self.all
     @all ||= YAML.load_file(Rails.root.join("config/sample_contents.yml")).transform_values do |samples|
-      samples.map { |s| Sample.new(key: s["key"], title: s["title"], body: s["body"].strip, source: s["source"]) }
+      samples.map { |s| Sample.new(key: s["key"], title: s["title"], body: s["body"].strip, source: s["source"], photo: s["photo"]) }
     end
   end
 end

@@ -16,4 +16,7 @@
             class: ["read-word", ("read-word--deck" if @deck_forms.include?(Lemma.key_for(piece)))] %><% else %><%= piece %><% end %><% end %></p>
     <% end %>
   </article>
+  <% if (photo = @content.sample&.photo) %>
+    <p class="read-credit"><%= link_to t(".photo", name: photo["by"]), photo["url"], target: "_blank", rel: "noopener" %></p>
+  <% end %>
 </div>

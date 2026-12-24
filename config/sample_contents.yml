@@ -6,12 +6,19 @@
 # Michael, 24/12/2026: que sean de verdad interesantes, con títulos que den curiosidad («¿Cuánto dura un
 # ahorita?»), que alguien quisiera leer hasta en su propio idioma. Un dato curioso, contado corto y claro.
 #
-# key: también nombra su portada, app/assets/images/samples/<key>.webp (foto real, elegida a mano y
-# optimizada; sin el archivo, la tarjeta usa la portada tipográfica).
+# key: también nombra su portada, app/assets/images/samples/<key>.webp (foto real elegida a mano; sin el
+# archivo, la tarjeta usa la portada tipográfica). photo: de dónde es la foto. Todas de Unsplash (licencia
+# https://unsplash.com/license: uso libre, sin obligación de dar crédito; lo damos igual al pie de la
+# lectura). Las eligió ChatGPT para Michael (24/12/2026); van recortadas a lo más 1:1 (las altas) o 3:2
+# (las anchas) alrededor del punto que sugirió, a 960 px y WebP calidad 72 (unos 80 KB cada una).
 es:
   - key: es-ahorita
     title: "¿Cuánto dura un ahorita?"
     source: "Coco"
+    photo:
+      by: "Matthew Stephenson"
+      url: "https://unsplash.com/es/fotos/una-colorida-entrada-de-taqueria-V5mN7urzwOc"
+      original: "https://images.unsplash.com/photo-1747835680062-94a22ca03ba7?w=1440&q=85&fit=max&fm=jpg"
     body: |
       En México, «ahorita» parece fácil: es «ahora» con un diminutivo. Pero nadie sabe exactamente cuánto dura.
 
@@ -23,6 +30,10 @@ es:
   - key: es-cenar-a-las-diez
     title: "¿Por qué en España se cena a las diez?"
     source: "Coco"
+    photo:
+      by: "Serhii Raskolei"
+      url: "https://unsplash.com/photos/a-brightly-lit-cafe-with-outdoor-seating-at-dusk-owFh4K745b0"
+      original: "https://images.unsplash.com/photo-1780656097878-024bce1c9e61?w=1440&q=85&fit=max&fm=jpg"
     body: |
       Quien visita España por primera vez se sorprende: los restaurantes están vacíos a las siete y llenos a las diez de la noche. ¿Los españoles comen tarde? Sí y no.
 
@@ -34,6 +45,10 @@ es:
   - key: es-silbo-gomero
     title: "Una isla donde se habla silbando"
     source: "Coco"
+    photo:
+      by: "Eugen Sacalî"
+      url: "https://unsplash.com/photos/a-scenic-view-of-a-village-in-the-mountains-m7emeeXSmY8"
+      original: "https://images.unsplash.com/photo-1689633654723-82f9e26228bf?w=1440&q=85&fit=max&fm=jpg"
     body: |
       En La Gomera, una de las islas Canarias, hay gente que puede mandar un mensaje de una montaña a otra sin teléfono. Solo con un silbido.
 
@@ -46,6 +61,10 @@ en:
   - key: en-ok
     title: "How «OK» took over the world"
     source: "Coco"
+    photo:
+      by: "Christina Victoria Craft"
+      url: "https://unsplash.com/photos/black-typewriter-in-close-up-photography-6B1Ml7L0Db8"
+      original: "https://images.unsplash.com/photo-1592318767925-9a75e8432553?w=1440&q=85&fit=max&fm=jpg"
     body: |
       It might be the most used word on the planet, and it started as a joke.
 
@@ -57,6 +76,10 @@ en:
   - key: en-doubt
     title: "Why is there a «b» in «doubt»?"
     source: "Coco"
+    photo:
+      by: "Mick Haupt"
+      url: "https://unsplash.com/photos/a-close-up-of-an-open-book-with-words-on-it-24eKMfsUMoI"
+      original: "https://images.unsplash.com/photo-1695238666189-7b681b8ffadb?w=1440&q=85&fit=max&fm=jpg"
     body: |
       Nobody says the «b» in «doubt». Nobody ever did. So who put it there?
 
@@ -68,6 +91,10 @@ en:
   - key: en-arvo
     title: "See you this arvo: how Australians shorten everything"
     source: "Coco"
+    photo:
+      by: "Queensland, Australia"
+      url: "https://unsplash.com/photos/surfer-on-wave-with-city-skyline-9P5xjNzkoGU"
+      original: "https://images.unsplash.com/photo-1789758612468-85e85fc55e26?w=1440&q=85&fit=max&fm=jpg"
     body: |
       If an Australian invites you to a «barbie» this «arvo», bring sunscreen. You're going to a barbecue this afternoon.
 
@@ -80,6 +107,10 @@ fr:
   - key: fr-baguette
     title: "Pourquoi l'UNESCO protège la baguette"
     source: "Coco"
+    photo:
+      by: "Amin Zabardast"
+      url: "https://unsplash.com/photos/a-pile-of-bread-sitting-on-top-of-a-wooden-table-TM4lD0quDeU"
+      original: "https://images.unsplash.com/photo-1723985004477-0e11c5a75349?w=1440&q=85&fit=max&fm=jpg"
     body: |
       En France, on achète environ six milliards de baguettes par an. Le matin, à midi ou juste avant le dîner, il y a souvent une petite queue devant la boulangerie.
 
@@ -91,6 +122,10 @@ fr:
   - key: fr-magasiner
     title: "Au Québec, on ne fait pas du shopping : on magasine"
     source: "Coco"
+    photo:
+      by: "Moise M"
+      url: "https://unsplash.com/photos/a-group-of-people-at-a-farmers-market-BGTmyYRQQO4"
+      original: "https://images.unsplash.com/photo-1656996955108-a998b92fca16?w=1440&q=85&fit=max&fm=jpg"
     body: |
       À Montréal, on ne fait pas du shopping le week-end. On magasine pendant la fin de semaine.
 
@@ -102,6 +137,10 @@ fr:
   - key: fr-verlan
     title: "Le verlan, ou l'art de parler à l'envers"
     source: "Coco"
+    photo:
+      by: "Is@ Chessyca"
+      url: "https://unsplash.com/photos/a-wall-with-graffiti-ESZPL9O6PXc"
+      original: "https://images.unsplash.com/photo-1664649930851-d23a10370a6c?w=1440&q=85&fit=max&fm=jpg"
     body: |
       Dans les rues de Paris, une femme peut devenir une « meuf », et quelque chose de fou peut être « ouf ». C'est du verlan.
 
@@ -114,6 +153,10 @@ pt:
   - key: pt-saudade
     title: "Saudade, a palavra que não cabe em outra língua"
     source: "Coco"
+    photo:
+      by: "Jameson Berrios"
+      url: "https://unsplash.com/photos/silhouetted-people-watch-a-sailboat-and-bridge-at-sunset-zuETF2c9vm0"
+      original: "https://images.unsplash.com/photo-1782529651882-581220d7f9d0?w=1440&q=85&fit=max&fm=jpg"
     body: |
       Dizem que «saudade» não tem tradução. Não é bem tristeza, nem só lembrança. É sentir falta de alguém, de um lugar ou de um tempo, com carinho.
 
@@ -125,6 +168,10 @@ pt:
   - key: pt-tordesilhas
     title: "Por que o Brasil fala português?"
     source: "Coco"
+    photo:
+      by: "Michael Douglas"
+      url: "https://unsplash.com/photos/a-cobblestone-street-lined-with-tall-buildings-6K4yFEdOjcw"
+      original: "https://images.unsplash.com/photo-1708397586120-4a748e7f6594?w=1440&q=85&fit=max&fm=jpg"
     body: |
       Quase toda a América do Sul fala espanhol. O Brasil, o maior país do continente, fala português. A explicação começa numa linha imaginária.
 
@@ -136,6 +183,10 @@ pt:
   - key: pt-apelido
     title: "No Brasil, todo mundo tem apelido"
     source: "Coco"
+    photo:
+      by: "Mauro Lima"
+      url: "https://unsplash.com/photos/a-group-of-people-playing-soccer-on-the-beach-at-sunset-0Y_QUx8naV0"
+      original: "https://images.unsplash.com/photo-1674739662489-4c1fe0b2996c?w=1440&q=85&fit=max&fm=jpg"
     body: |
       Edson Arantes do Nascimento é um dos nomes mais famosos do mundo. Mas quase ninguém o conhece assim. Para todos, ele é o Pelé.
 
@@ -148,6 +199,10 @@ it:
   - key: it-mani
     title: "Perché gli italiani parlano con le mani"
     source: "Coco"
+    photo:
+      by: "Natalia Marcelewicz"
+      url: "https://unsplash.com/photos/two-women-standing-on-a-street-corner-talking-to-each-other-0LMuQOwZozk"
+      original: "https://images.unsplash.com/photo-1736081369168-1df3281ffb5c?w=1440&q=85&fit=max&fm=jpg"
     body: |
       In Italia si parla anche con le mani. Non è solo un modo di dire: molti gesti hanno un significato preciso, e tutti lo capiscono.
 
@@ -159,6 +214,10 @@ it:
   - key: it-caffe
     title: "Il caffè al bar: le regole che nessuno ti spiega"
     source: "Coco"
+    photo:
+      by: "René Porter"
+      url: "https://unsplash.com/photos/white-ceramic-mug-under-espresso-maker-SLfK1XEKios"
+      original: "https://images.unsplash.com/photo-1561336259-8e184afdc27d?w=1440&q=85&fit=max&fm=jpg"
     body: |
       In Italia, se chiedi «un caffè», ti danno un espresso. Piccolo, forte, e da bere in piedi.
 
@@ -170,6 +229,10 @@ it:
   - key: it-in-bocca-al-lupo
     title: "«In bocca al lupo!» E tu cosa rispondi?"
     source: "Coco"
+    photo:
+      by: "Toby Christopher"
+      url: "https://unsplash.com/photos/a-lone-wolf-standing-in-the-middle-of-a-forest-0LBz-24B0ew"
+      original: "https://images.unsplash.com/photo-1694112867341-8a2087c50c64?w=1440&q=85&fit=max&fm=jpg"
     body: |
       Prima di un esame o di un colloquio di lavoro, un amico italiano non ti dirà «buona fortuna». Ti dirà: «In bocca al lupo!»
 
@@ -182,6 +245,10 @@ de:
   - key: de-rindfleisch
     title: "Das längste Wort, das es nicht mehr gibt"
     source: "Coco"
+    photo:
+      by: "Christian Lue"
+      url: "https://unsplash.com/photos/clear-glass-dome-building-seWsl9kjkW8"
+      original: "https://images.unsplash.com/photo-1578548052647-c9985883f37d?w=1440&q=85&fit=max&fm=jpg"
     body: |
       Im Deutschen kann man Wörter aneinanderhängen wie Wagen an einen Zug. Aus «Hand» und «Schuh» wird «Handschuh». Aus «kühl» und «Schrank» wird «Kühlschrank».
 
@@ -193,6 +260,10 @@ de:
   - key: de-kaffee-und-kuchen
     title: "Kaffee und Kuchen: die heilige Stunde am Nachmittag"
     source: "Coco"
+    photo:
+      by: "Oksana Demenko"
+      url: "https://unsplash.com/photos/coffee-and-cake-on-a-wooden-table-or1Vq7Vy-7w"
+      original: "https://images.unsplash.com/photo-1770729922882-737af20873b0?w=1440&q=85&fit=max&fm=jpg"
     body: |
       Sonntag, kurz nach drei. In vielen deutschen Wohnungen steht jetzt eine Kanne Kaffee auf dem Tisch, und daneben ein Kuchen.
 
@@ -204,6 +275,10 @@ de:
   - key: de-fernweh
     title: "Fernweh: Heimweh nach Orten, an denen du nie warst"
     source: "Coco"
+    photo:
+      by: "VINCENZO INZONE"
+      url: "https://unsplash.com/photos/red-train-crosses-a-stone-viaduct-in-the-mountains-Q_gcvVqfYzA"
+      original: "https://images.unsplash.com/photo-1756068834929-8ac6c108ed52?w=1440&q=85&fit=max&fm=jpg"
     body: |
       Heimweh kennen viele: Man ist weit weg und vermisst sein Zuhause. Aber die Deutschen haben auch ein Wort für das Gegenteil.
 
