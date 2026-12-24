@@ -81,7 +81,7 @@
         <% if @term.state_learned? %>
           <button class="aidict-btn-add aidict-btn-add--done" disabled><%= t(".in_deck") %></button>
         <% else %>
-          <%= link_to t(".add_to_deck"), new_term_card_path(@term, respuesta: @response_record&.id), class: "aidict-btn-primary" %>
+          <%= link_to t(".add_to_deck"), new_term_card_path(@term, **@card_params), class: "aidict-btn-primary" %>
           <% if @term.state_on_list? %>
             <button class="aidict-btn-add aidict-btn-add--done" disabled><%= t(".on_list") %></button>
           <% else %>
@@ -104,7 +104,7 @@
         (render.js). %>
     <div class="aidict-more">
       <%= render "dictionary/lang_toggle", target: @term.language, active: lang_view %>
-      <%= render "dictionary/result", response: @response, term: @term, response_id: @response_record&.id %>
+      <%= render "dictionary/result", response: @response, term: @term, card_params: @card_params %>
       <%= render "dictionary/sense", sense: @sense, term: @term %>
     </div>
 

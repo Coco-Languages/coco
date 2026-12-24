@@ -79,6 +79,93 @@ RSpec.describe "Consumir", type: :request do
     expect(Nokogiri::HTML(response.body).at_css("a.aidict-btn-back")["href"]).to eq("/lista")
   end
 
+  # Revisión de Michael a coco#99: la misma oración en dos contenidos reusa la respuesta de la primera
+  # vez (que guarda el primer contenido). La carta es del contenido donde la hiciste.
+  it "la carta es del contenido de ESTA búsqueda, aunque la respuesta venga de otro (o de ninguno)" do
+    sentence = "Me llevé el paraguas."
+    first_song = create(:content, user: user, language: language, body: "Primera canción. #{sentence}")
+    second_song = create(:content, user: user, language: language, body: "Segunda canción. #{sentence}")
+    make_card = lambda do |params|
+      post "/buscar", params: { word: "llevé", context: sentence, mode: "meaning" }.merge(params)
+      follow_redirect!
+      link = Nokogiri::HTML(response.body).at_css("a.aidict-btn-primary[href*='/carta']")["href"]
+      get link
+      form = Nokogiri::HTML(response.body).at_css("form.aidict-cardopt")
+      fields = form.css("input[type=hidden], textarea").to_h { |f| [ f["name"], f["value"] || f.text ] }
+      post form["action"], params: fields
+      card = Flashcard.last
+      card.destroy # la entrada vuelve a la lista para la siguiente
+      [ card, response ]
+    end
+
+    card, = make_card.call(contenido: first_song.id, frase: 1)
+    expect(card.content).to eq(first_song)
+    expect(AiResponse.count).to eq(1)
+
+    card, done = make_card.call(contenido: second_song.id, frase: 1) # reusa la respuesta de la primera canción
+    expect(AiResponse.count).to eq(1)
+    expect(card.content).to eq(second_song)
+    expect(card.context).to eq(sentence)
+    expect(done).to redirect_to("/consumir/#{second_song.id}#frase-1") # de vuelta a leer
+
+    card, = make_card.call({}) # la misma oración, buscada suelta en el diccionario
+    expect(card.content).to be_nil
+
+    # un contenido ajeno no cuenta
+    theirs = create(:content, user: create(:user), language: language, body: sentence)
+    card, = make_card.call(contenido: theirs.id)
+    expect(card.content).to be_nil
+
+    # desde la lista (sin búsqueda): el de la respuesta, donde se hizo esa búsqueda
+    term = CapturedTerm.last
+    get "/terminos/#{term.id}/carta"
+    post "/terminos/#{term.id}/carta", params: { card_type: "definition", front: "a", back: "b", response_id: AiResponse.last.id }
+    expect(Flashcard.last.content).to eq(first_song)
+  end
+
+  # Revisión de Michael a coco#99: volver atrás desde la carta, un error al crearla o volver a la palabra
+  # después de una opción de "¿cómo digo?" no puede perder la búsqueda (y terminar en la primera canción)
+  it "la búsqueda (respuesta, contenido, oración) viaja por toda la creación de la carta" do
+    sentence = "Me llevé el paraguas."
+    first_song = create(:content, user: user, language: language, body: "Primera canción. #{sentence}")
+    second_song = create(:content, user: user, language: language, body: "Segunda canción. #{sentence}")
+    post "/buscar", params: { word: "llevé", context: sentence, mode: "meaning", contenido: first_song.id, frase: 1 }
+    post "/buscar", params: { word: "llevé", context: sentence, mode: "meaning", contenido: second_song.id, frase: 1 }
+    follow_redirect! # la misma respuesta, reusada; esta búsqueda es de la segunda canción
+    trail = { "contenido" => second_song.id.to_s, "frase" => "1", "respuesta" => AiResponse.last.id.to_s, "buscado" => "llevé" }
+    query = ->(href) { Rack::Utils.parse_query(URI(href).query.to_s) }
+
+    get Nokogiri::HTML(response.body).at_css("a.aidict-btn-primary[href*='/carta']")["href"]
+    page = Nokogiri::HTML(response.body)
+    expect(query.(page.at_css("a.aidict-btn-back")["href"])).to include(trail) # "← llevé"
+
+    # atrás a la palabra: sigue siendo la búsqueda de la segunda canción
+    get page.at_css("a.aidict-btn-back")["href"]
+    term_page = Nokogiri::HTML(response.body)
+    expect(term_page.css("a").map { |a| a["href"] }).to include("/consumir/#{second_song.id}#frase-1")
+    get term_page.at_css("a.aidict-btn-primary[href*='/carta']")["href"]
+
+    # un error (la carta sin texto): de vuelta a elegir, con la misma búsqueda
+    form = Nokogiri::HTML(response.body).at_css("form.aidict-cardopt")
+    fields = form.css("input[type=hidden], textarea").to_h { |f| [ f["name"], f["value"] || f.text ] }
+    post form["action"], params: fields.merge("front" => " ")
+    expect(query.(response.location)).to include(trail)
+    follow_redirect!
+    form = Nokogiri::HTML(response.body).at_css("form.aidict-cardopt")
+    fields = form.css("input[type=hidden], textarea").to_h { |f| [ f["name"], f["value"] || f.text ] }
+    expect { post form["action"], params: fields }.to change(Flashcard, :count).by(1)
+    expect(Flashcard.last.content).to eq(second_song)
+
+    # una opción de "¿cómo digo?" buscada en el diccionario (desde un texto se vuelve al texto, como arriba):
+    # de vuelta a la palabra, en la misma búsqueda
+    term = CapturedTerm.last
+    from_dictionary = trail.slice("buscado", "respuesta").merge("contenido" => "")
+    post "/terminos/#{term.id}/carta", params: from_dictionary.merge("card_type" => "term_translation", "front" => "llevar", "back" => "to take",
+                                                                    "response_id" => trail["respuesta"], "extra" => { "option" => "to take" })
+    expect(response.location).to start_with("http://www.example.com/terminos/#{term.id}?")
+    expect(query.(response.location)).to include(from_dictionary)
+  end
+
   # Michael, 23 y 24/12/2026: «Que al abrir Coco te den ganas de asomarte al mundo»
   it "«Sigue explorando» en el inicio: lo último que agregaste y después las lecturas de Coco que te faltan" do
     get "/" # chino: Coco no tiene lecturas; solo "pega algo nuevo"

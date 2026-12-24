@@ -13,7 +13,8 @@ class Api::V1::FlashcardsController < Api::BaseController
 
   # POST /api/v1/flashcards
   # params: captured_term_id (opcional), card_type, front, back, extra, note (opcional: la nota
-  # de la entrada, que comparten todas sus cartas)
+  # de la entrada, que comparten todas sus cartas), response_id (opcional: el de la candidata; de esa
+  # búsqueda salen la oración y el contenido de la carta; sin él, la primera de la entrada)
   # Crear la carta marca la entrada como `learned` — ya se procesó, sale de la lista.
   def create
     term = params[:captured_term_id].present? ? (find_term(params[:captured_term_id]) || return) : nil
@@ -23,7 +24,11 @@ class Api::V1::FlashcardsController < Api::BaseController
       card_type: params[:card_type],
       front: params[:front],
       back: params[:back],
-      extra: params[:extra].presence || {}
+      extra: params[:extra].presence || {},
+      source_response: term&.search_response(params[:response_id]),
+      # sin contenido: la extensión busca fuera de Consumir, y la carta es de ESTA búsqueda, no del
+      # contenido que una respuesta reusada traiga de antes (revisión de Michael a coco#99)
+      content: nil
     )
 
     return render json: { error: flashcard.errors.full_messages.to_sentence }, status: :unprocessable_content unless flashcard.save
@@ -136,7 +141,7 @@ class Api::V1::FlashcardsController < Api::BaseController
                # detrás del "Ver más") a propósito: la carta debe quedarse atada al contexto en
                # el que se capturó, que es el principio de la metodología. Es una sola línea;
                # lo pesado (response_json completo) sigue siendo bajo demanda.
-               'context' => card.captured_term&.context,
+               'context' => card.context,
                # tu nota sobre la entrada: va en el dorso, debajo de la respuesta
                'note' => card.captured_term&.note,
                # los cuatro botones y a cuánto empuja cada uno
