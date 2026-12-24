@@ -51,6 +51,11 @@ en:
       same_language: The language you learn has to be different from yours.
       check_data: Check your details.
   searches:
+    explore:
+      title: "Keep exploring"
+      add: "Paste something new"
+      previous: "Previous"
+      next: "Next"
     language_map:
       title: Your language map
       pick: Choose a level of the map
@@ -145,7 +150,9 @@ en:
       top: Most important now
       rest: Everything else
     show:
+      read_this: Read this text
       back: "← Back to the list"
+      back_to_text: "← Back to “%{title}”"
       new_search: "Search another word…"
       your_sentence: "Your sentence:"
       searched_phrase_html: You searched <strong>%{searched}</strong>, but here it's part of <strong>%{unit}</strong>. That's what's explained below.
@@ -195,6 +202,29 @@ en:
     create:
       notice: "Card added to your deck: “%{front}” → “%{back}”"
     blank: The front and back can't be empty.
+  contents:
+    new:
+      title: "Consume"
+      intro_empty: "Your library of things to read, watch and listen to. Start with a piece from Coco, or paste your own: a song, an article, a chat."
+      intro: "What you read, watch and listen to. Tap any word to see what it means there."
+      add: "Add content"
+      more: "Add title and source"
+      submit: "Start reading"
+      library: "Your library"
+      discover: "Discover"
+      body_placeholder: "Paste the text here"
+      title_placeholder: "Title"
+      source_placeholder: "Where it's from: a link or a name"
+      blank: "Paste a text to read it."
+    show:
+      photo: "Photo: %{name} on Unsplash"
+      new: "Library"
+      legend_word: Underlined
+      legend: words are already in your deck.
+    card:
+      minutes:
+        one: "%{count} min read"
+        other: "%{count} min read"
   study:
     show:
       progress_total:
@@ -489,7 +519,8 @@ en:
       sentence: "In:"
       copied: "Link copied"
       edit_search: "← Edit search"
-      preview_note: "This is how your friend will see it, explained in %{language}. Not sent yet."
+      preview_note: "This is how your friend will see it, explained in %{language}."
+      not_sent: "Not sent yet."
       privacy_note: "Anyone with the link can see this definition and the sentence you included."
       invite: "Also invite my friend to Coco"
       invite_note: "This invitation can be used once."

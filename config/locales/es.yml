@@ -51,6 +51,11 @@ es:
       same_language: El idioma que aprendes tiene que ser distinto del tuyo.
       check_data: Revisa los datos.
   searches:
+    explore:
+      title: "Sigue explorando"
+      add: "Pega algo nuevo"
+      previous: "Anterior"
+      next: "Siguiente"
     language_map:
       title: Tu mapa del idioma
       pick: Elige un nivel del mapa
@@ -145,7 +150,9 @@ es:
       top: Lo más importante ahora
       rest: Todo lo demás
     show:
+      read_this: Leer este texto
       back: "← Volver a la lista"
+      back_to_text: "← Volver a «%{title}»"
       new_search: "Buscar otra palabra…"
       your_sentence: "Tu oración:"
       searched_phrase_html: Buscaste <strong>%{searched}</strong>, pero aquí forma parte de <strong>%{unit}</strong>. Eso es lo que se explica abajo.
@@ -195,6 +202,29 @@ es:
     create:
       notice: "Carta añadida a tu mazo: “%{front}” → “%{back}”"
     blank: El frente y el dorso no pueden quedar vacíos.
+  contents:
+    new:
+      title: "Consumir"
+      intro_empty: "Tu biblioteca de lo que lees, ves y escuchas. Empieza con una lectura de Coco o pega algo tuyo: una canción, un artículo, un chat."
+      intro: "Lo que lees, ves y escuchas. Toca cualquier palabra para ver qué quiere decir ahí."
+      add: "Agregar contenido"
+      more: "Agregar título y fuente"
+      submit: "Empezar a leer"
+      library: "Tu biblioteca"
+      discover: "Descubre"
+      body_placeholder: "Pega aquí el texto"
+      title_placeholder: "Título"
+      source_placeholder: "De dónde es: un enlace o un nombre"
+      blank: "Pega un texto para leerlo."
+    show:
+      photo: "Foto: %{name} en Unsplash"
+      new: "Biblioteca"
+      legend_word: así
+      legend: van las palabras que ya están en tu mazo.
+    card:
+      minutes:
+        one: "%{count} min de lectura"
+        other: "%{count} min de lectura"
   study:
     show:
       progress_total:
@@ -489,7 +519,8 @@ es:
       sentence: "En:"
       copied: "Link copiado"
       edit_search: "← Editar búsqueda"
-      preview_note: "Así la verá tu amigo, explicada en %{language}. Todavía no se ha mandado."
+      preview_note: "Así la verá tu amigo, explicada en %{language}."
+      not_sent: "Todavía no se ha mandado."
       privacy_note: "Cualquiera con el link puede ver esta definición y la oración que escribiste."
       invite: "Invitar también a mi amigo a Coco"
       invite_note: "Esta invitación es de un solo uso."

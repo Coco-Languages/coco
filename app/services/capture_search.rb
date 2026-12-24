@@ -288,7 +288,8 @@ class CaptureSearch
   end
 
   def add_encounter(term, sense, data, meta)
-    response = term.ai_responses.create!(question: nil, response_json: data, meta: meta)
+    # content_id: el contenido de Consumir donde tocaste la palabra (ya validado por el controlador)
+    response = term.ai_responses.create!(question: nil, response_json: data, meta: meta, content_id: @params[:content_id])
     sense&.add_example!(user: term.user, sentence: @params[:context_sentence], context_url: @params[:context_url],
                         ai_response: response, native_language: @native_language)
     Result.new(term, data, response)
