@@ -8,7 +8,7 @@ class Admin::SearchesController < ApplicationController
   def index
     @page = [ params[:pagina].to_i, 1 ].max
     responses = AiResponse.where(question: nil).order(created_at: :desc, id: :desc)
-                          .includes(captured_term: %i[user language])
+                          .includes(:user, :language, :captured_term)
                           .offset((@page - 1) * PER_PAGE).limit(PER_PAGE + 1).to_a
     @next_page = responses.size > PER_PAGE
     responses = responses.first(PER_PAGE)
@@ -16,22 +16,23 @@ class Admin::SearchesController < ApplicationController
     @languages = Language.all.index_by(&:id)
     @traces = responses.map { |r| SearchTrace.new(r, sense: senses[r.meta.to_h["sense_id"]]) }
     @users_without_zone = User.where(time_zone: nil).order(:id).pluck(:email)
-    @duplicates = duplicate_term_ids(responses.map(&:captured_term))
+    @duplicates = duplicate_term_ids(responses.filter_map(&:captured_term))
     @reports = Report.pending.includes(:user).order(created_at: :desc).limit(50)
     @stats = SearchStats.searches if @page == 1
     @sense_stats = SearchStats.senses if @page == 1
   end
 
-  # GET /admin/busquedas/:id: la entrada como la vio su dueño al buscar (la página del término, sin
-  # botones): la respuesta de ESA búsqueda, con el resumen y el nivel de su idioma.
+  # GET /admin/busquedas/:id: la respuesta como la vio quien buscó (la página del término, sin
+  # botones), con el resumen y el nivel de su idioma. @term es nil si solo consultó, sin capturar.
   def show
-    @trace_response = AiResponse.where(question: nil).includes(captured_term: %i[user language ai_responses]).find(params[:id])
+    @trace_response = AiResponse.where(question: nil).includes(:user, :language, captured_term: :ai_responses).find(params[:id])
     @term = @trace_response.captured_term
-    @owner_language = @term.user.user_languages.find_by(language_id: @term.language_id)
-    @summary = TermSummary.for(@term, @owner_language || UserLanguage.new(language: @term.language))
+    @language = @trace_response.language
     @response = @trace_response.response_json
-    @searched = @trace_response.meta.to_h["searched_term"].presence || @term.term
-    @sense = Sense.summary_for(@term, @term.user, @trace_response)
+    @searched = @trace_response.meta.to_h["searched_term"].presence || @term&.term
+    owner_language = @trace_response.user&.user_languages&.find_by(language_id: @language.id) || UserLanguage.new(language: @language)
+    @summary = @term ? TermSummary.for(@term, owner_language) : TermSummary.for_head(@response, @searched, owner_language)
+    @sense = Sense.summary_for(@term, @term.user, @trace_response) if @term
   end
 
   private

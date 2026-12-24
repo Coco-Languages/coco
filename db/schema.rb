@@ -15,16 +15,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_191950) do
   enable_extension "pg_catalog.plpgsql"
 
   create_table "ai_responses", force: :cascade do |t|
-    t.bigint "captured_term_id", null: false
+    t.bigint "captured_term_id", comment: "La entrada de quien buscó, si la búsqueda es parte de su recorrido (CaptureSearch); nil = solo una consulta (p. ej. para compartir con un amigo). Borrar la entrada borra sus respuestas"
     t.text "question", comment: "nil = la respuesta inicial al capturar; texto = una pregunta de seguimiento"
     t.jsonb "response_json", default: {}, null: false, comment: "La respuesta tal como se mostró (log); el contenido vivo está en senses / sense_translations"
-    t.jsonb "meta", default: {}, null: false, comment: "Traza de la búsqueda: modelo, segundos y tokens de cada llamada, camino (recycled_from, reused_sense, picker_*, translator_*, late_picker_*), sense_id, lookup_key, lo buscado y su oración. Ver SearchTrace"
+    t.jsonb "meta", default: {}, null: false, comment: "Traza de la búsqueda: modelo, prompt (versión de las instrucciones, PROMPT_FINGERPRINT), segundos y tokens de cada llamada, camino (recycled_from, reused_sense, picker_*, translator_*, late_picker_*), sense_id, lookup_key, lo buscado y su oración. Ver SearchTrace"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "user_id", comment: "Quien consultó; nil = anónimo (hoy no hay consultas anónimas). Borrar al usuario borra sus consultas, que llevan sus oraciones (meta.context_sentence)"
+    t.bigint "language_id", comment: "El idioma de la palabra (el meta de la consulta)"
+    t.bigint "native_language_id", comment: "El idioma en que se explicó"
+    t.string "source", default: "generated", null: false, comment: "De dónde salió lo mostrado: generated = llamada completa a la IA; recycled = copia de otra respuesta con la misma llave o el mismo lema; sense = armada de una acepción guardada (con SenseTranslator si faltaba la traducción)"
+    t.bigint "origin_response_id", comment: "La generated que escribió este contenido (recycled: la raíz de la cadena; sense: la que dio la acepción). nil en las generated, que son su propio origen, o si no se sabe"
     t.bigint "content_id", comment: "El contenido de Consumir donde tocaste la palabra, si la búsqueda salió de ahí (solo uno de tu biblioteca). nil = búsqueda suelta, extensión o Atajo. Una búsqueda idéntica que reusa la fila guarda el de la primera vez (Michael, 23/12/2026)"
     t.index "((meta ->> 'lookup_key'::text))", name: "index_ai_responses_on_lookup_key"
+    t.index "((meta ->> 'sense_id'::text))", name: "index_ai_responses_on_meta_sense_id"
     t.index ["captured_term_id"], name: "index_ai_responses_on_captured_term_id"
     t.index ["content_id"], name: "index_ai_responses_on_content_id"
+    t.index ["language_id"], name: "index_ai_responses_on_language_id"
+    t.index ["native_language_id"], name: "index_ai_responses_on_native_language_id"
+    t.index ["origin_response_id"], name: "index_ai_responses_on_origin_response_id"
+    t.index ["user_id"], name: "index_ai_responses_on_user_id"
   end
 
   create_table "captured_terms", force: :cascade do |t|
@@ -244,6 +254,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_191950) do
     t.integer "views_count", default: 0, null: false, comment: "Cuántas veces se abrió el link sin ser quien lo compartió"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "ai_response_id", comment: "La consulta que produjo la explicación compartida: su modelo y prompt (o los de su origin_response), y si fue generated, recycled o sense. response_json sigue siendo la copia congelada"
+    t.index ["ai_response_id"], name: "index_shared_definitions_on_ai_response_id"
     t.index ["captured_term_id"], name: "index_shared_definitions_on_captured_term_id"
     t.index ["language_id"], name: "index_shared_definitions_on_language_id"
     t.index ["native_language_id"], name: "index_shared_definitions_on_native_language_id"
@@ -287,8 +299,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_191950) do
     t.index ["email"], name: "index_users_on_email", unique: true
   end
 
+  add_foreign_key "ai_responses", "ai_responses", column: "origin_response_id", on_delete: :nullify
   add_foreign_key "ai_responses", "captured_terms"
   add_foreign_key "ai_responses", "contents", on_delete: :nullify
+  add_foreign_key "ai_responses", "languages"
+  add_foreign_key "ai_responses", "languages", column: "native_language_id"
+  add_foreign_key "ai_responses", "users", on_delete: :cascade
   add_foreign_key "captured_terms", "languages"
   add_foreign_key "captured_terms", "senses", on_delete: :nullify
   add_foreign_key "captured_terms", "users"
@@ -320,6 +336,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_191950) do
   add_foreign_key "senses", "senses", column: "merged_into_id"
   add_foreign_key "shared_definition_feedbacks", "shared_definitions", on_delete: :cascade
   add_foreign_key "shared_definition_feedbacks", "users", on_delete: :nullify
+  add_foreign_key "shared_definitions", "ai_responses", on_delete: :nullify
   add_foreign_key "shared_definitions", "captured_terms", on_delete: :nullify
   add_foreign_key "shared_definitions", "languages"
   add_foreign_key "shared_definitions", "languages", column: "native_language_id"

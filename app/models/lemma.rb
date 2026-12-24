@@ -22,7 +22,7 @@ class Lemma < ApplicationRecord
   # contienen alguno como palabra completa ("echo" → echar → "echar de menos"), pero solo si sus
   # otras palabras también están en la oración: "de" en "la casa de mi madre" no trae "echar de
   # menos", y en "te echo de menos" sí. Si se escapa una, la llamada completa dice el lema y el
-  # selector tardío la encuentra igual (CaptureSearch#settle_sense).
+  # selector tardío la encuentra igual (DictionaryLookup#settle_sense).
   def self.possible_for(word, language:, context: nil)
     key = key_for(word)
     return none if key.blank?

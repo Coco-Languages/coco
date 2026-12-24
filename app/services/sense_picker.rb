@@ -60,6 +60,7 @@ class SensePicker
     to four words. It is shown next to the form, beside the lemma's gloss. null if the searched
     word is the lemma itself, and always null when choice is 0.
   PROMPT
+  PICK_SENSE_PROMPT_FINGERPRINT = Digest::SHA256.hexdigest(PICK_SENSE_PROMPT)[0, 12].freeze # la versión, para ai_responses.meta
 
   # Fusión de duplicadas (SenseDedupeJob): ¿la acepción recién creada es la misma que una guardada?
   DEDUPE_PROMPT = <<~PROMPT.freeze
@@ -97,7 +98,7 @@ class SensePicker
 
   # Devuelve [sense o nil, meta, nota o nil]. meta va a ai_responses.meta para medir aciertos y
   # costo. nota = { "target" => nil, "native" => nil, "form" => ... }: la traducción de la forma
-  # buscada (la forma de nota que espera CaptureSearch#reuse). nil sin elección o sin forma.
+  # buscada (la forma de nota que espera DictionaryLookup#reuse). nil sin elección o sin forma.
   def self.pick_sense(word:, context:, candidates:, native_language: nil)
     return [ nil, {}, nil ] if candidates.empty? || context.blank?
     # en test y en desarrollo sin API key no se llama: siempre "ninguna" (los specs lo stubean)

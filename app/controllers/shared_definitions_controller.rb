@@ -2,10 +2,9 @@
 # detrás del menú del inicio, "Compartir una definición con un amigo" (Michael, 2026-12-24: no armar
 # la experiencia alrededor de esto hasta saber si alguien más que él lo usa).
 #   new:    el formulario: la palabra, su oración y los dos idiomas (el de la palabra y el del amigo)
-#   search: la búsqueda de siempre (CaptureSearch: reciclar → acepciones → llamada completa) con
-#           ese par, p. ej. una palabra en inglés explicada en español para un amigo salvadoreño. La
-#           entrada queda en tu cuenta, en el idioma de la palabra, como toda búsqueda (no en tu lista
-#           ni tu mazo), y se abre su página para compartir.
+#   search: consulta el diccionario (DictionaryLookup: reciclar → acepciones → llamada completa) con
+#           ese par, p. ej. una palabra en inglés explicada en español para un amigo salvadoreño, y
+#           abre su página para compartir. No deja entrada: no eres tú quien la está aprendiendo.
 #   show:   la página pública, en el idioma de quien la recibe. Quien la compartió ve una vista previa
 #           y el botón de compartir; un admin puede además invitar a ese amigo a Coco (invite).
 #   invite: crea una Invitation de un solo uso para esa definición y deja el link con ?i=token. El
@@ -77,11 +76,12 @@ class SharedDefinitionsController < ApplicationController
 
     cookies.permanent[:share_pair] = "#{language.code}:#{native.code}"
 
-    result = CaptureSearch.new(
-      user_language: user_language_for(language), native_language: native,
+    # solo consultar: explicarle una palabra a otro no es aprenderla, así que no te deja entrada
+    answer = DictionaryLookup.new(
+      user: current_user, language: language, native_language: native,
       params: { word_or_phrase: word, context_sentence: params[:context].to_s.strip, mode_hint: "meaning" }
     ).call
-    shared = SharedDefinition.snapshot!(user: current_user, term: result.term, data: result.data, word: word,
+    shared = SharedDefinition.snapshot!(user: current_user, answer: answer, word: word,
                                         context: params[:context].to_s.strip, language: language, native_language: native)
     redirect_to shared_definition_path(shared.token, nuevo: 1)
   rescue AiDictionary::Error => e
@@ -90,23 +90,10 @@ class SharedDefinitionsController < ApplicationController
     redirect_to new_share_path(back), alert: t("searches.create.failed")
   end
 
-  # Un idioma que no estudias (o tu nativo): CaptureSearch solo necesita el idioma y dónde guardar
-  # la entrada (user_id + language_id, como user_language.captured_terms).
-  OtherLanguage = Struct.new(:user, :language) do
-    def language_id = language.id
-    def user_id = user.id
-    def fluency_level = nil
-    def captured_terms = CapturedTerm.where(user_id: user.id, language_id: language.id)
-  end
-
   private
 
   def shared
     SharedDefinition.includes(:user, :language, :native_language).find_by!(token: params[:token].to_s)
-  end
-
-  def user_language_for(language)
-    current_user.user_languages.find { |ul| ul.language_id == language.id } || OtherLanguage.new(current_user, language)
   end
 
   def offered(code)
