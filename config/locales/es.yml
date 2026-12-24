@@ -419,6 +419,8 @@ es:
       share: "Solo con las empresas que hacen funcionar Coco: Anthropic, que genera las explicaciones a partir de la palabra y su frase; Railway, donde está alojada la app; y Sentry, que nos avisa de los errores técnicos. No vendemos datos ni mostramos anuncios."
       visible_title: "Qué pueden ver otras personas"
       visible: "Si compartes una definición, cualquiera con el link ve la definición, la frase que escribiste y tu primer nombre. Y si buscas una palabra con la extensión, la frase de esa página puede aparecerles como ejemplo a otras personas que usan Coco, con el dominio de la página y sin tu nombre. Dejamos fuera los sitios privados que conocemos, como el correo o los chats, y lo que escribes tú en un campo. Pero Coco no puede saber si una página solo se ve con tu cuenta: ahí, no busques frases que no quieras que otros lean."
+      texts_title: "Los textos que agregas en Consumir"
+      texts: "Se guardan en tu biblioteca, con el título y la fuente que les pongas, y ninguna otra persona que use Coco los ve. Cuando buscas una palabra en ellos, su frase va a Anthropic, como en cualquier búsqueda, y nunca se usa como ejemplo para otros. Se borran con tu cuenta."
       friends_title: "Si alguien te compartió una definición"
       friends: "Puedes verla sin cuenta. Si nos dices si te quedó clara, guardamos tu respuesta y lo que escribas junto a esa definición, sin tu nombre, a menos que tengas la sesión iniciada en Coco. También contamos cuántas veces se abre el link."
       sites_title: "La extensión de Chrome"

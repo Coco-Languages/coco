@@ -419,6 +419,8 @@ en:
       share: "Only the companies that keep Coco running: Anthropic, which writes the explanations from the word and its sentence; Railway, which hosts the app; and Sentry, which alerts us to technical errors. We don't sell data or show ads."
       visible_title: "What other people can see"
       visible: "If you share a definition, anyone with the link sees the definition, the sentence you wrote and your first name. And if you look up a word with the extension, the sentence from that page may be shown as an example to other people who use Coco, with the page's domain and without your name. We leave out the private sites we know about, such as email or chats, and anything you type in a field. But Coco can't tell whether a page is only visible with your account: there, don't look up sentences you wouldn't want others to read."
+      texts_title: "The texts you add in Consume"
+      texts: "They stay in your library, with the title and source you give them, and nobody else who uses Coco sees them. When you look up a word in one, its sentence goes to Anthropic, as in any search, and is never used as an example for others. They are deleted with your account."
       friends_title: "If someone shared a definition with you"
       friends: "You can see it without an account. If you tell us whether it was clear, we store your answer and anything you write with that definition, without your name, unless you're signed in to Coco. We also count how many times the link is opened."
       sites_title: "The Chrome extension"
