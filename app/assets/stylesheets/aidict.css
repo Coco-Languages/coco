@@ -1879,6 +1879,80 @@
   margin-top: 28px;
 }
 
+/* Compartir una definición: el formulario (shared_definitions/new) */
+.aidict-share-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.aidict-share-pair {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.aidict-share-swap {
+  align-self: flex-end;
+  margin: calc(-1 * var(--space-2)) 0;
+}
+
+/* Compartir una definición: la página (shared_definitions/show) */
+.aidict-share-top {
+  margin-bottom: var(--space-4);
+}
+
+.aidict-share-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+.aidict-share-url {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.aidict-shared-from {
+  color: var(--ink-muted);
+  margin-bottom: 12px;
+}
+
+.aidict-shared-cta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: var(--space-6);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--deep-green); /* la invitación: superficie de bienvenida */
+}
+
+.aidict-shared-cta p {
+  margin: 0;
+}
+
+/* "¿Te quedó claro?" bajo la definición compartida: discreto, antes de la invitación */
+.aidict-shared-feedback {
+  display: block;
+  margin-top: var(--space-6);
+}
+.aidict-shared-feedback form { display: flex; flex-direction: column; gap: var(--space-3); align-items: flex-start; }
+.aidict-shared-feedback-q { margin: 0; color: var(--ink-muted); }
+.aidict-shared-feedback-buttons { display: flex; gap: var(--space-2); }
+.aidict-shared-feedback .cc-field { width: 100%; }
+/* el foco lo marca la caja (cc-field-box), no un segundo contorno en el campo */
+.aidict-share-form .cc-field-input:focus-visible,
+.aidict-shared-feedback .cc-field-input:focus-visible { outline: none; }
+
+/* "Invitar también a mi amigo a Coco" (solo admins) */
+.aidict-share-invite { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-4); }
+.aidict-share-check-row { display: flex; gap: var(--space-2); align-items: center; }
+.aidict-share-check { display: flex; gap: var(--space-2); align-items: center; cursor: pointer; }
+.aidict-share-check input { width: 18px; height: 18px; accent-color: var(--ink); /* un toggle marcado es crema, no verde */ }
+
 /* /admin/busquedas: cifras de reúso (SearchStats) y el link de admin al pie */
 .admin-stats { width: 100%; border-collapse: collapse; font-size: 14px; margin: 4px 0 6px; }
 .admin-stats th, .admin-stats td { padding: 5px 6px; border-bottom: 1px solid var(--surface-2); text-align: right; }
@@ -1967,3 +2041,16 @@
 
 /* Foco visible en todo lo que se toca */
 .aidict-page :is(button, a, input, textarea, select):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+/* "Generar otra invitación": un link dentro del aviso */
+.aidict-share-invite .aidict-btn-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--ink-muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.aidict-share-bar[aria-busy="true"] .cc-btn { opacity: 0.5; cursor: progress; }
+.aidict-share-invite .aidict-notice { margin: 0; }

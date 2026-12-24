@@ -82,6 +82,7 @@ en:
         open: Menu
         title: Menu
         extension: The Chrome extension
+        share: "Share a definition with a friend"
         logout: Log out
       search:
         label: Search the dictionary
@@ -489,6 +490,45 @@ en:
           translator: translator
           full: full call
           late_picker: late picker
+  shared_definitions:
+    feedback:
+      question: "Did this explanation help?"
+      helpful: "👍 Yes"
+      not_helpful: "👎 Not quite"
+      unclear: "What was still unclear? (optional)"
+      send: "Send"
+      thanks: "Thanks! It helps us explain better."
+    new:
+      title: "Share a definition"
+      native: "My friend speaks"
+      language: "And is learning"
+      swap: "Swap languages"
+      word: "What word or expression do you want to explain?"
+      context: "In what context? (optional)"
+      submit: "Preview definition →"
+      back: "← Home"
+    show:
+      sentence: "In:"
+      copied: "Link copied"
+      edit_search: "← Edit search"
+      preview_note: "This is how your friend will see it, explained in %{language}. Not sent yet."
+      privacy_note: "Anyone with the link can see this definition and the sentence you included."
+      invite: "Also invite my friend to Coco"
+      invite_note: "This invitation can be used once."
+      invite_info: "Anyone with the link can see the definition, but only one person can sign up for Coco."
+      invite_another: "Generate another invitation"
+      invite_another_info: "Creates a new link to invite someone else with this same definition. The previous invitation still works until someone uses it."
+      link: "Link"
+      share: "Share"
+      from: "%{name} shared this with you"
+      search_in_coco: "Look it up in your Coco"
+      cta_title: "%{name} invited you to try Coco"
+      cta_body: "Find out what words mean in their context, and learn to remember them."
+      cta_accept: "Accept invitation"
+      intro_body: "This explanation was made by Coco, a dictionary that explains words in their context, for learning languages from real life. Coco is invite-only for now."
+      cta_login: "I already have an account"
+    search:
+      same_language: "Pick two different languages."
   reports:
     form:
       open: "Something off?"
