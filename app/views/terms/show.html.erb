@@ -98,9 +98,6 @@
       <%= render "dictionary/sense", sense: @sense, term: @term %>
     </div>
 
-    <%# Compartir: un link público con lo que ves, para mandárselo a alguien (SharedDefinition) %>
-    <%= button_to t(".share"), share_path, params: { term_id: @term.id, buscado: params[:buscado] }.compact, class: "aidict-btn-link aidict-btn-share",
-                  form: { data: { turbo: false } } %>
     <%= render "reports/form", term_id: @term.id %>
   </div>
 </div>

@@ -28,8 +28,8 @@ Rails.application.routes.draw do
   end
   # Compartir una definición (SharedDefinition): /d/:token es pública, el link sirve de invitación
   get "/d/:token" => "shared_definitions#show", as: :shared_definition
-  post "/compartir" => "shared_definitions#create", as: :share # desde tu página del término
-  post "/buscar/para-otro" => "shared_definitions#search", as: :share_search # otro par de idiomas (para un amigo)
+  get "/compartir" => "shared_definitions#new", as: :new_share # "Compartir una definición con un amigo" (menú del inicio)
+  post "/compartir" => "shared_definitions#search", as: :share_search # la búsqueda con otro par de idiomas
   get "/estudiar" => "study#show", as: :study
   patch "/estudiar/:id" => "study#grade", as: :grade
   patch "/nivel" => "levels#update", as: :level
@@ -57,7 +57,6 @@ Rails.application.routes.draw do
       put "/captured_terms/:id/discard" => "ai_dictionary#discard"
       post "/captured_terms/:id/other_sense" => "ai_dictionary#other_sense"
       put "/captured_terms/:id/note" => "ai_dictionary#note"
-      post "/captured_terms/:id/share" => "ai_dictionary#share" # link público (SharedDefinition)
       get "/captured_terms/:id/flashcard_candidates" => "flashcards#candidates"
       get "/flashcards/due" => "flashcards#due" # antes de /:id para que "due" no se lea como id
       get "/flashcards" => "flashcards#index"

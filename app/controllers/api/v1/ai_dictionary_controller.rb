@@ -95,16 +95,6 @@ class Api::V1::AiDictionaryController < Api::BaseController
     render json: { captured_term: TermSummary.for(term, @user_language) }
   end
 
-  # POST /api/v1/captured_terms/:id/share: un link público con la última respuesta de la entrada
-  # (SharedDefinition, /d/:token), para mandárselo a alguien. Responde { url }.
-  def share
-    term = find_term || return
-    shared = SharedDefinition.from_term!(user: current_user, term: term, word: params[:word], native_language: @native_language)
-    return render json: { error: "La entrada no tiene respuesta" }, status: :unprocessable_content if shared.nil?
-
-    render json: { url: shared_definition_url(shared.token), token: shared.token }
-  end
-
   private
 
   def find_term

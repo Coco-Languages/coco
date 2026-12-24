@@ -81,6 +81,7 @@ es:
         open: Menú
         title: Menú
         extension: La extensión para Chrome
+        share: "Compartir una definición con un amigo"
         logout: Cerrar sesión
       search:
         label: Buscar en el diccionario
@@ -144,7 +145,6 @@ es:
       top: Lo más importante ahora
       rest: Todo lo demás
     show:
-      share: "Compartir ↗"
       back: "← Volver a la lista"
       new_search: "Buscar otra palabra…"
       your_sentence: "Tu oración:"
@@ -463,6 +463,15 @@ es:
           full: completa
           late_picker: selector tardío
   shared_definitions:
+    new:
+      title: "Compartir una definición"
+      intro: "Busca una palabra para un amigo, explicada en su idioma, y mándale el link. No entra a tu lista."
+      language: "La palabra está en"
+      native: "Explicada en"
+      word: "La palabra o frase"
+      context: "La oración donde salió (opcional, pero ayuda)"
+      submit: "Buscar y sacar el link"
+      back: "← Inicio"
     show:
       sentence: "En:"
       copied: "Link copiado"

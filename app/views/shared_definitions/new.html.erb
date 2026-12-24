@@ -1,0 +1,21 @@
+<%# "Compartir una definición con un amigo" (menú del inicio): buscas una palabra con el par de idiomas
+    de tu amigo (la palabra en inglés, explicada en español) y te queda un link para mandarle. No usa
+    el buscador del inicio a propósito: es un experimento aparte (Michael, 2026-12-24). %>
+<% content_for :title, "#{t(".title")} · Coco" %>
+<div class="aidict-page">
+  <%= link_to t(".back"), root_path, class: "aidict-btn-back" %>
+  <%= form_with url: share_search_path, class: "aidict-form", data: { turbo: false } do |f| %>
+    <h1 class="aidict-title"><%= t(".title") %></h1>
+    <p class="aidict-notice"><%= t(".intro") %></p>
+    <% options = Language::OFFERED.keys.map { |code| [ Language::ENDONYMS.fetch(code, t(code, scope: :languages)), code ] } %>
+    <label class="aidict-level-picker"><span><%= t(".language") %></span>
+      <%= f.select :language, options_for_select(options, @language) %></label>
+    <label class="aidict-level-picker"><span><%= t(".native") %></span>
+      <%= f.select :native, options_for_select(options, @native) %></label>
+    <%= f.text_field :word, value: params[:word], class: "aidict-input aidict-input--word", placeholder: t(".word"),
+                     autofocus: true, autocomplete: "off", autocapitalize: "off", required: true %>
+    <%= f.text_area :context, value: params[:context], class: "aidict-input aidict-input--context", rows: 2,
+                    placeholder: t(".context") %>
+    <%= f.submit t(".submit"), class: "aidict-btn-search", data: { turbo_submits_with: t("searches.form.submitting") } %>
+  <% end %>
+</div>

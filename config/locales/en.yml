@@ -81,6 +81,7 @@ en:
         open: Menu
         title: Menu
         extension: The Chrome extension
+        share: "Share a definition with a friend"
         logout: Log out
       search:
         label: Search the dictionary
@@ -144,7 +145,6 @@ en:
       top: Most important now
       rest: Everything else
     show:
-      share: "Share ↗"
       back: "← Back to the list"
       new_search: "Search another word…"
       your_sentence: "Your sentence:"
@@ -463,6 +463,15 @@ en:
           full: full call
           late_picker: late picker
   shared_definitions:
+    new:
+      title: "Share a definition"
+      intro: "Look up a word for a friend in their language and send them the link. It doesn't go into your list."
+      language: "The word is in"
+      native: "Explained in"
+      word: "The word or phrase"
+      context: "The sentence where it appeared (optional, but it helps)"
+      submit: "Look up and get the link"
+      back: "← Home"
     show:
       sentence: "In:"
       copied: "Link copied"

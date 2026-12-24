@@ -1880,10 +1880,6 @@
 }
 
 /* Compartir una definición (shared_definitions/show) */
-.aidict-btn-share {
-  margin-top: 16px;
-}
-
 .aidict-share-bar {
   display: flex;
   flex-direction: column;
