@@ -123,10 +123,25 @@ export default class extends Controller {
 
   // "search:cancel" (Cancelar en el inicio): corta la búsqueda en curso y deja buscar otra
   cancel() {
+    this.forgetOrigin()
     if (!current) return
     const search = current
     search.controller.abort()
     this.finish(search)
+  }
+
+  // Cancelar también suelta el texto de donde salió la búsqueda (revisión de Michael a coco#90): sin
+  // esto, buscar otra cosa después llevaba el contenido, la frase y el "reemplazar" de la canción (y su
+  // oración), y la búsqueda nueva quedaba atribuida a ella. También se quitan de la URL.
+  forgetOrigin() {
+    const origin = this.element.querySelectorAll("input[name=contenido], input[name=frase], input[name=reemplazar]")
+    if (!origin.length) return
+    origin.forEach((input) => input.remove())
+    if (this.hasContextTarget) this.contextTarget.value = ""
+    if (!globalThis.location) return
+    const url = new URL(globalThis.location.href)
+    for (const key of ["word", "context", "contenido", "frase", "go"]) url.searchParams.delete(key)
+    history.replaceState(history.state, "", url)
   }
 
   finish(search) {
