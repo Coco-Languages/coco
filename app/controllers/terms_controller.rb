@@ -66,8 +66,10 @@ class TermsController < ApplicationController
     return redirect_to(term_path(@term)) if result.nil?
 
     searched = result.response&.meta.to_h["searched_term"]
+    content_id = result.response&.content_id
     redirect_to term_path(result.term, buscado: searched.presence || result.term.term, de_una: 1,
-                                       respuesta: result.response&.id, contenido: result.response&.content_id)
+                                       respuesta: result.response&.id, contenido: content_id,
+                                       frase: (params[:frase].presence if content_id))
   rescue AiDictionary::Error => e
     Rails.logger.error("AiDictionary error: #{e.message}")
     Rails.error.report(e, handled: true)

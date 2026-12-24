@@ -64,9 +64,11 @@
     <% end %>
 
     <% if @sense&.dig("rejectable") %>
-      <%# la respuesta que se ve, y si venías de buscar, de qué contenido (vacío = de ninguno) %>
+      <%# la respuesta que se ve, y si venías de buscar, de qué contenido (vacío = de ninguno) y de qué
+          oración, para que "atrás" siga volviendo ahí %>
       <%= button_to t("dictionary.sense.other_sense"), other_sense_term_path(@term), method: :patch, class: "aidict-btn-other-sense",
-                    params: { respuesta: @response_record&.id, contenido: (@search_content&.id.to_s if params[:buscado]) }.compact,
+                    params: { respuesta: @response_record&.id, contenido: (@search_content&.id.to_s if params[:buscado]),
+                              frase: (params[:frase].presence if @search_content) }.compact,
                     form: { data: { turbo_submits_with: t("dictionary.sense.searching_other_sense") } } %>
     <% end %>
 

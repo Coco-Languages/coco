@@ -37,6 +37,8 @@ function controller() {
     posted: 0,
     notices: [],
     querySelector: (sel) => (sel === "[type=submit]" ? button : null),
+    origin: [],
+    querySelectorAll() { return this.origin },
     append() {},
     submit() { this.posted++ }
   }
@@ -105,3 +107,18 @@ test("irse antes de la respuesta: no pinta nada tarde y deja buscar otra vez", a
   assert.ok(rendered.every((html) => html.includes("busqueda2")), "lo de la primera nunca se pinta")
 })
 
+test("cancelar suelta el texto de origen: la búsqueda siguiente no queda atribuida a la canción", () => {
+  const c = controller()
+  const removed = []
+  c.element.origin = ["contenido", "frase", "reemplazar"].map((name) => ({ name, remove() { removed.push(name) } }))
+  c.hasContextTarget = true
+  c.contextTarget = { value: "Me llevé tu corazón." }
+  c.cancel() // sin búsqueda en curso: igual suelta el origen
+  assert.deepEqual(removed, ["contenido", "frase", "reemplazar"])
+  assert.equal(c.contextTarget.value, "")
+
+  c.element.origin = [] // sin origen, no toca la oración que escribiste tú
+  c.contextTarget.value = "Mi oración."
+  c.cancel()
+  assert.equal(c.contextTarget.value, "Mi oración.")
+})
