@@ -1,7 +1,7 @@
 # bin/regression: los casos de script/regression/cases.yml contra la IA de verdad (AiDictionary.lookup,
 # no escribe en la base), comparados con su respuesta esperada y con la corrida anterior.
 # Corre antes de mergear cualquier cambio de prompt o modelo (coco-hq/decisions.md: sin preguntar
-# mientras cueste < $1; 62 llamadas completas ≈ $0.60). Sale con 1 si algún caso falla,
+# mientras cueste < $1; 70 llamadas completas ≈ $0.61). Sale con 1 si algún caso falla,
 # salvo los marcados `known` en cases.yml (limitaciones conocidas), que se listan aparte.
 # Salida: tabla en pantalla + tmp/regression/<fecha>.md; tmp/regression/last.json es la anterior.
 require "yaml"
@@ -12,22 +12,21 @@ DRY = ENV["DRY_RUN"] == "1"
 abort "Falta ANTHROPIC_API_KEY (sin ella todo sería la respuesta enlatada)." if AiDictionary.api_key.blank? && !DRY
 
 CASES = YAML.load_file(Rails.root.join("script/regression/cases.yml"))
-MAX_CALLS = 70 # ~$0.70 con Sonnet 5.5 (~1 centavo por llamada con la caché caliente, medido en compare-20261113): bajo el tope de $1 sin preguntar
+MAX_CALLS = 70 # ~$0.61 con Sonnet 5.5 (0,8 centavos por llamada con la caché caliente, medido el 25/12): bajo el tope de $1 sin preguntar
 abort "#{CASES.size} casos pasan el tope de #{MAX_CALLS} llamadas (~$1): pedir OK a Michael." if CASES.size > MAX_CALLS
 
 ONLY = ENV["ONLY"].to_s.split(",").map(&:strip)
 
 key = ->(spec) { "#{spec['target']}|#{spec['word']}|#{spec['sentence']}" }
 results = {}
-tokens = { "input" => 0, "output" => 0 }
+tokens = Hash.new(0)
 CASES.each do |spec|
   next if ONLY.any? && !ONLY.include?(spec["word"])
 
   print "#{spec['word']}… "
   result = DRY ? AiDictionary.test_response(spec["word"]) : AiDictionary.lookup(**lookup_args(spec))
   usage = result.meta["usage"].to_h
-  tokens["input"] += usage["input_tokens"].to_i
-  tokens["output"] += usage["output_tokens"].to_i
+  %w[input_tokens cache_creation_input_tokens cache_read_input_tokens output_tokens].each { |kind| tokens[kind] += usage[kind].to_i }
   problems = check(spec, result.data, spec["word"])
   gloss = result.data["short_gloss"].to_h
   results[key.(spec)] = { "spec" => spec, "problems" => problems, "lemma" => result.data["lemma"],
@@ -60,7 +59,8 @@ limits = "Limitaciones conocidas: #{still.any? ? still.map { |r| "#{name.(r)} (#
 limits += "\nYa pasan (confirmar con REPEAT=3 y quitar `known`): #{fixed.map(&name).join(', ')}" if fixed.any?
 passed = results.values.count { |r| r["problems"].empty? }
 summary = "#{passed} de #{results.size} bien, #{failed.size} fallos, #{still.size} limitaciones conocidas · modelo #{AiDictionary.model} · " \
-          "#{tokens['input']} tokens de entrada, #{tokens['output']} de salida"
+          "tokens: #{tokens['input_tokens']} de entrada, #{tokens['cache_creation_input_tokens']} escritos en caché, " \
+          "#{tokens['cache_read_input_tokens']} leídos de caché, #{tokens['output_tokens']} de salida"
 out = +"# Regresión — #{Time.now.strftime('%Y-%m-%d %H:%M')}\n\n#{summary}\n\n"
 out << "Cambios contra la anterior: #{changed.any? ? changed.join(', ') : 'ninguno'}\n\n"
 out << "#{limits}\n\n"

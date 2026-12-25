@@ -1,4 +1,5 @@
 # Cómo se busca cada caso de cases.yml y lo que se espera de él (lo usan run.rb y compare.rb).
+require "yaml"
 
 # Los argumentos de AiDictionary.lookup, como los manda la app: siempre con su pestaña (mode_hint)
 def lookup_args(spec)
@@ -6,6 +7,9 @@ def lookup_args(spec)
     target_language: Language::OFFERED.fetch(spec["target"]), native_language: Language::OFFERED.fetch(spec["native"]),
     mode_hint: spec["mode"] || (spec["case"] == "native_language" ? "expression" : "meaning") }
 end
+
+# sin los signos de los bordes: «¿qué onda?» es el mismo lema que «qué onda»
+def bare(text) = text.to_s.gsub(/\A[^[:alnum:]]+|[^[:alnum:]]+\z/, "")
 
 def check(spec, data, word)
   problems = []
@@ -18,7 +22,7 @@ def check(spec, data, word)
   problems << "trae opciones de «¿cómo digo?»" if Array(data["translation_options"]).any?
 
   lemma = data["lemma"].to_s.downcase
-  problems << "lema #{lemma.inspect}" if spec["lemma"] && spec["lemma"].none? { |l| l.casecmp?(lemma) }
+  problems << "lema #{lemma.inspect}" if spec["lemma"] && spec["lemma"].none? { |l| bare(l).casecmp?(bare(lemma)) }
   unit = data["analyzed_unit"].to_s.downcase
   problems << "unidad #{unit.inspect}" if spec["unit"] && !unit.include?(spec["unit"].downcase)
   form = data["form_translation"].to_s
@@ -32,7 +36,35 @@ def check(spec, data, word)
     definition.match?(/(?<![[:alpha:]])#{Regexp.escape(w)}(?![[:alpha:]])/i)
   end
   problems << "la definición usa #{used.inspect}" if used
-  problems + check_one_sense(spec, data)
+  problems + check_languages(spec, data) + check_one_sense(spec, data)
+end
+
+# Cada texto en el idioma que le toca (a los nativos de español les llegaba en español la definición de una palabra
+# en francés). Cuenta las palabras muy comunes de cada idioma y avisa si gana el del otro lado, español o inglés, que
+# son los que se cuelan. Medido con textos ya calificados (coco-hq/scripts/detector_idioma): encuentra 153 de 157
+# malos sin falsas alarmas en 2721 buenos. La app no la usa: solo avisa aquí.
+COMMON_WORDS = YAML.load_file(File.join(__dir__, "common_words.yml")).transform_values { |words| words.split.to_set }.freeze
+QUOTED = /«[^»]*»|“[^”]*”|"[^"]*"|(?<![[:alnum:]])'[^']+'(?![[:alnum:]])|‘[^’]*’/
+
+def wrong_language(text, expected, other)
+  plain = text.to_s.gsub(QUOTED, " ") # lo citado va en el otro idioma a propósito
+  plain = text.to_s if plain.scan(/[[:alnum:]]+/).size < 2
+  words = plain.downcase.scan(/[[:alpha:]]+/)
+  hits = ->(code) { words.count { |word| COMMON_WORDS.fetch(code).include?(word) } }
+  found = ([ other, "es", "en" ].uniq - [ expected ]).max_by(&hits)
+  found if hits.(found) > hits.(expected)
+end
+
+def check_languages(spec, data)
+  target = data.dig("meaning", "target_language_version").to_h
+  native = data.dig("meaning", "native_language_version").to_h
+  fields = { "la definición" => "primary_meaning", "la nota" => "contextual_meaning", "«viene de»" => "base_meaning", "la conexión" => "base_connection" }
+  texts = [ [ "la seña", data.dig("short_gloss", "disambiguator"), "target", "native" ] ]
+  fields.each { |name, key| texts << [ name, target[key], "target", "native" ] << [ "#{name} en tu idioma", native[key], "native", "target" ] }
+  texts.filter_map do |name, text, side, other|
+    found = wrong_language(text, spec[side], spec[other])
+    "idioma: #{name} vino en #{found}" if found
+  end
 end
 
 # Una sola acepción por entrada: la definición, la seña y los ejemplos (en el idioma meta) hablan de la
