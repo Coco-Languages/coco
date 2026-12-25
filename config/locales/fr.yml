@@ -139,6 +139,8 @@ fr:
       submit: Chercher
       submitting: Recherche…
       nuance_coming: La nuance arrive…
+      option_details_coming: Les détails arrivent…
+      looking_for_more: Recherche d'autres options…
       in_progress: Recherche déjà en cours. Un instant…
     create:
       blank: Écris un mot ou une expression.
@@ -320,6 +322,7 @@ fr:
       one: "%{count} an"
       other: "%{count} ans"
   dictionary:
+    here: Ici
     speak:
       listen: Écouter
     no_context: "Sans phrase, impossible de savoir quel sens tu cherches : ce n'est peut-être pas celui-ci. Pour un autre, cherche avec la phrase où tu l'as vu."
@@ -528,6 +531,7 @@ fr:
           uses_word: la définition utilise le mot
           slow_head: gloss lent (> 5 s)
           repaired_text: "texte échappé réparé (coupé ?)"
+          untranslated_form: "forme non traduite (masquée)"
           loose_options: "options « comment dire ? » peut-être mal ajustées (⚠️)"
           garbled_text: "l'utilisateur voit des échappements (\\u00f3)"
           duplicate_entry: entrée en double

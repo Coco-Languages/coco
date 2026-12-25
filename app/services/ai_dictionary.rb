@@ -121,11 +121,33 @@ class AiDictionary
        and in native_language_version, the same content in the learner's native
        language.
        If context_sentence is empty, there is no sentence to pick the sense from:
-       give the word's MOST COMMON sense (the one a learner most likely met), not
-       an umbrella definition that mixes several senses. The app tells the
-       learner the sense may not be the one they meant.
+       give the word's MOST COMMON sense (the one a learner most likely met). The
+       app tells the learner the sense may not be the one they meant.
+       ONE SENSE PER ENTRY. The disambiguator, the translation, primary_meaning and
+       every example must all be about the SAME idea: the one in this sentence. If the
+       word, expression or construction has other senses, leave them out, even close
+       or very common ones: each gets its own entry when someone meets it. So never
+       join two ideas in a definition ("It can also mean...", "In formal use, ..."),
+       and never illustrate a figurative sense with literal examples
+       or the other way round ("harbor a grudge": no ships).
+       Two uses are two senses when a learner would understand them as different
+       ideas: "draw" (make a picture) and "draw" (attract: "draw a crowd").
+       They are ONE sense when only the subject, the object or the grammar changes:
+       "draw" said of a map, a face or a child's doodle. Don't narrow the definition to
+       the things this sentence happens to mention.
+       WHAT IT MEANS IS NOT HOW IT IS OFTEN USED. The disambiguator and
+       primary_meaning say only what is true every time this sense is used. What is
+       merely common around it (it usually goes with bad news, it is mostly said of
+       food) is a tendency, not the meaning: leave it out, or mark it as one
+       ("often ..."), and never in the disambiguator. Test it with an ordinary
+       sentence where the tendency is missing: "cause" is mostly said of problems,
+       but "cause a smile" is the same sense, so it means "to make something happen",
+       not "to make something bad happen". When the judgement IS the meaning, keep
+       it: "brag" is always to talk about yourself with too much pride. Such a
+       tendency never makes two senses either.
        - primary_meaning: what the word means IN THIS SENSE, in general terms that
-         work for any sentence using this sense, not only this one ("banco" in "me
+         work for any sentence using this sense, not only this one, and that explain
+         the same idea as the disambiguator, no wider ("banco" in "me
          senté en el banco del parque": a long seat for several people, NOT the
          financial institution). It is saved as this sense's definition and reused.
          One or two short sentences, like a learner's dictionary: precise enough to
@@ -187,6 +209,8 @@ class AiDictionary
        target_language_version (native_language_version has none), and each
        example's translation is into the learner's NATIVE language: never a
        paraphrase in the target language.
+       - Each example must be explained by primary_meaning exactly as you wrote it. If
+         it needs another meaning of the word, replace it.
        - Make EVERY example as short and simple as you can: the fewest words needed
          for the term to make sense in context. Order them from shortest to longest.
          The examples are used as translation flashcards, and a long sentence tests
@@ -250,7 +274,11 @@ class AiDictionary
        a) disambiguator: a very short monolingual hint IN THE TERM'S LANGUAGE that
           tells this sense apart from the others. At most 8 words, without an opener
           like "when you..." (e.g. "transportar a otro lugar", not "cuando se
-          transporta algo a otro lugar")
+          transporta algo a otro lugar"). It is the FRONT OF A FLASHCARD: the learner
+          sees only this and must come up with the term. So say what the LEMMA means,
+          from the point of view of its subject, not what happens in this sentence:
+          for "ignore" in "she was ignored all night", "pay no attention to someone",
+          not "nobody talks to you".
        b) translation: ONLY the equivalent in the other language: term in target =>
           its very short translation into native; third language / unrecognizable =>
           a very short note.
@@ -500,7 +528,11 @@ class AiDictionary
 
   # Devuelve un Result. Lanza AiDictionary::Error si la llamada o el parseo fallan.
   # Con bloque, la respuesta llega en streaming y el bloque recibe la cabeza (HEAD_KEYS: unidad,
-  # gloss, banda, etiquetas) en cuanto el modelo la termina de escribir, antes del matiz.
+  # gloss, banda, etiquetas) en cuanto el modelo la termina de escribir, antes del matiz. En "¿cómo
+  # digo?" la cabeza no trae nada que leer (es tu palabra): el bloque espera a la primera
+  # opción que encaja del todo (exact) y se llama otra vez con cada una (translation_options). Ninguna
+  # posterior puede quedar por encima de una exact (rank_options es estable), así que lo mostrado no
+  # cambia de lugar. Si solo hay close o loose, no hay adelanto: llegan con la respuesta (Michael, 2026-12-25).
   # AI_DICTIONARY_PROMPT_FILE: solo para bin/compare (otro prompt de prueba, script/regression/prompts/);
   # la app no lo pone y usa SYSTEM_PROMPT
   def self.system_prompt
@@ -515,7 +547,10 @@ class AiDictionary
     if Rails.env.test? || Coco.preview? || (Rails.env.development? && api_key.blank?)
       # fuera de test, las palabras de db/preview_answers.json contestan con una respuesta real
       result = (preview_answer(word_or_phrase) unless Rails.env.test?) || test_response(word_or_phrase)
-      return result.tap { |r| on_head&.call(r.data.slice(*HEAD_KEYS)) }
+      return result.tap do |r|
+        native = r.data['detected_case'] == 'native_language'
+        on_head&.call(r.data.slice(*HEAD_KEYS, *('translation_options' if native)))
+      end
     end
 
     user_message = {
@@ -527,6 +562,7 @@ class AiDictionary
       mode_hint: mode_hint
     }.compact.map { |k, v| "#{k}: #{v}" }.join("\n")
 
+    languages = [target_language, native_language].compact # para arreglar acentos rotos (AiText)
     effort = ENV['AI_DICTIONARY_EFFORT'].presence
     body = {
       model: model,
@@ -538,11 +574,13 @@ class AiDictionary
       messages: [{ role: 'user', content: user_message }]
     }.compact
 
+    # la cabeza se pinta antes que la respuesta: también sin la forma que quedó sin traducir
+    show_head = ->(head) { on_head.call(without_untranslated_form(head, context_sentence)) } if on_head
     started_at = Time.current
     attempts = 0
     begin
       attempts += 1
-      parsed = on_head ? post_streaming(body, on_head) : post(body)
+      parsed = show_head ? post_streaming(body, show_head, languages: languages) : post(body)
     rescue Net::OpenTimeout, Net::ReadTimeout => e
       retry if attempts < 2
       raise Error, "El AI Dictionary no respondió (#{e.class}, #{attempts} intentos)"
@@ -556,20 +594,28 @@ class AiDictionary
     raise Error, "Respuesta sin bloque de texto: #{parsed.to_json}" if text_block.nil?
 
     data = JSON.parse(text_block['text'])
-    garbled = AiText.garbled?(data)
+    # en el orden en que se escribieron, antes de rank_options: cada cuánto la primera ya es exact
+    option_fits = Array(data['translation_options']).filter_map { |op| op['fit'] }
     data, loose = rank_options(data)
+    repaired = AiText.repair(data, languages: languages)
+    shown = without_untranslated_form(repaired, context_sentence)
     Result.new(
-      AiText.repair(data),
+      shown,
       {
         # "¿cómo digo?": las opciones loose (al final, con ⚠️; rank_options), para /admin/busquedas
         'loose_options' => loose.presence,
-        # el modelo escapó dos veces (AiText): se arregló, y /admin/busquedas lo marca
-        'repaired_text' => (true if garbled),
+        'option_fits' => option_fits.presence,
+        # el modelo escapó dos veces o rompió acentos (AiText): se arregló, y /admin/busquedas lo marca
+        'repaired_text' => (true if repaired != data),
+        'untranslated_form' => (repaired['form_translation'] if shown != repaired),
         # el modelo lo reporta la respuesta, no la config: si algún día hay fallback, queremos el que respondió
         'model' => parsed['model'] || model,
         'stop_reason' => parsed['stop_reason'],
         'seconds' => (Time.current - started_at).round(2),
         'head_seconds' => parsed['head_seconds'],
+        # "¿cómo digo?": cuándo salió la primera opción exact (lo primero útil; la cabeza sola no lo
+        # es), con el mismo reloj que head_seconds. Sin ella, ninguna se adelantó
+        'first_option_seconds' => parsed['first_option_seconds'],
         'usage' => parsed['usage']
       }.compact
     )
@@ -591,13 +637,14 @@ class AiDictionary
   # Streaming (SSE): junta el texto y arma un mensaje con la misma forma que el de #post. Los
   # bloques de thinking llegan antes que el texto y se ignoran: la cabeza sale cuando el modelo
   # empieza a escribir la respuesta.
-  def self.post_streaming(body, on_head)
+  def self.post_streaming(body, on_head, languages: [])
     started_at = Time.current
     message = { 'content' => [{ 'type' => 'text', 'text' => +'' }], 'usage' => {} }
     text = message['content'][0]['text']
     pending = +''
     error_body = +''
-    head_sent = false
+    head = nil
+    options = []
 
     # Sin gzip: Net::HTTP pide gzip por defecto y, si la respuesta viene comprimida, la entrega toda
     # junta al final (medido en el shakedown de tiempos: la cabeza llegaba con la respuesta completa).
@@ -620,11 +667,20 @@ class AiDictionary
           next unless payload.dig('delta', 'type') == 'text_delta'
 
           text << payload.dig('delta', 'text').to_s
-          next if head_sent || (head = parse_head(text)).nil?
+          if head.nil?
+            next if (head = parse_head(text, languages: languages)).nil?
 
-          head_sent = true
-          message['head_seconds'] = (Time.current - started_at).round(2)
-          on_head.call(head)
+            message['head_seconds'] = (Time.current - started_at).round(2)
+            on_head.call(head) unless head['detected_case'] == 'native_language'
+          end
+          next unless head['detected_case'] == 'native_language'
+
+          written = partial_options(text, languages: languages).select { |option| option['fit'] == 'exact' }
+          next if written == options || written.size < options.size
+
+          options = written
+          message['first_option_seconds'] ||= (Time.current - started_at).round(2)
+          on_head.call(rank_options(head.merge('translation_options' => options)).first)
         when 'message_delta'
           message['stop_reason'] = payload.dig('delta', 'stop_reason')
           message['stop_details'] = payload.dig('delta', 'stop_details')
@@ -639,8 +695,17 @@ class AiDictionary
     message
   end
 
-  # La cabeza ya está completa cuando el modelo empieza la primera clave que no es de la cabeza:
-  # lo anterior, cerrado con "}", es JSON válido. nil mientras no llegue.
+  # A veces el modelo copia un trozo de la oración en form_translation en vez de traducirlo ("he had his
+  # car stolen" para "had his car stolen"; prueba del 25/12: 6 de 39 con el prompt de una acepción). Mejor nada que
+  # repetirle a alguien lo que no entendió: se vacía. Solo de dos palabras para arriba: una sola puede
+  # escribirse igual en los dos idiomas.
+  def self.without_untranslated_form(data, context_sentence)
+    form, sentence = [ data['form_translation'], context_sentence ].map { |text| text.to_s.downcase.scan(/[[:alnum:]]+/) }
+    return data unless form.size > 1 && " #{sentence.join(' ')} ".include?(" #{form.join(' ')} ")
+
+    data.merge('form_translation' => '')
+  end
+
   FIT_ORDER = %w[exact close loose].freeze
 
   # "¿Cómo digo?": las opciones ordenadas por `fit` (estable: dentro de cada grupo, el orden del modelo),
@@ -658,14 +723,35 @@ class AiDictionary
     [ data.merge('translation_options' => ranked), ranked.select { |op| op['fit'] == 'loose' }.map { |op| op['target_phrase'] } ]
   end
 
-  def self.parse_head(text)
+  # La cabeza ya está completa cuando el modelo empieza la primera clave que no es de la cabeza:
+  # lo anterior, cerrado con "}", es JSON válido. nil mientras no llegue.
+  def self.parse_head(text, languages: [])
     cut = text =~ /,\s*"#{OUTPUT_SCHEMA[:properties].keys[HEAD_KEYS.size]}"\s*:/
     return nil if cut.nil?
 
     head = JSON.parse("#{text[0...cut]}}")
-    AiText.repair(head.slice(*HEAD_KEYS)) if HEAD_KEYS.all? { |key| head.key?(key) }
+    AiText.repair(head.slice(*HEAD_KEYS), languages: languages) if HEAD_KEYS.all? { |key| head.key?(key) }
   rescue JSON::ParserError
     nil
+  end
+
+  # "¿Cómo digo?" a medio escribir: las opciones que ya se pueden mostrar. Las completas, y la que va en
+  # camino desde que se sabe su `fit` (frase, traducción y si puede malinterpretarse; las notas llegan
+  # después). Una opción es un objeto plano: dentro solo hay llaves en los strings.
+  OPTION_OBJECT = /[\s,]*(\{(?:[^{}"]|"(?:[^"\\]|\\.)*+")*+\})/m
+  AFTER_FIT = TRANSLATION_OPTION_SCHEMA[:properties].keys.then { |keys| keys[keys.index(:fit) + 1] }
+
+  def self.partial_options(text, languages: [])
+    rest = StringScanner.new(text)
+    return [] unless rest.skip_until(/"translation_options"\s*:\s*\[/)
+
+    options = []
+    options << rest[1] while rest.scan(OPTION_OBJECT)
+    writing = rest.scan_until(/(?=,\s*"#{AFTER_FIT}"\s*:)/)
+    options << "#{writing.sub(/\A[\s,]*/, '')}}" if writing
+    options.map { |option| AiText.repair(JSON.parse(option), languages: languages) }
+  rescue JSON::ParserError
+    []
   end
 
   # respuesta enlatada para el ambiente de test (mismo patrón que WebServices.get_parseo)

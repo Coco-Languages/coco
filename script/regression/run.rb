@@ -1,7 +1,8 @@
 # bin/regression: los casos de script/regression/cases.yml contra la IA de verdad (AiDictionary.lookup,
 # no escribe en la base), comparados con su respuesta esperada y con la corrida anterior.
 # Corre antes de mergear cualquier cambio de prompt o modelo (coco-hq/decisions.md: sin preguntar
-# mientras cueste < $1; ~26 llamadas completas ≈ $0.55). Sale con 1 si algún caso falla.
+# mientras cueste < $1; 62 llamadas completas ≈ $0.60). Sale con 1 si algún caso falla,
+# salvo los marcados `known` en cases.yml (limitaciones conocidas), que se listan aparte.
 # Salida: tabla en pantalla + tmp/regression/<fecha>.md; tmp/regression/last.json es la anterior.
 require "yaml"
 require_relative "checks"
@@ -11,7 +12,7 @@ DRY = ENV["DRY_RUN"] == "1"
 abort "Falta ANTHROPIC_API_KEY (sin ella todo sería la respuesta enlatada)." if AiDictionary.api_key.blank? && !DRY
 
 CASES = YAML.load_file(Rails.root.join("script/regression/cases.yml"))
-MAX_CALLS = 46 # ~$0.95 con Sonnet 5.5 (~2 centavos por llamada): el tope de $1 sin preguntar
+MAX_CALLS = 70 # ~$0.70 con Sonnet 5.5 (~1 centavo por llamada con la caché caliente, medido en compare-20261113): bajo el tope de $1 sin preguntar
 abort "#{CASES.size} casos pasan el tope de #{MAX_CALLS} llamadas (~$1): pedir OK a Michael." if CASES.size > MAX_CALLS
 
 ONLY = ENV["ONLY"].to_s.split(",").map(&:strip)
@@ -23,9 +24,7 @@ CASES.each do |spec|
   next if ONLY.any? && !ONLY.include?(spec["word"])
 
   print "#{spec['word']}… "
-  result = DRY ? AiDictionary.test_response(spec["word"]) : AiDictionary.lookup(word_or_phrase: spec["word"], context_sentence: spec["sentence"],
-                               target_language: Language::OFFERED.fetch(spec["target"]),
-                               native_language: Language::OFFERED.fetch(spec["native"]))
+  result = DRY ? AiDictionary.test_response(spec["word"]) : AiDictionary.lookup(**lookup_args(spec))
   usage = result.meta["usage"].to_h
   tokens["input"] += usage["input_tokens"].to_i
   tokens["output"] += usage["output_tokens"].to_i
@@ -50,15 +49,25 @@ changed = results.filter_map do |k, r|
   "#{r['spec']['word']}: #{before['problems'].empty? ? 'pasaba, ahora falla' : 'fallaba, ahora pasa'}"
 end
 
-failed = results.values.reject { |r| r["problems"].empty? }
-summary = "#{results.size - failed.size} de #{results.size} bien · modelo #{AiDictionary.model} · " \
+# las limitaciones conocidas fallan sin tapar un fallo nuevo; un ERROR no es una limitación
+known, expected = results.values.partition do |r|
+  r["spec"]["known"] && r["problems"].all? { |p| !p.start_with?("ERROR") && p.match?(r["spec"]["known_if"].to_s) }
+end
+failed = expected.reject { |r| r["problems"].empty? }
+still, fixed = known.partition { |r| r["problems"].any? }
+name = ->(r) { "«#{r['spec']['sentence']}»" }
+limits = "Limitaciones conocidas: #{still.any? ? still.map { |r| "#{name.(r)} (#{r['spec']['known']})" }.join(', ') : 'ninguna falló'}"
+limits += "\nYa pasan (confirmar con REPEAT=3 y quitar `known`): #{fixed.map(&name).join(', ')}" if fixed.any?
+passed = results.values.count { |r| r["problems"].empty? }
+summary = "#{passed} de #{results.size} bien, #{failed.size} fallos, #{still.size} limitaciones conocidas · modelo #{AiDictionary.model} · " \
           "#{tokens['input']} tokens de entrada, #{tokens['output']} de salida"
 out = +"# Regresión — #{Time.now.strftime('%Y-%m-%d %H:%M')}\n\n#{summary}\n\n"
 out << "Cambios contra la anterior: #{changed.any? ? changed.join(', ') : 'ninguno'}\n\n"
+out << "#{limits}\n\n"
 out << "| | Buscado | Oración | Lema | Gloss | Problemas |\n|---|---|---|---|---|---|\n"
 results.each_value do |r|
   s = r["spec"]
-  out << "| #{r['problems'].empty? ? '✅' : '❌'} | #{s['word']} (#{s['target']}) | #{s['sentence']} | #{r['lemma']} | " \
+  out << "| #{r['problems'].empty? ? '✅' : (still.include?(r) ? '🟡' : '❌')} | #{s['word']} (#{s['target']}) | #{s['sentence']} | #{r['lemma']} | " \
          "#{r['gloss']} | #{r['problems'].join('; ')} |\n"
 end
 path = dir.join("#{Time.now.strftime('%Y%m%d-%H%M')}.md")
@@ -67,5 +76,6 @@ last_path.write(JSON.pretty_generate(last.merge(results)))
 
 puts "\n#{summary}"
 puts "Cambios contra la anterior: #{changed.any? ? changed.join(', ') : 'ninguno'}"
+puts limits
 puts "Detalle: #{path}"
 exit(failed.empty? ? 0 : 1)

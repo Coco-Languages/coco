@@ -140,6 +140,8 @@ en:
       submit: Search
       submitting: Searching…
       nuance_coming: The nuance is on its way…
+      option_details_coming: More details on the way…
+      looking_for_more: Looking for other options…
       in_progress: Already searching. One moment…
     create:
       blank: Type a word or phrase.
@@ -321,6 +323,7 @@ en:
       one: "%{count} year"
       other: "%{count} years"
   dictionary:
+    here: Here
     speak:
       listen: Listen
     no_context: "Without a sentence there's no telling which sense you mean: it may not be this one. For another, search with the sentence where you saw it."
@@ -530,6 +533,7 @@ en:
           uses_word: definition uses the word
           slow_head: slow gloss (> 5 s)
           repaired_text: "escaped text repaired (cut off?)"
+          untranslated_form: "form came back untranslated (hidden)"
           loose_options: "showed loose «how do I say» options (⚠️)"
           garbled_text: "user sees escapes (\\u00f3)"
           duplicate_entry: duplicate entry

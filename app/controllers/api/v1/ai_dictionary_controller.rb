@@ -2,7 +2,7 @@ class Api::V1::AiDictionaryController < Api::BaseController
   before_action :authenticate_user!
   include StudyLanguage
   include SearchJson
-  skip_before_action :set_study_language, only: %i[languages update_language]
+  skip_before_action :set_study_language, only: %i[languages update_language timing]
 
   # GET /api/v1/my_languages: los idiomas que el usuario estudia, para el selector de la extensión.
   def languages
@@ -41,6 +41,14 @@ class Api::V1::AiDictionaryController < Api::BaseController
     Rails.logger.error("AiDictionary error: #{e.message}")
     Rails.error.report(e, handled: true)
     render json: { error: I18n.t("api.search_failed") }, status: :bad_gateway
+  end
+
+  # POST /api/v1/ai_dictionary/timing (response_id, first_useful, complete en segundos, surface: popover
+  # o popup): lo que tardó en verse la respuesta (AiResponse#record_client_timing).
+  def timing
+    AiResponse.find_by(id: params[:response_id], user_id: current_user.id)
+              &.record_client_timing(first_useful: params[:first_useful], complete: params[:complete], surface: params[:surface])
+    head :no_content
   end
 
   # POST /api/v1/captured_terms/:id/other_sense: "¿No es este sentido?". Misma respuesta que search,

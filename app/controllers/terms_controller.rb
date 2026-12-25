@@ -21,8 +21,10 @@ class TermsController < ApplicationController
     @response = @response_record&.response_json
     # sin ?respuesta= (el POST de antes, "¿No es este sentido?"): la última, como antes
     this_search = searched || initial.max_by(&:created_at)
-    # recién buscado: la traducción de la forma de ESTA búsqueda ("fui" → "I went")
-    @form_translation = params[:buscado] ? this_search&.response_json&.dig("form_translation") : @summary["form_translation"]
+    # la forma vista y su traducción: recién buscado, las de ESTA búsqueda ("fui" → "I went"); en la
+    # lista, las de la entrada
+    source = params[:buscado] ? this_search : @response_record
+    @seen = TermSummary.seen(source&.response_json, params[:buscado] || source&.meta.to_h["searched_term"] || @summary["form"] || @term.term, @term.term)
     # la oración: recién buscado, la de ESTA búsqueda (la entrada guarda la de la primera captura);
     # en la lista, la de la entrada. Sin ella, a los minutos ya no recuerdas dónde la viste.
     @context = params[:buscado] ? this_search&.meta&.dig("context_sentence") : @term.context
@@ -30,9 +32,6 @@ class TermsController < ApplicationController
     # recién buscado: el contenido de Consumir de donde salió ESTA búsqueda (solo de tu biblioteca y tu
     # idioma). Pasa a la carta y a "¿No es este sentido?" (revisión de Michael a coco#90 y #99)
     @search_content = library_content(params[:contenido]) if params[:buscado]
-    # "atrás" vuelve al texto, en la oración que tocaste: en el iPhone (la app de la pantalla de
-    # inicio) no hay botón de atrás del navegador (Michael, 23/12/2026)
-    @back_to_content = content_path(@search_content, anchor: ("frase-#{params[:frase].to_i}" if params[:frase].present?)) if @search_content
     # la carta sale de esta respuesta y, si venías de buscar, del contenido de ESTA búsqueda (vacío = de
     # ninguno), no del que la respuesta traiga de antes (revisión de Michael a coco#99)
     @card_params = { respuesta: @response_record&.id }

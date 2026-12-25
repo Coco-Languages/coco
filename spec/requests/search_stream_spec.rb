@@ -16,14 +16,14 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     expect(response.media_type).to eq("text/vnd.turbo-stream.html")
     term = CapturedTerm.last
     head, visit = response.body.split("</turbo-stream>").first(2)
-    expect(head).to include('action="update"', 'target="search-page"', "test gloss for llevar", "Gap in your map")
+    expect(head).to include('action="replace"', 'target="search-page"', "test gloss for llevar", "Gap in your map")
     expect(head).not_to include("significado de prueba") # el matiz no va en la cabeza
     url = term_path(term, buscado: "llevar", respuesta: term.ai_responses.sole.id) # la respuesta exacta de esta búsqueda
     expect(visit).to include('action="visit"', "url=\"#{ERB::Util.h(url)}\"")
     expect(visit).not_to include("visit-action") # una búsqueda a mano avanza en el historial
   end
 
-  it "una respuesta que llega entera (sin cabeza antes) igual se muestra en capas" do
+  it "una respuesta que llega entera (sin cabeza antes) se ve toda al instante: sin pausa ni fundido" do
     post "/buscar/vivo", params: { word: "llevar", context: "Llevo dos horas esperando.", mode: "meaning" }
     term = CapturedTerm.last
     post "/buscar/vivo", params: { word: "llevar", context: "Llevo dos horas esperando.", mode: "meaning" } # reciclada
@@ -31,10 +31,75 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     expect(response.body).to include("url=\"#{ERB::Util.h(term_path(term, buscado: 'llevar', de_una: 1, respuesta: term.ai_responses.sole.id))}\"")
 
     get term_path(term, buscado: "llevar", de_una: 1)
-    expect(Nokogiri::HTML(response.body).at_css(".aidict-result")["data-controller"]).to eq("langview layered")
-    expect(Nokogiri::HTML(response.body).at_css(".aidict-layered-wait[hidden]").text).to eq("The nuance is on its way…") # lo muestra el JS
+    expect(Nokogiri::HTML(response.body).at_css(".aidict-result--arrived")).to be_nil
+    expect(response.body).not_to include("The nuance is on its way…")
     get term_path(term, buscado: "llevar") # con cabeza antes: solo el fundido corto
-    expect(Nokogiri::HTML(response.body).at_css(".aidict-result")["data-controller"]).to eq("langview")
+    expect(Nokogiri::HTML(response.body).at_css(".aidict-result--arrived")).to be_present
+  end
+
+  describe "¿cómo digo?" do
+    def option(phrase, **extra)
+      { "target_phrase" => phrase, "native_translation" => "back: #{phrase}", "fit" => "exact" }.merge(extra.stringify_keys)
+    end
+
+    it "la primera opción llega con la cabeza y las demás se suman a la lista, sin anunciar un matiz" do
+      full = AiDictionary.test_data("overwhelmed").merge("detected_case" => "native_language", "lemma" => nil, "meaning" => nil,
+                                                         "short_gloss" => { "disambiguator" => "", "translation" => "" })
+      notes = { usage_note_target_lang: "Nota.", usage_note_native_lang: "Note.", frequency_level: 5, registers: [ "neutral" ],
+                region: "", sentence_in_target: "Estoy abrumado." }
+      options = [ option("abrumado", **notes), option("agobiado", **notes) ]
+      allow(AiDictionary).to receive(:lookup) do |**, &on_head|
+        head = full.slice(*AiDictionary::HEAD_KEYS)
+        on_head.call(head.merge("translation_options" => [ option("abrumado") ]))
+        on_head.call(head.merge("translation_options" => options))
+        AiDictionary::Result.new(full.merge("translation_options" => options), {})
+      end
+      post "/buscar/vivo", params: { word: "overwhelmed", mode: "expression" }
+
+      head, more, visit = response.body.split("</turbo-stream>").first(3)
+      expect(head).to include('target="search-page"', "abrumado", "back: abrumado", "More details on the way…")
+      expect(head).not_to include("The nuance is on its way", "mode=meaning") # sin enlaces hasta que llega entera
+      # el lugar de los botones ya está apartado: al llegar, las opciones no se mueven
+      expect(Nokogiri::HTML(head).css(".aidict-option-pending").map(&:text)).to eq([ "Add to deck", "See entry →" ])
+      expect(more).to include('target="search-options"', "agobiado", "Estoy abrumado.", "Looking for other options…")
+      expect(visit).to include('action="visit"')
+      get CGI.unescapeHTML(visit[/url="([^"]+)"/, 1])
+      expect(response.body).to include("agobiado", "See entry")
+      expect(response.body).not_to include("aidict-result--arrived") # las opciones ya estaban a la vista
+    end
+  end
+
+  it "sin gloss ni opciones (otro idioma), la cabeza no anuncia un matiz" do
+    data = AiDictionary.test_data("danke").merge("detected_case" => "other_language", "short_gloss" => { "disambiguator" => "", "translation" => "" })
+    allow(AiDictionary).to receive(:test_data).and_return(data)
+    post "/buscar/vivo", params: { word: "danke" }
+    expect(response.body).to include("Searching…")
+    expect(response.body).not_to include("The nuance is on its way")
+  end
+
+  # "had" en "He had his car stolen yesterday" (AiResponse 258, Michael 2026-12-25)
+  it "enseña la frase de tu oración y su traducción, en la cabeza y en la página, sin repetirla en un aviso" do
+    data = AiDictionary.test_data("had").merge("analyzed_unit" => "had his car stolen", "lemma" => "have something done",
+                                               "form_translation" => "le robaron el coche")
+    allow(AiDictionary).to receive(:test_data).and_return(data)
+    post "/buscar/vivo", params: { word: "had", context: "He had his car stolen yesterday.", mode: "meaning" }
+    head = Nokogiri::HTML(response.body.split("</turbo-stream>").first)
+    url = CGI.unescapeHTML(response.body[/url="([^"]+)"/, 1])
+    get url
+    page = Nokogiri::HTML(response.body)
+    get term_path(CapturedTerm.last)
+    list = Nokogiri::HTML(response.body)
+    [ head, page, list ].each do |html|
+      expect(html.at_css(".aidict-term").text).to eq("have something done")
+      expect(html.at_css(".aidict-here-text").text).to eq("had his car stolen")
+      expect(html.at_css(".aidict-here-translation").text).to eq("le robaron el coche")
+      expect(html.at_css(".aidict-term-form, .aidict-unit-notice")).to be_nil
+    end
+
+    # la misma oración otra vez (reciclada de su acepción) conserva la frase
+    post "/buscar/vivo", params: { word: "had", context: "He had his car stolen yesterday.", mode: "meaning" }
+    get CGI.unescapeHTML(response.body[/url="([^"]+)"/, 1])
+    expect(response.body).to include("had his car stolen</span>", "le robaron el coche")
   end
 
   it "la cabeza ya trae el esqueleto de la página del término, así al llegar esa nada brinca" do
@@ -189,6 +254,10 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     post "/buscar/vivo", params: { word: "llevar", context: "Llevo dos horas esperando.", mode: "meaning", contenido: mine.id, reemplazar: 1 }
     expect(AiResponse.last.content).to eq(mine)
     expect(response.body).to include('visit-action="replace"')
+    # la cabeza también trae «← Volver a…», arriba de todo como en la página del término
+    head = Nokogiri::HTML(response.body.split("</turbo-stream>").first[/<template>(.*)<\/template>/m, 1])
+    expect(head.at_css("a.aidict-btn-back")["href"]).to eq("/consumir/#{mine.id}")
+    expect(head.at_css("#search-page > :first-child")["class"]).to eq("aidict-btn-back")
 
     [ theirs, other_language ].each_with_index do |text, i|
       post "/buscar/vivo", params: { word: "llevar", context: "Otra oración #{i}.", mode: "meaning", contenido: text.id }
@@ -246,5 +315,54 @@ RSpec.describe "POST /api/v1/ai_dictionary/search_stream", type: :request do
   it "pide sesión" do
     post "/api/v1/ai_dictionary/search_stream", params: { word_or_phrase: "llevar" }
     expect(response).to have_http_status(:unauthorized)
+  end
+end
+
+RSpec.describe "search_stream: la forma vista (seen)", type: :request do
+  let(:language_role) { create(:user_language, :student, fluency_level: 4) }
+  let!(:user) { language_role.user }
+
+  it "va en la cabeza y en el resultado" do
+    data = AiDictionary.test_data("had").merge("analyzed_unit" => "had his car stolen", "lemma" => "have something done",
+                                               "form_translation" => "le robaron el coche")
+    allow(AiDictionary).to receive(:test_data).and_return(data)
+    post "/api/v1/ai_dictionary/search_stream",
+         params: { word_or_phrase: "had", context_sentence: "He had his car stolen yesterday." }, headers: valid_headers
+    head, result = response.body.lines.map { |line| JSON.parse(line) }
+    here = { "text" => "had his car stolen", "translation" => "le robaron el coche" }
+    expect(head["head"]["seen"]["here"]).to eq(here)
+    expect(result["result"]["seen"]["here"]).to eq(here)
+  end
+end
+
+RSpec.describe "Lo que tardó en verse la respuesta (AiResponse#record_client_timing)", type: :request do
+  let(:language_role) { create(:user_language, :student) }
+  let!(:user) { language_role.user }
+  let(:answer) { AiResponse.create!(user: user, language: language_role.language, source: "generated", response_json: {}, meta: { "model" => "m" }) }
+
+  def report(**timing) = post("/api/v1/ai_dictionary/timing", params: { response_id: answer.id, surface: "popover", **timing }, headers: valid_headers)
+
+  it "se guarda en meta junto a lo demás, solo la primera vez" do
+    report(first_useful: 2.314, complete: 7.1)
+    expect(response).to have_http_status(:no_content)
+    report(first_useful: 0.1, complete: 0.2) # repetir la búsqueda reusa la fila
+    expect(answer.reload.meta).to eq("model" => "m", "client_first_useful_seconds" => 2.31, "client_complete_seconds" => 7.1, "client_surface" => "popover")
+  end
+
+  it "no en una fila vieja, ni en la de otra persona, ni con un tiempo o un lugar imposibles" do
+    report(first_useful: 1, complete: 9999)
+    report(first_useful: 1, complete: 2, surface: "otro")
+    answer.update!(created_at: 1.hour.ago)
+    report(first_useful: 1, complete: 2)
+    answer.update!(created_at: Time.current, user: create(:user))
+    report(first_useful: 1, complete: 2)
+    expect(answer.reload.meta).to eq("model" => "m")
+  end
+
+  it "desde la web" do
+    user.update!(password: "secreto123")
+    post "/entrar", params: { email: user.email, password: "secreto123" }
+    post "/buscar/tiempo", params: { respuesta: answer.id, primera: "", completa: "0.4" }
+    expect(answer.reload.meta).to eq("model" => "m", "client_complete_seconds" => 0.4, "client_surface" => "web")
   end
 end

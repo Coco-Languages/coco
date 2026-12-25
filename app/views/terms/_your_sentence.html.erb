@@ -3,11 +3,12 @@
     volver a pegar nada, para explorar el texto palabra por palabra. Sin oración, el botón sale solo si
     lo que buscaste es un pedazo largo (un párrafo pegado en la palabra). Un texto ya pegado se reabre.
     label: otra etiqueta (en una definición compartida no es "tu" oración; ahí tampoco hay "Leer este
-    texto": quien la recibe no tiene sesión). %>
+    texto": quien la recibe no tiene sesión). stale: false en searches/_pending, donde la búsqueda arranca
+    al cargar y la escondería enseguida. %>
 <% searched = local_assigns[:searched].to_s.strip %>
 <% read = sentence.presence || (searched if searched.split.size >= 4) %>
 <% if read.present? %>
-  <div class="aidict-your-sentence" data-search-stale>
+  <div class="aidict-your-sentence" <%= "data-search-stale" if local_assigns.fetch(:stale, true) %>>
     <% if sentence.present? %>
       <span class="aidict-your-sentence-label"><%= local_assigns[:label] || t("terms.show.your_sentence") %></span> “<%= sentence %>” <%= render "dictionary/speak", text: sentence %>
     <% end %>

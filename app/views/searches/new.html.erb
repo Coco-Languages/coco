@@ -6,6 +6,11 @@
     la píldora es un enlace a /?focus=1, que llega con la búsqueda abierta.
     El #search-page es el .home entero: la cabeza de la respuesta (SearchStreamsController) cambia lo de
     adentro, y si la IA falla después, se reemplaza el .home completo (Michael, revisión de coco#89). %>
+<%# ?word=&go=1 (una palabra tocada en Consumir, el Atajo): directo al esqueleto de la página del término,
+    sin pasar por el buscador abierto (searches/_pending) %>
+<% if auto_search? %>
+  <%= render "searches/pending" %>
+<% else %>
 <% content_for :home, true %>
 <% searching = params[:word].present? || @context.present? || params[:focus].present? %>
 <% pct = ->(done, total) { total.positive? ? [(100.0 * done / total).round, 100].min : 0 } %>
@@ -109,3 +114,4 @@
     </div>
   </dialog>
 </div>
+<% end %>
