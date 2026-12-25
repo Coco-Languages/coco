@@ -20,7 +20,7 @@ RSpec.describe Orders do
       expect(order.schema[:properties].keys).to include(*AiDictionary::OUTPUT_SCHEMA[:properties].keys)
       expect(order.schema[:required]).to eq(order.schema[:properties].keys.map(&:to_s))
       expect(unions(order.schema)).to be <= AiDictionary::UNION_LIMIT
-      expect(order.prompt.call(AiDictionary::SYSTEM_PROMPT)).to include("LANGUAGE NOTES")
+      expect(order.prompt_for(AiDictionary::SYSTEM_PROMPT, target_language: "Francés", native_language: "Español")).to include("LANGUAGE NOTES")
       # la app corta la cabeza al empezar other_language_name: todo lo de la cabeza va antes
       keys = order.schema[:properties].keys.map(&:to_s)
       expect(keys.first(keys.index("other_language_name"))).to include(*AiDictionary::HEAD_KEYS)

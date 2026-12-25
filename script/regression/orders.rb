@@ -5,14 +5,18 @@
 module Orders
   # schema, prompt: lo que se manda. phrase: campos que deben estar cerrados para mostrar la frase de la
   # oración y su traducción. option: lo mismo, dentro de una opción de "¿cómo digo?".
-  Order = Struct.new(:name, :schema, :prompt, :phrase, :option, keyword_init: true)
+  # message: líneas que se agregan al mensaje de la búsqueda. prompt y message pueden recibir también la búsqueda
+  # (los argumentos de AiDictionary.lookup), para lo que cambia según el idioma.
+  Order = Struct.new(:name, :schema, :prompt, :phrase, :option, :message, keyword_init: true) do
+    def prompt_for(text, search) = prompt.arity == 1 ? prompt.call(text) : prompt.call(text, search)
+  end
 
   HEAD = AiDictionary::HEAD_KEYS
   WARNING = %w[registers region].freeze
   ALL = {}
 
-  def self.define(name, schema: AiDictionary::OUTPUT_SCHEMA, prompt: ->(text) { text }, phrase: HEAD, option: %w[target_phrase native_translation fit])
-    ALL[name] = Order.new(name: name, schema: schema, prompt: prompt, phrase: phrase, option: option)
+  def self.define(name, schema: AiDictionary::OUTPUT_SCHEMA, prompt: ->(text) { text }, phrase: HEAD, option: %w[target_phrase native_translation fit], message: nil)
+    ALL[name] = Order.new(name: name, schema: schema, prompt: prompt, phrase: phrase, option: option, message: message)
   end
 
   # El mismo objeto con `keys` primero, en ese orden, y los demás como estaban. `add`: campos nuevos.
@@ -108,7 +112,11 @@ module Orders
     def post_streaming(body, on_head, languages: [])
       order = Thread.current[:order] or return super
       Thread.current[:fragments] = []
-      system = body[:system].map { |block| block.merge(text: order.prompt.call(block[:text])) }
+      system = body[:system].map { |block| block.merge(text: order.prompt_for(block[:text], Thread.current[:search])) }
+      if order.message
+        extra = order.message.call(Thread.current[:search])
+        body = body.merge(messages: body[:messages].map { |m| m.merge(content: "#{m[:content]}\n#{extra}") })
+      end
       output = body[:output_config].merge(format: { type: "json_schema", schema: order.schema })
       super(body.merge(system: system, output_config: output), on_head, languages: languages)
     end
@@ -168,10 +176,11 @@ module Orders
   def self.lookup(name, **args)
     order = ALL.fetch(name) { raise ArgumentError, "No existe el orden #{name.inspect}. Hay: #{ALL.keys.join(', ')}" }
     Thread.current[:order] = order
+    Thread.current[:search] = args
     result = AiDictionary.lookup(**args) { |_head| }
     [ result, milestones(order, arrivals(Thread.current[:fragments])) ]
   ensure
-    Thread.current[:order] = Thread.current[:fragments] = nil
+    Thread.current[:order] = Thread.current[:search] = Thread.current[:fragments] = nil
   end
 
   # de los fragmentos de la red (que cortan los eventos donde sea) al texto que había en cada momento

@@ -17,7 +17,7 @@
 #   inventadas, gratis, para probar el script (los aciertos y los tiempos no significan nada).
 # - BUDGET=1.05 es un tope en dólares: al llegar no empieza más llamadas (las que faltan salen como error "sin
 #   presupuesto") y se puede pasar solo por las que ya iban en camino.
-# - RESUME=20261225-1008 toma las respuestas buenas de esa corrida y solo pide las que faltan (con los mismos
+# - RESUME=<fecha-hora> toma las respuestas buenas de esa corrida y solo pide las que faltan (con los mismos
 #   MODELS, casos y REPEAT). El gasto y el tope cuentan solo lo nuevo.
 # - REPEAT=3 corre cada caso 3 veces (para ver si un acierto es suerte): la tabla dice cuántas
 #   palabras salieron bien 3 de 3, 2 de 3, 1 de 3 y 0 de 3.
@@ -119,7 +119,8 @@ def cost(model, usage)
   (input * price_in + usage["output_tokens"].to_i * price_out) / 1_000_000.0
 end
 
-word_key = ->(spec) { "#{spec['target']}|#{spec['word']}|#{spec['sentence']}" }
+# el nativo va en la clave: la misma palabra puede correr con dos
+word_key = ->(spec) { "#{spec['target']}<#{spec['native']}|#{spec['word']}|#{spec['sentence']}" }
 key = ->(spec) { "#{word_key.(spec)}|#{spec['run']}" }
 
 # ok / unknown (dijo que no la reconoce) / wrong (respondió seguro, y mal)
@@ -272,7 +273,7 @@ cell = lambda do |r|
 end
 detail = +"| Caso | #{MODELS.join(' | ')} |\n|---|#{'---|' * MODELS.size}\n"
 cases.each do |spec|
-  detail << "| #{spec['word']} (#{spec['target']})#{REPEAT > 1 ? " ##{spec['run']}" : ''} | #{MODELS.map { |m| cell.(results[m][key.(spec)]) }.join(' | ')} |\n"
+  detail << "| #{spec['word']} (#{spec['target']}<#{spec['native']})#{REPEAT > 1 ? " ##{spec['run']}" : ''} | #{MODELS.map { |m| cell.(results[m][key.(spec)]) }.join(' | ')} |\n"
 end
 
 # para revisar a mano: las palabras donde los modelos no sacan lo mismo (el chequeo automático solo
@@ -359,7 +360,7 @@ if BLIND
   answer_key = {}
   cases.group_by { |c| word_key.(c) }.values.shuffle.each.with_index(1) do |specs, number|
     spec = specs.first
-    blind << "\n## #{number}. #{spec['word']} (#{spec['target']}) «#{spec['sentence']}»\n"
+    blind << "\n## #{number}. #{spec['word']} (#{spec['target']}, nativo #{spec['native']}) «#{spec['sentence']}»\n"
     # con más de 26 respuestas las letras siguen: AA, AB...
     answers = specs.flat_map { |c| MODELS.map { |m| [ m, c["run"], results[m][key.(c)]["shown"] ] } }.shuffle
     answer_key[number] = answers.each_with_index.to_h do |(model, run, data), i|
