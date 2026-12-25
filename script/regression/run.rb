@@ -1,7 +1,7 @@
 # bin/regression: los casos de script/regression/cases.yml contra la IA de verdad (AiDictionary.lookup,
 # no escribe en la base), comparados con su respuesta esperada y con la corrida anterior.
 # Corre antes de mergear cualquier cambio de prompt o modelo (coco-hq/decisions.md: sin preguntar
-# mientras cueste < $1; ~26 llamadas completas ≈ $0.55). Sale con 1 si algún caso falla.
+# mientras cueste < $1; 58 llamadas completas ≈ $0.60). Sale con 1 si algún caso falla.
 # Salida: tabla en pantalla + tmp/regression/<fecha>.md; tmp/regression/last.json es la anterior.
 require "yaml"
 require_relative "checks"
@@ -11,7 +11,7 @@ DRY = ENV["DRY_RUN"] == "1"
 abort "Falta ANTHROPIC_API_KEY (sin ella todo sería la respuesta enlatada)." if AiDictionary.api_key.blank? && !DRY
 
 CASES = YAML.load_file(Rails.root.join("script/regression/cases.yml"))
-MAX_CALLS = 46 # ~$0.95 con Sonnet 5.5 (~2 centavos por llamada): el tope de $1 sin preguntar
+MAX_CALLS = 60 # ~$0.60 con Sonnet 5.5 (~1 centavo por llamada con la caché caliente, medido en compare-20261113): bajo el tope de $1 sin preguntar
 abort "#{CASES.size} casos pasan el tope de #{MAX_CALLS} llamadas (~$1): pedir OK a Michael." if CASES.size > MAX_CALLS
 
 ONLY = ENV["ONLY"].to_s.split(",").map(&:strip)

@@ -9,10 +9,10 @@
 #   razonamiento de OpenAI (none, minimal, low, medium, high: según el modelo).
 # - "@nombre" al final prueba otro prompt: script/regression/prompts/<nombre>.txt en vez del de la
 #   app ("claude-sonnet-5-5@lean", "claude-sonnet-5-5:medium@lean"). prompts/main-20261113.txt es el
-#   de main antes de coco#72, para medir un cambio de prompt contra el anterior en la misma corrida.
+#   de main antes de coco#72 y main-20261225.txt el de antes de "una acepción por entrada", para medir un cambio de prompt contra el anterior en la misma corrida.
 # - REPEAT=3 corre cada caso 3 veces (para ver si un acierto es suerte): la tabla dice cuántas
 #   palabras salieron bien 3 de 3, 2 de 3, 1 de 3 y 0 de 3.
-# - ONLY=fristalero,chamba corre solo esos casos; SET=dificiles, los marcados así en cases.yml.
+# - ONLY=fristalero,chamba corre solo esos casos; SET=dificiles o SET=sentidos, los marcados así en cases.yml.
 # - Cada fallo es "inventa" (respondió segura algo que no es) o "no sabe" (dijo que no la reconoce,
 #   unrecognizable): lo segundo es honesto, lo primero es el error caro.
 # - Cabeza = segundos hasta tener unidad, lema, gloss y banda (streaming, como la app); total = todo.
@@ -206,7 +206,8 @@ entry = lambda do |d|
             n["primary_meaning"].presence && "En tu idioma: #{n['primary_meaning']}",
             t["contextual_meaning"].presence && "En esta oración: #{t['contextual_meaning']}",
             t["base_meaning"].presence && "Viene de: #{t['base_meaning']}#{t['base_connection'].present? ? " (#{t['base_connection']})" : ''}",
-            Array(t["example_sentences"]).first.then { |e| e && "Ejemplo: #{e.is_a?(Hash) ? e.values.compact.join(' — ') : e}" },
+            # todos: el primero puede ser del sentido correcto y los demás de otro
+            *Array(t["example_sentences"]).map { |e| "Ejemplo: #{e.is_a?(Hash) ? e.values.compact.join(' — ') : e}" },
             Array(d["translation_options"]).empty? ? nil : "Opciones: #{d['translation_options'].map { |o| "#{o['target_phrase']} (#{o['fit']})" }.join(', ')}" ]
   lines.compact_blank.map { |l| "  - #{l}" }.join("\n") + "\n"
 end

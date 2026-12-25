@@ -23,6 +23,25 @@ def check(spec, data, word)
     definition.match?(/(?<![[:alpha:]])#{Regexp.escape(w)}(?![[:alpha:]])/i)
   end
   problems << "la definición usa #{used.inspect}" if used
+  problems + check_one_sense(spec, data)
+end
+
+# Una sola acepción por entrada: la definición, la seña y los ejemplos (en el idioma meta) hablan de la
+# misma idea, la de la oración. Una regex no juzga si la definición es buena: atrapa las mezclas conocidas.
+# Lo demás se lee en -entradas.md (bin/compare).
+def check_one_sense(spec, data)
+  target = data.dig("meaning", "target_language_version").to_h
+  definition = target["primary_meaning"].to_s
+  hint = data.dig("short_gloss", "disambiguator").to_s
+  examples = Array(target["example_sentences"]).map { |e| e["sentence"].to_s }
+  hit = ->(field, text) { Array(spec[field]).filter_map { |re| text[Regexp.new(re, Regexp::IGNORECASE)] }.first }
+
+  problems = []
+  problems << "a la definición le falta la idea" if spec["definition"] && hit.("definition", definition).nil?
+  if (found = hit.("not_definition", definition)) then problems << "la definición trae #{found.inspect}" end
+  if (found = hit.("not_disambiguator", hint)) then problems << "la seña trae #{found.inspect}" end
+  mixed = examples.select { |sentence| hit.("not_examples", sentence) }
+  problems << "ejemplos de otro sentido: #{mixed.inspect}" if mixed.any?
   problems
 end
 

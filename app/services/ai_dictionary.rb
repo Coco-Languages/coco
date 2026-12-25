@@ -121,11 +121,23 @@ class AiDictionary
        and in native_language_version, the same content in the learner's native
        language.
        If context_sentence is empty, there is no sentence to pick the sense from:
-       give the word's MOST COMMON sense (the one a learner most likely met), not
-       an umbrella definition that mixes several senses. The app tells the
-       learner the sense may not be the one they meant.
+       give the word's MOST COMMON sense (the one a learner most likely met). The
+       app tells the learner the sense may not be the one they meant.
+       ONE SENSE PER ENTRY. The disambiguator, the translation, primary_meaning and
+       every example must all be about the SAME idea: the one in this sentence. If the
+       word, expression or construction has other senses, leave them out, even close
+       or very common ones: each gets its own entry when someone meets it. So never
+       join two ideas in a definition ("It can also mean...", "In formal use, ..."),
+       and never illustrate a figurative sense with literal examples
+       or the other way round ("harbor a grudge": no ships).
+       Two uses are two senses when a learner would understand them as different
+       ideas: "draw" (make a picture) and "draw" (attract: "draw a crowd").
+       They are ONE sense when only the subject, the object or the grammar changes:
+       "draw" said of a map, a face or a child's doodle. Don't narrow the definition to
+       the things this sentence happens to mention.
        - primary_meaning: what the word means IN THIS SENSE, in general terms that
-         work for any sentence using this sense, not only this one ("banco" in "me
+         work for any sentence using this sense, not only this one, and that explain
+         the same idea as the disambiguator, no wider ("banco" in "me
          senté en el banco del parque": a long seat for several people, NOT the
          financial institution). It is saved as this sense's definition and reused.
          One or two short sentences, like a learner's dictionary: precise enough to
@@ -187,6 +199,8 @@ class AiDictionary
        target_language_version (native_language_version has none), and each
        example's translation is into the learner's NATIVE language: never a
        paraphrase in the target language.
+       - Each example must be explained by primary_meaning exactly as you wrote it. If
+         it needs another meaning of the word, replace it.
        - Make EVERY example as short and simple as you can: the fewest words needed
          for the term to make sense in context. Order them from shortest to longest.
          The examples are used as translation flashcards, and a long sentence tests
@@ -250,7 +264,11 @@ class AiDictionary
        a) disambiguator: a very short monolingual hint IN THE TERM'S LANGUAGE that
           tells this sense apart from the others. At most 8 words, without an opener
           like "when you..." (e.g. "transportar a otro lugar", not "cuando se
-          transporta algo a otro lugar")
+          transporta algo a otro lugar"). It is the FRONT OF A FLASHCARD: the learner
+          sees only this and must come up with the term. So say what the LEMMA means,
+          from the point of view of its subject, not what happens in this sentence:
+          for "ignore" in "she was ignored all night", "pay no attention to someone",
+          not "nobody talks to you".
        b) translation: ONLY the equivalent in the other language: term in target =>
           its very short translation into native; third language / unrecognizable =>
           a very short note.
