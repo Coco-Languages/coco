@@ -76,7 +76,7 @@ RSpec.describe Orders do
       names = ->(c) { [ c["word"], *Array(c["lemma"]) ].map(&:downcase) }
       expect(fresh.flat_map(&names) & (seen + read.("cases")).flat_map(&names)).to be_empty
       expect(fresh.filter_map { |c| c["pair"] }.tally.values).to all(eq(2))
-      expect(fresh.reject { |c| c["kind"] == "corriente" }).to all(satisfy { |c| c["covers"] || c["excludes"] })
+      expect(fresh.reject { |c| c["kind"] == "corriente" }).to all(satisfy { |c| c["required"] })
     end
   end
 

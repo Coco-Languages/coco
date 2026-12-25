@@ -28,12 +28,12 @@ module Orders
     that the learner also understands the word's related uses. Too narrow is as wrong
     as too broad.
     - Same sense: one plain definition covers both uses without getting vague or
-      allowing wrong ones. To "lose" your keys or your job is to stop having something.
-      A new subject, object or translation is not a new sense. When in doubt, one sense.
-    - Another sense: knowing one use doesn't help with the other ("lose" a match).
-      Leave it out: it gets its own entry. Never join two ideas ("It can also mean..."),
-      and never illustrate a figurative sense with literal examples or the other way
-      round ("harbor a grudge": no ships).
+      allowing wrong ones. To "make up" a game or an excuse is to invent it. A new
+      subject, object or translation is not a new sense. When in doubt, one sense.
+    - Another sense: knowing one use doesn't help with the other ("make up"
+      after a fight). Leave it out: it gets its own entry. Never join two ideas ("It can
+      also mean..."), and never illustrate a figurative sense with literal examples or
+      the other way round ("harbor a grudge": no ships).
     The disambiguator and primary_meaning say only what is always true of this sense:
     - Not what is merely common around it: leave it out, or mark it in primary_meaning
       ("often ..."). "Cause" is to make something happen, not something bad ("cause a
