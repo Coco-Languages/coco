@@ -113,6 +113,37 @@ RSpec.describe "Inicio", type: :request do
     expect(fragment.css(".home--searching form input#word").size).to eq(1)
   end
 
+  it "con ?go=1 (una palabra tocada en Consumir, el Atajo) va directo al esqueleto de la página del término" do
+    get "/", params: { word: "llevar", context: "Me llevé el libro.", go: 1 }
+    expect(page.at_css(".home")).to be_nil # ni el inicio ni el buscador abierto
+    # el mismo esqueleto que la cabeza (searches/_head): barra plegada, tu oración, la palabra
+    expect(page.at_css("#search-page > details.aidict-newsearch:not([open]) + .aidict-your-sentence + .aidict-result .aidict-term").text).to eq("llevar")
+    expect(page.at_css(".aidict-your-sentence")["data-search-stale"]).to be_nil # la búsqueda no la esconde al arrancar
+    expect(page.at_css(".aidict-result .aidict-nuance-coming").text).to eq("Searching…")
+    # el formulario que se envía solo, con la palabra y la oración
+    form = page.at_css("details form[data-search-go-value=true]")
+    expect(form.at_css("input#word")["value"]).to eq("llevar")
+    expect(form.at_css("textarea#context").text).to include("Me llevé el libro.")
+    expect(page.at_css(".tabbar [aria-current=page] span").text).to eq("Consume")
+    expect(page.at_css("a.aidict-btn-back")).to be_nil # sin texto de Consumir no hay a dónde volver
+  end
+
+  it "con ?go=1 no carga el inicio (racha, repaso, mapa, Sigue explorando)" do
+    expect(DailyActivity).not_to receive(:new)
+    expect(LanguageMap).not_to receive(:new)
+    get "/", params: { word: "llevar", go: 1 }
+    expect(response).to have_http_status(:ok)
+  end
+
+  it "si la IA falla en una búsqueda que arrancó sola, vuelve el inicio con el buscador abierto" do
+    allow(AiDictionary).to receive(:lookup).and_raise(AiDictionary::Error, "boom")
+    post "/buscar/vivo", params: { word: "llevar", reemplazar: "1" }
+    reopen, notice = response.body.split("</turbo-stream>")
+    expect(reopen).to include('action="replace"', 'target="search-page"')
+    expect(Nokogiri::HTML(reopen[/<template>(.*)<\/template>/m, 1]).css(".home--searching form input#word").size).to eq(1)
+    expect(notice).to include('target="search-answer"', "The search failed")
+  end
+
   it "sin palabra en la URL no pone el cursor en la búsqueda (no abre el teclado); con ?word= sí" do
     get "/"
     expect(page.at_css("input#word[autofocus]")).to be_nil

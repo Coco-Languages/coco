@@ -4,6 +4,7 @@
     así al llegar la página la cabeza no se mueve y lo demás aparece debajo. %>
 <% head ||= {} %>
 <% summary = head_summary(head, searched) %>
+<%= render "terms/back_to_text", content: @from_content, frase: params[:frase] %>
 <details class="aidict-newsearch" data-controller="newsearch" data-action="toggle->newsearch#focus">
   <summary class="aidict-newsearch-bar"><%= t("terms.show.new_search") %></summary>
   <%= render "searches/form", autofocus: false %>
