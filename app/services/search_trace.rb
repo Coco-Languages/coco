@@ -65,6 +65,7 @@ class SearchTrace
   #                   arregló al leer; "…" = había un corte
   #   garbled_text    la respuesta guardada TODAVÍA tiene escapes o acentos rotos: el usuario los ve (vieja, sin ai_text:repair, o un
   #                   escape que AiText no cubre)
+  #   untranslated_form  la forma vista vino copiada de la oración en vez de traducida; se ocultó
   #   loose_options   "¿cómo digo?" mostró opciones loose con ⚠️ (AiDictionary.rank_options; dropped_options en las de
   #                   antes del 2026-11-28, que las ocultaban): ver si de verdad no encajaban
   #   duplicate_entry dos entradas para lo mismo (las entradas estrictas, coco#19, no deberían dejarlo)
@@ -77,6 +78,7 @@ class SearchTrace
     if AiText.garbled?(answer) then list << :garbled_text
     elsif meta["repaired_text"] then list << :repaired_text
     end
+    list << :untranslated_form if meta["untranslated_form"].present?
     list << :loose_options if meta["loose_options"].present? || meta["dropped_options"].present?
     list << :duplicate_entry if duplicate
     list

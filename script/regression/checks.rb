@@ -21,6 +21,8 @@ def check(spec, data, word)
   problems << "lema #{lemma.inspect}" if spec["lemma"] && spec["lemma"].none? { |l| l.casecmp?(lemma) }
   unit = data["analyzed_unit"].to_s.downcase
   problems << "unidad #{unit.inspect}" if spec["unit"] && !unit.include?(spec["unit"].downcase)
+  form = data["form_translation"].to_s
+  problems << "forma vista #{form.inspect}" if spec["form"] && spec["form"].none? { |re| form.match?(Regexp.new(re, Regexp::IGNORECASE)) }
   registers = Array(data["register"]).map(&:to_s)
   problems << "registro #{registers.inspect}" if spec["register"] && (spec["register"] & registers).empty?
   gloss = data.dig("short_gloss", "translation").to_s.downcase
