@@ -21,6 +21,8 @@ def check(spec, data, word)
   problems << "lema #{lemma.inspect}" if spec["lemma"] && spec["lemma"].none? { |l| l.casecmp?(lemma) }
   unit = data["analyzed_unit"].to_s.downcase
   problems << "unidad #{unit.inspect}" if spec["unit"] && !unit.include?(spec["unit"].downcase)
+  form = data["form_translation"].to_s
+  problems << "forma vista #{form.inspect}" if spec["form"] && spec["form"].none? { |re| form.match?(Regexp.new(re, Regexp::IGNORECASE)) }
   registers = Array(data["register"]).map(&:to_s)
   problems << "registro #{registers.inspect}" if spec["register"] && (spec["register"] & registers).empty?
   gloss = data.dig("short_gloss", "translation").to_s.downcase
@@ -53,6 +55,25 @@ def check_one_sense(spec, data)
   problems + Array(spec["readings"]).map { |reading| check_one_sense(reading, data) }.min_by(&:size).to_a
 end
 
+# La frase de la oración copiada en vez de traducida ("he had his car stolen"). Una sola palabra puede escribirse
+# igual en los dos idiomas. Solo en las comparaciones de orden: bin/regression la mira caso por caso (`form`).
+def check_copied_form(spec, data)
+  form, sentence = [ data["form_translation"], spec["sentence"] ].map { |text| text.to_s.downcase.scan(/[[:alnum:]]+/).join(" ") }
+  form.include?(" ") && " #{sentence} ".include?(" #{form} ") ? [ "la frase vino sin traducir: #{form.inspect}" ] : []
+end
+
+# Los avisos de cada opción (cases_order.yml, `labels`): si sale una que cumple `phrase`, los trae
+def check_labels(spec, options)
+  Array(spec["labels"]).flat_map do |label|
+    options.select { |op| op["target_phrase"].to_s.match?(Regexp.new(label["phrase"], Regexp::IGNORECASE)) }.flat_map do |op|
+      missing = []
+      missing << "sin aviso (#{label['registers'].join('/')})" if label["registers"] && (label["registers"] & Array(op["registers"])).empty?
+      missing << "región #{op['region'].inspect}" if label["region"] && !op["region"].to_s.match?(Regexp.new(label["region"], Regexp::IGNORECASE))
+      missing.map { |what| "#{op['target_phrase'].inspect} #{what}" }
+    end
+  end
+end
+
 # "¿Cómo digo?" (coco#41): las opciones esperadas, las que no encajan, cada una con su banda y tu
 # oración en el idioma meta, y nada del caso "¿qué quiere decir?" (que no se mezclen los dos casos).
 def check_options(spec, data)
@@ -73,6 +94,7 @@ def check_options(spec, data)
   if spec["sentence"].present? && options.any? { |op| op["sentence_in_target"].blank? }
     problems << "opción sin oración en el idioma meta"
   end
+  problems.concat(check_labels(spec, options))
   problems << "trae significado (caso «¿qué quiere decir?»)" if data["meaning"].present?
   problems << "trae seña o traducción en la cabeza" if data["short_gloss"].to_h.values.any?(&:present?)
   problems

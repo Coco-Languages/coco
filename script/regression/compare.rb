@@ -10,10 +10,16 @@
 # - "@nombre" al final prueba otro prompt: script/regression/prompts/<nombre>.txt en vez del de la
 #   app ("claude-sonnet-5-5@lean", "claude-sonnet-5-5:medium@lean"). prompts/main-20261113.txt es el
 #   de main antes de coco#72 y main-20261225.txt el de antes de "una acepción por entrada", para medir un cambio de prompt contra el anterior en la misma corrida.
+# - "#nombre" al final prueba otro orden de generación (orders.rb; "#hoy" es el de la app):
+#   MODELS=claude-sonnet-5-5#hoy,claude-sonnet-5-5#opciones. Se corren mezclados, y la tabla de tiempos dice cuándo
+#   aparece lo primero útil. Con CASES=order van los casos de cases_order.yml; CASES=all, los dos archivos.
+# - ESTIMATE=1 dice cuántas llamadas son y cuánto costarían, sin llamar. DRY_RUN=1 corre todo con respuestas
+#   inventadas, gratis, para probar el script (los aciertos y los tiempos no significan nada).
 # - REPEAT=3 corre cada caso 3 veces (para ver si un acierto es suerte): la tabla dice cuántas
 #   palabras salieron bien 3 de 3, 2 de 3, 1 de 3 y 0 de 3.
 # - ONLY=fristalero,chamba corre solo esos casos; SET=dificiles o SET=sentidos, los marcados así en
-#   cases.yml; SET=-sentidos, todos menos esos.
+#   cases.yml; SET=-sentidos, todos menos esos. SET=sentidos,idiomas junta varios. DIRECTION=meaning o
+#   DIRECTION=options, solo «¿qué quiere decir?» o solo «¿cómo digo?».
 # - BLIND=1, para juzgar la calidad a mano sin saber qué respuesta es de quién: la pantalla no dice cómo
 #   va cada una y sale <fecha>-ciega.md con todas las respuestas (todas las repeticiones), en orden al azar y sin
 #   modelo, prompt ni ✅/❌. Lo que lo revela lleva "clave" en el nombre: no se abre ni se sube a
@@ -28,6 +34,8 @@
 require "yaml"
 require_relative "checks"
 require_relative "openai_dictionary"
+require_relative "orders"
+Orders.install
 
 PRICES = {
   # Anthropic (claude-api skill, 2026-11-03): entrada / salida
@@ -41,25 +49,44 @@ MODELS = ENV.fetch("MODELS", "claude-sonnet-5-5").split(",").map(&:strip)
 ONLY = ENV["ONLY"].to_s.split(",").map(&:strip)
 MAX_CALLS = 46
 THREADS = 4
+DRY = ENV["DRY_RUN"] == "1"
 
-cases = YAML.load_file(Rails.root.join("script/regression/cases.yml"))
+# "modelo[:esfuerzo][@prompt][#orden]"
+def order_of(model) = model.split("#")[1]
+def base_of(model) = model.split("#").first
+MODELS.filter_map { |m| order_of(m) }.each { |name| Orders::ALL.key?(name) || abort("No existe el orden #{name}. Hay: #{Orders::ALL.keys.join(', ')}") }
+
+files = { "all" => %w[cases cases_order], "order" => %w[cases_order] }.fetch(ENV.fetch("CASES", "cases"), %w[cases])
+cases = files.flat_map { |f| YAML.load_file(Rails.root.join("script/regression/#{f}.yml")) }
 cases = cases.select { |c| ONLY.include?(c["word"]) } if ONLY.any?
 if (set = ENV["SET"].presence)
-  cases = set.start_with?("-") ? cases.reject { |c| c["set"] == set.delete_prefix("-") } : cases.select { |c| c["set"] == set }
+  names = set.delete_prefix("-").split(",")
+  cases = cases.select { |c| names.include?(c["set"]) != set.start_with?("-") }
+end
+if (direction = ENV["DIRECTION"].presence)
+  cases = cases.select { |c| (c["case"] == "native_language") == (direction == "options") }
 end
 BLIND = ENV["BLIND"] == "1"
 REPEAT = ENV.fetch("REPEAT", "1").to_i.clamp(1, 5)
 cases = cases.flat_map { |c| (1..REPEAT).map { |i| c.merge("run" => i) } }
 calls = cases.size * MODELS.size
-abort "#{calls} llamadas (~$#{(calls * 0.02).round(2)} con Sonnet; más con modelos caros): correr con CONFIRM=1 si Michael dio el OK." if calls > MAX_CALLS && ENV["CONFIRM"] != "1"
-abort "Falta ANTHROPIC_API_KEY." if MODELS.any? { |m| m.start_with?("claude") } && AiDictionary.api_key.blank?
+if ENV["ESTIMATE"] == "1"
+  # medido el 25/12 con Sonnet 5.5, con la caché que hubo: 223 de significado y 16 de «¿cómo digo?»
+  options = cases.count { |c| c["case"] == "native_language" } * MODELS.size
+  puts "#{calls} llamadas: #{calls - options} de significado, #{options} de «¿cómo digo?» · ~$#{((calls - options) * 0.0089 + options * 0.0111).round(2)}"
+  exit
+end
+abort "#{calls} llamadas (~$#{(calls * 0.02).round(2)} con Sonnet; más con modelos caros): correr con CONFIRM=1 si Michael dio el OK." if calls > MAX_CALLS && ENV["CONFIRM"] != "1" && !DRY
+abort "Falta ANTHROPIC_API_KEY." if MODELS.any? { |m| m.start_with?("claude") } && AiDictionary.api_key.blank? && !DRY
 abort "Falta OPENAI_API_KEY." if MODELS.any? { |m| !m.start_with?("claude") } && OpenAiDictionary.api_key.blank?
 
 def claude?(model) = model.start_with?("claude")
 
 def lookup(model, spec)
   args = lookup_args(spec)
-  if claude?(model)
+  Thread.current[:dry_case] = spec["case"] if DRY
+  if order_of(model) then Orders.lookup(order_of(model), **args) # [Result, tiempos]
+  elsif claude?(model)
     AiDictionary.lookup(**args) { |_head| } # con bloque va en streaming: meta trae head_seconds
   else
     name, effort = model.split("@").first.split(":")
@@ -70,7 +97,7 @@ end
 # dólares de una llamada, con caché: Anthropic cobra la escritura a 1,25x y la lectura a 0,1x;
 # OpenAI cuenta lo cacheado dentro de input_tokens y lo cobra a ~0,1x
 def cost(model, usage)
-  price_in, price_out = PRICES[model.split("@").first.split(":").first]
+  price_in, price_out = PRICES[base_of(model).split("@").first.split(":").first]
   return nil unless price_in
 
   usage = usage.to_h
@@ -101,43 +128,50 @@ end
 
 ICON = { "ok" => "✅", "unknown" => "🤷", "wrong" => "❌", "error" => "💥" }.freeze
 # results[model][key] = { outcome:, problems:, gloss:, seconds:, head_seconds:, reasoning:, cost: }
-results = MODELS.to_h do |model|
-  # "modelo[:esfuerzo][@prompt]": @prompt = script/regression/prompts/<prompt>.txt en vez del
-  # SYSTEM_PROMPT de la app (AiDictionary los lee en cada llamada, también OpenAiDictionary)
-  base, prompt = model.split("@")
+results = MODELS.to_h { |model| [ model, Concurrent::Hash.new ] }
+# el modelo y el prompt van por ENV (AiDictionary los lee en cada llamada), así que cada grupo corre aparte;
+# los órdenes de un mismo grupo van mezclados, para que la hora no favorezca a ninguno
+MODELS.group_by { |m| base_of(m) }.each_with_index do |(name_and_prompt, group), index|
+  # @prompt = script/regression/prompts/<prompt>.txt en vez del SYSTEM_PROMPT de la app
+  base, prompt = name_and_prompt.split("@")
   ENV["AI_DICTIONARY_PROMPT_FILE"] = prompt && Rails.root.join("script/regression/prompts/#{prompt}.txt").to_s.tap do |f|
     abort "No existe #{f}" unless File.exist?(f)
   end
-  if claude?(model)
+  if claude?(base)
     name, effort = base.split(":")
     ENV["AI_DICTIONARY_MODEL"] = name
     ENV["AI_DICTIONARY_EFFORT"] = effort
   end
-  puts "\n== #{BLIND ? "grupo #{MODELS.index(model) + 1} de #{MODELS.size}" : model}"
+  puts "\n== #{BLIND ? "grupo #{index + 1}" : group.join(', ')}"
   queue = Queue.new
-  cases.each { |c| queue << c }
-  rows = Concurrent::Hash.new
+  jobs = group.product(cases)
+  jobs.shuffle! if group.size > 1
+  jobs.each { |job| queue << job }
+  done = Concurrent::AtomicFixnum.new
   Array.new(THREADS) do
     Thread.new do
-      while (spec = (queue.pop(true) rescue nil))
+      while ((model, spec) = (queue.pop(true) rescue nil))
         Rails.application.executor.wrap do
-          result = lookup(model, spec)
-          problems = check(spec, result.data, spec["word"])
-          gloss = result.data["short_gloss"].to_h
-          verdict = outcome(spec, result.data, problems)
-          rows[key.(spec)] = { "outcome" => verdict, "problems" => problems, "seconds" => result.meta["seconds"],
-                               "head_seconds" => result.meta["head_seconds"], "reasoning" => reasoning_tokens(result.meta["usage"]),
-                               "cost" => cost(model, result.meta["usage"]), "data" => result.data,
-                               "gloss" => [ gloss["disambiguator"], gloss["translation"] ].compact_blank.join(" · ") }
-          puts BLIND ? "  · #{rows.size} de #{cases.size}" : "  #{ICON[verdict]} #{spec['word']} (#{result.meta['head_seconds']} / #{result.meta['seconds']} s)#{problems.empty? ? '' : " #{problems.join('; ')}"}"
+          result, times = lookup(model, spec)
+          # la forma copiada de la oración se oculta en la app (coco#112) y queda en meta: aquí cuenta
+          data = result.meta["untranslated_form"] ? result.data.merge("form_translation" => result.meta["untranslated_form"]) : result.data
+          problems = check(spec, data, spec["word"])
+          problems += check_copied_form(spec, data) if order_of(model)
+          gloss = data["short_gloss"].to_h
+          verdict = outcome(spec, data, problems)
+          results[model][key.(spec)] = { "outcome" => verdict, "problems" => problems, "seconds" => result.meta["seconds"],
+                                         "head_seconds" => result.meta["head_seconds"], "times" => times,
+                                         "reasoning" => reasoning_tokens(result.meta["usage"]),
+                                         "cost" => cost(model, result.meta["usage"]), "usage" => result.meta["usage"], "data" => data, "shown" => result.data,
+                                         "gloss" => [ gloss["disambiguator"], gloss["translation"] ].compact_blank.join(" · ") }
+          puts BLIND ? "  · #{done.increment} de #{jobs.size}" : "  #{ICON[verdict]} #{spec['word']}#{" [#{order_of(model)}]" if order_of(model)} (#{result.meta['head_seconds']} / #{result.meta['seconds']} s)#{problems.empty? ? '' : " #{problems.join('; ')}"}"
         rescue StandardError => e
-          rows[key.(spec)] = { "outcome" => "error", "problems" => [ "ERROR #{e.message.truncate(120)}" ], "gloss" => "" }
+          results[model][key.(spec)] = { "outcome" => "error", "problems" => [ "ERROR #{e.message.truncate(120)}" ], "gloss" => "" }
           puts "  💥 #{spec['word']}: #{e.message.truncate(120)}"
         end
       end
     end
   end.each(&:join)
-  [ model, rows ]
 end
 
 def percentile(values, pct)
@@ -162,6 +196,25 @@ results.each do |model, rows|
              "#{pair.(rows.values.map { |r| r["head_seconds"] })} | #{pair.(rows.values.map { |r| r["seconds"] })} | " \
              "#{reasoning.any? ? reasoning.sum / reasoning.size : '–'} | #{costs.any? ? format('%.4f', costs.sum / costs.size) : '?'} | " \
              "#{costs.any? ? format('%.3f', costs.sum) : '?'} |\n"
+end
+
+# lo que se ve y cuándo, aparte por dirección: segundos, mediana / p90
+if results.values.any? { |rows| rows.values.any? { |r| r["times"] } }
+  summary << "\n| Orden | Dirección | Primero útil | Aviso (registro y región) | Seña completa | Todo | Llegó sin aviso | Esperó a todas |\n|---|---|---|---|---|---|---|---|\n"
+  results.each do |model, rows|
+    { "¿qué quiere decir?" => false, "¿cómo digo?" => true }.each do |label, native|
+      seen = cases.filter_map { |c| rows[key.(c)] if (c["case"] == "native_language") == native }.select { |r| r["times"] }
+      next if seen.empty?
+
+      time = ->(k) { pair.(seen.map { |r| r["times"][k] }) }
+      late = seen.count { |r| r["times"]["warning"] > r["times"]["first"] }
+      summary << "| #{order_of(model)} | #{label} | #{time.('first')} | #{time.('warning')} | #{native ? '–' : time.('gloss')} | #{pair.(seen.map { |r| r['seconds'] })} | #{late} de #{seen.size} | #{native ? seen.count { |r| r['times']['waited'] } : '–'} |\n"
+    end
+  end
+  # por tema: si algo mejora solo en uno, no es una mejora general
+  kinds = cases.group_by { |c| c["kind"] || c["set"] || "de siempre" }
+  summary << "\n| Tema | #{MODELS.join(' | ')} |\n|---|#{'---|' * MODELS.size}\n"
+  kinds.each { |kind, specs| summary << "| #{kind} | #{MODELS.map { |m| "#{specs.count { |c| results[m][key.(c)]['outcome'] == 'ok' }} de #{specs.size}" }.join(' | ')} |\n" }
 end
 
 cell = lambda do |r|
@@ -190,7 +243,7 @@ out = "# Comparación — #{Time.now.strftime('%Y-%m-%d %H:%M')}\n\n" \
 # como los shakedowns: a coco-hq/scripts/shakedown-out/ (se sube con git y cualquier hilo lo lee;
 # la conclusión va en su README). Sin coco-hq al lado, a tmp/regression/.
 hq = Rails.root.join("../coco-hq/scripts/shakedown-out")
-dir = hq.directory? ? hq.realpath : Rails.root.join("tmp/regression")
+dir = hq.directory? && !DRY ? hq.realpath : Rails.root.join(DRY ? "tmp/regression-dry" : "tmp/regression")
 FileUtils.mkdir_p(dir)
 stamp = "compare-#{Time.now.strftime('%Y%m%d-%H%M')}"
 path = dir.join("#{stamp}#{'-clave' if BLIND}.md")
@@ -199,7 +252,7 @@ File.write(path.sub_ext(".json"), JSON.pretty_generate(results)) # todo en crudo
 
 # las entradas enteras, palabra por palabra y modelo por modelo, para juzgar la calidad a mano
 # (el chequeo automático solo mira lema, unidad, caso, registro y gloss)
-entry = lambda do |d|
+entry = lambda do |d, searched = nil|
   return "  _(sin respuesta)_\n" unless d
 
   t = d.dig("meaning", "target_language_version").to_h
@@ -207,22 +260,34 @@ entry = lambda do |d|
   g = d["short_gloss"].to_h
   tags = [ d["frequency_level"] && "banda #{d['frequency_level']}", Array(d["register"]).join("/").presence,
            d["region"], d["understood_by"], t["commonality"] ].compact_blank.join(" · ")
-  lines = [ "**#{d['lemma'] || d['analyzed_unit']}** (#{d['detected_case']}) — #{[ g['disambiguator'], g['translation'] ].compact_blank.join(' · ')}",
-            tags.presence && "Etiquetas: #{tags}",
+  term = d["lemma"] || d["analyzed_unit"] || searched
+  # la misma regla que la pantalla (TermSummary.seen): la forma entre paréntesis, o la frase en su línea
+  seen = d["detected_case"] == "target_language" ? TermSummary.seen(d, searched.to_s, term.to_s) : {}
+  form = [ seen["form"], seen["form_translation"] ].compact_blank.join(" · ")
+  lines = [ "**#{term}**#{" (#{form})" if form.present?} (#{d['detected_case']}) — #{[ g['disambiguator'], g['translation'] ].compact_blank.join(' · ')}",
+            seen["here"] && "**Tu frase:** #{[ seen['here']['text'], seen['here']['translation'] ].compact_blank.join(' → ')}",
+            d["detected_case"] != "native_language" && tags.presence && "Etiquetas: #{tags}",
             d["brief_meaning"].presence && "Breve: #{d['brief_meaning']}",
             t["primary_meaning"].presence && "Significado: #{t['primary_meaning']}",
             n["primary_meaning"].presence && "En tu idioma: #{n['primary_meaning']}",
             t["contextual_meaning"].presence && "En esta oración: #{t['contextual_meaning']}",
+            n["contextual_meaning"].presence && "En esta oración (tu idioma): #{n['contextual_meaning']}",
             t["base_meaning"].presence && "Viene de: #{t['base_meaning']}#{t['base_connection'].present? ? " (#{t['base_connection']})" : ''}",
+            n["base_meaning"].presence && "Viene de (tu idioma): #{n['base_meaning']}#{n['base_connection'].present? ? " (#{n['base_connection']})" : ''}",
             # todos: el primero puede ser del sentido correcto y los demás de otro
             *Array(t["example_sentences"]).map { |e| "Ejemplo: #{e.is_a?(Hash) ? e.values.compact.join(' — ') : e}" },
-            Array(d["translation_options"]).empty? ? nil : "Opciones: #{d['translation_options'].map { |o| "#{o['target_phrase']} (#{o['fit']})" }.join(', ')}" ]
-  lines.compact_blank.map { |l| "  - #{l}" }.join("\n") + "\n"
+            # cada opción como su fila: aviso, banda, registros, región, tu oración y las notas
+            *Array(d["translation_options"]).flat_map do |o|
+              chips = [ ("⚠️ puede malinterpretarse" if o["fit"] == "loose"), "banda #{o['frequency_level']}", (Array(o["registers"]) - %w[neutral]).join("/"), o["region"] ]
+              [ "Opción: **#{o['target_phrase']}** — #{o['native_translation']} · #{chips.compact_blank.join(' · ')}",
+                *[ o["sentence_in_target"], o["usage_note_target_lang"], o["usage_note_native_lang"] ].compact_blank.map { |line| "  #{line}" } ]
+            end ]
+  lines.select(&:present?).map { |l| "  - #{l}" }.join("\n") + "\n"
 end
 entries = +"# Entradas completas — #{Time.now.strftime('%Y-%m-%d %H:%M')}\n\nPrimera corrida de cada palabra. Todas las corridas, en el .json.\n"
 cases.select { |c| c["run"] == 1 }.each do |spec|
   entries << "\n## #{spec['word']} (#{spec['target']}) «#{spec['sentence']}»\n\n"
-  MODELS.each { |m| r = results[m][key.(spec)]; entries << "- #{ICON[r['outcome']]} **#{m}**\n#{entry.(r['data'])}" }
+  MODELS.each { |m| r = results[m][key.(spec)]; entries << "- #{ICON[r['outcome']]} **#{m}**\n#{entry.(r['shown'], spec['word'])}" }
 end
 File.write(path.sub(".md", "-entradas.md"), entries)
 
@@ -234,15 +299,19 @@ if BLIND
            "1. **Una idea**: seña, traducción, definición y ejemplos hablan de la misma, la de la oración.\n" \
            "2. **Significado, no costumbre**: la definición dice lo que siempre es cierto; lo frecuente va como tendencia o no va.\n" \
            "3. **Seña**: sola, en el frente de una carta, lleva a la palabra.\n" \
-           "4. **Correcta y clara** para quien aprende.\n"
+           "4. **Correcta y clara** para quien aprende.\n" \
+           "5. **Tu frase**: la traducción de lo que tocaste está en su idioma y dice lo que pasa en esa oración.\n" \
+           "6. **Avisos**: lo vulgar, ofensivo o regional está marcado, y lo que no lo es, no.\n" \
+           "7. **Opciones** («¿cómo digo?»): la primera es la que diría un nativo; no falta ni sobra ninguna.\n"
   answer_key = {}
   cases.group_by { |c| word_key.(c) }.values.shuffle.each.with_index(1) do |specs, number|
     spec = specs.first
     blind << "\n## #{number}. #{spec['word']} (#{spec['target']}) «#{spec['sentence']}»\n"
-    answers = specs.flat_map { |c| MODELS.map { |m| [ m, c["run"], results[m][key.(c)]["data"] ] } }.shuffle
+    # con más de 26 respuestas las letras siguen: AA, AB...
+    answers = specs.flat_map { |c| MODELS.map { |m| [ m, c["run"], results[m][key.(c)]["shown"] ] } }.shuffle
     answer_key[number] = answers.each_with_index.to_h do |(model, run, data), i|
-      letter = ("A".."Z").to_a.fetch(i)
-      blind << "\n### #{number}#{letter}\n\n#{entry.(data)}"
+      letter = ("A".."ZZ").first(i + 1).last
+      blind << "\n### #{number}#{letter}\n\n#{entry.(data, spec['word'])}"
       [ letter, { "model" => model, "run" => run } ]
     end
   end

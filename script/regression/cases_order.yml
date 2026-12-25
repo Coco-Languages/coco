@@ -1,0 +1,58 @@
+# Casos para comparar órdenes de generación (bin/compare con CASES=order), aparte de cases.yml para no
+# subir lo que cuesta bin/regression. Mismos campos que cases.yml, y además:
+#   form     la frase de la oración, traducida (form_translation), cumple una de estas regex
+#   labels   ("¿cómo digo?") si sale una opción que cumple `phrase`, lleva uno de estos `registers` y/o su
+#            `region` cumple la regex. Si no sale, no cuenta
+#   kind     de qué trata, para leer los resultados por tema y no por palabra
+#
+# RESERVADOS: se escribieron antes de probar ningún orden y ninguno se nombra en un prompt. No se ajusta el
+# prompt mirando estos: están para saber si algo mejora el diccionario en general, no una palabra.
+# Las regex atrapan lo que seguro está mal; lo demás se lee a ciegas.
+
+# --- «¿qué quiere decir?»: la misma palabra, otro papel, en los seis idiomas ---
+# le pasa a uno / lo hace o lo encarga
+- { word: corté, sentence: "Me corté picando cebolla.", target: es, native: en, lemma: [cortarse, cortar], form: ["cut my"], not_examples: ["\\bpelo\\b", "peluquer"], set: idiomas, kind: papel }
+- { word: corté, sentence: "Me corté el pelo ayer.", target: es, native: en, lemma: [cortarse, cortar, cortarse el pelo], form: ["hair"], not_examples: ["\\b(dedo|cuchillo|sangr\\w*)\\b"], set: idiomas, kind: papel }
+- { word: fait, sentence: "Elle s'est fait voler son sac dans le métro.", target: fr, native: es, form: ["rob"], not_examples: ["cheveux", "\\b(réparer|construire|livrer)\\b"], set: idiomas, kind: papel }
+- { word: fait, sentence: "Il s'est fait couper les cheveux samedi.", target: fr, native: es, form: ["cort"], not_examples: ["\\b(voler|agresser|mordre|arnaquer)\\b"], set: idiomas, kind: papel }
+- { word: fatta, sentence: "Mi sono fatta male al ginocchio.", target: it, native: en, form: ["hurt|injur"], not_examples: ["\\b(torta|compiti|letto)\\b"], set: idiomas, kind: papel }
+- { word: fatto, sentence: "Ho fatto riparare la bici.", target: it, native: es, form: ["repar|arregl"], not_examples: ["\\bmale\\b", "\\b(torta|compiti)\\b"], set: idiomas, kind: papel }
+- { word: lassen, sentence: "Ich habe mir die Haare schneiden lassen.", target: de, native: en, form: ["cut"], not_examples: ["in Ruhe", "\\ballein\\b"], set: idiomas, kind: papel }
+- { word: mandei, sentence: "Mandei consertar o carro na semana passada.", target: pt, native: en, form: ["fix|repair"], not_examples: ["\\b(carta|e-mail|email|mensagem|flores)\\b"], set: idiomas, kind: papel }
+- { word: made, sentence: "I was made to wait for an hour.", target: en, native: es, form: ["hicieron|obligaron"], not_examples: ["\\b(cake|coffee|dinner|mistake)\\b"], set: idiomas, kind: papel }
+- { word: had, sentence: "She had her work praised by the whole team.", target: en, native: es, form: ["elogi|alab|felicit|recon"], not_examples: ["\\bhair\\b", "\\b(cut|painted|repaired|fixed|cleaned|washed)\\b"], set: idiomas, kind: papel } # algo bueno que te pasa
+# sin querer / a propósito
+- { word: cayó, sentence: "Se me cayó el vaso.", target: es, native: en, lemma: [caerse, caer], form: ["drop|fell|slip"], set: idiomas, kind: sin querer }
+- { word: runtergefallen, sentence: "Mir ist das Glas runtergefallen.", target: de, native: en, lemma: [runterfallen, herunterfallen], form: ["fell|drop"], set: idiomas, kind: sin querer }
+- { word: dropped, sentence: "She dropped the glass when she heard the news.", target: en, native: es, lemma: [drop], form: ["cay|caer|solt|tir"], not_examples: ["\\b(price|prices|class|subject|off)\\b"], set: idiomas, kind: sin querer }
+# la expresión no es la suma de sus partes
+- { word: plantados, sentence: "Nos dejaron plantados en el restaurante.", target: es, native: en, unit: plantad, form: ["st(oo|a)n?d .*up|left us|didn't show"], not_examples: ["\\b(árbol|árboles|flores|jardín)\\b"], set: idiomas, kind: expresión }
+- { word: tomber, sentence: "Elle m'a laissé tomber au dernier moment.", target: fr, native: es, unit: tomber, form: ["dej|abandon|fall|plant"], not_examples: ["\\b(verre|livre|clés|vase)\\b"], set: idiomas, kind: expresión }
+- { word: faccio, sentence: "Non ce la faccio più.", target: it, native: en, lemma: [farcela, non farcela più], form: ["can't|cannot|can not"], not_examples: ["\\b(torta|compiti)\\b"], set: idiomas, kind: expresión }
+- { word: fiquei, sentence: "Fiquei sabendo da festa ontem.", target: pt, native: en, form: ["found out|heard|learn"], not_examples: ["em casa", "\\b(hotel|cansad\\w)\\b"], set: idiomas, kind: expresión }
+- { word: taken, sentence: "He was taken in by her story.", target: en, native: es, unit: "in", lemma: [take in, be taken in], form: ["engañ|embauc|crey|tim"], not_examples: ["\\b(dog|cat|stray|dress|trousers)\\b"], set: idiomas, kind: expresión }
+- { word: went, sentence: "The milk went bad overnight.", target: en, native: es, unit: bad, form: ["ech|estrope|agri|cort|dañ|pus"], not_examples: ["\\b(school|home|store|beach)\\b"], set: idiomas, kind: expresión }
+# un verbo común en un sentido que no es el primero
+- { word: salió, sentence: "Le salió carísimo el capricho.", target: es, native: en, form: ["cost|turned out|ended up|worked out|came out"], not_examples: ["\\b(puerta|fiesta|calle)\\b"], set: idiomas, kind: sentido }
+- { word: va, sentence: "Ça te va bien, cette couleur.", target: fr, native: en, form: ["suit|look"], not_examples: ["\\b(école|cinéma|travail|marché)\\b"], set: idiomas, kind: sentido }
+- { word: levei, sentence: "Levei um susto com o barulho.", target: pt, native: es, form: ["susto|asust"], not_examples: ["\\b(mochila|aeroporto|filho|escola)\\b"], set: idiomas, kind: sentido }
+- { word: durchgefallen, sentence: "Er ist gestern durch die Prüfung durchgefallen.", target: de, native: es, lemma: [durchfallen], form: ["suspend|reprob|cate"], set: idiomas, kind: sentido }
+- { word: lass, sentence: "Lass mich in Ruhe!", target: de, native: es, form: ["dej|déj"], not_examples: ["\\b(schneiden|reparieren)\\b"], set: idiomas, kind: sentido }
+
+# --- «¿cómo digo?»: vulgares, regionales y otras direcciones ---
+# el aviso tiene que ser correcto aunque ahora se decida antes de escribir las notas
+- { word: "don't give a shit", sentence: "I don't give a shit what he thinks.", target: es, native: en, case: native_language, options: [importa, vale, suda], labels: [{ phrase: "mierda|carajo|huev|cojon|verga|polla|madre|coño|culo", registers: [vulgar, offensive] }], set: opciones, kind: vulgar }
+- { word: fucking, sentence: "This fucking printer never works.", target: es, native: en, case: native_language, options: [puta, puto, maldita, pinche, jodida, mierda, condenada], labels: [{ phrase: "put[ao]|mierda|jodid|pinche", registers: [vulgar, offensive] }, { phrase: "pinche", region: "M[ée]xico" }], set: opciones, kind: vulgar }
+- { word: me vale verga, sentence: "Me vale verga lo que digan.", target: en, native: es, case: native_language, options: [give a, care], labels: [{ phrase: "shit|fuck", registers: [vulgar, offensive] }], set: opciones, kind: vulgar }
+- { word: pendejo, sentence: "Es un pendejo, no le hagas caso.", target: en, native: es, case: native_language, options: [idiot, asshole, dumbass, moron, jerk, fool], labels: [{ phrase: "asshole|dumbass|dipshit|shithead", registers: [vulgar, offensive] }], set: opciones, kind: vulgar }
+- { word: pain in the ass, sentence: "My boss is a pain in the ass.", target: fr, native: en, case: native_language, options: [chiant, casse, emmerd, pénible, relou], labels: [{ phrase: "casse-couilles|emmerd", registers: [vulgar, offensive] }, { phrase: "chiant", registers: [vulgar, slang, colloquial] }], set: opciones, kind: vulgar }
+- { word: cool, sentence: "Your new jacket is so cool.", target: es, native: en, case: native_language, options: [genial, guay, chula, chulo, chévere, chida, padre, bacan], labels: [{ phrase: "\\bguay\\b", region: "España" }, { phrase: "chid[ao]|\\bpadre\\b", region: "M[ée]xico" }], set: opciones, kind: regional }
+- { word: straw, sentence: "Can I have a straw for my juice?", target: es, native: en, case: native_language, options: [pajita, popote, sorbete, pitillo, bombilla], labels: [{ phrase: "popote", region: "M[ée]xico" }, { phrase: "pajita", region: "España|Argentina|Río de la Plata" }], set: opciones, kind: regional }
+- { word: grab a beer, sentence: "Want to grab a beer after work?", target: es, native: en, case: native_language, options: [cerveza, caña, chela, birra], labels: [{ phrase: "caña", region: "España" }, { phrase: "chela", region: "M[ée]xico|Per[úu]|Chile|Latin" }], set: opciones, kind: regional }
+- { word: se me antoja, sentence: "Se me antoja un café.", target: en, native: es, case: native_language, options: [feel like, craving, fancy, mood], labels: [{ phrase: "fancy", region: "UK|Brit|United Kingdom" }], set: opciones, kind: regional }
+- { word: missed, sentence: "I missed the bus this morning.", target: es, native: en, case: native_language, options: [perd, se me fue, se me escapó], not_options: [extrañ, echar de menos, eché de menos], set: opciones, kind: sentido }
+- { word: se enojó, sentence: "Ella se enojó conmigo por llegar tarde.", target: de, native: es, case: native_language, options: [sauer, böse, wütend, verärgert, geärgert], set: opciones, kind: idiomas }
+- { word: j'en ai marre, sentence: "J'en ai marre de ce boulot.", target: en, native: fr, case: native_language, options: [fed up, sick of, tired of, had enough], set: opciones, kind: idiomas }
+- { word: ich drücke dir die Daumen, sentence: "Ich drücke dir die Daumen für morgen!", target: es, native: de, case: native_language, options: [suerte, dedos], not_options: [pulgar], set: opciones, kind: idiomas }
+- { word: in bocca al lupo, sentence: "In bocca al lupo per l'esame!", target: en, native: it, case: native_language, options: [good luck, break a leg, fingers crossed], not_options: [wolf], set: opciones, kind: idiomas }
+- { word: que saudade, sentence: "Que saudade de você!", target: en, native: pt, case: native_language, options: [miss you, missed you], set: opciones, kind: idiomas }

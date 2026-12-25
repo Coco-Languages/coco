@@ -1,0 +1,69 @@
+require "rails_helper"
+require Rails.root.join("script/regression/orders")
+Dir[Rails.root.join("script/regression/orders/*.rb")].sort.each { |file| require file }
+
+RSpec.describe Orders do
+  def unions(node)
+    case node
+    when Hash then (node.key?(:anyOf) || node[:type].is_a?(Array) ? 1 : 0) + node.values.sum { |v| unions(v) }
+    when Array then node.sum { |v| unions(v) }
+    else 0
+    end
+  end
+
+  # un pedazo cada n caracteres, a 0.1 s
+  def arrivals(json, size = 7) = (1..(json.size / size.to_f).ceil).map { |i| [ i / 10.0, json[0, i * size] ] }
+
+  it "cada orden trae todos los campos de la app, en un schema que la API acepta y con un prompt que se arma" do
+    Orders::ALL.each_value do |order|
+      expect(order.schema[:properties].keys).to include(*AiDictionary::OUTPUT_SCHEMA[:properties].keys)
+      expect(order.schema[:required]).to eq(order.schema[:properties].keys.map(&:to_s))
+      expect(unions(order.schema)).to be <= AiDictionary::UNION_LIMIT
+      expect(order.prompt.call(AiDictionary::SYSTEM_PROMPT)).to include("LANGUAGE NOTES")
+      # la app corta la cabeza al empezar other_language_name: todo lo de la cabeza va antes
+      keys = order.schema[:properties].keys.map(&:to_s)
+      expect(keys.first(keys.index("other_language_name"))).to include(*AiDictionary::HEAD_KEYS)
+    end
+  end
+
+  it "«hoy» es la app tal cual" do
+    expect(Orders::ALL["hoy"].schema).to eq(AiDictionary::OUTPUT_SCHEMA)
+    expect(Orders::ALL["hoy"].prompt.call("x")).to eq("x")
+  end
+
+  it "Offsets dice dónde termina cada valor, también a medias y con llaves y comillas en el texto" do
+    json = '{"a": "l\"a} [", "b": [{"c": 1, "d": null}, {"c": 12}], "e": {}}'
+    ends = Orders::Offsets.of(json)
+    expect(ends.transform_values { |n| json[0, n][-3..] }).to eq(
+      "a" => ' ["', "b.0.c" => ": 1", "b.0.d" => "ull", "b.0" => "ll}", "b.1.c" => " 12", "b.1" => "12}", "b" => "2}]", "e" => " {}"
+    )
+    expect(Orders::Offsets.of(json[0, 40])).to include("a", "b.0.c").and(satisfy { |e| !e.key?("b") })
+  end
+
+  describe ".milestones" do
+    let(:data) { AiDictionary.test_data("ir").merge("form_translation" => "I went", "register" => [ "vulgar" ]) }
+
+    it "¿qué quiere decir?: hoy, la frase sale con la cabeza y su aviso" do
+      times = Orders.milestones(Orders::ALL["hoy"], arrivals(data.to_json))
+      expect(times["first"]).to eq(times["gloss"]).and eq(times["warning"])
+    end
+
+    it "¿cómo digo?: la primera exact, y si su aviso llegó después" do
+      option = ->(fit) { { "target_phrase" => "me vale", "native_translation" => "x", "fit" => fit, "usage_note_target_lang" => "n" * 90, "registers" => [ "vulgar" ], "region" => "" } }
+      native = data.merge("detected_case" => "native_language", "form_translation" => "", "translation_options" => [ option.("close"), option.("exact") ])
+      times = Orders.milestones(Orders::ALL["hoy"], arrivals(native.to_json))
+      expect(times["warning"]).to be > times["first"] + 1
+      expect(times).not_to include("waited")
+
+      native["translation_options"].pop
+      expect(Orders.milestones(Orders::ALL["hoy"], arrivals(native.to_json))).to include("waited" => true)
+    end
+  end
+
+  it "arrivals arma el texto aunque la red corte un acento por la mitad" do
+    event = "event: content_block_delta\ndata: #{{ delta: { type: "text_delta", text: "él" } }.to_json}\n\n"
+    cut = event.b.index("\xC3".b) + 1
+    fragments = [ [ 0.1, event.b[0...cut] ], [ 0.2, event.b[cut..] ], [ 0.3, event ] ]
+    expect(Orders.arrivals(fragments)).to eq([ [ 0.2, "él" ], [ 0.3, "élél" ] ])
+  end
+end
