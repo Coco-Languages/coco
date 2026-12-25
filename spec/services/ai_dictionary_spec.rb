@@ -1,6 +1,35 @@
 require "rails_helper"
 
 RSpec.describe AiDictionary do
+  describe ".user_message" do
+    let(:search) { { word_or_phrase: "cher", context_sentence: "C'est trop cher.", target_language: "Francés", native_language: "Español" } }
+
+    it "nombra en inglés el idioma de cada campo" do
+      message = described_class.user_message(**search, mode_hint: "meaning")
+
+      expect(message).to start_with("word_or_phrase: cher\ncontext_sentence: C'est trop cher.\n")
+      expect(message.lines.last).to match(/\Afield_languages: short_gloss\.disambiguator.* are written in French; .*native_language_version are written in Spanish\.\z/)
+    end
+
+    it "sin pestaña también (la app la trata como «¿qué quiere decir?»); en «¿cómo digo?» no" do
+      expect(described_class.user_message(**search)).to include("field_languages:")
+      expect(described_class.user_message(**search, mode_hint: "expression")).not_to include("field_languages:")
+    end
+
+    it "es lo que se le manda a la IA" do
+      allow(Rails.env).to receive(:test?).and_return(false)
+      allow(described_class).to receive(:api_key).and_return("key")
+      sent = nil
+      allow(HTTParty).to receive(:post) do |*, **options|
+        sent = JSON.parse(options[:body])
+        double(code: 200, body: { content: [ { type: "text", text: "{}" } ], usage: {} }.to_json)
+      end
+      described_class.lookup(**search, mode_hint: "meaning")
+
+      expect(sent["messages"]).to eq([ { "role" => "user", "content" => described_class.user_message(**search, mode_hint: "meaning") } ])
+    end
+  end
+
   describe ".lookup sin respuesta de la API" do
     let(:args) { { word_or_phrase: "banco", target_language: "Spanish", native_language: "English" } }
 

@@ -26,10 +26,8 @@ module OpenAiDictionary
 
   # effort: nil = lo que el modelo use por defecto; si no, el que acepte (gpt-6.1-sol: desde low)
   def self.lookup(model:, word_or_phrase:, context_sentence:, target_language:, native_language:, mode_hint: nil, effort: nil)
-    user_message = {
-      word_or_phrase: word_or_phrase, context_sentence: context_sentence,
-      target_language: target_language, native_language: native_language, mode_hint: mode_hint
-    }.compact.map { |k, v| "#{k}: #{v}" }.join("\n")
+    user_message = AiDictionary.user_message(word_or_phrase: word_or_phrase, context_sentence: context_sentence,
+                                             target_language: target_language, native_language: native_language, mode_hint: mode_hint)
 
     body = {
       model: model,
