@@ -379,4 +379,75 @@ RSpec.describe "Lemas", type: :request do
       expect(response.body).to include("correr <span class=\"mylist-form\">(corriste)</span>")
     end
   end
+
+  describe "si se seleccionan varias palabras" do
+    let(:en) { english }
+
+    def sense(text, forms: [], language: en)
+      lemma = Lemma.for!(language, text)
+      forms.each { |form| Inflection.create!(language: language, lemma: lemma, form: form, source: "list") }
+      Sense.create!(language: language, lemma: lemma, data: {})
+    end
+
+    def candidates(word, context, language: en)
+      Sense.candidates_for(word, language: language, context: context)
+    end
+
+    it "encuentra la expresión y la palabra por sus formas, aunque la selección entera no sea una" do
+      jot_down = sense("jot down")
+      Inflection.create!(language: en, lemma: Lemma.for!(en, "jot"), form: "jotted", source: "list")
+      ask = sense("ask", forms: %w[asked])
+
+      expect(candidates("jotted down", "She jotted down the number.")).to eq([ jot_down ])
+      expect(candidates("were asked", "We were asked to leave.")).to eq([ ask ])
+    end
+
+    it "si una expresión cubre lo seleccionado, no ofrece las palabras sueltas ni otras expresiones" do
+      sense("down")
+      sense("get", forms: %w[got])
+      sense("get up")
+      get_down = sense("get down")
+
+      expect(candidates("got down", "He got down when they got up.")).to eq([ get_down ])
+    end
+
+    it "sin una expresión que la cubra, primero las expresiones y después las palabras" do
+      blame = sense("blame")
+      take_the_blame = sense("take the blame")
+
+      expect(candidates("blame you", "I blame you, but I take the blame.")).to eq([ take_the_blame, blame ])
+    end
+
+    it "separa los pronombres pegados de cada palabra" do
+      es = create(:language, :español)
+      quedar = sense("quedar", forms: %w[queda], language: es)
+      expect(candidates("quédate aquí", "Quédate aquí conmigo.", language: es)).to eq([ quedar ])
+    end
+
+    it "un trozo largo de oración no trae las acepciones de cada palabra" do
+      sense("dog")
+      expect(candidates("the dog that I saw yesterday", "It is the dog that I saw yesterday.")).to be_empty
+    end
+
+    it "no hace más consultas por seleccionar más palabras" do
+      count = lambda do |word|
+        queries = 0
+        counter = ->(*, payload) { queries += 1 unless payload[:name] == "SCHEMA" || payload[:cached] }
+        ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { candidates(word, "One two three four five.") }
+        queries
+      end
+      count.("one two") # las del esquema, fuera de la cuenta
+      expect(count.("one two three four five")).to eq(count.("one two"))
+    end
+
+    it "sin oración, no recicla la respuesta de una de sus palabras" do
+      ai_says("deber")
+      search("deber", nil)
+      ai_says("deber algo")
+      search("deber algo", nil)
+
+      expect(AiDictionary).to have_received(:lookup).twice
+      expect(AiResponse.last.source).to eq("generated")
+    end
+  end
 end
