@@ -11,7 +11,7 @@ DRY = ENV["DRY_RUN"] == "1"
 abort "Falta ANTHROPIC_API_KEY (sin ella todo sería la respuesta enlatada)." if AiDictionary.api_key.blank? && !DRY
 
 CASES = YAML.load_file(Rails.root.join("script/regression/cases.yml"))
-MAX_CALLS = 60 # ~$0.60 con Sonnet 5.5 (~1 centavo por llamada con la caché caliente, medido en compare-20261113): bajo el tope de $1 sin preguntar
+MAX_CALLS = 70 # ~$0.70 con Sonnet 5.5 (~1 centavo por llamada con la caché caliente, medido en compare-20261113): bajo el tope de $1 sin preguntar
 abort "#{CASES.size} casos pasan el tope de #{MAX_CALLS} llamadas (~$1): pedir OK a Michael." if CASES.size > MAX_CALLS
 
 ONLY = ENV["ONLY"].to_s.split(",").map(&:strip)
