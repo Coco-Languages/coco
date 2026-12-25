@@ -146,3 +146,11 @@
 - { word: cadeira, sentence: "A cadeira está quebrada.", target: pt, native: es, gloss: [silla], set: retest, kind: corriente }
 - { word: pioggia, sentence: "Mi piace il rumore della pioggia.", target: it, native: en, gloss: [rain], set: retest, kind: corriente }
 - { word: Tisch, sentence: "Das Essen steht auf dem Tisch.", target: de, native: es, gloss: [mesa], set: retest, kind: corriente }
+
+# --- ¿la línea de los idiomas empeora algo? Los casos de la regresión del 25/12 que fallaron y no se sabía por qué
+# (están también en cases.yml; aquí van juntos para correrlos solos) ---
+- { word: onda, sentence: "¿Qué onda, güey? ¿Cómo has estado?", target: es, native: en, unit: "onda", lemma: [qué onda], set: linea, kind: linea }
+- { word: son, sentence: "Mis hermanos son más altos que yo.", target: es, native: en, lemma: [ser], set: linea, kind: linea }
+- { word: pan, sentence: "I need a bigger pan for the paella.", target: es, native: en, case: native_language, mode: meaning, set: linea, kind: linea }
+- { word: had, sentence: "I had my photograph taken by a professional.", target: en, native: es, unit: taken, definition: ["\\b(ask|pay|arrange|hire|get|someone else|another person)"], not_definition: ["\\b(bad|unwanted|did not want|didn't want|suffer)", "\\b(photo\\w*|picture)\\b"], not_examples: ["\\b(stolen|broken|robbed|lost)\\b"], set: linea, kind: linea }
+- { word: manques, sentence: "Tu me manques beaucoup.", target: fr, native: en, lemma: [manquer], set: linea, kind: linea }

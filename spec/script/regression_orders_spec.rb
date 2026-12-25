@@ -32,6 +32,14 @@ RSpec.describe Orders do
     expect(Orders::ALL["hoy"].prompt.call("x")).to eq("x")
   end
 
+  it "«sin-linea» manda el mensaje de la app sin la línea de los idiomas, y nada más" do
+    search = { word_or_phrase: "son", context_sentence: "Son altos.", target_language: "Español", native_language: "Inglés", mode_hint: "meaning" }
+    sent = AiDictionary.user_message(**search)
+    expect(sent).to include("field_languages:")
+    expect(Orders::ALL["sin-linea"].message_for(sent, search)).to eq(sent.lines[0..-2].join.chomp)
+    expect(Orders::ALL["traduccion-interpretacion"].message_for(sent, search)).to start_with(sent).and end_with("written in Spanish.")
+  end
+
   it "Offsets dice dónde termina cada valor, también a medias y con llaves y comillas en el texto" do
     json = '{"a": "l\"a} [", "b": [{"c": 1, "d": null}, {"c": 12}], "e": {}}'
     ends = Orders::Offsets.of(json)

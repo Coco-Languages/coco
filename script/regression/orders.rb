@@ -5,10 +5,11 @@
 module Orders
   # schema, prompt: lo que se manda. phrase: campos que deben estar cerrados para mostrar la frase de la
   # oración y su traducción. option: lo mismo, dentro de una opción de "¿cómo digo?".
-  # message: líneas que se agregan al mensaje de la búsqueda. prompt y message pueden recibir también la búsqueda
+  # message: líneas que se agregan al mensaje de la búsqueda (con dos argumentos, el mensaje ya cambiado). prompt y message pueden recibir también la búsqueda
   # (los argumentos de AiDictionary.lookup), para lo que cambia según el idioma.
   Order = Struct.new(:name, :schema, :prompt, :phrase, :option, :message, keyword_init: true) do
     def prompt_for(text, search) = prompt.arity == 1 ? prompt.call(text) : prompt.call(text, search)
+    def message_for(text, search) = message.arity == 1 ? "#{text}\n#{message.call(search)}" : message.call(text, search)
   end
 
   HEAD = AiDictionary::HEAD_KEYS
@@ -114,8 +115,7 @@ module Orders
       Thread.current[:fragments] = []
       system = body[:system].map { |block| block.merge(text: order.prompt_for(block[:text], Thread.current[:search])) }
       if order.message
-        extra = order.message.call(Thread.current[:search])
-        body = body.merge(messages: body[:messages].map { |m| m.merge(content: "#{m[:content]}\n#{extra}") })
+        body = body.merge(messages: body[:messages].map { |m| m.merge(content: order.message_for(m[:content], Thread.current[:search])) })
       end
       output = body[:output_config].merge(format: { type: "json_schema", schema: order.schema })
       super(body.merge(system: system, output_config: output), on_head, languages: languages)
