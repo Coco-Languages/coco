@@ -15,6 +15,8 @@
 #   aparece lo primero útil. Con CASES=order van los casos de cases_order.yml; CASES=all, los dos archivos.
 # - ESTIMATE=1 dice cuántas llamadas son y cuánto costarían, sin llamar. DRY_RUN=1 corre todo con respuestas
 #   inventadas, gratis, para probar el script (los aciertos y los tiempos no significan nada).
+# - BUDGET=1.05 es un tope en dólares: al llegar no empieza más llamadas (las que faltan salen como error "sin
+#   presupuesto") y se puede pasar solo por las que ya iban en camino.
 # - REPEAT=3 corre cada caso 3 veces (para ver si un acierto es suerte): la tabla dice cuántas
 #   palabras salieron bien 3 de 3, 2 de 3, 1 de 3 y 0 de 3.
 # - ONLY=fristalero,chamba corre solo esos casos; SET=dificiles o SET=sentidos, los marcados así en
@@ -134,6 +136,8 @@ end
 ICON = { "ok" => "✅", "unknown" => "🤷", "wrong" => "❌", "error" => "💥" }.freeze
 # results[model][key] = { outcome:, problems:, gloss:, seconds:, head_seconds:, reasoning:, cost: }
 results = MODELS.to_h { |model| [ model, Concurrent::Hash.new ] }
+BUDGET = ENV["BUDGET"]&.to_f
+spent = Concurrent::AtomicReference.new(0.0)
 # el modelo y el prompt van por ENV (AiDictionary los lee en cada llamada), así que cada grupo corre aparte;
 # los órdenes de un mismo grupo van mezclados, para que la hora no favorezca a ninguno
 MODELS.group_by { |m| base_of(m) }.each_with_index do |(name_and_prompt, group), index|
@@ -156,10 +160,15 @@ MODELS.group_by { |m| base_of(m) }.each_with_index do |(name_and_prompt, group),
   Array.new(THREADS) do
     Thread.new do
       while ((model, spec) = (queue.pop(true) rescue nil))
+        if BUDGET && spent.value >= BUDGET
+          results[model][key.(spec)] = { "outcome" => "error", "problems" => [ "sin presupuesto" ], "gloss" => "" }
+          next
+        end
         Rails.application.executor.wrap do
           result, times = lookup(model, spec)
           # la forma copiada de la oración se oculta en la app (coco#112) y queda en meta: aquí cuenta
           data = result.meta["untranslated_form"] ? result.data.merge("form_translation" => result.meta["untranslated_form"]) : result.data
+          spent.update { |total| total + cost(model, result.meta["usage"]).to_f }
           problems = check(spec, data, spec["word"])
           problems += check_copied_form(spec, data) + check_languages(spec, data) if order_of(model)
           gloss = data["short_gloss"].to_h
@@ -334,7 +343,9 @@ if BLIND
            "4. **Correcta y clara** para quien aprende.\n" \
            "5. **Tu frase**: la traducción de lo que tocaste está en su idioma y dice lo que pasa en esa oración.\n" \
            "6. **Avisos**: lo vulgar, ofensivo o regional está marcado, y lo que no lo es, no.\n" \
-           "7. **Opciones** («¿cómo digo?»): la primera es la que diría un nativo; no falta ni sobra ninguna.\n" \
+           "7. **Opciones** («¿cómo digo?»): la primera es la que diría un nativo; no falta ni sobra ninguna. Su traducción " \
+           "va en el idioma del que aprende y dice lo que la opción significa sola, fuera de contexto («puta — whore» está bien: lo pide el prompt). " \
+           "Anotar el tipo de error: idioma, región, registro, primera, otra.\n" \
            "8. **Ambiguas**: si la oración admite otra lectura, vale cualquiera, sin mezclarlas ni inventar un contexto que no está.\n" \
            "9. **Acepción**: un número por idea dentro del caso (1, 2...). El mismo número en todas las de una versión = se guardaría siempre la misma acepción. El lema solo no lo dice: «banco» puede ser dos.\n"
   answer_key = {}
@@ -351,6 +362,7 @@ if BLIND
   end
   File.write(dir.join("#{stamp}-ciega.md"), blind)
   File.write(dir.join("#{stamp}-clave-letras.json"), JSON.pretty_generate(answer_key))
+  puts "\nGasto: $#{spent.value.round(3)}"
   puts "\nPara juzgar: #{dir.join("#{stamp}-ciega.md")}\nNo abrir ni subir todavía: #{stamp}-clave*"
 else
   puts "Entradas completas: #{path.sub('.md', '-entradas.md')}"
