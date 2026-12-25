@@ -120,4 +120,4 @@
 - { word: geht, sentence: "Es geht um viel Geld.", target: de, native: es, set: idiomas }
 - { word: lass, sentence: "Lass mich in Ruhe!", target: de, native: es, set: idiomas }
 - { word: fatto, sentence: "Ho fatto riparare la bici.", target: it, native: es, set: idiomas }
-- { word: manques, sentence: "Tu me manques beaucoup.", target: fr, native: en, lemma: [manquer], set: idiomas, known: "la definición dice «tu me manques», o lo cuenta al revés: quien falta es el sujeto", known_if: "^la definición usa" }
+- { word: manques, sentence: "Tu me manques beaucoup.", target: fr, native: en, lemma: [manquer], set: idiomas, not_disambiguator: ["^(res)?sentir\\b", "^éprouver\\b", "^regretter\\b"], not_definition: ["^(res)?sentir\\b", "^éprouver\\b", "^regretter\\b"], known: "al revés: dice «sentir la ausencia», pero en «manquer» el sujeto es quien falta; o la definición usa la palabra", known_if: "^la (seña trae|definición trae|definición usa)" }
