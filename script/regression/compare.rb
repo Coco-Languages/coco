@@ -15,8 +15,10 @@
 #   aparece lo primero útil. Con CASES=order van los casos de cases_order.yml; CASES=all, los dos archivos.
 # - ESTIMATE=1 dice cuántas llamadas son y cuánto costarían, sin llamar. DRY_RUN=1 corre todo con respuestas
 #   inventadas, gratis, para probar el script (los aciertos y los tiempos no significan nada).
-# - BUDGET=1.05 es un tope en dólares: al llegar no empieza más llamadas (las que faltan salen como error "sin
-#   presupuesto") y se puede pasar solo por las que ya iban en camino.
+# - BUDGET=1.05 es un tope duro en dólares (budget.rb): cada llamada aparta antes lo más que puede costar, contando
+#   las que van en camino y los reintentos. Las que no caben salen como error "sin presupuesto". Como al final sobra
+#   hasta lo de una llamada carísima (~$0.16 con Sonnet), el tope va un poco arriba de lo que dice ESTIMATE.
+#   Duro solo con Claude: a los modelos de OpenAI no se les pone máximo de tokens, así que ahí es aproximado.
 # - RESUME=<fecha-hora> toma las respuestas buenas de esa corrida y solo pide las que faltan (con los mismos
 #   MODELS, casos y REPEAT). El gasto y el tope cuentan solo lo nuevo.
 # - REPEAT=3 corre cada caso 3 veces (para ver si un acierto es suerte): la tabla dice cuántas
@@ -36,6 +38,7 @@
 # - Más de MAX_CALLS llamadas (~$1) pide CONFIRM=1: es un gasto que Michael aprueba.
 # Salida: tabla en pantalla + coco-hq/scripts/shakedown-out/compare-<fecha>.md (+ -entradas.md y .json).
 require "yaml"
+require_relative "budget"
 require_relative "checks"
 require_relative "openai_dictionary"
 require_relative "orders"
@@ -140,7 +143,15 @@ ICON = { "ok" => "✅", "unknown" => "🤷", "wrong" => "❌", "error" => "💥"
 # results[model][key] = { outcome:, problems:, gloss:, seconds:, head_seconds:, reasoning:, cost: }
 results = MODELS.to_h { |model| [ model, Concurrent::Hash.new ] }
 BUDGET = ENV["BUDGET"]&.to_f
-spent = Concurrent::AtomicReference.new(0.0)
+budget = Budget.new(BUDGET)
+# lo más que puede costar un intento y una llamada (la app reintenta una vez si no contesta)
+worst_attempt = MODELS.to_h do |model|
+  price = PRICES[base_of(model).split("@").first.split(":").first]
+  abort "BUDGET necesita el precio de #{model} (PRICES_OVERRIDE)." if BUDGET && !price
+  # de sobra para el mensaje y lo que agregue un orden
+  chars = AiDictionary::SYSTEM_PROMPT.size + AiDictionary::OUTPUT_SCHEMA.to_json.size + 6_000
+  [ model, price ? Budget.worst_attempt(*price, input_chars: chars, max_tokens: AiDictionary::MAX_TOKENS) : 0.0 ]
+end
 if (stamp = ENV["RESUME"].presence)
   before = JSON.parse(File.read(Rails.root.join("../coco-hq/scripts/shakedown-out/compare-#{stamp}#{'-clave' if BLIND}.json")))
   keys = cases.map(&key)
@@ -169,15 +180,18 @@ MODELS.group_by { |m| base_of(m) }.each_with_index do |(name_and_prompt, group),
   Array.new(THREADS) do
     Thread.new do
       while ((model, spec) = (queue.pop(true) rescue nil))
-        if BUDGET && spent.value >= BUDGET
+        most = worst_attempt[model] * 2
+        unless budget.reserve(most)
           results[model][key.(spec)] = { "outcome" => "error", "problems" => [ "sin presupuesto" ], "gloss" => "" }
           next
         end
+        charged = most # si algo falla y no se sabe cuánto costó, lo peor
         Rails.application.executor.wrap do
           result, times = lookup(model, spec)
+          charged = cost(model, result.meta["usage"]).to_f
+          charged += worst_attempt[model] if result.meta["seconds"].to_f >= AiDictionary::TIMEOUT # hubo un intento antes que no contestó
           # la forma copiada de la oración se oculta en la app (coco#112) y queda en meta: aquí cuenta
           data = result.meta["untranslated_form"] ? result.data.merge("form_translation" => result.meta["untranslated_form"]) : result.data
-          spent.update { |total| total + cost(model, result.meta["usage"]).to_f }
           problems = check(spec, data, spec["word"])
           problems += check_copied_form(spec, data) if order_of(model)
           problems += check_languages(spec, data) if order_of(model) && data["detected_case"] == "native_language" # check solo la hace en idioma meta
@@ -190,8 +204,11 @@ MODELS.group_by { |m| base_of(m) }.each_with_index do |(name_and_prompt, group),
                                          "gloss" => [ gloss["disambiguator"], gloss["translation"] ].compact_blank.join(" · ") }
           puts BLIND ? "  · #{done.increment} de #{jobs.size}" : "  #{ICON[verdict]} #{spec['word']}#{" [#{order_of(model)}]" if order_of(model)} (#{result.meta['head_seconds']} / #{result.meta['seconds']} s)#{problems.empty? ? '' : " #{problems.join('; ')}"}"
         rescue StandardError => e
+          charged = Budget.failed_cost(e.message, most) if charged == most
           results[model][key.(spec)] = { "outcome" => "error", "problems" => [ "ERROR #{e.message.truncate(120)}" ], "gloss" => "" }
           puts "  💥 #{spec['word']}: #{e.message.truncate(120)}"
+        ensure
+          budget.settle(most, charged)
         end
       end
     end
@@ -374,7 +391,7 @@ if BLIND
   end
   File.write(dir.join("#{stamp}-ciega.md"), blind)
   File.write(dir.join("#{stamp}-clave-letras.json"), JSON.pretty_generate(answer_key))
-  puts "\nGasto: $#{spent.value.round(3)}"
+  puts "\nGasto: $#{budget.spent.round(3)}"
   puts "\nPara juzgar: #{dir.join("#{stamp}-ciega.md")}\nNo abrir ni subir todavía: #{stamp}-clave*"
 else
   puts "Entradas completas: #{path.sub('.md', '-entradas.md')}"
