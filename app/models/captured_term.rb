@@ -24,10 +24,13 @@ class CapturedTerm < ApplicationRecord
   # learned = ya se procesó (ej. se convirtió en flashcard); discarded = se decidió no aprenderlo.
   enum :state, { captured: 0, on_list: 1, learned: 2, discarded: 3 }, prefix: :state
 
+  # Lo que AiResponse#answer lee de cada entrada: precargado, una lista no hace consultas por fila.
+  WITH_ANSWERS = [ :ai_responses, { sense: %i[lemma translations] } ].freeze
+
   # Banda de número bajo = más frecuente = primero: los huecos más básicos del mapa arriba.
   # priority_score queda solo como desempate para las entradas viejas sin banda.
   scope :prioritized_list, lambda {
-    state_on_list.includes(:ai_responses)
+    state_on_list.includes(WITH_ANSWERS)
                  .order(Arel.sql("frequency_level ASC NULLS LAST, priority_score DESC NULLS LAST, created_at DESC"))
   }
 

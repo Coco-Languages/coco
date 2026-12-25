@@ -308,7 +308,7 @@ class DictionaryLookup
                        .where("meta->>'reused_sense' IS NULL").order(created_at: :desc).first
     return nil if cached.nil?
 
-    data = cached.response_json
+    data = cached.answer
     sense = Sense.find_by(id: cached.meta["sense_id"])
     own = own_response("lookup_key", key, sense)
     return Answer.new(data: data, sense: sense, response: own, own: true) if own

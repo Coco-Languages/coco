@@ -29,6 +29,10 @@ class Sense < ApplicationRecord
   # la acepción ni en sus traducciones. base_meaning es de la acepción.
   CONTEXT_FIELDS = %w[contextual_meaning].freeze
 
+  # Lo que una respuesta lee en vivo de su acepción (AiResponse#answer). El resto (la unidad, la
+  # traducción de la forma) es de cada búsqueda.
+  ANSWER_FIELDS = %w[lemma frequency_level register region understood_by short_gloss meaning].freeze
+
   # Sitios donde lo que se lee es privado (correo, chats, documentos, IAs, cuentas, el propio Coco):
   # de ahí no se guarda ni el dominio, y una oración capturada ahí nunca se le muestra a otro usuario.
   # Espejo en coco-extension/content.js (PRIVATE_HOSTS): lo que cambie aquí cambia allá.
@@ -85,8 +89,12 @@ class Sense < ApplicationRecord
       "example_translations" => Array(answer.dig("meaning", "target_language_version", "example_sentences")).map { |example| example["translation"] } }
   end
 
-  def translation_for(native_language)
-    translations.find_by(native_language_id: native_language&.id)
+  # native: Language, su id o nil. Con las traducciones precargadas (una lista) no consulta.
+  def translation_for(native)
+    id = native.is_a?(Language) ? native.id : native
+    return translations.find { |translation| translation.native_language_id == id } if translations.loaded?
+
+    translations.find_by(native_language_id: id)
   end
 
   # La parte de un nativo (native_part o SenseTranslator) pasa a ser la traducción de esta acepción.
@@ -102,8 +110,8 @@ class Sense < ApplicationRecord
   # traducción de ese nativo, con el lema, sin contextual_meaning (lo pone quien sepa de la oración),
   # y con analyzed_unit solo si es una locución que no es lo que se buscó (la UI avisa: "onda" →
   # "qué onda"). nil si todavía no está traducida a ese nativo.
-  def data_for(searched, native_language)
-    native = translation_for(native_language)&.data
+  def data_for(searched, native)
+    native = translation_for(native)&.data
     return nil if native.nil?
 
     target = data.dig("meaning", "target_language_version") || {}
