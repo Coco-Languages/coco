@@ -1,8 +1,8 @@
 namespace :ai_text do
-  # Arregla lo ya guardado con escapes dobles del modelo (ver AiText). Sin APPLY=1 solo cuenta.
+  # Arregla lo ya guardado con escapes dobles o acentos rotos del modelo (ver AiText). Sin APPLY=1 solo cuenta.
   #   bin/rails ai_text:repair            # qué filas cambiarían
   #   APPLY=1 bin/rails ai_text:repair    # las arregla
-  desc "Arregla textos guardados con escapes dobles del modelo (\\u00f3, \\\", barra final)"
+  desc "Arregla textos guardados con escapes dobles o acentos rotos del modelo (\\u00f3, \\\", barra final)"
   task repair: :environment do
     apply = ENV["APPLY"] == "1"
     models = [ AiResponse, Sense, SenseTranslation, SenseExample, CapturedTerm, Flashcard, Report ]

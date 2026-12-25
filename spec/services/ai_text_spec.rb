@@ -19,4 +19,24 @@ RSpec.describe AiText do
     expect(described_class.garbled?(described_class.repair(data))).to be false
     expect(described_class.repair("C:\\ruta normal")).to eq("C:\\ruta normal")
   end
+
+  # tal como quedaron en prod (respuestas 7 a 209, 2026-12-25)
+  it "repairs broken accents, whichever alphabet each one came from" do
+    { "mÃĄquina" => "máquina", "MĂĄs" => "Más", "anotÃĐ" => "anoté", "telĂŠfono" => "teléfono", "telĂ©fono" => "teléfono",
+      "versiÃŗn" => "versión", "reuniÃģn" => "reunión", "echĂł" => "echó", "comĂşn" => "común", "Ãștil" => "útil",
+      "pequeÃąa" => "pequeña", "aĂąo" => "año", "Ăšsalo" => "Úsalo", "Ă‰l" => "Él", "ÂżPuedo" => "¿Puedo",
+      "aquĂ\u00AD" => "aquí", "energÃ\u00ADa" => "energía", "DeberÃas" => "Deberías", "rÃo" => "río",
+      "bÃosquedas" => "búsquedas", "perÃodo" => "período", "nºmero" => "número", "ÃL dio" => "Él dio" }.each do |broken, whole|
+      expect(described_class.garbled?(broken)).to be(true), broken
+      expect(described_class.repair(broken)).to eq(whole)
+    end
+  end
+
+  it "leaves real accents alone in every language" do
+    [ "¿Qué pequeño año común, Él?", "n.º 3, nº 4, los nºs", "NÃO, SÃO PAULO, MÃE, não, irmã", "Âge, âme, château, À côté, garçon",
+      "Übung, größer", "perché, città, È vero", "«hola»" ].each do |text|
+      expect(described_class.garbled?(text)).to be(false), text
+      expect(described_class.repair(text)).to eq(text)
+    end
+  end
 end

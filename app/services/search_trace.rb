@@ -61,8 +61,9 @@ class SearchTrace
   #   no_sense        una palabra suelta, con oración y en el idioma meta, quedó sin acepción (¿sin lema?)
   #   uses_word       la definición completa usa la palabra o la forma buscada (regla de coco#22)
   #   slow_head       el gloss tardó más de SLOW_HEAD_SECONDS
-  #   repaired_text   el modelo escapó dos veces ("opci\u00f3n", AiText) y se arregló al leer; "…" = había un corte
-  #   garbled_text    la respuesta guardada TODAVÍA tiene escapes: el usuario los ve (vieja, sin ai_text:repair, o un
+  #   repaired_text   el modelo escapó dos veces ("opci\u00f3n") o rompió los acentos ("mÃĄquina"), y AiText lo
+  #                   arregló al leer; "…" = había un corte
+  #   garbled_text    la respuesta guardada TODAVÍA tiene escapes o acentos rotos: el usuario los ve (vieja, sin ai_text:repair, o un
   #                   escape que AiText no cubre)
   #   loose_options   "¿cómo digo?" mostró opciones loose con ⚠️ (AiDictionary.rank_options; dropped_options en las de
   #                   antes del 2026-11-28, que las ocultaban): ver si de verdad no encajaban
