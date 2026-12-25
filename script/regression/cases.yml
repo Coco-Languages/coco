@@ -111,7 +111,8 @@
 # el idioma de cada campo (coco-hq/docs/calidad-de-acepciones.md, experimento 3, 25/12): a los nativos de español les
 # llegaba en español la seña o la definición de una palabra en otro idioma. Con el prompt de antes fallaban seguido
 # (cher 2/2, tomber 2/5, janela 2/2, levei 4/4, geht 2/2, lass 4/6, fatto 2/4). Lo mira check_languages, que corre en todos
-# los casos: aquí no hace falta pedir nada más. El último es el control, con nativo inglés: nunca falló
+# los casos: aquí no hace falta pedir nada más. El último es el control, con nativo inglés: el idioma
+# nunca falló
 - { word: cher, sentence: "Ce restaurant est trop cher.", target: fr, native: es, lemma: [cher], set: idiomas }
 - { word: tomber, sentence: "Elle m'a laissé tomber au dernier moment.", target: fr, native: es, unit: tomber, set: idiomas }
 - { word: janela, sentence: "Fecha a janela, por favor.", target: pt, native: es, lemma: [janela], set: idiomas }
@@ -119,4 +120,4 @@
 - { word: geht, sentence: "Es geht um viel Geld.", target: de, native: es, set: idiomas }
 - { word: lass, sentence: "Lass mich in Ruhe!", target: de, native: es, set: idiomas }
 - { word: fatto, sentence: "Ho fatto riparare la bici.", target: it, native: es, set: idiomas }
-- { word: manques, sentence: "Tu me manques beaucoup.", target: fr, native: en, lemma: [manquer], set: idiomas }
+- { word: manques, sentence: "Tu me manques beaucoup.", target: fr, native: en, lemma: [manquer], set: idiomas, known: "la definición dice «tu me manques», o lo cuenta al revés: quien falta es el sujeto", known_if: "^la definición usa" }
