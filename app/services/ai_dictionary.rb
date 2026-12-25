@@ -516,10 +516,23 @@ class AiDictionary
 
   HEAD_KEYS = OUTPUT_SCHEMA[:properties].keys.take_while { |k| k != :other_language_name }.map(&:to_s).freeze
 
+  # En qué idioma va cada campo, por su nombre. Sin esto, a los nativos de español les llegaba en español la
+  # definición de una palabra en francés, portugués o alemán (14 de 64 respuestas; con esta línea, 1:
+  # coco-hq/docs/calidad-de-acepciones.md, experimento 3). Va en el mensaje y no en SYSTEM_PROMPT porque cambia
+  # en cada búsqueda y partiría la caché.
+  FIELD_LANGUAGES = "field_languages: short_gloss.disambiguator, every text in target_language_version and each example sentence " \
+                    "are written in %<target>s; form_translation, short_gloss.translation, each example's translation and " \
+                    "every text in native_language_version are written in %<native>s."
+
+  # Las palabras de estos idiomas van sin esa línea: ahí casi no se mezclaban (1 de 35 errores de idioma) y
+  # con ella «I had my photograph taken» quedaba guardada en «have» y no en «have something done» (3 de 3;
+  # sin ella, 0 de 7: coco-hq/docs/experimentos-orden-diccionario.md).
+  FIELD_LANGUAGES_SKIPPED = %w[English Spanish].freeze
+
   # Huella del prompt + schema. Entra en la llave de reciclaje de búsquedas
   # (AiDictionaryController#lookup_key): cambiar el prompt invalida solo las respuestas viejas,
   # sin borrar nada — dejan de coincidir y la siguiente búsqueda pregunta de nuevo.
-  PROMPT_FINGERPRINT = Digest::SHA256.hexdigest(SYSTEM_PROMPT + OUTPUT_SCHEMA.to_json)[0, 12].freeze
+  PROMPT_FINGERPRINT = Digest::SHA256.hexdigest(SYSTEM_PROMPT + OUTPUT_SCHEMA.to_json + FIELD_LANGUAGES)[0, 12].freeze
 
   # `data` = hash parseado del JSON estructurado (keys en string) — el contenido que renderiza la UI.
   # `meta` = metadata operacional de la llamada, para guardar en ai_responses.meta y poder
@@ -540,6 +553,25 @@ class AiDictionary
     file ? File.read(file) : SYSTEM_PROMPT
   end
 
+  # Lo que se le manda de cada búsqueda. La línea de los idiomas nombra campos de «¿qué quiere decir?»: en la
+  # pestaña de «¿cómo digo?» no va (ahí no se ha medido), ni en las palabras de FIELD_LANGUAGES_SKIPPED.
+  def self.user_message(word_or_phrase:, target_language:, native_language:, context_sentence: nil,
+                        known_language_hint: nil, mode_hint: nil)
+    lines = {
+      word_or_phrase: word_or_phrase,
+      context_sentence: context_sentence,
+      target_language: target_language,
+      native_language: native_language,
+      known_language_hint: known_language_hint,
+      mode_hint: mode_hint
+    }.compact.map { |k, v| "#{k}: #{v}" }
+    target = Language.english_name(target_language)
+    unless mode_hint == 'expression' || FIELD_LANGUAGES_SKIPPED.include?(target)
+      lines << format(FIELD_LANGUAGES, target: target, native: Language.english_name(native_language))
+    end
+    lines.join("\n")
+  end
+
   def self.lookup(word_or_phrase:, context_sentence: nil, target_language:, native_language:,
                   known_language_hint: nil, mode_hint: nil, &on_head)
     # en desarrollo sin ANTHROPIC_API_KEY, y en la vista previa de un PR, la respuesta enlatada: se
@@ -553,15 +585,6 @@ class AiDictionary
       end
     end
 
-    user_message = {
-      word_or_phrase: word_or_phrase,
-      context_sentence: context_sentence,
-      target_language: target_language,
-      native_language: native_language,
-      known_language_hint: known_language_hint,
-      mode_hint: mode_hint
-    }.compact.map { |k, v| "#{k}: #{v}" }.join("\n")
-
     languages = [target_language, native_language].compact # para arreglar acentos rotos (AiText)
     effort = ENV['AI_DICTIONARY_EFFORT'].presence
     body = {
@@ -571,7 +594,9 @@ class AiDictionary
       thinking: effort ? { type: 'adaptive' } : thinking_config(model), # nil => .compact lo saca del body
       system: [{ type: 'text', text: system_prompt, cache_control: { type: 'ephemeral' } }],
       output_config: { format: { type: 'json_schema', schema: OUTPUT_SCHEMA }, effort: effort }.compact,
-      messages: [{ role: 'user', content: user_message }]
+      messages: [{ role: 'user', content: user_message(word_or_phrase: word_or_phrase, context_sentence: context_sentence,
+                                                       target_language: target_language, native_language: native_language,
+                                                       known_language_hint: known_language_hint, mode_hint: mode_hint) }]
     }.compact
 
     # la cabeza se pinta antes que la respuesta: también sin la forma que quedó sin traducir
