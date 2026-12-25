@@ -50,7 +50,9 @@ changed = results.filter_map do |k, r|
 end
 
 # las limitaciones conocidas fallan sin tapar un fallo nuevo; un ERROR no es una limitación
-known, expected = results.values.partition { |r| r["spec"]["known"] && r["problems"].none? { |p| p.start_with?("ERROR") } }
+known, expected = results.values.partition do |r|
+  r["spec"]["known"] && r["problems"].all? { |p| !p.start_with?("ERROR") && p.match?(r["spec"]["known_if"].to_s) }
+end
 failed = expected.reject { |r| r["problems"].empty? }
 still, fixed = known.partition { |r| r["problems"].any? }
 name = ->(r) { "«#{r['spec']['sentence']}»" }
