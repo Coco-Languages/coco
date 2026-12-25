@@ -1,5 +1,6 @@
 # Experimento 2 (Michael, 25/12): que la IA diga qué pasa en ESTA oración antes de generalizar. Va encima del
-# ganador del experimento 1: si «opciones» pierde, BASE pasa a "hoy" y no cambia nada más.
+# orden de hoy: «opciones» no pasó su vara tal como está (traducciones en otro idioma). Si se arregla y gana,
+# BASE pasa a "opciones" y no cambia nada más.
 #
 #   (BASE)                     frase traducida → lema → seña → definición            la app
 #   traduccion-interpretacion  frase traducida → qué pasa → lema → seña → definición  (propuesta de Claude)
@@ -9,7 +10,7 @@
 # trabajo interno (no se muestra); contextual_meaning sigue donde estaba. El registro y la región van pegados a la
 # frase, para que se muestren juntos.
 module Orders
-  BASE = ALL.fetch("opciones")
+  BASE = ALL.fetch("hoy")
 
   # Una regla general, sin ejemplos: con uno de «had» no sabríamos si mejoró el diccionario o esa palabra
   SENTENCE_MEANING = <<~PROMPT.indent(3)
