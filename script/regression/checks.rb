@@ -1,4 +1,11 @@
-# Lo que se espera de cada caso de cases.yml (lo usan run.rb y compare.rb).
+# Cómo se busca cada caso de cases.yml y lo que se espera de él (lo usan run.rb y compare.rb).
+
+# Los argumentos de AiDictionary.lookup, como los manda la app: siempre con su pestaña (mode_hint)
+def lookup_args(spec)
+  { word_or_phrase: spec["word"], context_sentence: spec["sentence"],
+    target_language: Language::OFFERED.fetch(spec["target"]), native_language: Language::OFFERED.fetch(spec["native"]),
+    mode_hint: spec["mode"] || (spec["case"] == "native_language" ? "expression" : "meaning") }
+end
 
 def check(spec, data, word)
   problems = []
@@ -23,7 +30,27 @@ def check(spec, data, word)
     definition.match?(/(?<![[:alpha:]])#{Regexp.escape(w)}(?![[:alpha:]])/i)
   end
   problems << "la definición usa #{used.inspect}" if used
-  problems
+  problems + check_one_sense(spec, data)
+end
+
+# Una sola acepción por entrada: la definición, la seña y los ejemplos (en el idioma meta) hablan de la
+# misma idea, la de la oración. Una regex no juzga si la definición es buena: atrapa las mezclas conocidas.
+# Lo demás se lee a ciegas en -ciega.md (bin/compare).
+def check_one_sense(spec, data)
+  target = data.dig("meaning", "target_language_version").to_h
+  definition = target["primary_meaning"].to_s
+  hint = data.dig("short_gloss", "disambiguator").to_s
+  examples = Array(target["example_sentences"]).map { |e| e["sentence"].to_s }
+  hit = ->(field, text) { Array(spec[field]).filter_map { |re| text[Regexp.new(re, Regexp::IGNORECASE)] }.first }
+
+  problems = []
+  problems << "a la definición le falta la idea" if spec["definition"] && hit.("definition", definition).nil?
+  if (found = hit.("not_definition", definition)) then problems << "la definición trae #{found.inspect}" end
+  if (found = hit.("not_disambiguator", hint)) then problems << "la seña trae #{found.inspect}" end
+  mixed = examples.select { |sentence| hit.("not_examples", sentence) }
+  problems << "ejemplos de otro sentido: #{mixed.inspect}" if mixed.any?
+  # readings: la oración admite varias lecturas; vale cualquiera, sin mezclarlas (cuenta la que mejor le va)
+  problems + Array(spec["readings"]).map { |reading| check_one_sense(reading, data) }.min_by(&:size).to_a
 end
 
 # "¿Cómo digo?" (coco#41): las opciones esperadas, las que no encajan, cada una con su banda y tu
