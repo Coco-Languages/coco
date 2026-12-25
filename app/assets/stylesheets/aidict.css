@@ -390,6 +390,9 @@
   text-decoration: none;
 }
 
+/* en vivo: el lugar de los botones que llegan con la respuesta completa */
+.aidict-option-pending { visibility: hidden; }
+
 .aidict-option-chips {
   display: flex;
   flex-wrap: wrap;
@@ -420,6 +423,9 @@
   margin-top: 20px;
   align-items: center;
 }
+
+/* "¿cómo digo?": sin botones propios, no deja un hueco que empuje las opciones */
+.aidict-actions:not(:has(*)) { display: block; margin-top: 0; }
 
 .aidict-btn-add {
   padding: 11px 22px;

@@ -1,4 +1,5 @@
-<%# Las opciones de "¿cómo digo?" (dictionary/_result; `live`: a medida que se escriben, searches/_head, sin botones). %>
+<%# Las opciones de "¿cómo digo?" (dictionary/_result; `live`: a medida que se escriben,
+    searches/_head; los botones llegan al final, pero su lugar ya está apartado para que nada se mueva). %>
 <ol class="aidict-options">
   <%# Cada opción es su propia fila, con su banda y sus advertencias. "+ Carta" abre sus cartas
       posibles (con tu oración / solo la frase) para elegir una, sin otra llamada a la IA. "Ver entrada", más abajo y más discreto, la abre como búsqueda
@@ -10,7 +11,9 @@
     <li class="aidict-option">
       <div class="aidict-option-head">
         <span class="aidict-option-phrase"><%= op["target_phrase"] %> <%= render "dictionary/speak", text: op["target_phrase"] %></span>
-        <% if term && op["target_phrase"].present? %>
+        <% if local_assigns[:live] %>
+          <span class="aidict-option-card aidict-option-pending" aria-hidden="true"><%= t("terms.show.add_to_deck") %></span>
+        <% elsif term && op["target_phrase"].present? %>
           <% if in_deck.include?(op["target_phrase"]) %>
             <span class="aidict-option-card aidict-option-card--done"><%= t("dictionary.result.option_in_deck") %></span>
           <% else %>
@@ -33,11 +36,17 @@
       <% end %>
       <% if op["usage_note_target_lang"].present? %><p class="aidict-option-note lv-target"><%= op["usage_note_target_lang"] %></p><% end %>
       <% if op["usage_note_native_lang"].present? %><p class="aidict-option-note aidict-option-note--native lv-native"><%= op["usage_note_native_lang"] %></p><% end %>
-      <%# en vivo no: abrirla cortaría la búsqueda en curso, y su oración puede no haber llegado %>
-      <% unless local_assigns[:live] %>
+      <% if local_assigns[:live] %>
+        <span class="aidict-option-open aidict-option-pending" aria-hidden="true"><%= t("dictionary.result.open_option") %> →</span>
+      <% else %>
         <%= link_to "#{t("dictionary.result.open_option")} →", root_path(word: op["target_phrase"], context: op["sentence_in_target"].presence, mode: "meaning", go: 1),
                     class: "aidict-option-open" %>
       <% end %>
     </li>
   <% end %>
 </ol>
+<%# qué falta: mientras la última opción no trae sus notas, el detalle; después, quizá otra (no se sabe) %>
+<% if local_assigns[:live] %>
+  <% waiting = options.last.key?("usage_note_target_lang") ? "looking_for_more" : "option_details_coming" %>
+  <p class="aidict-notice aidict-nuance-coming" role="status"><%= t(waiting, scope: "searches.form") %></p>
+<% end %>

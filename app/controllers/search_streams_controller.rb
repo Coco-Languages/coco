@@ -25,8 +25,10 @@ class SearchStreamsController < ApplicationController
         next
       end
 
-      # la página entera, con el esqueleto de la del término: al llegar esa, la cabeza no se mueve
-      write(helpers.turbo_stream.update("search-page", render_to_string(partial: "searches/head", formats: :html, locals: { head: head, searched: word, no_context: params[:context].blank? })))
+      # la página entera, con el esqueleto de la del término: al llegar esa, la cabeza no se mueve. Se
+      # reemplaza el contenedor y no solo lo de adentro: el del inicio (.home) tiene otros márgenes
+      page = render_to_string(partial: "searches/head", formats: :html, locals: { head: head, searched: word, no_context: params[:context].blank? })
+      write(helpers.turbo_stream.replace("search-page", helpers.tag.div(page, class: "aidict-page", id: "search-page")))
       @head_shown = true
     end
     # de_una: la respuesta llegó entera, sin cabeza antes (acepción reusada o reciclada); la página

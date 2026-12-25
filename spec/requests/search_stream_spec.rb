@@ -16,7 +16,7 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     expect(response.media_type).to eq("text/vnd.turbo-stream.html")
     term = CapturedTerm.last
     head, visit = response.body.split("</turbo-stream>").first(2)
-    expect(head).to include('action="update"', 'target="search-page"', "test gloss for llevar", "Gap in your map")
+    expect(head).to include('action="replace"', 'target="search-page"', "test gloss for llevar", "Gap in your map")
     expect(head).not_to include("significado de prueba") # el matiz no va en la cabeza
     url = term_path(term, buscado: "llevar", respuesta: term.ai_responses.sole.id) # la respuesta exacta de esta búsqueda
     expect(visit).to include('action="visit"', "url=\"#{ERB::Util.h(url)}\"")
@@ -57,9 +57,11 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
       post "/buscar/vivo", params: { word: "overwhelmed", mode: "expression" }
 
       head, more, visit = response.body.split("</turbo-stream>").first(3)
-      expect(head).to include('target="search-page"', "abrumado", "back: abrumado", "More options on the way…")
-      expect(head).not_to include("The nuance is on its way", "See entry") # sin botones hasta que llega entera
-      expect(more).to include('target="search-options"', "agobiado", "Estoy abrumado.")
+      expect(head).to include('target="search-page"', "abrumado", "back: abrumado", "More details on the way…")
+      expect(head).not_to include("The nuance is on its way", "mode=meaning") # sin enlaces hasta que llega entera
+      # el lugar de los botones ya está apartado: al llegar, las opciones no se mueven
+      expect(Nokogiri::HTML(head).css(".aidict-option-pending").map(&:text)).to eq([ "Add to deck", "See entry →" ])
+      expect(more).to include('target="search-options"', "agobiado", "Estoy abrumado.", "Looking for other options…")
       expect(visit).to include('action="visit"')
       get CGI.unescapeHTML(visit[/url="([^"]+)"/, 1])
       expect(response.body).to include("agobiado", "See entry")
@@ -255,7 +257,7 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     # la cabeza también trae «← Volver a…», arriba de todo como en la página del término
     head = Nokogiri::HTML(response.body.split("</turbo-stream>").first[/<template>(.*)<\/template>/m, 1])
     expect(head.at_css("a.aidict-btn-back")["href"]).to eq("/consumir/#{mine.id}")
-    expect(head.at_css("body > :first-child")["class"]).to eq("aidict-btn-back")
+    expect(head.at_css("#search-page > :first-child")["class"]).to eq("aidict-btn-back")
 
     [ theirs, other_language ].each_with_index do |text, i|
       post "/buscar/vivo", params: { word: "llevar", context: "Otra oración #{i}.", mode: "meaning", contenido: text.id }

@@ -25,7 +25,9 @@
       </div>
     </div>
   <% end %>
-  <%# el matiz solo se anuncia cuando ya hay un gloss que matizar %>
-  <% waiting = if options then "more_options_coming" elsif head.dig("short_gloss", "translation").present? then "nuance_coming" else "submitting" end %>
-  <p class="aidict-notice aidict-nuance-coming" role="status"><%= t(waiting, scope: "searches.form") %></p>
+  <%# qué falta, según lo que ya se ve: con gloss, el matiz; sin él, se sigue buscando. Con opciones lo dice
+      su lista (dictionary/_options) %>
+  <% unless options %>
+    <p class="aidict-notice aidict-nuance-coming" role="status"><%= t(head.dig("short_gloss", "translation").present? ? "nuance_coming" : "submitting", scope: "searches.form") %></p>
+  <% end %>
 </div>
