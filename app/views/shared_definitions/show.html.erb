@@ -35,10 +35,7 @@
   <% lang_view = options_view ? "native" : "both" %>
   <div class="aidict-result" data-controller="langview" data-lang-view="<%= lang_view %>"
        data-langview-default-value="<%= lang_view %>" data-langview-key-value="<%= options_view ? "langViewOptions" : "langView" %>">
-    <% unit = response["analyzed_unit"].to_s.strip %>
-    <% searched = CaptureSearch.normalized_term(@shared.word) %>
-    <% form = searched unless unit.present? || searched.casecmp?(@shared.term.to_s) %>
-    <%= render "dictionary/term_head", summary: @shared.summary, response: response, form: form, public: true %>
+    <%= render "dictionary/term_head", summary: @shared.summary, response: response, seen: TermSummary.seen(response, @shared.word, @shared.term), public: true %>
     <div class="aidict-more">
       <%= render "dictionary/lang_toggle", target: @shared.language, native: @shared.native_language, active: lang_view %>
       <%= render "dictionary/result", response: response %>

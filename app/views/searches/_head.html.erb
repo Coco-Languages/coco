@@ -10,8 +10,22 @@
   <%= render "searches/form", autofocus: false %>
 </details>
 <%= render "terms/your_sentence", sentence: params[:context].to_s.strip, searched: searched %>
-<div class="aidict-result" data-search-stale>
-  <%= render "dictionary/term_head", summary: summary, response: head %>
+<% options = head["translation_options"] if head["detected_case"] == "native_language" %>
+<div class="aidict-result" data-search-stale <% if options %>data-controller="langview" data-lang-view="target" data-langview-default-value="target" data-langview-key-value="langViewOptions"<% end %>>
+  <%= render "dictionary/term_head", summary: summary, response: head, seen: TermSummary.seen(head, searched, summary["term"]) %>
   <%= render "dictionary/no_context_note" if local_assigns[:no_context] && head["detected_case"] == "target_language" %>
-  <p class="aidict-notice aidict-nuance-coming"><%= t("searches.form.nuance_coming") %></p>
+  <% if options %>
+    <%# "¿cómo digo?": las opciones a medida que la IA las escribe; SearchStreamsController actualiza
+        #search-options con cada una. Mismo esqueleto que la página: al llegar, solo se suman los botones %>
+    <div class="aidict-more">
+      <%= render "dictionary/lang_toggle", target: current_language.language, active: "target" %>
+      <div class="aidict-section">
+        <h3 class="aidict-section-title"><%= t("dictionary.result.ways_to_say_it") %></h3>
+        <div id="search-options"><%= render "dictionary/options", options: options, live: true %></div>
+      </div>
+    </div>
+  <% end %>
+  <%# el matiz solo se anuncia cuando ya hay un gloss que matizar %>
+  <% waiting = if options then "more_options_coming" elsif head.dig("short_gloss", "translation").present? then "nuance_coming" else "submitting" end %>
+  <p class="aidict-notice aidict-nuance-coming" role="status"><%= t(waiting, scope: "searches.form") %></p>
 </div>

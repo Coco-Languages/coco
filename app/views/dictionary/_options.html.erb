@@ -1,0 +1,43 @@
+<%# Las opciones de "¿cómo digo?" (dictionary/_result; `live`: a medida que se escriben, searches/_head, sin botones). %>
+<ol class="aidict-options">
+  <%# Cada opción es su propia fila, con su banda y sus advertencias. "+ Carta" abre sus cartas
+      posibles (con tu oración / solo la frase) para elegir una, sin otra llamada a la IA. "Ver entrada", más abajo y más discreto, la abre como búsqueda
+      normal (lema, acepción, pistas) para profundizar. Solo en la página del término (`term`).
+      Igual en la extensión (render.js). %>
+  <% term = local_assigns[:term] %>
+  <% in_deck = term ? TermSummary.option_phrases(term) : [] %>
+  <% Array(options).each_with_index do |op, index| %>
+    <li class="aidict-option">
+      <div class="aidict-option-head">
+        <span class="aidict-option-phrase"><%= op["target_phrase"] %> <%= render "dictionary/speak", text: op["target_phrase"] %></span>
+        <% if term && op["target_phrase"].present? %>
+          <% if in_deck.include?(op["target_phrase"]) %>
+            <span class="aidict-option-card aidict-option-card--done"><%= t("dictionary.result.option_in_deck") %></span>
+          <% else %>
+            <%= link_to t("terms.show.add_to_deck"), new_term_card_path(term, opcion: index, **local_assigns.fetch(:card_params, {})), class: "aidict-option-card" %>
+          <% end %>
+        <% end %>
+      </div>
+      <div class="aidict-option-translation"><%= op["native_translation"] %></div>
+      <% if op["frequency_level"] || Array(op["registers"]).any? || op["region"].present? || op["fit"] == "loose" %>
+        <div class="aidict-option-chips">
+          <%# su lectura más común no es lo que quieres decir: va al final (AiDictionary.rank_options) %>
+          <% if op["fit"] == "loose" %><span class="aidict-chip aidict-chip--usage aidict-chip--warning"><%= t("dictionary.result.loose_fit") %></span><% end %>
+          <%= render "dictionary/level_badge", summary: { "frequency_level" => op["frequency_level"] }, compact: true %>
+          <%= render "dictionary/usage_tags", summary: { "registers" => Array(op["registers"]) - %w[neutral], "region" => op["region"].presence } %>
+        </div>
+      <% end %>
+      <% if op["sentence_in_target"].present? %>
+        <%# tu oración en el idioma meta se ve en cualquier idioma de lectura: es lo que buscabas %>
+        <p class="aidict-option-sentence">“<%= op["sentence_in_target"] %>” <%= render "dictionary/speak", text: op["sentence_in_target"] %></p>
+      <% end %>
+      <% if op["usage_note_target_lang"].present? %><p class="aidict-option-note lv-target"><%= op["usage_note_target_lang"] %></p><% end %>
+      <% if op["usage_note_native_lang"].present? %><p class="aidict-option-note aidict-option-note--native lv-native"><%= op["usage_note_native_lang"] %></p><% end %>
+      <%# en vivo no: abrirla cortaría la búsqueda en curso, y su oración puede no haber llegado %>
+      <% unless local_assigns[:live] %>
+        <%= link_to "#{t("dictionary.result.open_option")} →", root_path(word: op["target_phrase"], context: op["sentence_in_target"].presence, mode: "meaning", go: 1),
+                    class: "aidict-option-open" %>
+      <% end %>
+    </li>
+  <% end %>
+</ol>

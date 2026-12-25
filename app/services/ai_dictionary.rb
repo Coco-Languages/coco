@@ -500,7 +500,11 @@ class AiDictionary
 
   # Devuelve un Result. Lanza AiDictionary::Error si la llamada o el parseo fallan.
   # Con bloque, la respuesta llega en streaming y el bloque recibe la cabeza (HEAD_KEYS: unidad,
-  # gloss, banda, etiquetas) en cuanto el modelo la termina de escribir, antes del matiz.
+  # gloss, banda, etiquetas) en cuanto el modelo la termina de escribir, antes del matiz. En "¿cómo
+  # digo?" la cabeza no trae nada que leer (es tu palabra): el bloque espera a la primera
+  # opción que encaja del todo (exact) y se llama otra vez con cada una (translation_options). Ninguna
+  # posterior puede quedar por encima de una exact (rank_options es estable), así que lo mostrado no
+  # cambia de lugar. Si solo hay close o loose, no hay adelanto: llegan con la respuesta (Michael, 2026-12-25).
   # AI_DICTIONARY_PROMPT_FILE: solo para bin/compare (otro prompt de prueba, script/regression/prompts/);
   # la app no lo pone y usa SYSTEM_PROMPT
   def self.system_prompt
@@ -515,7 +519,10 @@ class AiDictionary
     if Rails.env.test? || Coco.preview? || (Rails.env.development? && api_key.blank?)
       # fuera de test, las palabras de db/preview_answers.json contestan con una respuesta real
       result = (preview_answer(word_or_phrase) unless Rails.env.test?) || test_response(word_or_phrase)
-      return result.tap { |r| on_head&.call(r.data.slice(*HEAD_KEYS)) }
+      return result.tap do |r|
+        native = r.data['detected_case'] == 'native_language'
+        on_head&.call(r.data.slice(*HEAD_KEYS, *('translation_options' if native)))
+      end
     end
 
     user_message = {
@@ -557,12 +564,15 @@ class AiDictionary
 
     data = JSON.parse(text_block['text'])
     garbled = AiText.garbled?(data)
+    # en el orden en que se escribieron, antes de rank_options: cada cuánto la primera ya es exact
+    option_fits = Array(data['translation_options']).filter_map { |op| op['fit'] }
     data, loose = rank_options(data)
     Result.new(
       AiText.repair(data),
       {
         # "¿cómo digo?": las opciones loose (al final, con ⚠️; rank_options), para /admin/busquedas
         'loose_options' => loose.presence,
+        'option_fits' => option_fits.presence,
         # el modelo escapó dos veces (AiText): se arregló, y /admin/busquedas lo marca
         'repaired_text' => (true if garbled),
         # el modelo lo reporta la respuesta, no la config: si algún día hay fallback, queremos el que respondió
@@ -570,6 +580,9 @@ class AiDictionary
         'stop_reason' => parsed['stop_reason'],
         'seconds' => (Time.current - started_at).round(2),
         'head_seconds' => parsed['head_seconds'],
+        # "¿cómo digo?": cuándo salió la primera opción exact (lo primero útil; la cabeza sola no lo
+        # es), con el mismo reloj que head_seconds. Sin ella, ninguna se adelantó
+        'first_option_seconds' => parsed['first_option_seconds'],
         'usage' => parsed['usage']
       }.compact
     )
@@ -597,7 +610,8 @@ class AiDictionary
     text = message['content'][0]['text']
     pending = +''
     error_body = +''
-    head_sent = false
+    head = nil
+    options = []
 
     # Sin gzip: Net::HTTP pide gzip por defecto y, si la respuesta viene comprimida, la entrega toda
     # junta al final (medido en el shakedown de tiempos: la cabeza llegaba con la respuesta completa).
@@ -620,11 +634,20 @@ class AiDictionary
           next unless payload.dig('delta', 'type') == 'text_delta'
 
           text << payload.dig('delta', 'text').to_s
-          next if head_sent || (head = parse_head(text)).nil?
+          if head.nil?
+            next if (head = parse_head(text)).nil?
 
-          head_sent = true
-          message['head_seconds'] = (Time.current - started_at).round(2)
-          on_head.call(head)
+            message['head_seconds'] = (Time.current - started_at).round(2)
+            on_head.call(head) unless head['detected_case'] == 'native_language'
+          end
+          next unless head['detected_case'] == 'native_language'
+
+          written = partial_options(text).select { |option| option['fit'] == 'exact' }
+          next if written == options || written.size < options.size
+
+          options = written
+          message['first_option_seconds'] ||= (Time.current - started_at).round(2)
+          on_head.call(rank_options(head.merge('translation_options' => options)).first)
         when 'message_delta'
           message['stop_reason'] = payload.dig('delta', 'stop_reason')
           message['stop_details'] = payload.dig('delta', 'stop_details')
@@ -639,8 +662,6 @@ class AiDictionary
     message
   end
 
-  # La cabeza ya está completa cuando el modelo empieza la primera clave que no es de la cabeza:
-  # lo anterior, cerrado con "}", es JSON válido. nil mientras no llegue.
   FIT_ORDER = %w[exact close loose].freeze
 
   # "¿Cómo digo?": las opciones ordenadas por `fit` (estable: dentro de cada grupo, el orden del modelo),
@@ -658,6 +679,8 @@ class AiDictionary
     [ data.merge('translation_options' => ranked), ranked.select { |op| op['fit'] == 'loose' }.map { |op| op['target_phrase'] } ]
   end
 
+  # La cabeza ya está completa cuando el modelo empieza la primera clave que no es de la cabeza:
+  # lo anterior, cerrado con "}", es JSON válido. nil mientras no llegue.
   def self.parse_head(text)
     cut = text =~ /,\s*"#{OUTPUT_SCHEMA[:properties].keys[HEAD_KEYS.size]}"\s*:/
     return nil if cut.nil?
@@ -666,6 +689,25 @@ class AiDictionary
     AiText.repair(head.slice(*HEAD_KEYS)) if HEAD_KEYS.all? { |key| head.key?(key) }
   rescue JSON::ParserError
     nil
+  end
+
+  # "¿Cómo digo?" a medio escribir: las opciones que ya se pueden mostrar. Las completas, y la que va en
+  # camino desde que se sabe su `fit` (frase, traducción y si puede malinterpretarse; las notas llegan
+  # después). Una opción es un objeto plano: dentro solo hay llaves en los strings.
+  OPTION_OBJECT = /[\s,]*(\{(?:[^{}"]|"(?:[^"\\]|\\.)*+")*+\})/m
+  AFTER_FIT = TRANSLATION_OPTION_SCHEMA[:properties].keys.then { |keys| keys[keys.index(:fit) + 1] }
+
+  def self.partial_options(text)
+    rest = StringScanner.new(text)
+    return [] unless rest.skip_until(/"translation_options"\s*:\s*\[/)
+
+    options = []
+    options << rest[1] while rest.scan(OPTION_OBJECT)
+    writing = rest.scan_until(/(?=,\s*"#{AFTER_FIT}"\s*:)/)
+    options << "#{writing.sub(/\A[\s,]*/, '')}}" if writing
+    options.map { |option| AiText.repair(JSON.parse(option)) }
+  rescue JSON::ParserError
+    []
   end
 
   # respuesta enlatada para el ambiente de test (mismo patrón que WebServices.get_parseo)

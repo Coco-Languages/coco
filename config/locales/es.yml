@@ -139,6 +139,7 @@ es:
       submit: Buscar
       submitting: Buscando…
       nuance_coming: Llega el matiz…
+      more_options_coming: Vienen más opciones…
       in_progress: Ya se está buscando. Un momento…
     create:
       blank: Escribe una palabra o frase.
@@ -293,6 +294,7 @@ es:
       one: "%{count} año"
       other: "%{count} años"
   dictionary:
+    here: Aquí
     speak:
       listen: Escuchar
     no_context: "Sin oración no se sabe qué sentido buscas: puede que no sea este. Para otro, búscalo con la oración donde lo viste."

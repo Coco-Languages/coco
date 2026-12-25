@@ -46,7 +46,8 @@ class DictionaryLookup
 
   # Lanza AiDictionary::Error si la IA falla. on_head recibe la cabeza de la respuesta
   # (AiDictionary::HEAD_KEYS) en cuanto llega, antes del matiz; si se recicla o se reusa una
-  # acepción, la respuesta completa ya está y no hay cabeza que adelantar.
+  # acepción, la respuesta completa ya está y no hay cabeza que adelantar. En "¿cómo digo?" llega con
+  # la primera opción exact, y otra vez con cada una (AiDictionary.lookup).
   # record: ->(answer) que corre antes de SenseDedupeJob, para que lo que se guarde con la acepción
   # nueva (la entrada de CaptureSearch) ya exista si el job la fusiona.
   def call(on_head: nil, record: nil)
@@ -386,6 +387,8 @@ class DictionaryLookup
   end
 
   def restore_context(data, cached)
+    # la unidad tal como está en esta oración ("had his car stolen"); la acepción solo sabe su lema
+    data["analyzed_unit"] = cached.response_json["analyzed_unit"].presence || data["analyzed_unit"]
     versions = %w[target_language_version]
     if cached.meta["native_language_id"] == @native_language&.id
       versions << "native_language_version"

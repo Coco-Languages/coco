@@ -2,6 +2,8 @@
 # parámetros que search; la respuesta es NDJSON (un objeto JSON por línea):
 #   {"head": {captured_term, response}}  en cuanto la IA escribe la cabeza (gloss, banda, etiquetas);
 #                                          captured_term sin id ni state. No llega si se recicla.
+#                                          En "¿cómo digo?" llega con la primera opción exact y otra
+#                                          vez con cada una (response.translation_options).
 #   {"result": <lo mismo que search>}    al final
 #   {"error": "..."}                     si la IA falla
 # Una extensión vieja no la conoce, y una extensión nueva contra un servidor viejo recibe 404 y
@@ -22,7 +24,8 @@ class Api::V1::SearchStreamsController < Api::BaseController
     response.headers["X-Accel-Buffering"] = "no"
     searched = params[:word_or_phrase].strip
     result = CaptureSearch.new(user_language: @user_language, native_language: @native_language, params: search_params).call do |head|
-      write(head: { captured_term: TermSummary.for_head(head, searched, @user_language), response: head })
+      summary = TermSummary.for_head(head, searched, @user_language)
+      write(head: { captured_term: summary, response: head, seen: TermSummary.seen(head, searched, summary["term"]) })
     end
     write(result: search_json(result))
   rescue AiDictionary::Error => e

@@ -13,11 +13,34 @@ class TermSummary
     searched = CaptureSearch.normalized_term(searched)
     term = CaptureSearch.normalized_term(head["lemma"].presence || head["analyzed_unit"].presence || searched)
     # la forma vista entre paréntesis, como en la página del término: "correr (corriste)"
-    form = searched unless head["analyzed_unit"].present? || searched.casecmp?(term)
     head.slice("frequency_level", "region", "understood_by", "detected_case", "short_gloss", "form_translation")
         .merge(registers_json(head["register"]))
-        .merge("term" => term, "form" => form, "times_seen" => 1, "fluency_level" => user_language.fluency_level,
+        .merge("term" => term, "form" => seen(head, searched, term)["form"], "times_seen" => 1, "fluency_level" => user_language.fluency_level,
                "recommendation" => verdict.as_json.stringify_keys)
+  end
+
+  # Cómo aparece el término en ESTA búsqueda, junto a su lema. Dos lugares:
+  #   form: una sola palabra, entre paréntesis junto al término: "ir (fui · I went)"
+  #   here: una frase, en su propia línea con su traducción: "have something done" →
+  #         "had his car stolen · le robaron el coche". Es lo que más ayuda a entender la oración
+  #         (Michael, 2026-12-25). Sin `text` si lo buscado es un pedazo de la expresión ("wires" de
+  #         "get wires crossed"): su traducción es de la expresión, no de ese pedazo.
+  # Lo usan la cabeza, la página del término, la definición compartida y la API (extensión).
+  def self.seen(response, searched, term)
+    response = response.to_h
+    unit = CaptureSearch.normalized_term(response["analyzed_unit"])
+    searched = CaptureSearch.normalized_term(searched)
+    translation = response["form_translation"].presence
+    text = if unit.present? && !unit.casecmp?(term.to_s) then unit
+    elsif !searched.casecmp?(term.to_s) && (unit.blank? || searched.split.size >= term.to_s.split.size) then searched.presence
+    end
+    if translation && (text ? text.include?(" ") : unit.present?)
+      { "form" => nil, "form_translation" => nil, "here" => { "text" => text, "translation" => translation } }
+    else
+      # sin traducción, una unidad corregida o ampliada la explica el aviso "Buscaste X"
+      text = nil if unit.present? && translation.nil?
+      { "form" => text, "form_translation" => (translation if text), "here" => nil }
+    end
   end
 
   # Registros: una lista desde el 2026-10-29 ("no mames": vulgar, slang), un string en respuestas

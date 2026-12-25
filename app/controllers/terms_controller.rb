@@ -21,8 +21,10 @@ class TermsController < ApplicationController
     @response = @response_record&.response_json
     # sin ?respuesta= (el POST de antes, "¿No es este sentido?"): la última, como antes
     this_search = searched || initial.max_by(&:created_at)
-    # recién buscado: la traducción de la forma de ESTA búsqueda ("fui" → "I went")
-    @form_translation = params[:buscado] ? this_search&.response_json&.dig("form_translation") : @summary["form_translation"]
+    # la forma vista y su traducción: recién buscado, las de ESTA búsqueda ("fui" → "I went"); en la
+    # lista, las de la entrada
+    source = params[:buscado] ? this_search : @response_record
+    @seen = TermSummary.seen(source&.response_json, params[:buscado] || source&.meta.to_h["searched_term"] || @summary["form"] || @term.term, @term.term)
     # la oración: recién buscado, la de ESTA búsqueda (la entrada guarda la de la primera captura);
     # en la lista, la de la entrada. Sin ella, a los minutos ya no recuerdas dónde la viste.
     @context = params[:buscado] ? this_search&.meta&.dig("context_sentence") : @term.context

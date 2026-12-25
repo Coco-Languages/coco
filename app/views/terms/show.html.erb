@@ -22,29 +22,25 @@
   <%= render "terms/your_sentence", sentence: @context, searched: params[:buscado] %>
 
   <%# data-search-stale: una búsqueda nueva desde aquí la esconde mientras llega la respuesta %>
-  <%# --arrived: lo que no estaba en la cabeza aparece suave debajo de ella (aidict.css). layered: la
-      respuesta llegó entera (de_una, sin cabeza antes): la cabeza ya está y el resto entra un instante
-      después, para que igual se lea en capas (Michael, 2026-11-04; layered_controller.js) %>
-  <% layered = params[:buscado] && params[:de_una] %>
+  <%# --arrived: lo que no estaba en la cabeza aparece suave debajo de ella (aidict.css). Si la
+      respuesta llegó entera (de_una, sin cabeza antes) se ve toda al instante: la pausa de 1 s que
+      tenía se quitó, la velocidad importa más (Michael, 2026-12-25) %>
   <%# Idioma de lectura por defecto: el meta, en la definición y en "¿cómo digo?"; la otra pestaña es
       "Bilingüe" (no hay de solo tu idioma: Michael y Paco, 2026-12-17). Cada uno recuerda su propia
       elección (langview_controller.js). %>
   <% options_view = @response&.dig("detected_case") == "native_language" %>
   <% lang_view = "target" %>
-  <div class="aidict-result <%= "aidict-result--arrived" if params[:buscado] && !layered %>" data-controller="langview<%= " layered" if layered %>" data-lang-view="<%= lang_view %>"
+  <div class="aidict-result <%= "aidict-result--arrived" if params[:buscado] && !params[:de_una] && !options_view %>" data-controller="langview" data-lang-view="<%= lang_view %>"
        data-langview-default-value="<%= lang_view %>" data-langview-key-value="<%= options_view ? "langViewOptions" : "langView" %>" data-search-stale>
     <%# Clickeaste una palabra suelta y la unidad de significado es otra ("onda" en "¿qué onda?"),
         o era un error de escritura. Decírselo es la parte pedagógica del momento. %>
     <% searched = CaptureSearch.normalized_term(params[:buscado]); unit = @response&.dig("analyzed_unit").to_s.strip %>
-    <%# recién buscado: la forma de esta búsqueda ("correr (corre)"); en la lista, la de la entrada %>
-    <% form = params[:buscado] ? (searched unless unit.present? || searched.casecmp?(@summary["term"].to_s)) : @summary["form"] %>
-    <%= render "dictionary/term_head", summary: @summary, response: @response, form: form, form_translation: @form_translation %>
-    <%# durante la pausa de la respuesta entera, el mismo aviso que en el flujo en dos tiempos (lo
-        muestra layered_controller.js: sin JS no aparece) %>
-    <% if layered %><p class="aidict-notice aidict-nuance-coming aidict-layered-wait" data-layered-target="wait" hidden><%= t("searches.form.nuance_coming") %></p><% end %>
+    <%= render "dictionary/term_head", summary: @summary, response: @response, seen: @seen %>
 
-
-    <% if searched.present? && unit.present? && !searched.casecmp?(unit) %>
+    <%# si la línea de arriba ya enseña lo buscado dentro de su frase ("had" en "had his car stolen"), no se
+        repite. Un error de escritura no está ahí: ese sí se dice %>
+    <% shown = @seen.dig("here", "text").to_s.downcase.include?(searched.downcase) %>
+    <% if searched.present? && unit.present? && !searched.casecmp?(unit) && !shown %>
       <% phrase = unit.downcase.include?(searched.downcase) %>
       <p class="aidict-notice aidict-unit-notice">
         <%= t(phrase ? ".searched_phrase_html" : ".searched_unit_html", searched: searched, unit: unit) %>
