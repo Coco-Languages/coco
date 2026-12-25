@@ -8,6 +8,9 @@ def lookup_args(spec)
     mode_hint: spec["mode"] || (spec["case"] == "native_language" ? "expression" : "meaning") }
 end
 
+# sin los signos de los bordes: «¿qué onda?» es el mismo lema que «qué onda»
+def bare(text) = text.to_s.gsub(/\A[^[:alnum:]]+|[^[:alnum:]]+\z/, "")
+
 def check(spec, data, word)
   problems = []
   expected_case = spec["case"] || "target_language"
@@ -19,7 +22,7 @@ def check(spec, data, word)
   problems << "trae opciones de «¿cómo digo?»" if Array(data["translation_options"]).any?
 
   lemma = data["lemma"].to_s.downcase
-  problems << "lema #{lemma.inspect}" if spec["lemma"] && spec["lemma"].none? { |l| l.casecmp?(lemma) }
+  problems << "lema #{lemma.inspect}" if spec["lemma"] && spec["lemma"].none? { |l| bare(l).casecmp?(bare(lemma)) }
   unit = data["analyzed_unit"].to_s.downcase
   problems << "unidad #{unit.inspect}" if spec["unit"] && !unit.include?(spec["unit"].downcase)
   form = data["form_translation"].to_s
