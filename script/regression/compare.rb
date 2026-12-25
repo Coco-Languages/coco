@@ -28,7 +28,7 @@
 #   DIRECTION=options, solo «¿qué quiere decir?» o solo «¿cómo digo?».
 # - BLIND=1, para juzgar la calidad a mano sin saber qué respuesta es de quién: la pantalla no dice cómo
 #   va cada una y sale <fecha>-ciega.md con todas las respuestas (todas las repeticiones), en orden al azar y sin
-#   modelo, prompt ni ✅/❌. Lo que lo revela lleva "clave" en el nombre: no se abre ni se sube a
+#   modelo, prompt ni ✅/❌. Con CASES=confirm, cada respuesta sale como la pantalla de la app (learner_sheet.rb). Lo que lo revela lleva "clave" en el nombre: no se abre ni se sube a
 #   coco-hq hasta que las notas estén escritas y subidas.
 # - Cada fallo es "inventa" (respondió segura algo que no es) o "no sabe" (dijo que no la reconoce,
 #   unrecognizable): lo segundo es honesto, lo primero es el error caro.
@@ -42,6 +42,7 @@ require_relative "budget"
 require_relative "checks"
 require_relative "openai_dictionary"
 require_relative "orders"
+require_relative "learner_sheet"
 Orders.install
 
 PRICES = {
@@ -68,7 +69,7 @@ def order_of(model) = model.split("#")[1]
 def base_of(model) = model.split("#").first
 MODELS.filter_map { |m| order_of(m) }.each { |name| Orders::ALL.key?(name) || abort("No existe el orden #{name}. Hay: #{Orders::ALL.keys.join(', ')}") }
 
-files = { "all" => %w[cases cases_order], "order" => %w[cases_order] }.fetch(ENV.fetch("CASES", "cases"), %w[cases])
+files = { "all" => %w[cases cases_order], "order" => %w[cases_order], "confirm" => %w[cases_confirm] }.fetch(ENV.fetch("CASES", "cases"), %w[cases])
 cases = files.flat_map { |f| YAML.load_file(Rails.root.join("script/regression/#{f}.yml")) }
 cases = cases.select { |c| ONLY.include?(c["word"]) } if ONLY.any?
 if (set = ENV["SET"].presence)
@@ -385,7 +386,8 @@ if BLIND
     answers = specs.flat_map { |c| MODELS.map { |m| [ m, c["run"], results[m][key.(c)]["shown"] ] } }.shuffle
     answer_key[number] = answers.each_with_index.to_h do |(model, run, data), i|
       letter = ("A".."ZZ").first(i + 1).last
-      blind << "\n### #{number}#{letter}\n\n#{entry.(data, spec['word'])}"
+      sheet = ENV["CASES"] == "confirm" && data ? "#{LearnerSheet.text(data, spec)}\n" : entry.(data, spec["word"])
+      blind << "\n### #{number}#{letter}\n\n#{sheet}"
       [ letter, { "model" => model, "run" => run } ]
     end
   end

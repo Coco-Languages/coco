@@ -1,0 +1,223 @@
+# Confirmación A contra B2 (Michael, 25/12; coco-hq/docs/confirmacion-definiciones.md): 150 búsquedas nuevas,
+# repartidas como las de verdad (contadas en producción, sin copiar ninguna). Escritas antes de correr nada;
+# ninguna está en un prompt ni en otra prueba. No se cambia el prompt mirando estas.
+#   sentence  no está: se buscó sin oración
+#   means     lo que quiere decir aquí; sin oración, lo aceptable
+#   required / excluded   usos que la definición tiene que admitir / que son otro sentido
+#   kind      corriente, culto, construccion, modismo, regional, frase
+
+# en · corriente
+- { word: "borrow", sentence: "Can I borrow your charger for a minute?", target: en, native: es, means: "pedir prestado", required: ["dinero", "un libro"], excluded: ["prestar, dar a otro"], kind: corriente }
+- { word: "thorough", sentence: "The report is thorough, but nobody will read all of it.", target: en, native: es, means: "minucioso, completo", required: ["una limpieza", "una persona que trabaja con cuidado"], kind: corriente }
+- { word: "drawer.", sentence: "The scissors are in the second drawer.", target: en, native: es, means: "cajón", required: ["otro mueble"], kind: corriente }
+- { word: "though", sentence: "It's expensive. It's worth it, though.", target: en, native: es, means: "sin embargo, aunque (al final de la frase)", required: ["otra oración cualquiera"], kind: corriente }
+- { word: "guess", sentence: "I guess we should start without them.", target: en, native: es, means: "suponer, creer sin estar seguro", required: ["una opinión suave sobre otra cosa"], excluded: ["acertar una adivinanza"], kind: corriente }
+- { word: "matter", sentence: "It doesn't matter what you wear.", target: en, native: es, means: "importar", required: ["una persona o una opinión que importa"], excluded: ["materia, asunto"], kind: corriente }
+- { word: "spare", sentence: "Do you have a spare key?", target: en, native: es, means: "de repuesto, de más", required: ["una rueda", "una pila"], excluded: ["perdonar la vida"], kind: corriente }
+- { word: "sink", sentence: "There are dirty dishes in the sink.", target: en, native: es, means: "fregadero, lavabo", required: ["el del baño"], excluded: ["hundirse"], kind: corriente }
+- { word: "bill", sentence: "The waiter forgot to bring the bill.", target: en, native: es, means: "la cuenta", required: ["otro restaurante"], excluded: ["proyecto de ley", "pico de ave"], kind: corriente }
+- { word: "raise", sentence: "She asked for a raise last week.", target: en, native: es, means: "aumento de sueldo", required: ["otro empleo"], excluded: ["levantar", "criar"], kind: corriente }
+- { word: "Even", sentence: "Even my grandmother liked it.", target: en, native: es, means: "incluso, hasta", required: ["otra cosa que sorprende"], excluded: ["número par", "parejo, liso"], kind: corriente }
+- { word: "whatever", sentence: "Eat whatever you want.", target: en, native: es, means: "lo que sea, cualquier cosa que", required: ["hacer, decir o elegir lo que quieras"], excluded: ["la respuesta desganada («me da igual»)"], kind: corriente }
+- { word: "LEFTOVERS", sentence: "We had leftovers for lunch.", target: en, native: es, means: "sobras de comida", required: ["otra comida"], kind: corriente }
+- { word: "neighborhood", sentence: "It's a quiet neighborhood with a few small shops.", target: en, native: es, means: "barrio", required: ["otra ciudad"], kind: corriente }
+- { word: "grateful", sentence: "I'm so grateful for your help.", target: en, native: es, means: "agradecido", required: ["por un regalo", "a una persona"], kind: corriente }
+- { word: "delayed", sentence: "Our flight was delayed because of the snow.", target: en, native: es, means: "retrasado", required: ["un tren", "un pago"], kind: corriente }
+- { word: "issue", sentence: "We found an issue with the payment page.", target: en, native: es, means: "problema", required: ["un problema de salud o de trabajo"], excluded: ["número de una revista"], kind: corriente }
+- { word: "ankle", target: en, native: es, means: "tobillo", kind: corriente }
+- { word: "rely", target: en, native: es, means: "depender de, confiar en", required: ["en una persona", "en una cosa"], kind: corriente }
+- { word: "cozy", target: en, native: es, means: "acogedor, cómodo y calentito", required: ["una casa", "una manta"], kind: corriente }
+- { word: "meanwhile", sentence: "Dinner is in the oven. Meanwhile, set the table.", target: en, native: es, means: "mientras tanto", required: ["otra acción a la vez"], kind: corriente }
+- { word: "bossy", target: en, native: es, means: "mandón", kind: corriente }
+- { word: "lend", target: en, native: es, means: "prestar", required: ["dinero", "un objeto"], excluded: ["pedir prestado"], kind: corriente }
+- { word: "cucumber", target: en, native: es, means: "pepino", kind: corriente }
+
+# en · culto
+- { word: "leverage", sentence: "We can leverage the data we already have instead of running another survey.", target: en, native: es, means: "aprovechar", required: ["una relación", "una herramienta"], excluded: ["hacer palanca"], kind: culto }
+- { word: "stakeholders", sentence: "The stakeholders approved the new timeline, so the team can start on Monday.", target: en, native: es, means: "partes interesadas", required: ["otro proyecto"], kind: culto }
+- { word: "albeit", sentence: "It was a small, albeit important, step.", target: en, native: es, means: "aunque, si bien", required: ["otra concesión"], kind: culto }
+- { word: "ubiquitous", sentence: "Smartphones are now ubiquitous, even in remote villages.", target: en, native: es, means: "omnipresente", required: ["un anuncio", "un olor"], kind: culto }
+- { word: "onboarding", sentence: "Onboarding takes two weeks for new designers.", target: en, native: es, means: "incorporación, inducción", required: ["un cliente o un usuario nuevo"], kind: culto }
+- { word: "mitigate", sentence: "The city planted trees to mitigate the heat.", target: en, native: es, means: "mitigar, reducir", required: ["un riesgo", "un daño"], kind: culto }
+- { word: "seamless", target: en, native: es, means: "sin interrupciones, fluido (o sin costuras)", kind: culto }
+- { word: "accountability", target: en, native: es, means: "responsabilidad, rendición de cuentas", kind: culto }
+
+# en · construccion
+- { word: "used", sentence: "I used to live near the beach.", target: en, native: es, means: "antes vivía; solía", required: ["un hábito", "un estado que ya no es"], excluded: ["estar acostumbrado", "usar algo"], kind: construccion }
+- { word: "supposed", sentence: "You're supposed to sign here before you leave.", target: en, native: es, means: "se supone que tienes que", required: ["otra regla o expectativa"], excluded: ["suponer, imaginar"], kind: construccion }
+- { word: "better", sentence: "You'd better call her before noon.", target: en, native: es, means: "más vale que, es mejor que", required: ["otra advertencia"], excluded: ["mejor que otro, en calidad"], kind: construccion }
+- { word: "as long as", sentence: "You can stay as long as you're quiet.", target: en, native: es, means: "siempre que, con tal de que", required: ["otra condición"], excluded: ["durante todo el tiempo que"], kind: construccion }
+- { word: "worth", sentence: "It's not worth arguing about.", target: en, native: es, means: "valer la pena", required: ["leer un libro", "un viaje"], excluded: ["costar una cantidad exacta"], kind: construccion }
+- { word: "hardly", sentence: "I could hardly hear the speaker.", target: en, native: es, means: "apenas, casi no", required: ["ver", "dormir"], excluded: ["duramente"], kind: construccion }
+- { word: "no matter how", sentence: "No matter how hard I push, the door won't open.", target: en, native: es, means: "por más que, por mucho que", required: ["otra acción que no cambia nada"], kind: construccion }
+- { word: "keeps", sentence: "My laptop keeps crashing during calls.", target: en, native: es, means: "no deja de, sigue (haciendo algo)", required: ["una persona que interrumpe"], excluded: ["guardar, quedarse con"], kind: construccion }
+- { word: "in order to", target: en, native: es, means: "para, con el fin de", kind: construccion }
+
+# en · modismo
+- { word: "ran into", sentence: "I ran into my old boss at the supermarket.", target: en, native: es, means: "encontrarse por casualidad", required: ["un amigo en la calle"], excluded: ["chocar contra una pared"], kind: modismo }
+- { word: "put off", sentence: "They put off the launch until March.", target: en, native: es, means: "aplazar", required: ["una reunión", "una tarea que da pereza"], excluded: ["quitar las ganas"], kind: modismo }
+- { word: "turned down", sentence: "She turned down the offer without thinking twice.", target: en, native: es, means: "rechazar", required: ["una invitación", "a una persona"], excluded: ["bajar el volumen"], kind: modismo }
+- { word: "looking forward to", sentence: "I'm looking forward to the weekend.", target: en, native: es, means: "tener ganas de, esperar con ilusión", required: ["un viaje", "ver a alguien"], excluded: ["mirar hacia adelante"], kind: modismo }
+- { word: "call it a day", sentence: "It's late, let's call it a day.", target: en, native: es, means: "dar por terminado el trabajo", required: ["otra actividad que se deja por hoy"], kind: modismo }
+- { word: "fence", sentence: "I'm still on the fence about moving to Chicago.", target: en, native: es, means: "indeciso (on the fence)", required: ["otra decisión"], excluded: ["una valla de verdad"], kind: modismo }
+- { word: "cut corners", sentence: "They cut corners to finish on time, and now the roof leaks.", target: en, native: es, means: "hacer algo mal por ahorrar tiempo o dinero", required: ["otro trabajo mal hecho"], excluded: ["recortar esquinas de papel"], kind: modismo }
+- { word: "broke down", sentence: "Our car broke down on the highway.", target: en, native: es, means: "averiarse", required: ["una lavadora"], excluded: ["echarse a llorar"], kind: modismo }
+- { word: "touch base", sentence: "Let's touch base next week.", target: en, native: es, means: "ponerse en contacto, hablar un momento", required: ["un compañero", "un cliente"], kind: modismo }
+- { word: "ends", sentence: "With two kids and one salary, it's hard to make ends meet.", target: en, native: es, means: "llegar a fin de mes (make ends meet)", required: ["otra familia", "un estudiante"], excluded: ["terminar"], kind: modismo }
+- { word: "under the weather", target: en, native: es, means: "un poco enfermo", kind: modismo }
+- { word: "get rid of", target: en, native: es, means: "deshacerse de", required: ["un objeto", "una persona", "un problema"], kind: modismo }
+- { word: "by the way", target: en, native: es, means: "por cierto", kind: modismo }
+- { word: "piece of cake", target: en, native: es, means: "muy fácil, pan comido", excluded: ["un trozo de pastel como único significado"], kind: modismo }
+- { word: "hit the road", sentence: "We should hit the road before traffic gets bad.", target: en, native: es, means: "ponerse en camino, irse", required: ["otro viaje"], excluded: ["golpear la carretera"], kind: modismo }
+- { word: "keep up with", target: en, native: es, means: "seguir el ritmo de; mantenerse al día con", kind: modismo }
+
+# en · regional
+- { word: "knackered", sentence: "I'm knackered after that run.", target: en, native: es, means: "agotado; coloquial, Reino Unido", required: ["después de trabajar"], kind: regional }
+- { word: "y'all", sentence: "Are y'all coming tonight?", target: en, native: es, means: "ustedes; sur de EE. UU. sobre todo", required: ["otro grupo"], kind: regional }
+- { word: "lowkey", sentence: "I'm lowkey scared of my boss.", target: en, native: es, means: "un poco, en el fondo; jerga", required: ["otra emoción"], excluded: ["discreto, sin llamar la atención"], kind: regional }
+- { word: "badass", sentence: "That was a badass guitar solo.", target: en, native: es, means: "impresionante, genial; jerga, algo vulgar", required: ["una moto", "una escena"], excluded: ["una persona agresiva"], kind: regional }
+
+# en · frase
+- { word: "It's been a while since we last spoke.", target: en, native: es, means: "hace tiempo que no hablamos", kind: frase }
+- { word: "What are you up to this weekend?", target: en, native: es, means: "qué vas a hacer este fin de semana", kind: frase }
+- { word: "we're running a bit behind schedule", sentence: "Sorry, we're running a bit behind schedule today.", target: en, native: es, means: "vamos un poco retrasados", kind: frase }
+- { word: "I'm not use to it", target: en, native: es, means: "no estoy acostumbrado (quiso decir «used»)", kind: frase }
+- { word: "I completely forgot to reply", sentence: "Sorry, I completely forgot to reply to your email.", target: en, native: es, means: "se me olvidó por completo contestar", kind: frase }
+
+# es · corriente
+- { word: "Todavía", sentence: "Todavía no he desayunado.", target: es, native: en, means: "yet, still", required: ["algo que sigue pasando"], kind: corriente }
+- { word: "cualquiera", sentence: "Eso le puede pasar a cualquiera.", target: es, native: en, means: "anyone", required: ["otra situación"], excluded: ["persona de mala fama (un cualquiera)"], kind: corriente }
+- { word: "hace", sentence: "Nos conocimos hace tres años.", target: es, native: en, means: "ago", required: ["otro tiempo pasado"], excluded: ["fabricar, realizar"], kind: corriente }
+- { word: "tratar", sentence: "Voy a tratar de llegar temprano.", target: es, native: en, means: "to try", required: ["otra cosa que se intenta"], excluded: ["tratar bien o mal a alguien", "curar"], kind: corriente }
+- { word: "propio", sentence: "Quiere abrir su propio restaurante.", target: es, native: en, means: "own", required: ["su propia casa"], excluded: ["típico de"], kind: corriente }
+- { word: "recién", sentence: "Estamos recién casados.", target: es, native: en, means: "newly, just", required: ["un pan recién hecho"], kind: corriente }
+- { word: "Apenas", sentence: "Apenas dormí anoche.", target: es, native: en, means: "hardly, barely", required: ["ver", "comer"], excluded: ["en cuanto"], kind: corriente }
+- { word: "hoja", sentence: "Escríbelo en una hoja.", target: es, native: en, means: "sheet of paper", required: ["un cuaderno"], excluded: ["la hoja de un árbol"], kind: corriente }
+- { word: "basura", sentence: "Te toca sacar la basura.", target: es, native: en, means: "trash", required: ["la de la calle"], kind: corriente }
+- { word: "sueño", sentence: "Me muero de sueño.", target: es, native: en, means: "sleepiness", required: ["un niño cansado"], excluded: ["lo que se sueña", "una ilusión"], kind: corriente }
+- { word: "prestas", sentence: "¿Me prestas tu bici?", target: es, native: en, means: "to lend", required: ["dinero", "un libro"], excluded: ["pedir prestado"], kind: corriente }
+- { word: "cerca", sentence: "La farmacia está cerca de mi casa.", target: es, native: en, means: "near", required: ["otro lugar"], excluded: ["una valla"], kind: corriente }
+- { word: "acuerdo", sentence: "No me acuerdo de su nombre.", target: es, native: en, means: "to remember", required: ["una fecha", "una persona"], excluded: ["un pacto"], kind: corriente }
+- { word: "sobrino", sentence: "Mi sobrino cumple cinco años.", target: es, native: en, means: "nephew", kind: corriente }
+- { word: "incluso", sentence: "Incluso los niños lo entendieron.", target: es, native: en, means: "even", required: ["otra cosa que sorprende"], kind: corriente }
+- { word: "tijeras", target: es, native: en, means: "scissors", kind: corriente }
+- { word: "ojalá", target: es, native: en, means: "I hope, hopefully, if only", kind: corriente }
+- { word: "estrenar", target: es, native: en, means: "usar por primera vez; presentar una obra por primera vez (una de las dos)", kind: corriente }
+
+# es · culto
+- { word: "vigente", sentence: "La ley sigue vigente.", target: es, native: en, means: "in force, valid", required: ["un contrato", "una norma"], kind: culto }
+- { word: "plazo", sentence: "El plazo para inscribirse vence el viernes.", target: es, native: en, means: "deadline, period", required: ["entregar un trabajo", "pagar"], excluded: ["cuota de un pago"], kind: culto }
+- { word: "Asimismo", sentence: "Asimismo, el informe señala un aumento de los precios.", target: es, native: en, means: "likewise, also", required: ["otro texto formal"], kind: culto }
+- { word: "desempeño", sentence: "Evaluaron el desempeño de los alumnos.", target: es, native: en, means: "performance", required: ["un empleado", "un equipo"], excluded: ["actuación en un teatro"], kind: culto }
+- { word: "efímera", sentence: "La fama suele ser efímera.", target: es, native: en, means: "ephemeral, short-lived", required: ["una moda", "una alegría"], kind: culto }
+- { word: "aboga", sentence: "La autora aboga por una reforma educativa.", target: es, native: en, means: "to advocate", required: ["otra causa"], excluded: ["abogado, el oficio"], kind: culto }
+- { word: "escasez,", sentence: "La escasez de agua afecta a todo el norte del país.", target: es, native: en, means: "shortage", required: ["de trabajo", "de alimentos"], kind: culto }
+- { word: "soslayar", sentence: "El ministro intentó soslayar la pregunta.", target: es, native: en, means: "to dodge, sidestep", required: ["un problema"], kind: culto }
+- { word: "idiosincrasia", target: es, native: en, means: "idiosyncrasy, distinctive character of a person or people", kind: culto }
+
+# es · construccion
+- { word: "olvidaron", sentence: "Se me olvidaron las llaves en la oficina.", target: es, native: en, means: "to forget (se me olvidó)", required: ["una cita", "un nombre"], kind: construccion }
+- { word: "volvió", sentence: "Volvió a llamar esta mañana.", target: es, native: en, means: "did it again (volver a)", required: ["intentar otra vez"], excluded: ["regresar a un lugar"], kind: construccion }
+- { word: "cuanto", sentence: "En cuanto llegue, te aviso.", target: es, native: en, means: "as soon as", required: ["otra acción"], excluded: ["cantidad"], kind: construccion }
+- { word: "hubiera", sentence: "Si hubiera sabido, no habría venido.", target: es, native: en, means: "if I had (known)", excluded: ["existir, estar presente"], kind: construccion }
+- { word: "por más que", sentence: "Por más que lo intento, no me sale.", target: es, native: en, means: "no matter how much", required: ["otra acción que no da resultado"], kind: construccion }
+
+# es · modismo
+- { word: "hacen", sentence: "Mis hijos no me hacen caso.", target: es, native: en, means: "to listen to, pay attention (hacer caso)", required: ["un consejo", "un jefe"], excluded: ["fabricar, realizar"], kind: modismo }
+- { word: "pata", sentence: "Ayer metí la pata en la reunión.", target: es, native: en, means: "to put one's foot in it (meter la pata)", required: ["otra equivocación"], excluded: ["la pierna de un animal"], kind: modismo }
+- { word: "pena", sentence: "Vale la pena ir temprano.", target: es, native: en, means: "to be worth it (valer la pena)", required: ["un viaje", "un libro"], excluded: ["tristeza", "vergüenza"], kind: modismo }
+- { word: "A lo mejor", sentence: "A lo mejor llueve mañana.", target: es, native: en, means: "maybe", required: ["otra posibilidad"], kind: modismo }
+- { word: "tomando", sentence: "¿Me estás tomando el pelo?", target: es, native: en, means: "to pull someone's leg (tomar el pelo)", required: ["otra broma o engaño"], excluded: ["beber"], kind: modismo }
+- { word: "cabo", sentence: "Al fin y al cabo, es tu decisión.", target: es, native: en, means: "after all (al fin y al cabo)", required: ["otra conclusión"], excluded: ["cabo militar", "accidente de la costa"], kind: modismo }
+- { word: "de repente", target: es, native: en, means: "suddenly (o «quizás», en parte de Latinoamérica)", kind: modismo }
+- { word: "tener ganas de", target: es, native: en, means: "to feel like, want to", kind: modismo }
+- { word: "no hay mal que por bien no venga", target: es, native: en, means: "every cloud has a silver lining", kind: modismo }
+
+# es · regional
+- { word: "laburo", sentence: "Mañana tengo mucho laburo.", target: es, native: en, means: "work; coloquial, Argentina y Uruguay", required: ["un empleo"], kind: regional }
+- { word: "currar", sentence: "Este finde me toca currar.", target: es, native: en, means: "to work; coloquial, España", required: ["otro empleo"], kind: regional }
+- { word: "pana", sentence: "Él es mi pana desde la escuela.", target: es, native: en, means: "friend, buddy; Venezuela y otros del Caribe y Ecuador", required: ["una amiga"], excluded: ["la tela"], kind: regional }
+- { word: "chida", sentence: "Tu casa está bien chida.", target: es, native: en, means: "cool; coloquial, México", required: ["una película"], kind: regional }
+- { word: "joder", sentence: "¡Joder, qué frío hace!", target: es, native: en, means: "damn, fuck; vulgar, España", required: ["sorpresa", "enfado"], excluded: ["molestar", "tener sexo"], kind: regional }
+- { word: "boludo", target: es, native: en, means: "idiot, o dude entre amigos; Argentina y Uruguay, vulgar o coloquial", kind: regional }
+
+# es · frase
+- { word: "que tengas buen viaje", target: es, native: en, means: "have a good trip", kind: frase }
+
+# fr · corriente
+- { word: "boulangerie", sentence: "Il y a une boulangerie au coin de la rue.", target: fr, native: es, means: "panadería", kind: corriente }
+- { word: "encore", sentence: "Il est encore au lit.", target: fr, native: es, means: "todavía", required: ["otra situación que sigue"], excluded: ["otra vez"], kind: corriente }
+- { word: "essaie", sentence: "J'essaie d'apprendre le piano.", target: fr, native: en, means: "to try", required: ["otra cosa que se intenta"], kind: corriente }
+- { word: "parapluie", target: fr, native: en, means: "umbrella", kind: corriente }
+
+# fr · culto
+- { word: "néanmoins", sentence: "Le projet est coûteux, néanmoins il reste nécessaire.", target: fr, native: es, means: "sin embargo", required: ["otra oposición"], kind: culto }
+
+# fr · construccion
+- { word: "vient", sentence: "Elle vient de partir.", target: fr, native: en, means: "to have just (venir de)", required: ["llegar", "terminar"], excluded: ["venir de un lugar"], kind: construccion }
+
+# fr · modismo
+- { word: "tête", sentence: "Il fait la tête depuis hier.", target: fr, native: en, means: "to sulk (faire la tête)", required: ["un niño enfadado"], excluded: ["la cabeza del cuerpo"], kind: modismo }
+
+# fr · regional
+- { word: "bouffe", sentence: "On bouffe où ce soir ?", target: fr, native: es, means: "comer; muy coloquial", required: ["en casa"], kind: regional }
+
+# fr · frase
+- { word: "ça fait longtemps qu'on ne s'est pas vus", target: fr, native: en, means: "we haven't seen each other in a long time", kind: frase }
+
+# pt · corriente
+- { word: "consegui", sentence: "Não consegui abrir a porta.", target: pt, native: es, means: "poder, lograr", required: ["dormir", "terminar algo"], kind: corriente }
+- { word: "travesseiro", target: pt, native: es, means: "almohada", kind: corriente }
+- { word: "geladeira", sentence: "O leite está na geladeira.", target: pt, native: en, means: "refrigerator", kind: corriente }
+- { word: "cedo", sentence: "Amanhã acordo cedo.", target: pt, native: en, means: "early", required: ["llegar", "salir"], kind: corriente }
+
+# pt · culto
+- { word: "outrora", sentence: "Esta rua, outrora movimentada, hoje está vazia.", target: pt, native: en, means: "formerly, once", required: ["una ciudad", "una familia"], kind: culto }
+
+# pt · construccion
+- { word: "tivesse", sentence: "Se eu tivesse tempo, iria com você.", target: pt, native: es, means: "tuviera (ter, tener)", required: ["dinero", "un coche"], kind: construccion }
+
+# pt · modismo
+- { word: "olho", sentence: "Fica de olho na panela.", target: pt, native: en, means: "to keep an eye on (ficar de olho)", required: ["un niño", "un precio"], excluded: ["el ojo del cuerpo"], kind: modismo }
+
+# pt · regional
+- { word: "mano", sentence: "E aí, mano, tudo certo?", target: pt, native: es, means: "hermano, colega; jerga, Brasil", required: ["otro amigo"], excluded: ["la mano del cuerpo"], kind: regional }
+
+# pt · frase
+- { word: "Tomara que dê tudo certo", target: pt, native: en, means: "I hope everything works out", kind: frase }
+
+# it · corriente
+- { word: "forchetta", sentence: "Manca una forchetta.", target: it, native: es, means: "tenedor", kind: corriente }
+- { word: "ancora", sentence: "Ne vuoi ancora un po'?", target: it, native: es, means: "más, otro poco", required: ["otra cantidad que se añade"], excluded: ["un ancla"], kind: corriente }
+- { word: "spesso", sentence: "Ci vediamo spesso al bar.", target: it, native: es, means: "a menudo", required: ["otra costumbre"], excluded: ["grueso"], kind: corriente }
+- { word: "stanca", sentence: "Sono troppo stanca per uscire.", target: it, native: en, means: "tired", required: ["después de trabajar"], kind: corriente }
+- { word: "zaino", target: it, native: en, means: "backpack", kind: corriente }
+
+# it · culto
+- { word: "tuttavia", sentence: "Il film è lungo, tuttavia non annoia.", target: it, native: en, means: "however", required: ["otra oposición"], kind: culto }
+
+# it · construccion
+- { word: "sta", sentence: "Sta per piovere.", target: it, native: es, means: "estar a punto de (stare per)", required: ["salir", "terminar"], excluded: ["quedar, estar en un lugar"], kind: construccion }
+
+# it · modismo
+- { word: "occhio", sentence: "In un batter d'occhio era già finito.", target: it, native: en, means: "in the blink of an eye", required: ["otra cosa muy rápida"], excluded: ["el ojo del cuerpo"], kind: modismo }
+- { word: "in gamba", target: it, native: es, means: "listo, capaz, que vale mucho", excluded: ["la pierna del cuerpo"], kind: modismo }
+
+# de · corriente
+- { word: "Schlüssel", sentence: "Ich finde meinen Schlüssel nicht.", target: de, native: es, means: "llave", kind: corriente }
+- { word: "noch", sentence: "Bist du noch da?", target: de, native: es, means: "todavía", required: ["algo que sigue pasando"], excluded: ["otro más"], kind: corriente }
+- { word: "Löffel", target: de, native: es, means: "cuchara", kind: corriente }
+- { word: "Termin", sentence: "Ich habe um drei einen Termin beim Arzt.", target: de, native: en, means: "appointment", required: ["el peluquero", "una reunión de trabajo"], kind: corriente }
+- { word: "eigentlich", sentence: "Eigentlich wollte ich zu Hause bleiben.", target: de, native: en, means: "actually, originally", required: ["otro plan que cambió"], kind: corriente }
+
+# de · culto
+- { word: "hinsichtlich", sentence: "Hinsichtlich der Kosten gibt es noch Fragen.", target: de, native: en, means: "regarding", required: ["otro tema"], kind: culto }
+
+# de · construccion
+- { word: "fängt", sentence: "Der Film fängt um acht an.", target: de, native: es, means: "empezar (anfangen)", required: ["una clase", "empezar a hacer algo"], excluded: ["atrapar (fangen)"], kind: construccion }
+
+# de · modismo
+- { word: "Bahnhof", sentence: "Ich verstehe nur Bahnhof.", target: de, native: en, means: "it's all Greek to me (nur Bahnhof verstehen)", required: ["otra explicación confusa"], excluded: ["la estación de tren"], kind: modismo }
+
+# de · frase
+- { word: "Was machst du beruflich?", target: de, native: es, means: "a qué te dedicas", kind: frase }
