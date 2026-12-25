@@ -1,0 +1,167 @@
+# Correcciones propuestas (coco-hq/docs/definiciones-vivas.md). Publicar: bin/rails senses:correct FILE=db/corrections/2026-12-25.yml
+---
+- sense: 95
+  lemma: impoluto
+  digest: 0cbacdb5fc01
+  reason: El significado mezclaba lo limpio con lo que «no tiene ningún defecto»
+  data:
+    frequency_level: 9
+    register:
+    - formal
+    - literary
+    region:
+    understood_by: many
+    short_gloss:
+      disambiguator: completamente limpio, sin ninguna mancha
+    meaning:
+      target_language_version:
+        primary_meaning: Que está completamente limpio, sin ninguna mancha ni suciedad. Se dice de cosas, y también, en sentido figurado, de personas o de su reputación.
+        base_meaning:
+        base_connection:
+        commonality: poco común
+        example_sentences:
+        - sentence: La casa quedó impoluta.
+        - sentence: Tenía una camisa blanca impoluta.
+        - sentence: Su cocina siempre está impoluta.
+        - sentence: El juez tiene una reputación impoluta.
+  translations:
+    en:
+      gloss_translation: spotless, immaculate
+      primary_meaning: Completely clean, without any stain or dirt. It is said of things and, figuratively, of people or their reputation.
+      base_meaning:
+      base_connection:
+      example_translations:
+      - The house was left spotless.
+      - He had a spotless white shirt.
+      - Her kitchen is always spotless.
+      - The judge has an immaculate reputation.
+- sense: 105
+  lemma: likewise
+  digest: 793b4752f873
+  reason: Un ejemplo no era una respuesta («he did likewise») y la seña la limitaba a los saludos
+  data:
+    frequency_level: 6
+    register:
+    - neutral
+    region:
+    understood_by: almost_all
+    short_gloss:
+      disambiguator: said to return a friendly feeling
+    meaning:
+      target_language_version:
+        primary_meaning: Used to say that you feel or do the same as what someone just said to you. It is often a short answer to a kind or polite remark.
+        base_meaning:
+        base_connection:
+        commonality: común
+        example_sentences:
+        - sentence: Nice to meet you. - Likewise.
+        - sentence: Have a good day. - Likewise!
+  translations:
+    es:
+      gloss_translation: igualmente
+      primary_meaning: Se usa para decir que sientes o haces lo mismo que alguien acaba de decirte. Suele ser una respuesta corta a un comentario amable o cortés.
+      base_meaning:
+      base_connection:
+      example_translations:
+      - Mucho gusto. - Igualmente.
+      - Que tengas un buen día. - ¡Igualmente!
+- sense: 121
+  lemma: notice
+  digest: 37dab2a1a81c
+  reason: La seña estaba en español, mal escrita, y decía lo contrario (ser visto, no ver)
+  data:
+    frequency_level: 4
+    register:
+    - neutral
+    region:
+    understood_by: almost_all
+    short_gloss:
+      disambiguator: see or become aware of someone or something
+    meaning:
+      target_language_version:
+        primary_meaning: To see or become aware of someone or something, often because it stands out.
+        base_meaning:
+        base_connection:
+        commonality: muy común
+        example_sentences:
+        - sentence: I noticed a mistake.
+        - sentence: Did you notice her new hair?
+        - sentence: He wants to get noticed at work.
+        - sentence: Nobody noticed that she left early.
+  translations:
+    es:
+      gloss_translation: notar, darse cuenta de
+      primary_meaning: Ver algo o a alguien, o darse cuenta de su presencia, a menudo porque destaca.
+      base_meaning:
+      base_connection:
+      example_translations:
+      - Noté un error.
+      - "¿Te fijaste en su nuevo peinado?"
+      - Quiere que lo noten en el trabajo.
+      - Nadie se dio cuenta de que se fue temprano.
+- sense: 129
+  lemma: escarbar
+  digest: 9f9caa0406f6
+  reason: Dos ejemplos eran del sentido literal (el perro, las gallinas)
+  data:
+    frequency_level: 8
+    register:
+    - neutral
+    region:
+    understood_by: almost_all
+    short_gloss:
+      disambiguator: investigar a fondo para descubrir algo
+    meaning:
+      target_language_version:
+        primary_meaning: Buscar con mucho cuidado y esfuerzo en un asunto o en información para encontrar algo que no se ve a primera vista.
+        base_meaning: Rascar o cavar la tierra con las manos, las uñas o las patas.
+        base_connection: Es como cavar en la tierra para sacar lo que está escondido debajo.
+        commonality: poco común
+        example_sentences:
+        - sentence: Quiero escarbar en el tema.
+        - sentence: La periodista escarbó en su pasado.
+        - sentence: No escarbes en la vida de otros.
+        - sentence: Hay que escarbar mucho para encontrar la verdad.
+  translations:
+    en:
+      gloss_translation: dig into, delve
+      primary_meaning: To search carefully and with effort through a matter or information to find something that isn't visible at first glance.
+      base_meaning: To scratch or dig at the ground with hands, nails, or paws.
+      base_connection: It is like digging into the soil to bring out what is hidden underneath.
+      example_translations:
+      - I want to dig into the topic.
+      - The journalist dug into his past.
+      - Don't dig into other people's lives.
+      - You have to dig a lot to find the truth.
+- sense: 134
+  lemma: have something done
+  digest: e2eb2a7badb9
+  reason: Mezclaba que te pase algo malo (le robaron el coche) con encargar un trabajo (cortarse el pelo)
+  data:
+    frequency_level: 4
+    register:
+    - neutral
+    region:
+    understood_by: almost_all
+    short_gloss:
+      disambiguator: suffer something bad done by others
+    meaning:
+      target_language_version:
+        primary_meaning: To say that something happens to you or your things because someone else does it, often something bad that you did not want.
+        base_meaning:
+        base_connection:
+        commonality: muy común
+        example_sentences:
+        - sentence: She had her bag stolen.
+        - sentence: He had his wallet taken on the bus.
+        - sentence: We had our house robbed last year.
+  translations:
+    es:
+      gloss_translation: sufrir (que te roben/hagan algo)
+      primary_meaning: Expresar que algo le ocurre a una persona o a sus cosas porque lo hace otra persona, a menudo algo malo que no quería.
+      base_meaning:
+      base_connection:
+      example_translations:
+      - Le robaron el bolso.
+      - Le quitaron la cartera en el autobús.
+      - El año pasado nos robaron en casa.
