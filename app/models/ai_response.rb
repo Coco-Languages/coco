@@ -29,11 +29,28 @@ class AiResponse < ApplicationRecord
   #
   # Para una lista, precarga CapturedTerm::WITH_ANSWERS: así no hay consultas por fila.
   def answer
+    shown = encounter
     live = dictionary_sense&.data_for(meta["searched_term"], native_language_id)
-    return response_json if live.nil?
+    return shown if live.nil?
 
-    live["meaning"].each { |version, part| part["contextual_meaning"] = response_json.dig("meaning", version, "contextual_meaning") }
-    response_json.merge(live.slice(*Sense::ANSWER_FIELDS))
+    live["meaning"].each { |version, part| part["contextual_meaning"] = shown.dig("meaning", version, "contextual_meaning") }
+    shown.merge(live.slice(*Sense::ANSWER_FIELDS))
+  end
+
+  # Lo que la IA interpretó de este encuentro se puede corregir (corrections, SenseCorrection); el
+  # encuentro (la oración, la fuente, lo buscado: meta) y la copia de lo que se mostró, no.
+  ENCOUNTER_FIELDS = %w[analyzed_unit form_translation contextual_meaning contextual_meaning_native].freeze
+
+  # La copia con esas correcciones.
+  def encounter
+    fields = corrections.map { |correction| correction["fields"] }.reduce({}, :merge)
+    return response_json if fields.empty?
+
+    copy = response_json.deep_dup.merge(fields.slice("analyzed_unit", "form_translation"))
+    { "contextual_meaning" => "target_language_version", "contextual_meaning_native" => "native_language_version" }.each do |field, version|
+      copy["meaning"][version]["contextual_meaning"] = fields[field] if fields.key?(field) && copy.dig("meaning", version)
+    end
+    copy
   end
 
   # Lo que tardó en verse en pantalla, medido en el cliente desde que se envió la búsqueda (AiResponse

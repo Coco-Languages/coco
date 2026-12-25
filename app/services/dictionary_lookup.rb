@@ -387,16 +387,17 @@ class DictionaryLookup
   end
 
   def restore_context(data, cached)
+    seen = cached.encounter # con sus correcciones, si las hay
     # la unidad tal como está en esta oración ("had his car stolen"); la acepción solo sabe su lema
-    data["analyzed_unit"] = cached.response_json["analyzed_unit"].presence || data["analyzed_unit"]
+    data["analyzed_unit"] = seen["analyzed_unit"].presence || data["analyzed_unit"]
     versions = %w[target_language_version]
     if cached.meta["native_language_id"] == @native_language&.id
       versions << "native_language_version"
       # la misma forma en la misma oración: su traducción vale igual (está en tu idioma)
-      data["form_translation"] = cached.response_json["form_translation"]
+      data["form_translation"] = seen["form_translation"]
     end
     versions.each do |version|
-      source = cached.response_json.dig("meaning", version)
+      source = seen.dig("meaning", version)
       target = data.dig("meaning", version)
       Sense::CONTEXT_FIELDS.each { |field| target[field] = source[field] } if source.is_a?(Hash) && target.is_a?(Hash)
     end

@@ -20,6 +20,7 @@ class Sense < ApplicationRecord
   has_many :translations, class_name: "SenseTranslation", dependent: :delete_all
   has_many :sense_examples, dependent: :delete_all
   has_many :captured_terms, dependent: :nullify
+  has_many :revisions, class_name: "SenseRevision", dependent: :restrict_with_error
   # fusionada en otra (merge_into!): queda como historia, nunca se vuelve a elegir
   belongs_to :merged_into, class_name: "Sense", optional: true
 
