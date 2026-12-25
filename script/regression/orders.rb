@@ -9,7 +9,7 @@ module Orders
   # (los argumentos de AiDictionary.lookup), para lo que cambia según el idioma.
   Order = Struct.new(:name, :schema, :prompt, :phrase, :option, :message, keyword_init: true) do
     def prompt_for(text, search) = prompt.arity == 1 ? prompt.call(text) : prompt.call(text, search)
-    def message_for(text, search) = message.arity == 1 ? "#{text}\n#{message.call(search)}" : message.call(text, search)
+    def message_for(text, search) = message.arity == 1 ? [ text, message.call(search) ].compact.join("\n") : message.call(text, search)
   end
 
   HEAD = AiDictionary::HEAD_KEYS
