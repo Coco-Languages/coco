@@ -222,6 +222,33 @@ if results.values.any? { |rows| rows.values.any? { |r| r["times"] } }
   kinds.each { |kind, specs| summary << "| #{kind} | #{MODELS.map { |m| "#{specs.count { |c| results[m][key.(c)]['outcome'] == 'ok' }} de #{specs.size}" }.join(' | ')} |\n" }
 end
 
+# Consistencia: la acepción se guarda y se reusa, así que una respuesta que cambia de una vez a otra importa
+# aunque el promedio sea bueno. "Mismo lema" = la entrada sería la misma, acierte o no
+if REPEAT > 1
+  groups = cases.group_by { |c| word_key.(c) }.values
+  steps = REPEAT.downto(0).to_a
+  summary << "\n**Consistencia:** de #{REPEAT} respuestas al mismo caso, cuántas están bien. Un error de la API cuenta como mal.\n\n" \
+             "| Tema | Modelo | #{steps.map { |n| "#{n}/#{REPEAT}" }.join(' | ')} | Mismo lema las #{REPEAT} |\n|---|---|#{'---|' * (steps.size + 1)}\n"
+  topics = { "TODOS" => groups }.merge(groups.group_by { |specs| specs.first["kind"] || specs.first["set"] || "de siempre" })
+  topics.each do |topic, words|
+    MODELS.each do |m|
+      right = words.map { |specs| specs.count { |c| results[m][key.(c)]["outcome"] == "ok" } }
+      meaning = words.reject { |specs| specs.first["case"] == "native_language" }
+      same = meaning.count { |specs| specs.all? { |c| results[m][key.(c)]["data"] } && specs.map { |c| results[m][key.(c)]["data"]["lemma"].to_s.downcase }.uniq.one? }
+      summary << "| #{topic} | #{m} | #{steps.map { |n| right.count(n) }.join(' | ')} | #{meaning.any? ? "#{same} de #{meaning.size}" : '–'} |\n"
+    end
+  end
+end
+if (ambiguous = cases.select { |c| c["senses"] }).any?
+  summary << "\n**Oraciones ambiguas:** a qué lectura se fue cada respuesta.\n\n| Oración | #{MODELS.join(' | ')} |\n|---|#{'---|' * MODELS.size}\n"
+  ambiguous.group_by { |c| word_key.(c) }.each_value do |specs|
+    read = MODELS.map do |m|
+      specs.map { |c| (data = results[m][key.(c)]["data"]) ? senses_in(c, data).join("+").presence || "otra" : "error" }.tally.map { |name, n| "#{name} #{n}" }.join(", ")
+    end
+    summary << "| #{specs.first['sentence']} (#{specs.first['word']}) | #{read.join(' | ')} |\n"
+  end
+end
+
 cell = lambda do |r|
   stats = r["seconds"] ? " · #{r['head_seconds'] || '–'}/#{r['seconds']} s · $#{format('%.4f', r['cost'] || 0)}" : ""
   "#{ICON[r['outcome']]} #{r['gloss']}#{r['problems'].empty? ? '' : " (#{r['problems'].join('; ')})"}#{stats}".gsub("|", "/")
@@ -307,7 +334,8 @@ if BLIND
            "4. **Correcta y clara** para quien aprende.\n" \
            "5. **Tu frase**: la traducción de lo que tocaste está en su idioma y dice lo que pasa en esa oración.\n" \
            "6. **Avisos**: lo vulgar, ofensivo o regional está marcado, y lo que no lo es, no.\n" \
-           "7. **Opciones** («¿cómo digo?»): la primera es la que diría un nativo; no falta ni sobra ninguna.\n"
+           "7. **Opciones** («¿cómo digo?»): la primera es la que diría un nativo; no falta ni sobra ninguna.\n" \
+           "8. **Ambiguas**: si la oración admite otra lectura, vale cualquiera, sin mezclarlas ni inventar un contexto que no está.\n"
   answer_key = {}
   cases.group_by { |c| word_key.(c) }.values.shuffle.each.with_index(1) do |specs, number|
     spec = specs.first
