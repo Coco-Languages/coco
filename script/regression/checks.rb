@@ -27,12 +27,20 @@ def check(spec, data, word)
   problems << "registro #{registers.inspect}" if spec["register"] && (spec["register"] & registers).empty?
   gloss = data.dig("short_gloss", "translation").to_s.downcase
   problems << "gloss #{gloss.inspect}" if spec["gloss"] && spec["gloss"].none? { |g| gloss.include?(g.downcase) }
+  problems << "ninguna de sus lecturas: #{gloss.inspect}" if spec["senses"] && senses_in(spec, data).empty?
+  problems << "mezcla lecturas en la seña: #{gloss.inspect}" if spec["senses"] && senses_in(spec, data).size > 1
   definition = data.dig("meaning", "target_language_version", "primary_meaning").to_s
   used = [ data["lemma"], word ].compact.map(&:strip).select { |w| w.length >= 3 }.find do |w|
     definition.match?(/(?<![[:alpha:]])#{Regexp.escape(w)}(?![[:alpha:]])/i)
   end
   problems << "la definición usa #{used.inspect}" if used
   problems + check_one_sense(spec, data)
+end
+
+# Las lecturas de una oración ambigua (`senses`) que salen en la traducción de la seña
+def senses_in(spec, data)
+  gloss = data.dig("short_gloss", "translation").to_s
+  spec["senses"].select { |_name, re| gloss.match?(Regexp.new(re, Regexp::IGNORECASE)) }.keys
 end
 
 # Una sola acepción por entrada: la definición, la seña y los ejemplos (en el idioma meta) hablan de la
