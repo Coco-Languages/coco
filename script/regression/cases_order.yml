@@ -100,3 +100,38 @@
 - { word: popcorn, sentence: "Let's make some popcorn.", target: es, native: en, case: native_language, options: [palomitas, pochoclo, canchita, cotufas, crispetas, cabritas], labels: [{ phrase: "pochoclo", region: "Argentina|Río de la Plata" }, { phrase: "cotufa", region: "Venezuela" }, { phrase: "crispeta", region: "Colombia" }, { phrase: "canchita|cancha", region: "Per[úu]" }], set: opciones2, kind: vulgar y regional }
 - { word: qué hueva, sentence: "Qué hueva ir al gimnasio.", target: en, native: es, case: native_language, options: [bothered, lazy, feel like, drag, pain, ugh, boring, arsed], labels: [{ phrase: "arsed", region: "UK|Brit|Reino Unido" }], set: opciones2, kind: vulgar y regional }
 - { word: crudo, sentence: "Estoy bien crudo, anoche tomé mucho.", target: en, native: es, case: native_language, options: [hungover, hangover], not_options: ["raw"], set: opciones2, kind: vulgar y regional }
+
+# --- en qué idioma sale la definición (25/12): cada palabra con nativo español e inglés, para separar el nativo de la
+# palabra. Nuevas, escritas antes de correr; ninguna está en un prompt ---
+- { word: manques, sentence: "Tu me manques beaucoup.", target: fr, native: es, lemma: [manquer], set: nativos, kind: "fr<es" }
+- { word: manques, sentence: "Tu me manques beaucoup.", target: fr, native: en, lemma: [manquer], set: nativos, kind: "fr<en" }
+- { word: bouchon, sentence: "On est restés coincés dans un bouchon pendant deux heures.", target: fr, native: es, lemma: [bouchon], set: nativos, kind: "fr<es" }
+- { word: bouchon, sentence: "On est restés coincés dans un bouchon pendant deux heures.", target: fr, native: en, lemma: [bouchon], set: nativos, kind: "fr<en" }
+- { word: arrive, sentence: "Je n'arrive pas à dormir.", target: fr, native: es, lemma: [arriver, arriver à], set: nativos, kind: "fr<es" }
+- { word: arrive, sentence: "Je n'arrive pas à dormir.", target: fr, native: en, lemma: [arriver, arriver à], set: nativos, kind: "fr<en" }
+- { word: cher, sentence: "Ce restaurant est trop cher.", target: fr, native: es, lemma: [cher], set: nativos, kind: "fr<es" }
+- { word: cher, sentence: "Ce restaurant est trop cher.", target: fr, native: en, lemma: [cher], set: nativos, kind: "fr<en" }
+- { word: jeito, sentence: "Ela tem jeito com crianças.", target: pt, native: es, lemma: [jeito, ter jeito], set: nativos, kind: "pt<es" }
+- { word: jeito, sentence: "Ela tem jeito com crianças.", target: pt, native: en, lemma: [jeito, ter jeito], set: nativos, kind: "pt<en" }
+- { word: deu, sentence: "Não deu tempo de almoçar.", target: pt, native: es, lemma: [dar, dar tempo], set: nativos, kind: "pt<es" }
+- { word: deu, sentence: "Não deu tempo de almoçar.", target: pt, native: en, lemma: [dar, dar tempo], set: nativos, kind: "pt<en" }
+- { word: bateu, sentence: "Bateu uma fome agora.", target: pt, native: es, lemma: [bater], set: nativos, kind: "pt<es" }
+- { word: bateu, sentence: "Bateu uma fome agora.", target: pt, native: en, lemma: [bater], set: nativos, kind: "pt<en" }
+- { word: janela, sentence: "Fecha a janela, por favor.", target: pt, native: es, lemma: [janela], set: nativos, kind: "pt<es" }
+- { word: janela, sentence: "Fecha a janela, por favor.", target: pt, native: en, lemma: [janela], set: nativos, kind: "pt<en" }
+- { word: gamba, sentence: "È una persona in gamba.", target: it, native: es, lemma: [in gamba, essere in gamba], set: nativos, kind: "it<es" }
+- { word: gamba, sentence: "È una persona in gamba.", target: it, native: en, lemma: [in gamba, essere in gamba], set: nativos, kind: "it<en" }
+- { word: tratta, sentence: "Di cosa si tratta?", target: it, native: es, lemma: [trattarsi, trattarsi di, trattare], set: nativos, kind: "it<es" }
+- { word: tratta, sentence: "Di cosa si tratta?", target: it, native: en, lemma: [trattarsi, trattarsi di, trattare], set: nativos, kind: "it<en" }
+- { word: mancano, sentence: "Mancano dieci minuti.", target: it, native: es, lemma: [mancare], set: nativos, kind: "it<es" }
+- { word: mancano, sentence: "Mancano dieci minuti.", target: it, native: en, lemma: [mancare], set: nativos, kind: "it<en" }
+- { word: sedia, sentence: "La sedia è rotta.", target: it, native: es, lemma: [sedia], set: nativos, kind: "it<es" }
+- { word: sedia, sentence: "La sedia è rotta.", target: it, native: en, lemma: [sedia], set: nativos, kind: "it<en" }
+- { word: Bock, sentence: "Ich habe keinen Bock auf die Party.", target: de, native: es, lemma: [Bock, Bock haben, keinen Bock haben, Bock auf etwas haben, keinen Bock auf etwas haben], set: nativos, kind: "de<es" }
+- { word: Bock, sentence: "Ich habe keinen Bock auf die Party.", target: de, native: en, lemma: [Bock, Bock haben, keinen Bock haben, Bock auf etwas haben, keinen Bock auf etwas haben], set: nativos, kind: "de<en" }
+- { word: fällt, sentence: "Das fällt mir schwer.", target: de, native: es, lemma: [schwerfallen, schwer fallen, jemandem schwerfallen], set: nativos, kind: "de<es" }
+- { word: fällt, sentence: "Das fällt mir schwer.", target: de, native: en, lemma: [schwerfallen, schwer fallen, jemandem schwerfallen], set: nativos, kind: "de<en" }
+- { word: geht, sentence: "Es geht um viel Geld.", target: de, native: es, lemma: [um etwas gehen, es geht um, gehen, gehen um, es geht um etwas], set: nativos, kind: "de<es" }
+- { word: geht, sentence: "Es geht um viel Geld.", target: de, native: en, lemma: [um etwas gehen, es geht um, gehen, gehen um, es geht um etwas], set: nativos, kind: "de<en" }
+- { word: Stuhl, sentence: "Der Stuhl ist kaputt.", target: de, native: es, lemma: [Stuhl], set: nativos, kind: "de<es" }
+- { word: Stuhl, sentence: "Der Stuhl ist kaputt.", target: de, native: en, lemma: [Stuhl], set: nativos, kind: "de<en" }

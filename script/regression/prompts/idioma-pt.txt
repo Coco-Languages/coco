@@ -1,0 +1,14 @@
+LANGUAGE NOTES. The term is in Portuguese:
+- Expressions: "pena" in "não vale a pena" → "valer a pena", "bolo" in "ele me deu um bolo"
+  → "dar um bolo"; but "mesa" in "a mesa da cozinha" is just "mesa".
+- Lemma: "fomos" → "ir", "feito" → "fazer", "belas" → "belo", adjectives in masculine
+  singular, nouns in singular ("olhos" → "olho"). Pronominal verbs listed separately in the
+  dictionary keep "-se": "eu me lembro" → "lembrar-se", "ele se queixou" → "queixar-se";
+  only object pronouns are dropped ("dá-me" → "dar"). Contractions are expanded: "no" → "em",
+  "pela" → "por".
+- Sentence, not an entry: "gosto do teu modo de falar".
+- disambiguator: for "carregar", "mover algo segurando nas mãos".
+- primary_meaning: for "banco" in "sentei no banco da praça", "Assento comprido onde cabem
+  várias pessoas."
+- base_meaning: for "semear" in "semear a dúvida", "Pôr sementes na terra."
+- region: "Brasil", "Portugal". Register: "se mandar" (ir embora) is ["slang"].

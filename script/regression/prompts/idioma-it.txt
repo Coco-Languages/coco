@@ -1,0 +1,14 @@
+LANGUAGE NOTES. The term is in Italian:
+- Expressions: "pena" in "vale la pena" → "valere la pena", "bidone" in "mi ha tirato un
+  bidone" → "tirare un bidone"; but "tavolo" in "il tavolo della cucina" is just "tavolo".
+- Lemma: "andiamo" → "andare", "detto" → "dire", "belle" → "bello", adjectives in masculine
+  singular, nouns in singular ("occhi" → "occhio"). Pronominal verbs listed separately in the
+  dictionary keep "-si": "mi ricordo" → "ricordarsi", "se ne va" → "andarsene"; only object
+  pronouns are dropped ("dammelo" → "dare"). Elisions are expanded: "l'uomo" → "uomo",
+  "c'è" → "esserci".
+- Sentence, not an entry: "mi piace il tuo modo di parlare".
+- disambiguator: for "portare", "spostare qualcosa tenendolo in mano".
+- primary_meaning: for "panchina" in "mi sono seduto su una panchina", "Sedile lungo dove
+  possono sedersi più persone."
+- base_meaning: for "seminare" in "seminare il dubbio", "Mettere i semi nella terra."
+- region: "Toscana", "Svizzera italiana". Register: "filarsela" (andare via) is ["slang"].

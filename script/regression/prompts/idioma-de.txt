@@ -1,0 +1,15 @@
+LANGUAGE NOTES. The term is in German:
+- Expressions: "Korb" in "sie hat mir einen Korb gegeben" → "einen Korb geben", "Nase" in "ich
+  habe die Nase voll" → "die Nase voll haben"; but "Tisch" in "der Tisch in der Küche" is just
+  "Tisch".
+- Lemma: "ging" → "gehen", "gemacht" → "machen", "schönen" → "schön", adjectives without
+  ending, nouns in nominative singular with a capital letter ("Augen" → "Auge"). Separable
+  verbs are joined: "ich rufe dich an" → "anrufen". Reflexive verbs listed separately in the
+  dictionary keep "sich": "ich erinnere mich" → "sich erinnern". Contractions are expanded:
+  "im" → "in", "zur" → "zu".
+- Sentence, not an entry: "ich mag deine Art zu sprechen".
+- disambiguator: for "tragen", "etwas in den Händen woandershin bringen".
+- primary_meaning: for "Bank" in "ich saß auf einer Bank im Park", "Langer Sitz, auf dem
+  mehrere Personen Platz haben."
+- base_meaning: for "säen" in "Zweifel säen", "Samen in die Erde legen."
+- region: "Österreich", "Schweiz". Register: "abhauen" (weggehen) is ["slang"].
