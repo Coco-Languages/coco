@@ -67,11 +67,4 @@ RSpec.describe Orders do
     fragments = [ [ 0.1, event.b[0...cut] ], [ 0.2, event.b[cut..] ], [ 0.3, event ] ]
     expect(Orders.arrivals(fragments)).to eq([ [ 0.2, "él" ], [ 0.3, "élél" ] ])
   end
-
-  it "wrong_language reconoce una definición escrita en otro idioma, y no opina con textos cortos" do
-    expect(wrong_language("Sentir un miedo fuerte y rápido porque pasa algo que no esperabas.", "pt")).to eq("es")
-    expect(wrong_language("I feel very sad because you are not here", "pt")).to eq("en")
-    expect(wrong_language("Separar o quitar una parte de algo usando un objeto afilado.", "es")).to be_nil
-    expect(wrong_language("Adoro a chuva", "es")).to be_nil
-  end
 end

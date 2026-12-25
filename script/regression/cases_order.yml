@@ -100,3 +100,49 @@
 - { word: popcorn, sentence: "Let's make some popcorn.", target: es, native: en, case: native_language, options: [palomitas, pochoclo, canchita, cotufas, crispetas, cabritas], labels: [{ phrase: "pochoclo", region: "Argentina|Río de la Plata" }, { phrase: "cotufa", region: "Venezuela" }, { phrase: "crispeta", region: "Colombia" }, { phrase: "canchita|cancha", region: "Per[úu]" }], set: opciones2, kind: vulgar y regional }
 - { word: qué hueva, sentence: "Qué hueva ir al gimnasio.", target: en, native: es, case: native_language, options: [bothered, lazy, feel like, drag, pain, ugh, boring, arsed], labels: [{ phrase: "arsed", region: "UK|Brit|Reino Unido" }], set: opciones2, kind: vulgar y regional }
 - { word: crudo, sentence: "Estoy bien crudo, anoche tomé mucho.", target: en, native: es, case: native_language, options: [hungover, hangover], not_options: ["raw"], set: opciones2, kind: vulgar y regional }
+
+# --- experimento 2, segunda vuelta (Michael, 25/12): B contra el prompt que nombra los idiomas, con casos que no salieron
+# en ninguna corrida. Todos piden la frase traducida (form), que es donde B empeoró. kind: prueba = tienta a mezclar
+# sentidos; corriente = palabra de todos los días, para ver que no se rompe lo que anda ---
+- { word: turned, sentence: "He turned down the job offer.", target: en, native: es, form: ["rechaz"], not_examples: ["\\b(volume|radio|music|heat)\\b"], set: retest, kind: prueba }
+- { word: got, sentence: "I got locked out of my apartment.", target: en, native: es, form: ["qued|cerr|fuera|encerr"], set: retest, kind: prueba }
+- { word: let, sentence: "They let him down badly.", target: en, native: es, form: ["decepcion|fall|defraud"], set: retest, kind: prueba }
+- { word: ran, sentence: "We ran out of milk this morning.", target: en, native: es, form: ["qued|acab|termin"], not_examples: ["\\b(marathon|miles|race)\\b"], set: retest, kind: prueba }
+- { word: caught, sentence: "The news caught me off guard.", target: en, native: es, form: ["sorprend|desprev|agarr|tom|pill"], not_examples: ["\\b(ball|fish|cold|bus)\\b"], set: retest, kind: prueba }
+- { word: made, sentence: "She made up the whole story.", target: en, native: es, form: ["invent"], not_examples: ["\\b(makeup|cake|dinner)\\b"], set: retest, kind: prueba }
+- { word: fell, sentence: "We fell behind on the rent.", target: en, native: es, form: ["atras|retras"], not_examples: ["\\b(stairs|tree|floor)\\b"], set: retest, kind: prueba }
+- { word: promoted, sentence: "He got promoted last month.", target: en, native: es, form: ["ascen|promov"], not_examples: ["\\b(product|event|concert)\\b"], set: retest, kind: prueba }
+- { word: left, sentence: "There's no coffee left.", target: en, native: es, form: ["qued"], not_examples: ["\\b(hand|turn|street|side)\\b"], set: retest, kind: prueba }
+- { word: dio, sentence: "Me dio vergüenza hablar en público.", target: es, native: en, form: ["embarrass|asham|shy"], not_examples: ["\\b(regalo|dinero|libro)\\b"], set: retest, kind: prueba }
+- { word: echaron, sentence: "La echaron del trabajo.", target: es, native: en, form: ["fired|laid|threw|kicked|sacked|let .*go"], not_examples: ["\\b(sal|basura|agua)\\b"], set: retest, kind: prueba }
+- { word: pasó, sentence: "Se me pasó la cita con el dentista.", target: es, native: en, form: ["miss|forgot|slipp"], set: retest, kind: prueba }
+- { word: puso, sentence: "Se puso rojo cuando la vio.", target: es, native: en, form: ["turned|went|blush|got|became"], not_examples: ["\\b(camisa|mesa|abrigo)\\b"], set: retest, kind: prueba }
+- { word: quitaron, sentence: "Le quitaron el carnet por conducir borracho.", target: es, native: en, form: ["took|taken|lost|revok"], not_examples: ["\\b(abrigo|zapatos|mancha)\\b"], set: retest, kind: prueba }
+- { word: vino, sentence: "Me vino bien descansar un rato.", target: es, native: en, form: ["good|help|suit"], not_examples: ["\\b(copa|tinto|botella)\\b"], set: retest, kind: prueba }
+- { word: tocó, sentence: "Me tocó pagar la cena.", target: es, native: en, form: ["had to|turn|up to|ended up|fell to"], not_examples: ["\\b(guitarra|puerta|piano)\\b"], set: retest, kind: prueba }
+- { word: mis, sentence: "Il s'est mis à pleuvoir.", target: fr, native: es, form: ["empez|comenz|puso"], not_examples: ["\\b(table|manteau|assiette)\\b"], set: retest, kind: prueba }
+- { word: rend, sentence: "Ce bruit me rend fou.", target: fr, native: es, form: ["vuelv|pon|enloque"], not_examples: ["\\b(livre|argent|monnaie)\\b"], set: retest, kind: prueba }
+- { word: manqué, sentence: "On a manqué le dernier train.", target: fr, native: en, form: ["miss"], set: retest, kind: prueba }
+- { word: tient, sentence: "Elle tient beaucoup à son grand-père.", target: fr, native: es, form: ["quier|aprec|import|cariñ|apeg|encariñ"], not_examples: ["\\b(la main|porte)\\b"], set: retest, kind: prueba }
+- { word: passe, sentence: "Qu'est-ce qui se passe ici ?", target: fr, native: en, form: ["happen|going on"], not_examples: ["\\b(examen|sel)\\b"], set: retest, kind: prueba }
+- { word: caiu, sentence: "A ligação caiu no meio da conversa.", target: pt, native: es, form: ["cort|cay"], not_examples: ["\\b(chão|escada|árvore)\\b"], set: retest, kind: prueba }
+- { word: deixei, sentence: "Deixei o celular cair na água.", target: pt, native: en, form: ["drop|let|fall"], set: retest, kind: prueba }
+- { word: pegou, sentence: "Ela pegou um resfriado na viagem.", target: pt, native: es, form: ["resfri|cog|agarr|pesc|contra|pill"], not_examples: ["\\b(ônibus|livro|chave)\\b"], set: retest, kind: prueba }
+- { word: acabou, sentence: "Acabou o leite, vou ao mercado.", target: pt, native: en, form: ["out of|ran|gone|finish|over|no more"], set: retest, kind: prueba }
+- { word: faz, sentence: "Faz dois anos que moro aqui.", target: pt, native: es, form: ["hace|llev"], not_examples: ["\\b(bolo|comida|lição)\\b"], set: retest, kind: prueba }
+- { word: cavata, sentence: "Me la sono cavata all'esame.", target: it, native: en, form: ["got by|manag|did|pass|through|got away|okay"], set: retest, kind: prueba }
+- { word: rubato, sentence: "Mi hanno rubato la macchina.", target: it, native: es, form: ["rob"], set: retest, kind: prueba }
+- { word: viene, sentence: "Mi viene da ridere.", target: it, native: en, form: ["laugh|feel"], not_examples: ["\\b(casa|festa|treno)\\b"], set: retest, kind: prueba }
+- { word: messo, sentence: "Ci ho messo due ore.", target: it, native: es, form: ["tard|llev|tom"], not_examples: ["\\b(tavolo|giacca|tasca)\\b"], set: retest, kind: prueba }
+- { word: tocca, sentence: "Adesso tocca a te.", target: it, native: en, form: ["turn|up to"], not_examples: ["\\b(mano|muro|quadro)\\b"], set: retest, kind: prueba }
+- { word: ausgegangen, sentence: "Uns ist das Geld ausgegangen.", target: de, native: es, form: ["qued|acab|termin|agot"], not_examples: ["\\b(Freunden|Kino|Disco)\\b"], set: retest, kind: prueba }
+- { word: gefallen, sentence: "Der Film hat mir gut gefallen.", target: de, native: en, form: ["like|enjoy|pleas"], not_examples: ["\\b(Boden|Treppe|Preis)\\b"], set: retest, kind: prueba }
+- { word: geklaut, sentence: "Mir wurde das Fahrrad geklaut.", target: de, native: en, form: ["stolen|stole"], set: retest, kind: prueba }
+- { word: umgezogen, sentence: "Wir sind letzten Monat umgezogen.", target: de, native: es, form: ["mud"], not_examples: ["\\b(Kleid|Schuhe|Hose|Hemd)\\b"], set: retest, kind: prueba }
+- { word: kommt, sentence: "Das kommt mir bekannt vor.", target: de, native: es, form: ["suena|parec|conoc|famil"], not_examples: ["\\b(Zug|Bus|Hause)\\b"], set: retest, kind: prueba }
+- { word: bread, sentence: "We need some fresh bread for dinner.", target: en, native: es, gloss: [pan], set: retest, kind: corriente }
+- { word: lluvia, sentence: "La lluvia no paró en toda la noche.", target: es, native: en, gloss: [rain], set: retest, kind: corriente }
+- { word: fenêtre, sentence: "Ouvre la fenêtre, il fait chaud.", target: fr, native: en, gloss: [window], set: retest, kind: corriente }
+- { word: cadeira, sentence: "A cadeira está quebrada.", target: pt, native: es, gloss: [silla], set: retest, kind: corriente }
+- { word: pioggia, sentence: "Mi piace il rumore della pioggia.", target: it, native: en, gloss: [rain], set: retest, kind: corriente }
+- { word: Tisch, sentence: "Das Essen steht auf dem Tisch.", target: de, native: es, gloss: [mesa], set: retest, kind: corriente }

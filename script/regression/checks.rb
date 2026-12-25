@@ -1,4 +1,5 @@
 # Cómo se busca cada caso de cases.yml y lo que se espera de él (lo usan run.rb y compare.rb).
+require "yaml"
 
 # Los argumentos de AiDictionary.lookup, como los manda la app: siempre con su pestaña (mode_hint)
 def lookup_args(spec)
@@ -34,7 +35,36 @@ def check(spec, data, word)
     definition.match?(/(?<![[:alpha:]])#{Regexp.escape(w)}(?![[:alpha:]])/i)
   end
   problems << "la definición usa #{used.inspect}" if used
-  problems + check_one_sense(spec, data)
+  problems + check_languages(spec, data) + check_one_sense(spec, data)
+end
+
+# Cada texto en el idioma que le toca (a los nativos de español les llegaba en español la definición de una palabra
+# en francés). Cuenta las palabras muy comunes de cada idioma y avisa si gana el del otro lado, español o inglés, que
+# son los que se cuelan. Medido con textos ya calificados (coco-hq/scripts/detector_idioma): encuentra 153 de 157
+# malos con 2 falsas alarmas en 2721. La app no la usa: solo avisa aquí.
+COMMON_WORDS = YAML.load_file(File.join(__dir__, "common_words.yml")).transform_values { |words| words.split.to_set }.freeze
+QUOTED = /«[^»]*»|“[^”]*”|"[^"]*"|(?<![[:alnum:]])'[^']+'(?![[:alnum:]])|‘[^’]*’/
+
+def wrong_language(text, expected, other)
+  plain = text.to_s.gsub(QUOTED, " ") # lo citado va en el otro idioma a propósito
+  plain = text.to_s if plain.scan(/[[:alnum:]]+/).size < 2
+  words = plain.downcase.scan(/[[:alpha:]]+/)
+  hits = ->(code) { words.count { |word| COMMON_WORDS.fetch(code).include?(word) } }
+  found = ([ other, "es", "en" ].uniq - [ expected ]).max_by(&hits)
+  found if hits.(found) > hits.(expected)
+end
+
+def check_languages(spec, data)
+  target = data.dig("meaning", "target_language_version").to_h
+  native = data.dig("meaning", "native_language_version").to_h
+  fields = { "la definición" => "primary_meaning", "la nota" => "contextual_meaning", "«viene de»" => "base_meaning", "la conexión" => "base_connection" }
+  texts = [ [ "la seña", data.dig("short_gloss", "disambiguator"), "target", "native" ] ]
+  texts << [ "la traducción de las opciones", Array(data["translation_options"]).map { |op| op["native_translation"] }.join(". "), "native", "target" ]
+  fields.each { |name, key| texts << [ name, target[key], "target", "native" ] << [ "#{name} en tu idioma", native[key], "native", "target" ] }
+  texts.filter_map do |name, text, side, other|
+    found = wrong_language(text, spec[side], spec[other])
+    "idioma: #{name} vino en #{found}" if found
+  end
 end
 
 # Las lecturas de una oración ambigua (`senses`) que salen en la traducción de la seña
@@ -68,34 +98,6 @@ end
 def check_copied_form(spec, data)
   form, sentence = [ data["form_translation"], spec["sentence"] ].map { |text| text.to_s.downcase.scan(/[[:alnum:]]+/).join(" ") }
   form.include?(" ") && " #{sentence} ".include?(" #{form} ") ? [ "la frase vino sin traducir: #{form.inspect}" ] : []
-end
-
-# Textos en el idioma equivocado (una definición de portugués escrita en español). Cuenta palabras muy comunes de
-# cada idioma, también las compartidas; si otro idioma no gana por dos o más no opina, así que se le escapan los cortos.
-# Solo en las comparaciones: es un indicio que se confirma leyendo.
-COMMON_WORDS = {
-  "es" => %w[el la los las un una de del al que y e o u con sin para por en es se su lo le me te no ni ya más muy como cuando alguien algo hacer está ser persona otra mucha mucho suerte ha han esta esa],
-  "en" => %w[the a an of to and or with without for from in on by is are be it you your when someone something that not very here because am my i],
-  "fr" => %w[le la les un une de des du au que qui et ou avec sans pour par en dans est se son sa quand quelqu quelque chose ne pas plus très je me te ce on il elle],
-  "pt" => %w[o a os as um uma de do da dos em no na que e ou com sem para por é se seu sua lo me te não mais muito quando alguém algo fazer você ser foi],
-  "it" => %w[il la lo gli le un una di del della che chi e o con senza per in è si suo non più molto come quando qualcuno qualcosa fare essere ha mi ti],
-  "de" => %w[der die das den dem ein eine einen einer und oder mit ohne für von zu in auf ist es man wenn jemand jemanden etwas nicht sehr sich ich dir viel]
-}.freeze
-
-def wrong_language(text, code)
-  words = text.to_s.gsub(/'[^']*'|«[^»]*»|"[^"]*"/, " ").downcase.scan(/[[:alpha:]]+/)
-  scores = COMMON_WORDS.transform_values { |common| words.count { |w| common.include?(w) } }
-  best, hits = scores.max_by { |_code, n| n }
-  best if best != code && hits >= 2 && hits >= scores[code] + 2
-end
-
-def check_languages(spec, data)
-  target = data.dig("meaning", "target_language_version").to_h
-  native = data.dig("meaning", "native_language_version").to_h
-  texts = [ [ "la seña", data.dig("short_gloss", "disambiguator"), "target" ], [ "la definición", target["primary_meaning"], "target" ],
-            [ "la nota", target["contextual_meaning"], "target" ], [ "la definición en tu idioma", native["primary_meaning"], "native" ],
-            [ "la traducción de las opciones", Array(data["translation_options"]).map { |op| op["native_translation"] }.join(". "), "native" ] ]
-  texts.filter_map { |name, text, side| (found = wrong_language(text, spec[side])) && "#{name} vino en #{found}" }
 end
 
 # Los avisos de cada opción (cases_order.yml, `labels`): si sale una que cumple `phrase`, los trae

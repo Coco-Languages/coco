@@ -179,7 +179,8 @@ MODELS.group_by { |m| base_of(m) }.each_with_index do |(name_and_prompt, group),
           data = result.meta["untranslated_form"] ? result.data.merge("form_translation" => result.meta["untranslated_form"]) : result.data
           spent.update { |total| total + cost(model, result.meta["usage"]).to_f }
           problems = check(spec, data, spec["word"])
-          problems += check_copied_form(spec, data) + check_languages(spec, data) if order_of(model)
+          problems += check_copied_form(spec, data) if order_of(model)
+          problems += check_languages(spec, data) if order_of(model) && data["detected_case"] == "native_language" # check solo la hace en idioma meta
           gloss = data["short_gloss"].to_h
           verdict = outcome(spec, data, problems)
           results[model][key.(spec)] = { "outcome" => verdict, "problems" => problems, "seconds" => result.meta["seconds"],

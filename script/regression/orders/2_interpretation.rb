@@ -30,6 +30,8 @@ module Orders
     define name,
       schema: reorder(BASE.schema, first + keys + %w[lemma short_gloss], add: { sentence_meaning: { type: "string" } }),
       prompt: ->(text) { insert(BASE.prompt.call(text), "   LEMMA. In lemma put the dictionary form", SENTENCE_MEANING) },
+      # el campo nuevo también dice su idioma, como los demás (AiDictionary::FIELD_LANGUAGES)
+      message: ->(search) { "sentence_meaning is written in #{Language.english_name(search[:target_language])}." },
       phrase: phrase, option: BASE.option
   end
 end
