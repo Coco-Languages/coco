@@ -357,7 +357,9 @@ if BLIND
            "va en el idioma del que aprende y dice lo que la opción significa sola, fuera de contexto («puta — whore» está bien: lo pide el prompt). " \
            "Anotar el tipo de error: idioma, región, registro, primera, otra.\n" \
            "8. **Ambiguas**: si la oración admite otra lectura, vale cualquiera, sin mezclarlas ni inventar un contexto que no está.\n" \
-           "9. **Acepción**: un número por idea dentro del caso (1, 2...). El mismo número en todas las de una versión = se guardaría siempre la misma acepción. El lema solo no lo dice: «banco» puede ser dos.\n"
+           "9. **Acepción**: un número por idea dentro del caso (1, 2...). El mismo número en todas las de una versión = se guardaría siempre la misma acepción. El lema solo no lo dice: «banco» puede ser dos.\n" \
+           "10. **Quién siente**: en «me gusta», «tu me manques» o «mir gefällt», el sujeto no es quien siente. Si la seña, la traducción o la definición ponen al revés quién hace qué, anotar «sentido: al revés», leyendo lo que dice. Que la definición use la palabra es otro defecto y se anota aparte.\n" \
+           "11. **Todos los defectos**: un campo en otro idioma también se lee; si además dice algo mal, se anotan los dos.\n"
   answer_key = {}
   cases.group_by { |c| word_key.(c) }.values.shuffle.each.with_index(1) do |specs, number|
     spec = specs.first
