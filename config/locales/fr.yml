@@ -503,6 +503,7 @@ fr:
           uses_word: la définition utilise le mot
           slow_head: gloss lent (> 5 s)
           repaired_text: "texte échappé réparé (coupé ?)"
+          untranslated_form: "forme non traduite (masquée)"
           loose_options: "options « comment dire ? » peut-être mal ajustées (⚠️)"
           garbled_text: "l'utilisateur voit des échappements (\\u00f3)"
           duplicate_entry: entrée en double
