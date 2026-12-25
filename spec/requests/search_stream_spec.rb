@@ -189,6 +189,10 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     post "/buscar/vivo", params: { word: "llevar", context: "Llevo dos horas esperando.", mode: "meaning", contenido: mine.id, reemplazar: 1 }
     expect(AiResponse.last.content).to eq(mine)
     expect(response.body).to include('visit-action="replace"')
+    # la cabeza también trae «← Volver a…», arriba de todo como en la página del término
+    head = Nokogiri::HTML(response.body.split("</turbo-stream>").first[/<template>(.*)<\/template>/m, 1])
+    expect(head.at_css("a.aidict-btn-back")["href"]).to eq("/consumir/#{mine.id}")
+    expect(head.at_css("body > :first-child")["class"]).to eq("aidict-btn-back")
 
     [ theirs, other_language ].each_with_index do |text, i|
       post "/buscar/vivo", params: { word: "llevar", context: "Otra oración #{i}.", mode: "meaning", contenido: text.id }

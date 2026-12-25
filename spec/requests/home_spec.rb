@@ -125,6 +125,14 @@ RSpec.describe "Inicio", type: :request do
     expect(form.at_css("input#word")["value"]).to eq("llevar")
     expect(form.at_css("textarea#context").text).to include("Me llevé el libro.")
     expect(page.at_css(".tabbar [aria-current=page] span").text).to eq("Consume")
+    expect(page.at_css("a.aidict-btn-back")).to be_nil # sin texto de Consumir no hay a dónde volver
+  end
+
+  it "con ?go=1 no carga el inicio (racha, repaso, mapa, Sigue explorando)" do
+    expect(DailyActivity).not_to receive(:new)
+    expect(LanguageMap).not_to receive(:new)
+    get "/", params: { word: "llevar", go: 1 }
+    expect(response).to have_http_status(:ok)
   end
 
   it "si la IA falla en una búsqueda que arrancó sola, vuelve el inicio con el buscador abierto" do

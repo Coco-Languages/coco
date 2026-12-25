@@ -5,7 +5,9 @@ class SearchesController < ApplicationController
   # de &context=: la oración sale del contenido (de tu biblioteca y tu idioma), no viaja en la URL (revisión de
   # Michael a coco#90), y el contenido sigue en un campo oculto para guardar de dónde salió la búsqueda.
   def new
-    load_home
+    # la búsqueda que arranca sola pinta solo el esqueleto del término (searches/_pending): sin el inicio,
+    # sin sus consultas (Michael, revisión de coco#106)
+    load_home unless auto_search?
     @from_content = library_content(params[:contenido])
     @context = @from_content&.sentence(params[:frase]) || params[:context]
   end

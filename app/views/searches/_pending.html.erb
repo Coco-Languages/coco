@@ -5,6 +5,7 @@
     que nada brinca: la barra, tu oración y la palabra quedan donde estaban. Si la IA falla,
     SearchStreamsController vuelve a pintar el inicio con el buscador abierto para reintentar. %>
 <div class="aidict-page" id="search-page">
+  <%= render "terms/back_to_text", content: @from_content, frase: params[:frase] %>
   <details class="aidict-newsearch" data-controller="newsearch" data-action="toggle->newsearch#focus">
     <summary class="aidict-newsearch-bar"><%= t("terms.show.new_search") %></summary>
     <%= render "searches/form", autofocus: false, context: @context, origin: true %>
