@@ -139,6 +139,8 @@ en:
       submit: Search
       submitting: Searching…
       nuance_coming: The nuance is on its way…
+      option_details_coming: More details on the way…
+      looking_for_more: Looking for other options…
       in_progress: Already searching. One moment…
     create:
       blank: Type a word or phrase.
@@ -293,6 +295,7 @@ en:
       one: "%{count} year"
       other: "%{count} years"
   dictionary:
+    here: Here
     speak:
       listen: Listen
     no_context: "Without a sentence there's no telling which sense you mean: it may not be this one. For another, search with the sentence where you saw it."

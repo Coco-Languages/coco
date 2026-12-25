@@ -21,6 +21,23 @@ class AiResponse < ApplicationRecord
     source == "generated" ? self : origin_response
   end
 
+  # Lo que tardó en verse en pantalla, medido en el cliente desde que se envió la búsqueda (AiResponse
+  # .meta, en segundos): client_first_useful_seconds (gloss, la frase de tu oración o la primera opción),
+  # client_complete_seconds (la respuesta entera) y client_surface. Solo la primera vez y recién creada:
+  # repetir una búsqueda reusa la fila, y ese tiempo no es el suyo. Se une en SQL porque
+  # SenseDedupeJob puede estar cambiando meta a la vez.
+  CLIENT_SURFACES = %w[web popover popup].freeze
+
+  def record_client_timing(first_useful:, complete:, surface:)
+    return if meta.key?("client_complete_seconds") || created_at < 2.minutes.ago || CLIENT_SURFACES.exclude?(surface)
+
+    first_useful, complete = [ first_useful, complete ].map { |s| s.to_f.round(2) if s.to_f.between?(0.001, 120) }
+    return if complete.nil?
+
+    timing = { client_first_useful_seconds: first_useful, client_complete_seconds: complete, client_surface: surface }.compact
+    AiResponse.where(id: id).update_all([ "meta = meta || ?::jsonb", timing.to_json ])
+  end
+
   private
 
   def inherit_from_entry

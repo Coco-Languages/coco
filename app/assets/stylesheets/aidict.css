@@ -390,6 +390,9 @@
   text-decoration: none;
 }
 
+/* en vivo: el lugar de los botones que llegan con la respuesta completa */
+.aidict-option-pending { visibility: hidden; }
+
 .aidict-option-chips {
   display: flex;
   flex-wrap: wrap;
@@ -420,6 +423,9 @@
   margin-top: 20px;
   align-items: center;
 }
+
+/* "¿cómo digo?": sin botones propios, no deja un hueco que empuje las opciones */
+.aidict-actions:not(:has(*)) { display: block; margin-top: 0; }
 
 .aidict-btn-add {
   padding: 11px 22px;
@@ -1596,6 +1602,12 @@
   color: var(--ink-muted);
   margin-right: 10px;
 }
+/* la frase tal como está en tu oración, con su traducción (dictionary/_term_head) */
+.aidict-here { margin: 10px 0 12px; padding-left: 12px; border-left: 2px solid var(--line-strong); }
+.aidict-here .aidict-label { display: block; margin: 0 0 2px; }
+.aidict-here-text, .aidict-here-translation { display: block; line-height: 1.35; }
+.aidict-here-text { font-family: var(--font-serif); color: var(--ink-muted); }
+.aidict-here-translation { font-size: 18px; font-weight: 600; color: var(--ink); }
 .aidict-row-form {
   font-weight: 400;
   color: var(--ink-muted);
@@ -1692,20 +1704,6 @@
 /* ...y al llegar la página, la cabeza se queda donde estaba y el resto aparece suave debajo */
 .aidict-result--arrived > :not(.aidict-result-top, .aidict-level, .aidict-no-context) {
   animation: aidict-fill-in 0.3s ease-out;
-}
-
-/* la respuesta llegó entera (acepción reusada): la cabeza al instante y el resto entra 1 s después
-   de la primera pintura, con un fundido de 0,4 s. layered_controller.js pone las clases (sin JS no
-   se esconde nada). */
-.aidict-result--layered > :not(.aidict-result-top, .aidict-level, .aidict-no-context, .aidict-layered-wait) {
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 0.4s ease-out, transform 0.4s ease-out;
-}
-
-.aidict-result--layered.aidict-result--shown > :not(.aidict-result-top, .aidict-level, .aidict-no-context, .aidict-layered-wait) {
-  opacity: 1;
-  transform: none;
 }
 
 @keyframes aidict-fill-in {

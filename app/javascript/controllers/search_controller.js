@@ -27,6 +27,32 @@ export function abandon() {
 globalThis.addEventListener?.("popstate", abandon)
 globalThis.document?.addEventListener("turbo:visit", abandon)
 
+// Cuánto tarda en verse algo útil (el gloss, la frase de tu oración o la primera opción) y la respuesta
+// entera, desde que se envía la búsqueda. Se mira en cada cuadro, así cuenta lo que se ve y no lo que
+// llegó; lo de la búsqueda anterior no cuenta porque está oculto (data-search-stale). Con la pestaña
+// en segundo plano no hay cuadros: esa medida se descarta. Se guarda en ai_responses.meta.
+const USEFUL = ".aidict-gloss, .aidict-here, .aidict-option"
+
+function measure(signal) {
+  if (typeof requestAnimationFrame !== "function") return
+  const start = performance.now()
+  const elapsed = () => ((performance.now() - start) / 1000).toFixed(2)
+  const visible = (selector) => [...document.querySelectorAll(selector)].some((el) => el.offsetParent)
+  let first = null
+  const look = () => {
+    if (signal.aborted || document.hidden || elapsed() > 60) return
+    if (!first && visible(USEFUL)) first = elapsed()
+    if (!visible(".aidict-actions")) return requestAnimationFrame(look) // solo está en la página del término
+
+    const id = new URL(location.href).searchParams.get("respuesta")
+    const token = document.querySelector("meta[name=csrf-token]")?.content
+    if (!id || !token) return
+    const body = new URLSearchParams({ respuesta: id, primera: first ?? "", completa: elapsed() })
+    fetch("/buscar/tiempo", { method: "POST", body, keepalive: true, headers: { "X-CSRF-Token": token } }).catch(() => {})
+  }
+  requestAnimationFrame(look)
+}
+
 export default class extends Controller {
   static targets = ["tab", "word", "context", "contextLabel", "contextHelp"]
   static values = { go: Boolean, streamUrl: String, submitting: String, inProgress: String }
@@ -80,6 +106,7 @@ export default class extends Controller {
     document.querySelectorAll("[data-search-stale]").forEach((el) => (el.hidden = true))
     document.getElementById("search-answer").replaceChildren()
 
+    measure(search.controller.signal)
     let started = false
     try {
       const response = await fetch(this.streamUrlValue, {

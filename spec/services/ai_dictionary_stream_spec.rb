@@ -1,6 +1,8 @@
 require "rails_helper"
 
 RSpec.describe AiDictionary do
+  def sse(type, payload) = "event: #{type}\ndata: #{payload.merge(type: type).to_json}\n\n"
+
   describe ".parse_head" do
     it "espera a que la cabeza esté completa" do
       expect(AiDictionary.parse_head('{"detected_case":"target_language","analyzed_unit":null,"short_gloss":{"disamb')).to be_nil
@@ -18,8 +20,6 @@ RSpec.describe AiDictionary do
   end
 
   describe ".post_streaming" do
-    def sse(type, payload) = "event: #{type}\ndata: #{payload.merge(type: type).to_json}\n\n"
-
     it "junta el texto, avisa la cabeza una vez y arma el mensaje" do
       data = AiDictionary.test_data("llevar")
       json = data.to_json
@@ -46,6 +46,42 @@ RSpec.describe AiDictionary do
       expect(JSON.parse(message["content"][0]["text"])).to eq(data)
       expect(message).to include("model" => "claude-x", "stop_reason" => "end_turn")
       expect(message["usage"]).to eq("input_tokens" => 10, "output_tokens" => 99)
+    end
+  end
+
+  describe "¿cómo digo?: las opciones a medida que se escriben" do
+    let(:options) do
+      [ [ "de repente", "close", 'Dice "de golpe" {casi}, \\ igual' ], [ "ya casi", "exact", "Nota" ] ].map do |phrase, fit, note|
+        { "target_phrase" => phrase, "native_translation" => "suddenly", "fit" => fit, "usage_note_target_lang" => note,
+          "usage_note_native_lang" => "Note", "frequency_level" => 3, "registers" => [ "neutral" ], "region" => "", "sentence_in_target" => "" }
+      end
+    end
+    let(:data) { AiDictionary.test_data("any day now").merge("detected_case" => "native_language", "translation_options" => options, "meaning" => nil) }
+
+    it "cada opción sale en cuanto se sabe su fit, y luego completa" do
+      json = data.to_json
+      states = (0..json.size).map { |n| AiDictionary.partial_options(json[0...n]) }.chunk_while { |a, b| a == b }.map(&:first)
+      short = options.map { |op| op.slice("target_phrase", "native_translation", "fit") }
+      expect(states).to eq([ [], [ short[0] ], [ options[0] ], [ options[0], short[1] ], options ])
+    end
+
+    it "la cabeza espera a la primera opción exact; las close y loose no se adelantan (una exact posterior las movería)" do
+      events = data.to_json.chars.each_slice(5).map { |chars| sse("content_block_delta", delta: { type: "text_delta", text: chars.join }) }
+      allow(HTTParty).to receive(:post) do |*, **, &block|
+        events.each { |e| block.call(e.tap { |s| s.define_singleton_method(:code) { 200 } }) }
+        double(code: 200)
+      end
+      heads = []
+      message = AiDictionary.post_streaming({}, ->(head) { heads << head })
+      expect(heads.map { |h| h["translation_options"].map { |op| op["target_phrase"] } })
+        .to eq([ [ "ya casi" ], [ "ya casi" ] ]) # en cuanto se sabe su fit, y completa
+      expect(message).to include("head_seconds", "first_option_seconds")
+
+      options.last["fit"] = "loose"
+      heads.clear
+      events.replace(data.to_json.chars.each_slice(5).map { |chars| sse("content_block_delta", delta: { type: "text_delta", text: chars.join }) })
+      expect(AiDictionary.post_streaming({}, ->(head) { heads << head })).not_to include("first_option_seconds")
+      expect(heads).to be_empty
     end
   end
 

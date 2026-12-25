@@ -37,4 +37,12 @@ class SearchesController < ApplicationController
     flash.now[:alert] = t(".failed")
     render :new, status: :unprocessable_content
   end
+
+  # POST /buscar/tiempo (respuesta, primera, completa en segundos): lo que tardó en verse en pantalla,
+  # medido por search_controller.js (AiResponse#record_client_timing)
+  def timing
+    AiResponse.find_by(id: params[:respuesta], user_id: current_user.id)
+              &.record_client_timing(first_useful: params[:primera], complete: params[:completa], surface: "web")
+    head :no_content
+  end
 end

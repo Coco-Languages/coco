@@ -9,8 +9,7 @@
 
   <div class="aidict-result" data-controller="langview" data-lang-view="both">
     <% searched = CaptureSearch.normalized_term(@searched); unit = @response&.dig("analyzed_unit").to_s.strip %>
-    <% form = searched unless unit.present? || searched.casecmp?(@summary["term"].to_s) %>
-    <%= render "dictionary/term_head", summary: @summary, response: @response, form: form, form_translation: @response&.dig("form_translation") %>
+    <%= render "dictionary/term_head", summary: @summary, response: @response, seen: TermSummary.seen(@response, @searched, @summary["term"]) %>
 
     <% if (sentence = @trace_response.meta.to_h["context_sentence"]).present? %>
       <p class="aidict-context-line">“<%= sentence %>”</p>
