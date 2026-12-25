@@ -574,11 +574,13 @@ class AiDictionary
       messages: [{ role: 'user', content: user_message }]
     }.compact
 
+    # la cabeza se pinta antes que la respuesta: también sin la forma que quedó sin traducir
+    show_head = ->(head) { on_head.call(without_untranslated_form(head, context_sentence)) } if on_head
     started_at = Time.current
     attempts = 0
     begin
       attempts += 1
-      parsed = on_head ? post_streaming(body, on_head, languages: languages) : post(body)
+      parsed = show_head ? post_streaming(body, show_head, languages: languages) : post(body)
     rescue Net::OpenTimeout, Net::ReadTimeout => e
       retry if attempts < 2
       raise Error, "El AI Dictionary no respondió (#{e.class}, #{attempts} intentos)"
@@ -596,14 +598,16 @@ class AiDictionary
     option_fits = Array(data['translation_options']).filter_map { |op| op['fit'] }
     data, loose = rank_options(data)
     repaired = AiText.repair(data, languages: languages)
+    shown = without_untranslated_form(repaired, context_sentence)
     Result.new(
-      repaired,
+      shown,
       {
         # "¿cómo digo?": las opciones loose (al final, con ⚠️; rank_options), para /admin/busquedas
         'loose_options' => loose.presence,
         'option_fits' => option_fits.presence,
         # el modelo escapó dos veces o rompió acentos (AiText): se arregló, y /admin/busquedas lo marca
         'repaired_text' => (true if repaired != data),
+        'untranslated_form' => (repaired['form_translation'] if shown != repaired),
         # el modelo lo reporta la respuesta, no la config: si algún día hay fallback, queremos el que respondió
         'model' => parsed['model'] || model,
         'stop_reason' => parsed['stop_reason'],
@@ -689,6 +693,17 @@ class AiDictionary
     raise Error, "Anthropic API error #{response.code}: #{error_body}" unless response.code == 200
 
     message
+  end
+
+  # A veces el modelo copia un trozo de la oración en form_translation en vez de traducirlo ("he had his
+  # car stolen" para "had his car stolen"; prueba del 25/12: 6 de 39 con el prompt de una acepción). Mejor nada que
+  # repetirle a alguien lo que no entendió: se vacía. Solo de dos palabras para arriba: una sola puede
+  # escribirse igual en los dos idiomas.
+  def self.without_untranslated_form(data, context_sentence)
+    form, sentence = [ data['form_translation'], context_sentence ].map { |text| text.to_s.downcase.scan(/[[:alnum:]]+/) }
+    return data unless form.size > 1 && " #{sentence.join(' ')} ".include?(" #{form.join(' ')} ")
+
+    data.merge('form_translation' => '')
   end
 
   FIT_ORDER = %w[exact close loose].freeze
