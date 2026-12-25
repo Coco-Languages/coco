@@ -411,6 +411,15 @@ RSpec.describe "Lemas", type: :request do
       expect(candidates("got down", "He got down when they got up.")).to eq([ get_down ])
     end
 
+    it "una palabra repetida en la expresión cuenta una vez" do
+      over = sense("over")
+      budget = sense("budget")
+      over_and_over = sense("over and over")
+
+      # "over and over" solo cubre "over": no deja fuera a "over" ni a "budget"
+      expect(candidates("over budget", "We went over budget and missed the deadline.")).to contain_exactly(over_and_over, over, budget)
+    end
+
     it "sin una expresión que la cubra, primero las expresiones y después las palabras" do
       blame = sense("blame")
       take_the_blame = sense("take the blame")

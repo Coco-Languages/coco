@@ -58,7 +58,8 @@ class Sense < ApplicationRecord
     return found.limit(limit) if Lemma.selected_words(word).empty?
 
     selected = Lemma.words_in(word, language)
-    covered = found.to_h { |sense| [ sense, Lemma.words_of(sense.lemma.key).count { |w| selected.include?(Lemma.fold(w)) } ] }
+    # cada palabra distinta una vez: "over and over" con "over budget" cubre una, no dos (Michael, revisión de coco#115)
+    covered = found.to_h { |sense| [ sense, Lemma.words_of(sense.lemma.key).map { |w| Lemma.fold(w) }.uniq.count { |w| selected.include?(w) } ] }
     expressions, words = found.partition { |sense| sense.lemma.locution? }
     matching = expressions.select { |sense| covered[sense] >= 2 }
     expressions, words = matching, [] if matching.any?
