@@ -524,6 +524,11 @@ class AiDictionary
                     "are written in %<target>s; form_translation, short_gloss.translation, each example's translation and " \
                     "every text in native_language_version are written in %<native>s."
 
+  # Las palabras de estos idiomas van sin esa línea: ahí casi no se mezclaban (1 de 35 errores de idioma) y
+  # con ella «I had my photograph taken» quedaba guardada en «have» y no en «have something done» (3 de 3;
+  # sin ella, 0 de 7: coco-hq/docs/experimentos-orden-diccionario.md).
+  FIELD_LANGUAGES_SKIPPED = %w[English Spanish].freeze
+
   # Huella del prompt + schema. Entra en la llave de reciclaje de búsquedas
   # (AiDictionaryController#lookup_key): cambiar el prompt invalida solo las respuestas viejas,
   # sin borrar nada — dejan de coincidir y la siguiente búsqueda pregunta de nuevo.
@@ -549,7 +554,7 @@ class AiDictionary
   end
 
   # Lo que se le manda de cada búsqueda. La línea de los idiomas nombra campos de «¿qué quiere decir?»: en la
-  # pestaña de «¿cómo digo?» no va (ahí no se ha medido).
+  # pestaña de «¿cómo digo?» no va (ahí no se ha medido), ni en las palabras de FIELD_LANGUAGES_SKIPPED.
   def self.user_message(word_or_phrase:, target_language:, native_language:, context_sentence: nil,
                         known_language_hint: nil, mode_hint: nil)
     lines = {
@@ -560,8 +565,9 @@ class AiDictionary
       known_language_hint: known_language_hint,
       mode_hint: mode_hint
     }.compact.map { |k, v| "#{k}: #{v}" }
-    unless mode_hint == 'expression'
-      lines << format(FIELD_LANGUAGES, target: Language.english_name(target_language), native: Language.english_name(native_language))
+    target = Language.english_name(target_language)
+    unless mode_hint == 'expression' || FIELD_LANGUAGES_SKIPPED.include?(target)
+      lines << format(FIELD_LANGUAGES, target: target, native: Language.english_name(native_language))
     end
     lines.join("\n")
   end

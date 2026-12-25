@@ -33,11 +33,17 @@ RSpec.describe Orders do
   end
 
   it "«sin-linea» manda el mensaje de la app sin la línea de los idiomas, y nada más" do
-    search = { word_or_phrase: "son", context_sentence: "Son altos.", target_language: "Español", native_language: "Inglés", mode_hint: "meaning" }
+    search = { word_or_phrase: "cher", context_sentence: "C'est cher.", target_language: "Francés", native_language: "Español", mode_hint: "meaning" }
     sent = AiDictionary.user_message(**search)
     expect(sent).to include("field_languages:")
     expect(Orders::ALL["sin-linea"].message_for(sent, search)).to eq(sent.lines[0..-2].join.chomp)
-    expect(Orders::ALL["traduccion-interpretacion"].message_for(sent, search)).to start_with(sent).and end_with("written in Spanish.")
+    expect(Orders::ALL["traduccion-interpretacion"].message_for(sent, search)).to eq("#{sent}\nsentence_meaning is written in French.")
+  end
+
+  it "en palabras de inglés y de español, B manda el mismo mensaje que la app" do
+    search = { word_or_phrase: "son", context_sentence: "Son altos.", target_language: "Español", native_language: "Inglés", mode_hint: "meaning" }
+    sent = AiDictionary.user_message(**search)
+    expect(Orders::ALL["traduccion-interpretacion"].message_for(sent, search)).to eq(sent)
   end
 
   it "Offsets dice dónde termina cada valor, también a medias y con llaves y comillas en el texto" do
