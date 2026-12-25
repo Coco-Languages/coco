@@ -24,10 +24,12 @@ RSpec.describe "script/regression/checks" do
     expect(wrong_language("sentir medo de repente por algo inesperado", "pt", "es")).to be_nil
   end
 
-  it "compara el lema sin los signos de los extremos" do
-    data = answer(hint: "qui coûte beaucoup d'argent").merge("lemma" => "¿Cher?")
-    expect(check(spec.merge("lemma" => [ "cher" ]), data, "cher")).to be_empty
-    expect(check(spec.merge("lemma" => [ "chère" ]), data, "cher")).to eq([ 'lema "cher"' ])
+  it "el lema se compara sin los signos de los bordes, y nada más" do
+    lemma_problem = ->(lemma) { check(spec.merge("lemma" => [ "qué onda" ]), answer(hint: "qui coûte beaucoup d'argent").merge("lemma" => lemma), "cher") }
+    expect(lemma_problem.("¿qué onda?")).to be_empty
+    expect(lemma_problem.("¡Qué onda!")).to be_empty
+    expect(lemma_problem.("onda")).to eq([ 'lema "onda"' ])
+    expect(lemma_problem.("que onda")).to eq([ 'lema "que onda"' ])
   end
 
   it "cada idioma que se ofrece tiene su lista de palabras y su nombre en inglés" do
