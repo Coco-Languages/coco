@@ -79,7 +79,7 @@ module OpenAiDictionary
 
     data, _loose = AiDictionary.rank_options(JSON.parse(text))
     AiDictionary::Result.new(
-      AiText.repair(data),
+      AiText.repair(data, languages: [ target_language, native_language ]),
       { "model" => final&.dig("model") || model, "seconds" => (Time.current - started_at).round(2),
         "head_seconds" => head_seconds, "usage" => final&.dig("usage") }
     )
