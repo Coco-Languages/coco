@@ -81,11 +81,12 @@ module Orders
   end
 
   # Lo que ve quien busca, y a los cuántos segundos. arrivals: [[segundos, texto hasta ahí]...]
-  #   first    lo primero útil: la primera opción exact, o la frase traducida (la seña, si no hay frase)
+  #   first    lo primero útil: la primera opción exact, o la frase traducida (la seña, si no hay frase o la app
+  #            no la enseña: ver phrase_shown?)
   #   warning  cuándo se sabe si eso mismo es vulgar o regional. Si llega después que first, hubo un rato
   #            sin aviso
   #   gloss    seña y etiquetas completas (solo «¿qué quiere decir?»)
-  def self.milestones(order, arrivals)
+  def self.milestones(order, arrivals, search = {})
     text = arrivals.last&.last.to_s
     data = JSON.parse(text)
     ends = Offsets.of(text)
@@ -102,9 +103,22 @@ module Orders
       { "first" => at.(path.(order.option)), "warning" => at.(path.(WARNING)) }
     else
       gloss = at.(HEAD)
-      phrase = data["form_translation"].present? ? at.(order.phrase) : gloss
+      phrase = phrase_shown?(data, search) ? at.(order.phrase) : gloss
       { "first" => phrase, "warning" => [ phrase, at.(%w[register region]) ].max, "gloss" => gloss }
     end
+  end
+
+  # ¿La app enseña la frase traducida? No si copia la oración sin traducirla (coco#112) ni si la
+  # pantalla no la pone (TermSummary.seen). Lo que no se ve no puede contar como lo primero útil
+  def self.phrase_shown?(data, search)
+    shown = AiDictionary.without_untranslated_form(data, search[:context_sentence])
+    return false if shown["form_translation"].blank?
+    return true unless search[:word_or_phrase]
+
+    searched = CaptureSearch.normalized_term(search[:word_or_phrase])
+    term = CaptureSearch.normalized_term(shown["lemma"].presence || shown["analyzed_unit"].presence || searched)
+    seen = TermSummary.seen(shown, searched, term)
+    seen["form_translation"].present? || seen["here"].present?
   end
 
   # Cambia el orden de una búsqueda y anota cuándo llegó cada pedazo. Todo por hilo: bin/compare corre
@@ -178,7 +192,7 @@ module Orders
     Thread.current[:order] = order
     Thread.current[:search] = args
     result = AiDictionary.lookup(**args) { |_head| }
-    [ result, milestones(order, arrivals(Thread.current[:fragments])) ]
+    [ result, milestones(order, arrivals(Thread.current[:fragments]), args) ]
   ensure
     Thread.current[:order] = Thread.current[:search] = Thread.current[:fragments] = nil
   end

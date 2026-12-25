@@ -53,6 +53,10 @@ PRICES = {
   "gpt-6-astra" => [10.0, 50.0], "gpt-6.1-sol" => [2.0, 10.0], "gpt-6.1-terra" => [1.0, 5.0], "gpt-6-luna" => [0.10, 0.50]
 }.merge(ENV["PRICES_OVERRIDE"].to_s.split(",").to_h { |pair| m, p = pair.split("="); [ m.strip, p.split("/").map(&:to_f) ] })
 
+# leer de la caché, por entrada normal: 0,05x en Sonnet 5.5 y Opus 5.5; 0,025x en Fable 5.2; 0,1x en los demás
+# (platform.claude.com/docs › Pricing, 25/12/2026). Antes se cobraba 0,1x a todos: el gasto de Sonnet salía de más
+CACHE_READ = Hash.new(0.1).merge!("claude-sonnet-5-5" => 0.05, "claude-opus-5-5" => 0.05, "claude-fable-5-2" => 0.025).freeze
+
 MODELS = ENV.fetch("MODELS", "claude-sonnet-5-5").split(",").map(&:strip)
 ONLY = ENV["ONLY"].to_s.split(",").map(&:strip)
 MAX_CALLS = 46
@@ -107,15 +111,18 @@ def lookup(model, spec)
   end
 end
 
-# dólares de una llamada, con caché: Anthropic cobra la escritura a 1,25x y la lectura a 0,1x;
+# dólares de una llamada, con caché: Anthropic cobra la escritura a 1,25x y la lectura según CACHE_READ;
 # OpenAI cuenta lo cacheado dentro de input_tokens y lo cobra a ~0,1x
-def cost(model, usage)
-  price_in, price_out = PRICES[base_of(model).split("@").first.split(":").first]
+# warm: lo mismo si todo lo guardado se hubiera leído de la caché, para comparar versiones sin la suerte de cuál la escribió
+def cost(model, usage, warm: false)
+  name = base_of(model).split("@").first.split(":").first
+  price_in, price_out = PRICES[name]
   return nil unless price_in
 
   usage = usage.to_h
   input = if usage.key?("cache_read_input_tokens") || usage.key?("cache_creation_input_tokens")
-            usage["input_tokens"].to_i + usage["cache_creation_input_tokens"].to_i * 1.25 + usage["cache_read_input_tokens"].to_i * 0.1
+            read = CACHE_READ[name]
+            usage["input_tokens"].to_i + usage["cache_creation_input_tokens"].to_i * (warm ? read : 1.25) + usage["cache_read_input_tokens"].to_i * read
           else
             cached = usage.dig("input_tokens_details", "cached_tokens").to_i
             usage["input_tokens"].to_i - cached + cached * 0.1
@@ -201,7 +208,7 @@ MODELS.group_by { |m| base_of(m) }.each_with_index do |(name_and_prompt, group),
           results[model][key.(spec)] = { "outcome" => verdict, "problems" => problems, "seconds" => result.meta["seconds"],
                                          "head_seconds" => result.meta["head_seconds"], "times" => times,
                                          "reasoning" => reasoning_tokens(result.meta["usage"]),
-                                         "cost" => cost(model, result.meta["usage"]), "usage" => result.meta["usage"], "data" => data, "shown" => result.data,
+                                         "cost" => cost(model, result.meta["usage"]), "warm_cost" => cost(model, result.meta["usage"], warm: true), "usage" => result.meta["usage"], "data" => data, "shown" => result.data,
                                          "gloss" => [ gloss["disambiguator"], gloss["translation"] ].compact_blank.join(" · ") }
           puts BLIND ? "  · #{done.increment} de #{jobs.size}" : "  #{ICON[verdict]} #{spec['word']}#{" [#{order_of(model)}]" if order_of(model)} (#{result.meta['head_seconds']} / #{result.meta['seconds']} s)#{problems.empty? ? '' : " #{problems.join('; ')}"}"
         rescue StandardError => e
@@ -388,7 +395,8 @@ if BLIND
       letter = ("A".."ZZ").first(i + 1).last
       sheet = ENV["CASES"] == "confirm" && data ? "#{LearnerSheet.text(data, spec)}\n" : entry.(data, spec["word"])
       blind << "\n### #{number}#{letter}\n\n#{sheet}"
-      [ letter, { "model" => model, "run" => run } ]
+      # la huella del texto ata la nota a su versión: si las letras o el orden se cruzan, no calza
+      [ letter, { "model" => model, "run" => run, "sha" => Digest::SHA256.hexdigest(sheet.strip) } ]
     end
   end
   File.write(dir.join("#{stamp}-ciega.md"), blind)

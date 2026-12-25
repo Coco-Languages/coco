@@ -97,6 +97,18 @@ RSpec.describe Orders do
       expect(times["first"]).to eq(times["gloss"]).and eq(times["warning"])
     end
 
+    it "una frase que la app no enseña no es lo primero útil: cuenta la seña" do
+      b2 = Orders::ALL["sentido-amplio"]
+      keys = b2.schema[:properties].keys.map(&:to_s)
+      written = data.merge("sentence_meaning" => "x" * 90, "analyzed_unit" => "had his car stolen", "lemma" => "have something done", "form_translation" => "le robaron el coche").slice(*keys).sort_by { |k, _| keys.index(k) }.to_h
+      times = ->(answer, sentence) { Orders.milestones(b2, arrivals(answer.to_json), { word_or_phrase: "had", context_sentence: sentence }) }
+
+      shown = times.(written, "He had his car stolen.")
+      expect(shown["first"]).to be < shown["gloss"]
+      copied = times.(written.merge("form_translation" => "had his car stolen"), "He had his car stolen.") # coco#112 la oculta
+      expect(copied["first"]).to eq(copied["gloss"])
+    end
+
     it "¿cómo digo?: la primera exact, y si su aviso llegó después" do
       option = ->(fit) { { "target_phrase" => "me vale", "native_translation" => "x", "fit" => fit, "usage_note_target_lang" => "n" * 90, "registers" => [ "vulgar" ], "region" => "" } }
       native = data.merge("detected_case" => "native_language", "form_translation" => "", "translation_options" => [ option.("close"), option.("exact") ])

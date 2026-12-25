@@ -3,7 +3,7 @@
 # ninguna está en un prompt ni en otra prueba. No se cambia el prompt mirando estas.
 #   sentence  no está: se buscó sin oración
 #   means     lo que quiere decir aquí; sin oración, lo aceptable
-#   required / excluded   usos que la definición tiene que admitir / que son otro sentido
+#   required / optional / excluded   usos que la definición tiene que admitir / discutibles, no cuentan / de otro sentido
 #   kind      corriente, culto, construccion, modismo, regional, frase
 
 # en · corriente
@@ -37,7 +37,7 @@
 - { word: "stakeholders", sentence: "The stakeholders approved the new timeline, so the team can start on Monday.", target: en, native: es, means: "partes interesadas", required: ["otro proyecto"], kind: culto }
 - { word: "albeit", sentence: "It was a small, albeit important, step.", target: en, native: es, means: "aunque, si bien", required: ["otra concesión"], kind: culto }
 - { word: "ubiquitous", sentence: "Smartphones are now ubiquitous, even in remote villages.", target: en, native: es, means: "omnipresente", required: ["un anuncio", "un olor"], kind: culto }
-- { word: "onboarding", sentence: "Onboarding takes two weeks for new designers.", target: en, native: es, means: "incorporación, inducción", required: ["un cliente o un usuario nuevo"], kind: culto }
+- { word: "onboarding", sentence: "Onboarding takes two weeks for new designers.", target: en, native: es, means: "incorporación, inducción", required: ["otro empleado nuevo"], optional: ["un cliente o un usuario nuevo"], kind: culto }
 - { word: "mitigate", sentence: "The city planted trees to mitigate the heat.", target: en, native: es, means: "mitigar, reducir", required: ["un riesgo", "un daño"], kind: culto }
 - { word: "seamless", target: en, native: es, means: "sin interrupciones, fluido (o sin costuras)", kind: culto }
 - { word: "accountability", target: en, native: es, means: "responsabilidad, rendición de cuentas", kind: culto }
