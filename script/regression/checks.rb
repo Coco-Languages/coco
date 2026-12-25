@@ -49,7 +49,8 @@ def check_one_sense(spec, data)
   if (found = hit.("not_disambiguator", hint)) then problems << "la seña trae #{found.inspect}" end
   mixed = examples.select { |sentence| hit.("not_examples", sentence) }
   problems << "ejemplos de otro sentido: #{mixed.inspect}" if mixed.any?
-  problems
+  # readings: la oración admite varias lecturas; vale cualquiera, sin mezclarlas (cuenta la que mejor le va)
+  problems + Array(spec["readings"]).map { |reading| check_one_sense(reading, data) }.min_by(&:size).to_a
 end
 
 # "¿Cómo digo?" (coco#41): las opciones esperadas, las que no encajan, cada una con su banda y tu

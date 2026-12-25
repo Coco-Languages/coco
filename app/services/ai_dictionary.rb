@@ -133,10 +133,11 @@ class AiDictionary
        Two uses are two senses when a learner would understand them as different
        ideas: "draw" (make a picture) and "draw" (attract: "draw a crowd").
        They are ONE sense when only the subject, the object or the grammar changes:
-       "draw" said of a map, a face or a child's doodle. But making something happen and
-       having it happen to you are two senses, even with the same words: "hacerse" in
-       "se hizo un tatuaje" (asked someone for it) and in "se hizo daño" (it happened to
-       them). Keep the one in this sentence, and no examples of the other.
+       "draw" said of a map, a face or a child's doodle. But doing or arranging something
+       and having it happen to you are two senses, even with the same object: "smell" in
+       "she bent down and smelled the flowers" (she chose to) and in "she smelled the
+       flowers from the street" (it reached her). If the sentence fits both, pick one
+       and keep to it.
        Don't narrow the definition to the things this sentence happens to mention.
        WHAT IT MEANS IS NOT HOW IT IS OFTEN USED. The disambiguator and
        primary_meaning say only what is true every time this sense is used. What is
