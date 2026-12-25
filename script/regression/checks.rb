@@ -70,6 +70,34 @@ def check_copied_form(spec, data)
   form.include?(" ") && " #{sentence} ".include?(" #{form} ") ? [ "la frase vino sin traducir: #{form.inspect}" ] : []
 end
 
+# Textos en el idioma equivocado (una definición de portugués escrita en español). Cuenta palabras muy comunes de
+# cada idioma, también las compartidas; si otro idioma no gana por dos o más no opina, así que se le escapan los cortos.
+# Solo en las comparaciones: es un indicio que se confirma leyendo.
+COMMON_WORDS = {
+  "es" => %w[el la los las un una de del al que y e o u con sin para por en es se su lo le me te no ni ya más muy como cuando alguien algo hacer está ser persona otra mucha mucho suerte ha han esta esa],
+  "en" => %w[the a an of to and or with without for from in on by is are be it you your when someone something that not very here because am my i],
+  "fr" => %w[le la les un une de des du au que qui et ou avec sans pour par en dans est se son sa quand quelqu quelque chose ne pas plus très je me te ce on il elle],
+  "pt" => %w[o a os as um uma de do da dos em no na que e ou com sem para por é se seu sua lo me te não mais muito quando alguém algo fazer você ser foi],
+  "it" => %w[il la lo gli le un una di del della che chi e o con senza per in è si suo non più molto come quando qualcuno qualcosa fare essere ha mi ti],
+  "de" => %w[der die das den dem ein eine einen einer und oder mit ohne für von zu in auf ist es man wenn jemand jemanden etwas nicht sehr sich ich dir viel]
+}.freeze
+
+def wrong_language(text, code)
+  words = text.to_s.gsub(/'[^']*'|«[^»]*»|"[^"]*"/, " ").downcase.scan(/[[:alpha:]]+/)
+  scores = COMMON_WORDS.transform_values { |common| words.count { |w| common.include?(w) } }
+  best, hits = scores.max_by { |_code, n| n }
+  best if best != code && hits >= 2 && hits >= scores[code] + 2
+end
+
+def check_languages(spec, data)
+  target = data.dig("meaning", "target_language_version").to_h
+  native = data.dig("meaning", "native_language_version").to_h
+  texts = [ [ "la seña", data.dig("short_gloss", "disambiguator"), "target" ], [ "la definición", target["primary_meaning"], "target" ],
+            [ "la nota", target["contextual_meaning"], "target" ], [ "la definición en tu idioma", native["primary_meaning"], "native" ],
+            [ "la traducción de las opciones", Array(data["translation_options"]).map { |op| op["native_translation"] }.join(". "), "native" ] ]
+  texts.filter_map { |name, text, side| (found = wrong_language(text, spec[side])) && "#{name} vino en #{found}" }
+end
+
 # Los avisos de cada opción (cases_order.yml, `labels`): si sale una que cumple `phrase`, los trae
 def check_labels(spec, options)
   Array(spec["labels"]).flat_map do |label|
