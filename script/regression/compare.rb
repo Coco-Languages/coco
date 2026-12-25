@@ -17,6 +17,8 @@
 #   inventadas, gratis, para probar el script (los aciertos y los tiempos no significan nada).
 # - BUDGET=1.05 es un tope en dólares: al llegar no empieza más llamadas (las que faltan salen como error "sin
 #   presupuesto") y se puede pasar solo por las que ya iban en camino.
+# - RESUME=20261225-1008 toma las respuestas buenas de esa corrida y solo pide las que faltan (con los mismos
+#   MODELS, casos y REPEAT). El gasto y el tope cuentan solo lo nuevo.
 # - REPEAT=3 corre cada caso 3 veces (para ver si un acierto es suerte): la tabla dice cuántas
 #   palabras salieron bien 3 de 3, 2 de 3, 1 de 3 y 0 de 3.
 # - ONLY=fristalero,chamba corre solo esos casos; SET=dificiles o SET=sentidos, los marcados así en
@@ -138,6 +140,12 @@ ICON = { "ok" => "✅", "unknown" => "🤷", "wrong" => "❌", "error" => "💥"
 results = MODELS.to_h { |model| [ model, Concurrent::Hash.new ] }
 BUDGET = ENV["BUDGET"]&.to_f
 spent = Concurrent::AtomicReference.new(0.0)
+if (stamp = ENV["RESUME"].presence)
+  before = JSON.parse(File.read(Rails.root.join("../coco-hq/scripts/shakedown-out/compare-#{stamp}#{'-clave' if BLIND}.json")))
+  keys = cases.map(&key)
+  before.slice(*MODELS).each { |model, rows| rows.slice(*keys).each { |k, row| results[model][k] = row unless row["outcome"] == "error" } }
+  puts "De #{stamp}: #{results.values.sum(&:size)} respuestas. Faltan #{MODELS.size * cases.size - results.values.sum(&:size)}."
+end
 # el modelo y el prompt van por ENV (AiDictionary los lee en cada llamada), así que cada grupo corre aparte;
 # los órdenes de un mismo grupo van mezclados, para que la hora no favorezca a ninguno
 MODELS.group_by { |m| base_of(m) }.each_with_index do |(name_and_prompt, group), index|
@@ -153,7 +161,7 @@ MODELS.group_by { |m| base_of(m) }.each_with_index do |(name_and_prompt, group),
   end
   puts "\n== #{BLIND ? "grupo #{index + 1}" : group.join(', ')}"
   queue = Queue.new
-  jobs = group.product(cases)
+  jobs = group.product(cases).reject { |model, spec| results[model][key.(spec)] }
   jobs.shuffle! if group.size > 1
   jobs.each { |job| queue << job }
   done = Concurrent::AtomicFixnum.new
