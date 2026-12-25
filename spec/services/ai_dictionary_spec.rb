@@ -16,6 +16,19 @@ RSpec.describe AiDictionary do
       expect(described_class.user_message(**search, mode_hint: "expression")).not_to include("field_languages:")
     end
 
+    it "en palabras de inglés o de español no va: el mensaje queda como antes" do
+      english = { word_or_phrase: "had", context_sentence: "I had my photograph taken.", target_language: "Inglés", native_language: "Español" }
+
+      expect(described_class.user_message(**english, mode_hint: "meaning")).to eq(<<~MESSAGE.chomp)
+        word_or_phrase: had
+        context_sentence: I had my photograph taken.
+        target_language: Inglés
+        native_language: Español
+        mode_hint: meaning
+      MESSAGE
+      expect(described_class.user_message(**search, target_language: "Español", native_language: "Francés")).not_to include("field_languages:")
+    end
+
     it "es lo que se le manda a la IA" do
       allow(Rails.env).to receive(:test?).and_return(false)
       allow(described_class).to receive(:api_key).and_return("key")
