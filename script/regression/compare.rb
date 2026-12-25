@@ -50,6 +50,11 @@ ONLY = ENV["ONLY"].to_s.split(",").map(&:strip)
 MAX_CALLS = 46
 THREADS = 4
 DRY = ENV["DRY_RUN"] == "1"
+if DRY
+  # sin clave la app contesta su respuesta enlatada y no pasa por el streaming; con esta sí, y no sale nada a la red
+  ENV["ANTHROPIC_API_KEY"] = "de-mentira"
+  abort "DRY_RUN es solo con modelos de Claude." unless MODELS.all? { |m| m.start_with?("claude") }
+end
 
 # "modelo[:esfuerzo][@prompt][#orden]"
 def order_of(model) = model.split("#")[1]
