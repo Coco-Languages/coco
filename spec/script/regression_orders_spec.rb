@@ -46,6 +46,40 @@ RSpec.describe Orders do
     expect(Orders::ALL["traduccion-interpretacion"].message_for(sent, search)).to eq(sent)
   end
 
+  describe "experimento 3 (B2 y B3)" do
+    let(:search) { { word_or_phrase: "cher", context_sentence: "C'est cher.", target_language: "Francés", native_language: "Español", mode_hint: "meaning" } }
+    let(:b) { Orders::ALL["traduccion-interpretacion"] }
+    let(:b2) { Orders::ALL["sentido-amplio"] }
+    let(:b3) { Orders::ALL["usos-primero"] }
+    let(:prompts) { [ b, b2, b3 ].map { |order| order.prompt_for(AiDictionary::SYSTEM_PROMPT, search) } }
+
+    it "B2 manda los mismos campos y el mismo mensaje que B: solo cambian las reglas, y no quedan las viejas" do
+      sent = AiDictionary.user_message(**search)
+      expect(b2.schema).to eq(b.schema)
+      expect(b2.message_for(sent, search)).to eq(b.message_for(sent, search))
+      expect(prompts[1]).to include("AS BROAD AS IT STAYS PRECISE")
+      expect(prompts[1]).not_to match(/WHAT IT MEANS IS NOT|even close\s+or very common|tells this sense apart|meaning and no other/)
+      expect(prompts[1].size).to be < prompts[0].size
+    end
+
+    it "B3 es B2 más los usos relacionados, justo antes de la seña" do
+      expect(prompts[2].sub(Orders::RELATED_USES, "")).to eq(prompts[1])
+      keys = b3.schema[:properties].keys
+      expect(keys - [ :related_uses ]).to eq(b2.schema[:properties].keys)
+      expect(keys[keys.index(:related_uses) + 1]).to eq(:short_gloss)
+      expect(b3.message_for("x", search)).to eq("x\nsentence_meaning and related_uses are written in French.")
+    end
+
+    it "los casos nuevos no salen en ningún otro lado: ni palabra ni lema" do
+      read = ->(file) { YAML.load_file(Rails.root.join("script/regression/#{file}.yml")) }
+      fresh, seen = read.("cases_order").partition { |c| c["set"] == "amplio" }
+      names = ->(c) { [ c["word"], *Array(c["lemma"]) ].map(&:downcase) }
+      expect(fresh.flat_map(&names) & (seen + read.("cases")).flat_map(&names)).to be_empty
+      expect(fresh.filter_map { |c| c["pair"] }.tally.values).to all(eq(2))
+      expect(fresh.reject { |c| c["kind"] == "corriente" }).to all(satisfy { |c| c["covers"] || c["excludes"] })
+    end
+  end
+
   it "Offsets dice dónde termina cada valor, también a medias y con llaves y comillas en el texto" do
     json = '{"a": "l\"a} [", "b": [{"c": 1, "d": null}, {"c": 12}], "e": {}}'
     ends = Orders::Offsets.of(json)

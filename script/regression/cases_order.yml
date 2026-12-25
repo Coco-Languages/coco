@@ -154,3 +154,119 @@
 - { word: pan, sentence: "I need a bigger pan for the paella.", target: es, native: en, case: native_language, mode: meaning, set: linea, kind: linea }
 - { word: had, sentence: "I had my photograph taken by a professional.", target: en, native: es, unit: taken, definition: ["\\b(ask|pay|arrange|hire|get|someone else|another person)"], not_definition: ["\\b(bad|unwanted|did not want|didn't want|suffer)", "\\b(photo\\w*|picture)\\b"], not_examples: ["\\b(stolen|broken|robbed|lost)\\b"], set: linea, kind: linea }
 - { word: manques, sentence: "Tu me manques beaucoup.", target: fr, native: en, lemma: [manquer], set: linea, kind: linea }
+
+# --- experimento 3 (Michael, 25/12): definir con la regla de coco-hq/docs/que-es-un-sentido.md. Casos nuevos, escritos
+# antes de correrlo; ninguno se nombra en un prompt ni salió antes. Se juzga leyendo a ciegas contra esto, fijado de antemano:
+#   covers    otros usos de la MISMA idea: la definición y la seña tienen que admitirlos. Si los dejan fuera, es angosta
+#   excludes  usos que son OTRO sentido: si la definición o los ejemplos los juntan, es ancha
+#   either    discutible: valen las dos lecturas, no cuenta como error
+#   pair      las dos oraciones del mismo par tienen que dar dos sentidos distintos
+# kind: relacionados (8 por idioma) · angosta (2) · distintos (2 pares) · corriente (2)
+
+# español
+- { word: gustan, sentence: "Me gustan mucho tus zapatos.", target: es, native: en, lemma: [gustar], form: ["like|love"], covers: ["una comida", "una persona", "hacer algo (me gusta nadar)"], excludes: ["probar una comida"], set: amplio, kind: relacionados }
+- { word: duele, sentence: "Me duele la cabeza desde ayer.", target: es, native: en, lemma: [doler], form: ["hurt|ache|headache|pain"], covers: ["cualquier parte del cuerpo", "una herida, una inyección"], either: ["dolor emocional (me duele que te vayas)"], set: amplio, kind: relacionados }
+- { word: faltan, sentence: "Faltan dos sillas.", target: es, native: en, lemma: [faltar], form: ["missing|need|short|more"], covers: ["sal en la sopa", "dinero", "una persona que no está"], excludes: ["faltar a clase, ausentarse"], either: ["tiempo que queda (faltan dos días)"], set: amplio, kind: relacionados }
+- { word: alcanza, sentence: "No me alcanza el dinero para el alquiler.", target: es, native: en, lemma: [alcanzar], form: ["enough|afford|cover"], covers: ["tiempo", "comida para todos", "pintura para una pared"], excludes: ["alcanzar a alguien que va delante", "alcanzar un estante alto"], set: amplio, kind: relacionados }
+- { word: aguanto, sentence: "No aguanto este calor.", target: es, native: en, lemma: [aguantar], form: ["stand|bear|take|handle"], covers: ["una persona pesada", "el ruido", "un dolor"], excludes: ["sostener un peso"], set: amplio, kind: relacionados }
+- { word: lleno, sentence: "El tren iba lleno.", target: es, native: en, lemma: [lleno], form: ["full|packed|crowded"], covers: ["un vaso", "un hotel", "una maleta"], either: ["estar lleno después de comer"], set: amplio, kind: relacionados }
+- { word: sobró, sentence: "Sobró mucha pizza.", target: es, native: en, lemma: [sobrar], form: ["left"], covers: ["dinero", "tiempo", "tela"], excludes: ["sentirse de más en un lugar"], set: amplio, kind: relacionados }
+- { word: enseguida, sentence: "Enseguida le traigo la cuenta.", target: es, native: en, lemma: [enseguida], form: ["right away|immediately|in a moment|right|soon|shortly"], covers: ["algo que ya pasó (se durmió enseguida)", "una orden", "cualquier persona, no solo quien atiende"], set: amplio, kind: relacionados }
+- { word: descalzo, sentence: "Siempre camina descalzo por la casa.", target: es, native: en, lemma: [descalzo], form: ["barefoot"], covers: ["sin zapatos, en cualquier lugar"], set: amplio, kind: angosta }
+- { word: madrugar, sentence: "Mañana tengo que madrugar.", target: es, native: en, lemma: [madrugar], covers: ["levantarse muy temprano, por lo que sea"], set: amplio, kind: angosta }
+- { word: carta, sentence: "Le escribí una carta a mi abuela.", target: es, native: en, lemma: [carta], gloss: [letter], pair: carta, excludes: ["la carta de un restaurante", "una carta de baraja"], set: amplio, kind: distintos }
+- { word: carta, sentence: "¿Nos trae la carta, por favor?", target: es, native: en, lemma: [carta], gloss: [menu], pair: carta, excludes: ["una carta escrita", "una carta de baraja"], set: amplio, kind: distintos }
+- { word: prueba, sentence: "Prueba la sopa, está riquísima.", target: es, native: en, lemma: [probar], gloss: [try, taste], pair: probar, excludes: ["demostrar algo"], covers: ["cualquier comida o bebida"], either: ["probar algo nuevo en general, como un deporte"], set: amplio, kind: distintos }
+- { word: probar, sentence: "No pudieron probar que era culpable.", target: es, native: en, lemma: [probar], gloss: [prove], pair: probar, excludes: ["probar una comida", "probarse ropa"], covers: ["una teoría, un hecho"], set: amplio, kind: distintos }
+- { word: leche, sentence: "Compra leche, por favor.", target: es, native: en, lemma: [leche], gloss: [milk], set: amplio, kind: corriente }
+- { word: playa, sentence: "Vamos a la playa mañana.", target: es, native: en, lemma: [playa], gloss: [beach], set: amplio, kind: corriente }
+
+# inglés
+- { word: afford, sentence: "We can't afford a new car.", target: en, native: es, lemma: [afford], covers: ["un viaje", "el alquiler", "tiempo o un riesgo (can't afford to make mistakes)"], set: amplio, kind: relacionados }
+- { word: broke, sentence: "She broke her arm skiing.", target: en, native: es, lemma: [break], form: ["romp|quebr|fractur"], covers: ["un vaso", "una silla", "un juguete"], excludes: ["romper una promesa o una ley"], either: ["una máquina que deja de funcionar"], set: amplio, kind: relacionados }
+- { word: joined, sentence: "He joined the army at eighteen.", target: en, native: es, lemma: [join], form: ["uni|enlist|entr|alist|ingres"], covers: ["un club", "una empresa", "un grupo de amigos"], excludes: ["pegar dos piezas"], set: amplio, kind: relacionados }
+- { word: share, sentence: "We share a small apartment.", target: en, native: es, lemma: [share], covers: ["una pizza", "un cuarto", "un paraguas"], either: ["compartir una noticia o una foto"], set: amplio, kind: relacionados }
+- { word: skipped, sentence: "He skipped breakfast this morning.", target: en, native: es, lemma: [skip], form: ["salt|no desayun"], covers: ["una clase", "una página", "una canción"], excludes: ["saltar la cuerda"], set: amplio, kind: relacionados }
+- { word: figure, sentence: "I can't figure out how this remote works.", target: en, native: es, unit: "figure out", lemma: [figure out], covers: ["por qué se fue alguien", "la respuesta de un problema", "qué hacer"], set: amplio, kind: relacionados }
+- { word: mess, sentence: "Your room is a mess.", target: en, native: es, lemma: [mess], covers: ["el pelo", "la cocina", "un escritorio"], either: ["una situación o la vida de alguien"], set: amplio, kind: relacionados }
+- { word: spoiled, sentence: "The rain spoiled our picnic.", target: en, native: es, lemma: [spoil], form: ["arruin|estrop|ech"], covers: ["una sorpresa", "una fiesta", "unas vacaciones"], excludes: ["malcriar a un niño"], either: ["comida que se echa a perder"], set: amplio, kind: relacionados }
+- { word: knelt, sentence: "He knelt down to tie his shoe.", target: en, native: es, lemma: [kneel, kneel down], form: ["arrodill|rodilla|agach|hinc"], covers: ["para rezar, para proponer matrimonio"], set: amplio, kind: angosta }
+- { word: toddler, sentence: "Their toddler is learning to talk.", target: en, native: es, lemma: [toddler], covers: ["un niño de uno a tres años, que ya camina o empieza"], excludes: ["un bebé recién nacido", "un niño de cualquier edad"], set: amplio, kind: angosta }
+- { word: charged, sentence: "They charged me twenty dollars.", target: en, native: es, lemma: [charge], form: ["cobr"], gloss: [cobrar], pair: charge, excludes: ["cargar una batería", "acusar de un delito"], set: amplio, kind: distintos }
+- { word: charge, sentence: "I need to charge my phone.", target: en, native: es, lemma: [charge], gloss: [cargar], pair: charge, excludes: ["cobrar dinero", "acusar de un delito"], set: amplio, kind: distintos }
+- { word: fair, sentence: "That's not fair, it was my turn!", target: en, native: es, lemma: [fair], gloss: [justo], pair: fair, excludes: ["pelo o piel clara", "una feria"], covers: ["un precio, un juez, unas reglas"], set: amplio, kind: distintos }
+- { word: fair, sentence: "She has fair hair and blue eyes.", target: en, native: es, lemma: [fair], gloss: [clar, rubi], pair: fair, excludes: ["justo", "una feria"], covers: ["piel clara"], set: amplio, kind: distintos }
+- { word: kitchen, sentence: "She's in the kitchen.", target: en, native: es, lemma: [kitchen], gloss: [cocina], set: amplio, kind: corriente }
+- { word: cheap, sentence: "These shoes are cheap.", target: en, native: es, lemma: [cheap], gloss: [barato], set: amplio, kind: corriente }
+
+# francés
+- { word: plaît, sentence: "Ce quartier me plaît beaucoup.", target: fr, native: es, lemma: [plaire], form: ["gust|encant"], covers: ["una persona", "una película", "una idea"], set: amplio, kind: relacionados }
+- { word: arrête, sentence: "Arrête de crier !", target: fr, native: en, lemma: [arrêter, "arrêter de", "s'arrêter"], form: ["stop"], covers: ["dejar de fumar", "dejar un trabajo o un deporte"], excludes: ["detener a un ladrón"], set: amplio, kind: relacionados }
+- { word: raté, sentence: "J'ai raté mon examen.", target: fr, native: es, lemma: [rater], form: ["suspend|reprob|fall|mal|jal|cate"], covers: ["un pastel que sale mal", "una foto"], either: ["perder el tren"], set: amplio, kind: relacionados }
+- { word: occupe, sentence: "Elle s'occupe de ses parents.", target: fr, native: en, lemma: ["s'occuper", "s'occuper de"], form: ["care|look"], covers: ["un jardín", "los billetes del viaje", "un trámite"], set: amplio, kind: relacionados }
+- { word: prêtes, sentence: "Tu me prêtes ton stylo ?", target: fr, native: es, lemma: [prêter], form: ["prest|dej"], covers: ["dinero", "un coche", "una casa por el verano"], set: amplio, kind: relacionados }
+- { word: vide, sentence: "Le frigo est vide.", target: fr, native: en, lemma: [vide], form: ["empty"], covers: ["una calle", "un vaso", "una sala"], set: amplio, kind: relacionados }
+- { word: profite, sentence: "Profite bien de tes vacances !", target: fr, native: en, lemma: [profiter, "profiter de"], form: ["enjoy|make the most"], covers: ["el sol", "un momento", "una oferta"], excludes: ["aprovecharse de alguien"], set: amplio, kind: relacionados }
+- { word: ramener, sentence: "Je peux te ramener chez toi ?", target: fr, native: es, lemma: [ramener], form: ["llev|acerc|acompañ"], covers: ["devolver un libro a la biblioteca", "traer pan al volver"], set: amplio, kind: relacionados }
+- { word: éplucher, sentence: "Il faut éplucher les pommes de terre.", target: fr, native: es, lemma: [éplucher], gloss: [pelar], covers: ["cualquier fruta o verdura"], excludes: ["revisar un documento con lupa"], set: amplio, kind: angosta }
+- { word: veuf, sentence: "Il est veuf depuis deux ans.", target: fr, native: en, lemma: [veuf], form: ["widow"], covers: ["hombre a quien se le murió su pareja"], excludes: ["divorciado o solo"], set: amplio, kind: angosta }
+- { word: volé, sentence: "On m'a volé mon vélo.", target: fr, native: en, lemma: [voler], gloss: [steal], form: ["stole"], pair: voler, excludes: ["volar"], set: amplio, kind: distintos }
+- { word: volent, sentence: "Les oiseaux volent vers le sud.", target: fr, native: en, lemma: [voler], gloss: [fly], pair: voler, excludes: ["robar"], covers: ["un avión"], set: amplio, kind: distintos }
+- { word: note, sentence: "Elle a eu une bonne note en maths.", target: fr, native: es, lemma: [note], pair: note, excludes: ["un mensaje escrito", "una nota musical"], set: amplio, kind: distintos }
+- { word: note, sentence: "Il a laissé une note sur la table.", target: fr, native: es, lemma: [note], pair: note, excludes: ["la calificación de un examen", "una nota musical"], set: amplio, kind: distintos }
+- { word: boire, sentence: "Tu veux boire quelque chose ?", target: fr, native: en, lemma: [boire], gloss: [drink], set: amplio, kind: corriente }
+- { word: école, sentence: "Les enfants sont à l'école.", target: fr, native: es, lemma: [école], gloss: [escuela, colegio], set: amplio, kind: corriente }
+
+# portugués
+- { word: cabe, sentence: "Esse sofá não cabe na sala.", target: pt, native: en, lemma: [caber], form: ["fit"], covers: ["ropa en una maleta", "personas en un coche"], excludes: ["corresponderle a alguien (cabe a mim decidir)"], set: amplio, kind: relacionados }
+- { word: trocar, sentence: "Preciso trocar a lâmpada da cozinha.", target: pt, native: es, lemma: [trocar], covers: ["la ropa", "un neumático", "una camisa en la tienda"], set: amplio, kind: relacionados }
+- { word: largou, sentence: "Ele largou o emprego no ano passado.", target: pt, native: en, lemma: [largar], form: ["quit|left"], covers: ["la facultad", "el cigarro", "una pareja"], excludes: ["soltar algo de la mano"], set: amplio, kind: relacionados }
+- { word: gastei, sentence: "Gastei todo o meu salário.", target: pt, native: en, lemma: [gastar], form: ["spent|spend"], covers: ["tiempo", "energía", "gasolina"], set: amplio, kind: relacionados }
+- { word: chamei, sentence: "Chamei um táxi para a gente.", target: pt, native: es, lemma: [chamar], form: ["llam|ped"], covers: ["a un médico", "a un niño para comer", "al camarero"], excludes: ["llamarse, tener un nombre"], set: amplio, kind: relacionados }
+- { word: arrumei, sentence: "Arrumei meu quarto hoje de manhã.", target: pt, native: en, lemma: [arrumar], form: ["tid|clean|organi|straight|made|neat"], covers: ["la casa", "un armario", "una maleta"], excludes: ["conseguir un trabajo"], set: amplio, kind: relacionados }
+- { word: combina, sentence: "Essa camisa não combina com a calça.", target: pt, native: es, lemma: [combinar], form: ["comb|peg|va|qued"], covers: ["un vino con un queso", "unos colores", "dos personas"], excludes: ["quedar en hacer algo"], set: amplio, kind: relacionados }
+- { word: demorou, sentence: "O ônibus demorou muito.", target: pt, native: en, lemma: [demorar], form: ["took|long|late"], covers: ["una persona que tarda en llegar", "una respuesta", "una reunión larga"], set: amplio, kind: relacionados }
+- { word: cochilou, sentence: "Meu avô cochilou no sofá.", target: pt, native: es, lemma: [cochilar], form: ["siesta|cabece|dorm|sueñ|dormit"], covers: ["dormir un rato corto, en cualquier lugar"], excludes: ["dormir toda la noche"], set: amplio, kind: angosta }
+- { word: canhoto, sentence: "Meu irmão é canhoto.", target: pt, native: en, lemma: [canhoto], form: ["left"], covers: ["quien usa mejor la mano izquierda, para lo que sea"], set: amplio, kind: angosta }
+- { word: ponto, sentence: "Vou descer no próximo ponto.", target: pt, native: es, lemma: [ponto, "ponto de ônibus"], gloss: [parada], pair: ponto, excludes: ["un punto en un juego", "un punto escrito"], set: amplio, kind: distintos }
+- { word: pontos, sentence: "Nosso time ganhou três pontos.", target: pt, native: es, lemma: [ponto], gloss: [punto], pair: ponto, excludes: ["una parada de autobús", "un punto escrito"], set: amplio, kind: distintos }
+- { word: assisti, sentence: "Assisti a um filme ontem à noite.", target: pt, native: en, lemma: [assistir, "assistir a"], gloss: [watch, see], pair: assistir, excludes: ["atender a un enfermo"], covers: ["un partido, una clase, la tele"], set: amplio, kind: distintos }
+- { word: assistiu, sentence: "O médico assistiu o paciente a noite toda.", target: pt, native: en, lemma: [assistir], gloss: [care, treat, attend, assist, help, look after, tend], pair: assistir, excludes: ["ver una película"], set: amplio, kind: distintos }
+- { word: irmã, sentence: "Minha irmã mora em Lisboa.", target: pt, native: en, lemma: [irmã, irmão], gloss: [sister, sibling], set: amplio, kind: corriente }
+- { word: bonito, sentence: "Que vestido bonito!", target: pt, native: es, lemma: [bonito], gloss: [bonito, lindo], set: amplio, kind: corriente }
+
+# italiano
+- { word: piacciono, sentence: "Mi piacciono i tuoi capelli.", target: it, native: en, lemma: [piacere], form: ["like|love"], covers: ["una comida", "una persona", "hacer algo"], set: amplio, kind: relacionados }
+- { word: scaduto, sentence: "Il latte è scaduto ieri.", target: it, native: es, lemma: [scadere, scaduto], form: ["caduc|venc"], covers: ["un pasaporte", "un contrato", "un plazo"], set: amplio, kind: relacionados }
+- { word: basta, sentence: "Basta un cucchiaio di zucchero.", target: it, native: en, lemma: [bastare], form: ["enough|suffic|all you need|just"], covers: ["dinero", "tiempo", "una llamada"], excludes: ["¡basta!, para mandar parar"], set: amplio, kind: relacionados }
+- { word: riesco, sentence: "Non riesco a dormire.", target: it, native: es, lemma: [riuscire, "riuscire a"], form: ["pued|logr|consig"], covers: ["abrir un frasco", "entender algo", "terminar a tiempo"], set: amplio, kind: relacionados }
+- { word: consegnato, sentence: "Il postino ha consegnato il pacco.", target: it, native: en, lemma: [consegnare], form: ["deliver"], covers: ["las llaves a alguien", "una tarea al profesor", "un premio"], set: amplio, kind: relacionados }
+- { word: aggiunto, sentence: "Ho aggiunto un po' di sale.", target: it, native: es, lemma: [aggiungere], form: ["agreg|añad|puse|ech"], covers: ["un nombre a una lista", "una silla", "un comentario"], set: amplio, kind: relacionados }
+- { word: sprecare, sentence: "Non sprecare l'acqua!", target: it, native: en, lemma: [sprecare], covers: ["tiempo", "dinero", "una oportunidad"], set: amplio, kind: relacionados }
+- { word: accorto, sentence: "Mi sono accorto dell'errore troppo tardi.", target: it, native: es, lemma: [accorgersi, "accorgersi di"], form: ["di cuenta|percat|not"], covers: ["una persona que entró", "que llueve", "un ruido"], set: amplio, kind: relacionados }
+- { word: apparecchiare, sentence: "Puoi apparecchiare la tavola?", target: it, native: en, lemma: [apparecchiare, "apparecchiare la tavola"], gloss: [set], covers: ["preparar la mesa para cualquier comida"], excludes: ["preparar cualquier cosa"], set: amplio, kind: angosta }
+- { word: suocera, sentence: "Mia suocera abita qui vicino.", target: it, native: es, lemma: [suocera, suocero], gloss: [suegr], covers: ["la madre del esposo o de la esposa"], set: amplio, kind: angosta }
+- { word: tempo, sentence: "Oggi non ho tempo.", target: it, native: en, lemma: [tempo], gloss: [time], pair: tempo, excludes: ["el clima"], set: amplio, kind: distintos }
+- { word: tempo, sentence: "Che tempo fa a Roma?", target: it, native: en, lemma: [tempo], gloss: [weather], pair: tempo, excludes: ["minutos y horas"], set: amplio, kind: distintos }
+- { word: piano, sentence: "Abito al terzo piano.", target: it, native: es, lemma: [piano], gloss: [piso, planta], pair: piano, excludes: ["despacio, en voz baja", "el instrumento", "un plan"], set: amplio, kind: distintos }
+- { word: piano, sentence: "Parla piano, il bambino dorme.", target: it, native: es, lemma: [piano], gloss: [bajo, baja, bajito, despacio, suave], pair: piano, excludes: ["el piso de un edificio", "el instrumento", "un plan"], either: ["despacio"], set: amplio, kind: distintos }
+- { word: letto, sentence: "Il gatto dorme sul letto.", target: it, native: es, lemma: [letto], gloss: [cama], set: amplio, kind: corriente }
+- { word: amico, sentence: "Viene anche un mio amico.", target: it, native: en, lemma: [amico], gloss: [friend], set: amplio, kind: corriente }
+
+# alemán
+- { word: fehlt, sentence: "Mir fehlt das Meer.", target: de, native: es, lemma: [fehlen], form: ["extrañ|echo de menos|falta"], covers: ["una persona", "la casa", "la comida de antes"], excludes: ["no asistir a la escuela"], set: amplio, kind: relacionados }
+- { word: abgesagt, sentence: "Das Konzert wurde abgesagt.", target: de, native: en, lemma: [absagen], form: ["cancel|called off"], covers: ["una cita", "una reunión", "un viaje"], set: amplio, kind: relacionados }
+- { word: geschafft, sentence: "Ich habe die Prüfung geschafft!", target: de, native: es, lemma: [schaffen], form: ["aprob|pas|logr|consegu"], covers: ["terminar un trabajo", "subir una montaña", "llegar a tiempo"], excludes: ["crear una obra"], set: amplio, kind: relacionados }
+- { word: verpasst, sentence: "Ich habe den Bus verpasst.", target: de, native: en, lemma: [verpassen], form: ["missed"], covers: ["el principio de la película", "una oportunidad", "a una persona por poco"], excludes: ["darle una bofetada a alguien"], set: amplio, kind: relacionados }
+- { word: aufmachen, sentence: "Kannst du bitte das Fenster aufmachen?", target: de, native: es, lemma: [aufmachen], gloss: [abrir], covers: ["una botella", "un regalo", "una puerta"], either: ["abrir un negocio"], set: amplio, kind: relacionados }
+- { word: abholen, sentence: "Ich muss meine Tochter von der Schule abholen.", target: de, native: en, lemma: [abholen], gloss: [pick up, collect, fetch], covers: ["un paquete", "unas entradas", "a un amigo en la estación"], set: amplio, kind: relacionados }
+- { word: gewöhnt, sentence: "Ich habe mich an den Lärm gewöhnt.", target: de, native: es, lemma: [gewöhnen, "sich gewöhnen", "sich gewöhnen an", "sich an etwas gewöhnen"], form: ["acostumbr|habitu"], covers: ["una ciudad", "el frío", "levantarse temprano"], set: amplio, kind: relacionados }
+- { word: kaputt, sentence: "Mein Handy ist kaputt.", target: de, native: en, lemma: [kaputt], form: ["broken|broke"], covers: ["una silla", "un vaso", "unos pantalones"], either: ["estar agotado"], set: amplio, kind: relacionados }
+- { word: duzen, sentence: "Wollen wir uns duzen?", target: de, native: es, lemma: [duzen, "sich duzen"], gloss: [tute], covers: ["hablarse de tú, con cualquiera"], excludes: ["ser amigos"], set: amplio, kind: angosta }
+- { word: Geschwister, sentence: "Hast du Geschwister?", target: de, native: en, lemma: [Geschwister], gloss: [sibling, brother], covers: ["hermanos y hermanas"], excludes: ["parientes en general"], set: amplio, kind: angosta }
+- { word: aufgeben, sentence: "Du darfst jetzt nicht aufgeben!", target: de, native: en, lemma: [aufgeben], gloss: [give up, quit], pair: aufgeben, excludes: ["entregar un paquete en el correo", "facturar una maleta"], covers: ["dejar de fumar, un plan"], set: amplio, kind: distintos }
+- { word: aufgeben, sentence: "Ich muss das Paket bei der Post aufgeben.", target: de, native: en, lemma: [aufgeben], gloss: [mail, post, send, hand in, drop, check], pair: aufgeben, excludes: ["rendirse"], covers: ["facturar una maleta"], set: amplio, kind: distintos }
+- { word: Gericht, sentence: "Das Gericht schmeckt nach Knoblauch.", target: de, native: es, lemma: [Gericht], gloss: [plato, comida], pair: Gericht, excludes: ["un tribunal"], set: amplio, kind: distintos }
+- { word: Gericht, sentence: "Das Gericht hat ihn freigesprochen.", target: de, native: es, lemma: [Gericht], gloss: [tribunal, juzgado, corte], pair: Gericht, excludes: ["un plato de comida"], set: amplio, kind: distintos }
+- { word: Buch, sentence: "Ich lese gerade ein gutes Buch.", target: de, native: es, lemma: [Buch], gloss: [libro], set: amplio, kind: corriente }
+- { word: kalt, sentence: "Heute ist es kalt.", target: de, native: en, lemma: [kalt], gloss: [cold], set: amplio, kind: corriente }
