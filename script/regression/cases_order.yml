@@ -56,3 +56,32 @@
 - { word: ich drücke dir die Daumen, sentence: "Ich drücke dir die Daumen für morgen!", target: es, native: de, case: native_language, options: [suerte, dedos], not_options: [pulgar], set: opciones, kind: idiomas }
 - { word: in bocca al lupo, sentence: "In bocca al lupo per l'esame!", target: en, native: it, case: native_language, options: [good luck, break a leg, fingers crossed], not_options: [wolf], set: opciones, kind: idiomas }
 - { word: que saudade, sentence: "Que saudade de você!", target: en, native: pt, case: native_language, options: [miss you, missed you], set: opciones, kind: idiomas }
+
+# --- controles: vocabulario de todos los días (Michael, 25/12). Lo difícil no puede mejorar a costa de esto ---
+- { word: mesa, sentence: "Pon los platos en la mesa.", target: es, native: en, lemma: [mesa], gloss: [table], set: controles, kind: corriente }
+- { word: cansado, sentence: "Estoy muy cansado hoy.", target: es, native: en, lemma: [cansado], gloss: [tired], set: controles, kind: corriente }
+- { word: comprar, target: es, native: en, lemma: [comprar], gloss: [buy], set: controles, kind: corriente }
+- { word: window, sentence: "Can you open the window?", target: en, native: es, lemma: [window], gloss: [ventana], set: controles, kind: corriente }
+- { word: buy, sentence: "I need to buy some bread.", target: en, native: es, lemma: [buy], gloss: [comprar], set: controles, kind: corriente }
+- { word: happy, target: en, native: es, lemma: [happy], gloss: [feliz, content, alegre], set: controles, kind: corriente }
+- { word: chien, sentence: "Le chien dort dans le jardin.", target: fr, native: en, lemma: [chien], gloss: [dog], set: controles, kind: corriente }
+- { word: manger, sentence: "On va manger à midi.", target: fr, native: en, lemma: [manger], gloss: [eat], set: controles, kind: corriente }
+- { word: acqua, sentence: "Vorrei un bicchiere d'acqua.", target: it, native: es, lemma: [acqua], gloss: [agua], set: controles, kind: corriente }
+- { word: chuva, sentence: "Gosto do barulho da chuva.", target: pt, native: es, lemma: [chuva], gloss: [lluvia], set: controles, kind: corriente }
+- { word: klein, sentence: "Das Zimmer ist klein, aber schön.", target: de, native: en, lemma: [klein], gloss: [small, little], set: controles, kind: corriente }
+- { word: schlafen, target: de, native: es, lemma: [schlafen], gloss: [dormir], set: controles, kind: corriente }
+- { word: dog, sentence: "My dog is asleep.", target: es, native: en, case: native_language, options: [perr], set: controles, kind: corriente }
+- { word: tired, sentence: "I'm tired today.", target: es, native: en, case: native_language, options: [cansad], set: controles, kind: corriente }
+- { word: la cocina, sentence: "La cocina es muy pequeña.", target: fr, native: es, case: native_language, options: [cuisine], set: controles, kind: corriente }
+
+# --- ambiguas: la oración no decide (Michael, 25/12) ---
+# Vale cualquiera de las lecturas, sin mezclarlas. `senses`: a cuál se fue, según la seña; la tabla cuenta cuántas
+# veces cada una, porque la acepción se guarda y se reusa
+- { word: duck, sentence: "I saw her duck.", target: en, native: es, senses: { pato: "pat[oa]", agacharse: "agach|esquiv" }, set: ambiguas, kind: ambigua }
+- { word: light, sentence: "She was wearing a light jacket.", target: en, native: es, senses: { ligera: "liger|livian|fin[ao]|delgad", clara: "clar" }, set: ambiguas, kind: ambigua }
+- { word: banco, sentence: "Nos vemos en el banco.", target: es, native: en, lemma: [banco], senses: { bank: "\\bbank", bench: "bench" }, set: ambiguas, kind: ambigua }
+- { word: muñeca, sentence: "Se le rompió la muñeca.", target: es, native: en, lemma: [muñeca], senses: { wrist: "wrist", doll: "doll" }, set: ambiguas, kind: ambigua }
+- { word: avocat, sentence: "L'avocat n'était pas bon.", target: fr, native: es, lemma: [avocat], senses: { abogado: "abogad", aguacate: "aguacate|palta" }, set: ambiguas, kind: ambigua }
+- { word: pesca, sentence: "Mi piace la pesca.", target: it, native: es, lemma: [pesca], senses: { pesca: "pesca", durazno: "durazno|melocot" }, set: ambiguas, kind: ambigua }
+- { word: Schloss, sentence: "Das Schloss ist sehr alt.", target: de, native: en, lemma: [schloss], senses: { castle: "castle|palace", lock: "\\block" }, set: ambiguas, kind: ambigua }
+- { word: manga, sentence: "Não gosto desta manga.", target: pt, native: en, lemma: [manga], senses: { mango: "mango", sleeve: "sleeve" }, set: ambiguas, kind: ambigua }
