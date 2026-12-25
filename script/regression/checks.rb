@@ -18,7 +18,7 @@ def check(spec, data, word)
   # una respuesta en idioma meta no trae opciones de "¿cómo digo?" (que no se mezclen los dos casos)
   problems << "trae opciones de «¿cómo digo?»" if Array(data["translation_options"]).any?
 
-  lemma = data["lemma"].to_s.downcase
+  lemma = DictionaryLookup.normalized_term(data["lemma"]).downcase # "¿qué onda?" = "qué onda", como en la app
   problems << "lema #{lemma.inspect}" if spec["lemma"] && spec["lemma"].none? { |l| l.casecmp?(lemma) }
   unit = data["analyzed_unit"].to_s.downcase
   problems << "unidad #{unit.inspect}" if spec["unit"] && !unit.include?(spec["unit"].downcase)

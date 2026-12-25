@@ -24,6 +24,12 @@ RSpec.describe "script/regression/checks" do
     expect(wrong_language("sentir medo de repente por algo inesperado", "pt", "es")).to be_nil
   end
 
+  it "compara el lema sin los signos de los extremos" do
+    data = answer(hint: "qui coûte beaucoup d'argent").merge("lemma" => "¿Cher?")
+    expect(check(spec.merge("lemma" => [ "cher" ]), data, "cher")).to be_empty
+    expect(check(spec.merge("lemma" => [ "chère" ]), data, "cher")).to eq([ 'lema "cher"' ])
+  end
+
   it "cada idioma que se ofrece tiene su lista de palabras y su nombre en inglés" do
     expect(COMMON_WORDS.keys).to match_array(Language::OFFERED.keys)
     expect(Language::ENGLISH_NAMES.keys).to eq(Language::OFFERED.keys)
