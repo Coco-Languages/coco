@@ -1,7 +1,7 @@
 # bin/regression: los casos de script/regression/cases.yml contra la IA de verdad (AiDictionary.lookup,
 # no escribe en la base), comparados con su respuesta esperada y con la corrida anterior.
 # Corre antes de mergear cualquier cambio de prompt o modelo (coco-hq/decisions.md: sin preguntar
-# mientras cueste < $1; 59 llamadas completas ≈ $0.60). Sale con 1 si algún caso falla.
+# mientras cueste < $1; 60 llamadas completas ≈ $0.60). Sale con 1 si algún caso falla.
 # Salida: tabla en pantalla + tmp/regression/<fecha>.md; tmp/regression/last.json es la anterior.
 require "yaml"
 require_relative "checks"

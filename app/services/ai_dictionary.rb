@@ -133,8 +133,11 @@ class AiDictionary
        Two uses are two senses when a learner would understand them as different
        ideas: "draw" (make a picture) and "draw" (attract: "draw a crowd").
        They are ONE sense when only the subject, the object or the grammar changes:
-       "draw" said of a map, a face or a child's doodle. Don't narrow the definition to
-       the things this sentence happens to mention.
+       "draw" said of a map, a face or a child's doodle. But making something happen and
+       having it happen to you are two senses, even with the same words: "hacerse" in
+       "se hizo un tatuaje" (asked someone for it) and in "se hizo daño" (it happened to
+       them). Keep the one in this sentence, and no examples of the other.
+       Don't narrow the definition to the things this sentence happens to mention.
        WHAT IT MEANS IS NOT HOW IT IS OFTEN USED. The disambiguator and
        primary_meaning say only what is true every time this sense is used. What is
        merely common around it (it usually goes with bad news, it is mostly said of
@@ -278,7 +281,9 @@ class AiDictionary
           sees only this and must come up with the term. So say what the LEMMA means,
           from the point of view of its subject, not what happens in this sentence:
           for "ignore" in "she was ignored all night", "pay no attention to someone",
-          not "nobody talks to you".
+          not "nobody talks to you". Leave out good or bad unless every use of this
+          sense is one or the other: for "cause", "make something happen", never
+          "make something bad happen", even if this sentence is about something bad.
        b) translation: ONLY the equivalent in the other language: term in target =>
           its very short translation into native; third language / unrecognizable =>
           a very short note.
