@@ -51,9 +51,10 @@ class SearchStreamsController < ApplicationController
   private
 
   def show_failure
-    # con la cabeza ya en pantalla el buscador está plegado: se vuelve a abrir para avisar ahí, con la
-    # oración y el contenido de donde venía (@from_content), para reintentar
-    if @head_shown
+    # con la cabeza ya en pantalla, o en una búsqueda que arrancó sola (reemplazar: searches/_pending), el
+    # buscador está plegado: se vuelve a abrir para avisar ahí, con la oración y el contenido de donde
+    # venía (@from_content), para reintentar
+    if @head_shown || params[:reemplazar].present?
       load_home
       write(helpers.turbo_stream.replace("search-page", render_to_string(template: "searches/new", formats: :html, layout: false)))
     end

@@ -1,0 +1,19 @@
+<%# Una palabra tocada en Consumir, una opción de "¿cómo digo?" o el Atajo (?word=&go=1): en vez del
+    buscador abierto y buscando, ya el esqueleto de la página del término (Michael, 25/12/2026: "debería ir
+    directo al diccionario"). El buscador va plegado en su barra, como en searches/_head y terms/show, y
+    search_controller.js lo envía solo al cargar; la cabeza reemplaza todo el #search-page al llegar, así
+    que nada brinca: la barra, tu oración y la palabra quedan donde estaban. Si la IA falla,
+    SearchStreamsController vuelve a pintar el inicio con el buscador abierto para reintentar. %>
+<div class="aidict-page" id="search-page">
+  <details class="aidict-newsearch" data-controller="newsearch" data-action="toggle->newsearch#focus">
+    <summary class="aidict-newsearch-bar"><%= t("terms.show.new_search") %></summary>
+    <%= render "searches/form", autofocus: false, context: @context, origin: true %>
+  </details>
+  <%= render "terms/your_sentence", sentence: @context.to_s.strip, searched: params[:word], stale: false %>
+  <div class="aidict-result">
+    <div class="aidict-result-top">
+      <div><span class="aidict-term"><%= params[:word].to_s.strip %></span></div>
+    </div>
+    <p class="aidict-notice aidict-nuance-coming" role="status"><%= t("searches.form.submitting") %></p>
+  </div>
+</div>
