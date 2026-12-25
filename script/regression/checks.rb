@@ -1,4 +1,11 @@
-# Lo que se espera de cada caso de cases.yml (lo usan run.rb y compare.rb).
+# Cómo se busca cada caso de cases.yml y lo que se espera de él (lo usan run.rb y compare.rb).
+
+# Los argumentos de AiDictionary.lookup, como los manda la app: siempre con su pestaña (mode_hint)
+def lookup_args(spec)
+  { word_or_phrase: spec["word"], context_sentence: spec["sentence"],
+    target_language: Language::OFFERED.fetch(spec["target"]), native_language: Language::OFFERED.fetch(spec["native"]),
+    mode_hint: spec["mode"] || (spec["case"] == "native_language" ? "expression" : "meaning") }
+end
 
 def check(spec, data, word)
   problems = []
@@ -28,7 +35,7 @@ end
 
 # Una sola acepción por entrada: la definición, la seña y los ejemplos (en el idioma meta) hablan de la
 # misma idea, la de la oración. Una regex no juzga si la definición es buena: atrapa las mezclas conocidas.
-# Lo demás se lee en -entradas.md (bin/compare).
+# Lo demás se lee a ciegas en -ciega.md (bin/compare).
 def check_one_sense(spec, data)
   target = data.dig("meaning", "target_language_version").to_h
   definition = target["primary_meaning"].to_s

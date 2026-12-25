@@ -135,6 +135,16 @@ class AiDictionary
        They are ONE sense when only the subject, the object or the grammar changes:
        "draw" said of a map, a face or a child's doodle. Don't narrow the definition to
        the things this sentence happens to mention.
+       WHAT IT MEANS IS NOT HOW IT IS OFTEN USED. The disambiguator and
+       primary_meaning say only what is true every time this sense is used. What is
+       merely common around it (it usually goes with bad news, it is mostly said of
+       food) is a tendency, not the meaning: leave it out, or mark it as one
+       ("often ..."), and never in the disambiguator. Test it with an ordinary
+       sentence where the tendency is missing: "cause" is mostly said of problems,
+       but "cause a smile" is the same sense, so it means "to make something happen",
+       not "to make something bad happen". When the judgement IS the meaning, keep
+       it: "brag" is always to talk about yourself with too much pride. Such a
+       tendency never makes two senses either.
        - primary_meaning: what the word means IN THIS SENSE, in general terms that
          work for any sentence using this sense, not only this one, and that explain
          the same idea as the disambiguator, no wider ("banco" in "me

@@ -12,7 +12,12 @@
 #   de main antes de coco#72 y main-20261225.txt el de antes de "una acepción por entrada", para medir un cambio de prompt contra el anterior en la misma corrida.
 # - REPEAT=3 corre cada caso 3 veces (para ver si un acierto es suerte): la tabla dice cuántas
 #   palabras salieron bien 3 de 3, 2 de 3, 1 de 3 y 0 de 3.
-# - ONLY=fristalero,chamba corre solo esos casos; SET=dificiles o SET=sentidos, los marcados así en cases.yml.
+# - ONLY=fristalero,chamba corre solo esos casos; SET=dificiles o SET=sentidos, los marcados así en
+#   cases.yml; SET=-sentidos, todos menos esos.
+# - BLIND=1, para juzgar la calidad a mano sin saber qué respuesta es de quién: la pantalla no dice cómo
+#   va cada una y sale <fecha>-ciega.md con todas las respuestas (todas las repeticiones), en orden al azar y sin
+#   modelo, prompt ni ✅/❌. Lo que lo revela lleva "clave" en el nombre: no se abre ni se sube a
+#   coco-hq hasta que las notas estén escritas y subidas.
 # - Cada fallo es "inventa" (respondió segura algo que no es) o "no sabe" (dijo que no la reconoce,
 #   unrecognizable): lo segundo es honesto, lo primero es el error caro.
 # - Cabeza = segundos hasta tener unidad, lema, gloss y banda (streaming, como la app); total = todo.
@@ -39,7 +44,10 @@ THREADS = 4
 
 cases = YAML.load_file(Rails.root.join("script/regression/cases.yml"))
 cases = cases.select { |c| ONLY.include?(c["word"]) } if ONLY.any?
-cases = cases.select { |c| c["set"] == ENV["SET"] } if ENV["SET"].present?
+if (set = ENV["SET"].presence)
+  cases = set.start_with?("-") ? cases.reject { |c| c["set"] == set.delete_prefix("-") } : cases.select { |c| c["set"] == set }
+end
+BLIND = ENV["BLIND"] == "1"
 REPEAT = ENV.fetch("REPEAT", "1").to_i.clamp(1, 5)
 cases = cases.flat_map { |c| (1..REPEAT).map { |i| c.merge("run" => i) } }
 calls = cases.size * MODELS.size
@@ -50,8 +58,7 @@ abort "Falta OPENAI_API_KEY." if MODELS.any? { |m| !m.start_with?("claude") } &&
 def claude?(model) = model.start_with?("claude")
 
 def lookup(model, spec)
-  args = { word_or_phrase: spec["word"], context_sentence: spec["sentence"],
-           target_language: Language::OFFERED.fetch(spec["target"]), native_language: Language::OFFERED.fetch(spec["native"]) }
+  args = lookup_args(spec)
   if claude?(model)
     AiDictionary.lookup(**args) { |_head| } # con bloque va en streaming: meta trae head_seconds
   else
@@ -106,7 +113,7 @@ results = MODELS.to_h do |model|
     ENV["AI_DICTIONARY_MODEL"] = name
     ENV["AI_DICTIONARY_EFFORT"] = effort
   end
-  puts "\n== #{model}"
+  puts "\n== #{BLIND ? "grupo #{MODELS.index(model) + 1} de #{MODELS.size}" : model}"
   queue = Queue.new
   cases.each { |c| queue << c }
   rows = Concurrent::Hash.new
@@ -122,7 +129,7 @@ results = MODELS.to_h do |model|
                                "head_seconds" => result.meta["head_seconds"], "reasoning" => reasoning_tokens(result.meta["usage"]),
                                "cost" => cost(model, result.meta["usage"]), "data" => result.data,
                                "gloss" => [ gloss["disambiguator"], gloss["translation"] ].compact_blank.join(" · ") }
-          puts "  #{ICON[verdict]} #{spec['word']} (#{result.meta['head_seconds']} / #{result.meta['seconds']} s)#{problems.empty? ? '' : " #{problems.join('; ')}"}"
+          puts BLIND ? "  · #{rows.size} de #{cases.size}" : "  #{ICON[verdict]} #{spec['word']} (#{result.meta['head_seconds']} / #{result.meta['seconds']} s)#{problems.empty? ? '' : " #{problems.join('; ')}"}"
         rescue StandardError => e
           rows[key.(spec)] = { "outcome" => "error", "problems" => [ "ERROR #{e.message.truncate(120)}" ], "gloss" => "" }
           puts "  💥 #{spec['word']}: #{e.message.truncate(120)}"
@@ -185,7 +192,8 @@ out = "# Comparación — #{Time.now.strftime('%Y-%m-%d %H:%M')}\n\n" \
 hq = Rails.root.join("../coco-hq/scripts/shakedown-out")
 dir = hq.directory? ? hq.realpath : Rails.root.join("tmp/regression")
 FileUtils.mkdir_p(dir)
-path = dir.join("compare-#{Time.now.strftime('%Y%m%d-%H%M')}.md")
+stamp = "compare-#{Time.now.strftime('%Y%m%d-%H%M')}"
+path = dir.join("#{stamp}#{'-clave' if BLIND}.md")
 File.write(path, out)
 File.write(path.sub_ext(".json"), JSON.pretty_generate(results)) # todo en crudo: segundos, costo, razonamiento y la respuesta entera
 
@@ -217,5 +225,31 @@ cases.select { |c| c["run"] == 1 }.each do |spec|
   MODELS.each { |m| r = results[m][key.(spec)]; entries << "- #{ICON[r['outcome']]} **#{m}**\n#{entry.(r['data'])}" }
 end
 File.write(path.sub(".md", "-entradas.md"), entries)
-puts "Entradas completas: #{path.sub('.md', '-entradas.md')}"
-puts "\n#{summary}\nDetalle: #{path}"
+
+# para juzgar a ciegas: cada caso con todas sus respuestas (modelos y repeticiones mezclados), los casos y las
+# respuestas en orden al azar. La clave dice qué letra es de qué modelo y corrida.
+if BLIND
+  blind = +"# Revisión a ciegas — #{Time.now.strftime('%Y-%m-%d %H:%M')}\n\n" \
+           "Cada caso trae todas sus respuestas en orden al azar. Notas por respuesta, antes de abrir la clave:\n\n" \
+           "1. **Una idea**: seña, traducción, definición y ejemplos hablan de la misma, la de la oración.\n" \
+           "2. **Significado, no costumbre**: la definición dice lo que siempre es cierto; lo frecuente va como tendencia o no va.\n" \
+           "3. **Seña**: sola, en el frente de una carta, lleva a la palabra.\n" \
+           "4. **Correcta y clara** para quien aprende.\n"
+  answer_key = {}
+  cases.group_by { |c| word_key.(c) }.values.shuffle.each.with_index(1) do |specs, number|
+    spec = specs.first
+    blind << "\n## #{number}. #{spec['word']} (#{spec['target']}) «#{spec['sentence']}»\n"
+    answers = specs.flat_map { |c| MODELS.map { |m| [ m, c["run"], results[m][key.(c)]["data"] ] } }.shuffle
+    answer_key[number] = answers.each_with_index.to_h do |(model, run, data), i|
+      letter = ("A".."Z").to_a.fetch(i)
+      blind << "\n### #{number}#{letter}\n\n#{entry.(data)}"
+      [ letter, { "model" => model, "run" => run } ]
+    end
+  end
+  File.write(dir.join("#{stamp}-ciega.md"), blind)
+  File.write(dir.join("#{stamp}-clave-letras.json"), JSON.pretty_generate(answer_key))
+  puts "\nPara juzgar: #{dir.join("#{stamp}-ciega.md")}\nNo abrir ni subir todavía: #{stamp}-clave*"
+else
+  puts "Entradas completas: #{path.sub('.md', '-entradas.md')}"
+  puts "\n#{summary}\nDetalle: #{path}"
+end

@@ -1,7 +1,7 @@
 # bin/regression: los casos de script/regression/cases.yml contra la IA de verdad (AiDictionary.lookup,
 # no escribe en la base), comparados con su respuesta esperada y con la corrida anterior.
 # Corre antes de mergear cualquier cambio de prompt o modelo (coco-hq/decisions.md: sin preguntar
-# mientras cueste < $1; 58 llamadas completas ≈ $0.60). Sale con 1 si algún caso falla.
+# mientras cueste < $1; 59 llamadas completas ≈ $0.60). Sale con 1 si algún caso falla.
 # Salida: tabla en pantalla + tmp/regression/<fecha>.md; tmp/regression/last.json es la anterior.
 require "yaml"
 require_relative "checks"
@@ -23,9 +23,7 @@ CASES.each do |spec|
   next if ONLY.any? && !ONLY.include?(spec["word"])
 
   print "#{spec['word']}… "
-  result = DRY ? AiDictionary.test_response(spec["word"]) : AiDictionary.lookup(word_or_phrase: spec["word"], context_sentence: spec["sentence"],
-                               target_language: Language::OFFERED.fetch(spec["target"]),
-                               native_language: Language::OFFERED.fetch(spec["native"]))
+  result = DRY ? AiDictionary.test_response(spec["word"]) : AiDictionary.lookup(**lookup_args(spec))
   usage = result.meta["usage"].to_h
   tokens["input"] += usage["input_tokens"].to_i
   tokens["output"] += usage["output_tokens"].to_i
