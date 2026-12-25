@@ -20,6 +20,8 @@ RSpec.describe "script/regression/checks" do
     expect(check(spec, answer(hint: "qui coûte beaucoup d'argent"), "cher")).to be_empty
     note = "Pour un Espagnol, 'que cuesta mucho dinero' se dit ainsi."
     expect(check(spec, answer(hint: "qui coûte beaucoup d'argent", note: note), "cher")).to be_empty
+    # casi todas las palabras son iguales en español (regresión del 25/12)
+    expect(wrong_language("sentir medo de repente por algo inesperado", "pt", "es")).to be_nil
   end
 
   it "cada idioma que se ofrece tiene su lista de palabras y su nombre en inglés" do

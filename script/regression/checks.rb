@@ -39,7 +39,7 @@ end
 # Cada texto en el idioma que le toca (a los nativos de español les llegaba en español la definición de una palabra
 # en francés). Cuenta las palabras muy comunes de cada idioma y avisa si gana el del otro lado, español o inglés, que
 # son los que se cuelan. Medido con textos ya calificados (coco-hq/scripts/detector_idioma): encuentra 153 de 157
-# malos con 2 falsas alarmas en 2721. La app no la usa: solo avisa aquí.
+# malos sin falsas alarmas en 2721 buenos. La app no la usa: solo avisa aquí.
 COMMON_WORDS = YAML.load_file(File.join(__dir__, "common_words.yml")).transform_values { |words| words.split.to_set }.freeze
 QUOTED = /«[^»]*»|“[^”]*”|"[^"]*"|(?<![[:alnum:]])'[^']+'(?![[:alnum:]])|‘[^’]*’/
 
