@@ -127,7 +127,7 @@ class SensePicker
     end
     content = "Searched: #{word}\nSentence: #{context}\nLearner's native language: #{native_language&.name || 'English'}" \
               "\n\nSenses:\n#{list.join("\n")}"
-    choose(PICK_SENSE_PROMPT, content, candidates.size, form: true)
+    choose(PICK_SENSE_PROMPT, content, candidates.size, form: true, languages: [ native_language&.name ].compact)
   end
 
   # Devuelve el índice (1..n) de la guardada que es la misma acepción que `sense`, o 0. Lanza si
@@ -163,7 +163,7 @@ class SensePicker
 
   # Devuelve [salida (Hash), usage]. form: true = el selector también traduce la forma buscada.
   # think: true = thinking adaptive (la fusión); si no, apagado (el selector: velocidad).
-  def self.choose(system, content, size, model_name: model, form: false, think: false)
+  def self.choose(system, content, size, model_name: model, form: false, think: false, languages: [])
     response = HTTParty.post(
       AiDictionary::API_URL,
       timeout: think ? DEDUPE_TIMEOUT : TIMEOUT,
@@ -188,6 +188,6 @@ class SensePicker
 
     parsed = JSON.parse(response.body)
     text = (parsed["content"] || []).find { |block| block["type"] == "text" }&.dig("text")
-    [ AiText.repair(JSON.parse(text.to_s)), parsed["usage"] ]
+    [ AiText.repair(JSON.parse(text.to_s), languages: languages), parsed["usage"] ]
   end
 end

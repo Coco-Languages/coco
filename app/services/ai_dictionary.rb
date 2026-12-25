@@ -534,6 +534,7 @@ class AiDictionary
       mode_hint: mode_hint
     }.compact.map { |k, v| "#{k}: #{v}" }.join("\n")
 
+    languages = [target_language, native_language].compact # para arreglar acentos rotos (AiText)
     effort = ENV['AI_DICTIONARY_EFFORT'].presence
     body = {
       model: model,
@@ -549,7 +550,7 @@ class AiDictionary
     attempts = 0
     begin
       attempts += 1
-      parsed = on_head ? post_streaming(body, on_head) : post(body)
+      parsed = on_head ? post_streaming(body, on_head, languages: languages) : post(body)
     rescue Net::OpenTimeout, Net::ReadTimeout => e
       retry if attempts < 2
       raise Error, "El AI Dictionary no respondió (#{e.class}, #{attempts} intentos)"
@@ -563,18 +564,18 @@ class AiDictionary
     raise Error, "Respuesta sin bloque de texto: #{parsed.to_json}" if text_block.nil?
 
     data = JSON.parse(text_block['text'])
-    garbled = AiText.garbled?(data)
     # en el orden en que se escribieron, antes de rank_options: cada cuánto la primera ya es exact
     option_fits = Array(data['translation_options']).filter_map { |op| op['fit'] }
     data, loose = rank_options(data)
+    repaired = AiText.repair(data, languages: languages)
     Result.new(
-      AiText.repair(data),
+      repaired,
       {
         # "¿cómo digo?": las opciones loose (al final, con ⚠️; rank_options), para /admin/busquedas
         'loose_options' => loose.presence,
         'option_fits' => option_fits.presence,
-        # el modelo escapó dos veces (AiText): se arregló, y /admin/busquedas lo marca
-        'repaired_text' => (true if garbled),
+        # el modelo escapó dos veces o rompió acentos (AiText): se arregló, y /admin/busquedas lo marca
+        'repaired_text' => (true if repaired != data),
         # el modelo lo reporta la respuesta, no la config: si algún día hay fallback, queremos el que respondió
         'model' => parsed['model'] || model,
         'stop_reason' => parsed['stop_reason'],
@@ -604,7 +605,7 @@ class AiDictionary
   # Streaming (SSE): junta el texto y arma un mensaje con la misma forma que el de #post. Los
   # bloques de thinking llegan antes que el texto y se ignoran: la cabeza sale cuando el modelo
   # empieza a escribir la respuesta.
-  def self.post_streaming(body, on_head)
+  def self.post_streaming(body, on_head, languages: [])
     started_at = Time.current
     message = { 'content' => [{ 'type' => 'text', 'text' => +'' }], 'usage' => {} }
     text = message['content'][0]['text']
@@ -635,14 +636,14 @@ class AiDictionary
 
           text << payload.dig('delta', 'text').to_s
           if head.nil?
-            next if (head = parse_head(text)).nil?
+            next if (head = parse_head(text, languages: languages)).nil?
 
             message['head_seconds'] = (Time.current - started_at).round(2)
             on_head.call(head) unless head['detected_case'] == 'native_language'
           end
           next unless head['detected_case'] == 'native_language'
 
-          written = partial_options(text).select { |option| option['fit'] == 'exact' }
+          written = partial_options(text, languages: languages).select { |option| option['fit'] == 'exact' }
           next if written == options || written.size < options.size
 
           options = written
@@ -681,12 +682,12 @@ class AiDictionary
 
   # La cabeza ya está completa cuando el modelo empieza la primera clave que no es de la cabeza:
   # lo anterior, cerrado con "}", es JSON válido. nil mientras no llegue.
-  def self.parse_head(text)
+  def self.parse_head(text, languages: [])
     cut = text =~ /,\s*"#{OUTPUT_SCHEMA[:properties].keys[HEAD_KEYS.size]}"\s*:/
     return nil if cut.nil?
 
     head = JSON.parse("#{text[0...cut]}}")
-    AiText.repair(head.slice(*HEAD_KEYS)) if HEAD_KEYS.all? { |key| head.key?(key) }
+    AiText.repair(head.slice(*HEAD_KEYS), languages: languages) if HEAD_KEYS.all? { |key| head.key?(key) }
   rescue JSON::ParserError
     nil
   end
@@ -697,7 +698,7 @@ class AiDictionary
   OPTION_OBJECT = /[\s,]*(\{(?:[^{}"]|"(?:[^"\\]|\\.)*+")*+\})/m
   AFTER_FIT = TRANSLATION_OPTION_SCHEMA[:properties].keys.then { |keys| keys[keys.index(:fit) + 1] }
 
-  def self.partial_options(text)
+  def self.partial_options(text, languages: [])
     rest = StringScanner.new(text)
     return [] unless rest.skip_until(/"translation_options"\s*:\s*\[/)
 
@@ -705,7 +706,7 @@ class AiDictionary
     options << rest[1] while rest.scan(OPTION_OBJECT)
     writing = rest.scan_until(/(?=,\s*"#{AFTER_FIT}"\s*:)/)
     options << "#{writing.sub(/\A[\s,]*/, '')}}" if writing
-    options.map { |option| AiText.repair(JSON.parse(option)) }
+    options.map { |option| AiText.repair(JSON.parse(option), languages: languages) }
   rescue JSON::ParserError
     []
   end
