@@ -161,7 +161,7 @@ MODELS.group_by { |m| base_of(m) }.each_with_index do |(name_and_prompt, group),
           # la forma copiada de la oración se oculta en la app (coco#112) y queda en meta: aquí cuenta
           data = result.meta["untranslated_form"] ? result.data.merge("form_translation" => result.meta["untranslated_form"]) : result.data
           problems = check(spec, data, spec["word"])
-          problems += check_copied_form(spec, data) if order_of(model)
+          problems += check_copied_form(spec, data) + check_languages(spec, data) if order_of(model)
           gloss = data["short_gloss"].to_h
           verdict = outcome(spec, data, problems)
           results[model][key.(spec)] = { "outcome" => verdict, "problems" => problems, "seconds" => result.meta["seconds"],
