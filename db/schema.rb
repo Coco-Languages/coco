@@ -94,10 +94,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_191950) do
     t.bigint "user_id", null: false
     t.bigint "language_id", null: false
     t.bigint "captured_term_id"
-    t.integer "card_type", null: false, comment: "0 definition, 1 term_translation, 2 phrase_translation, 3 custom (carta propia: la escribe el estudiante, sin entrada)"
+    t.integer "card_type", null: false, comment: "0 definition, 1 term_translation, 2 phrase_translation"
     t.text "front", null: false, comment: "Texto propio de la carta: no cambia si la acepción se fusiona o reescribe"
     t.text "back", null: false, comment: "Texto propio de la carta: no cambia si la acepción se fusiona o reescribe"
-    t.jsonb "extra", default: {}, null: false, comment: "Pista opcional ('hint'). En una carta propia también 'note' (la nota del dorso) y 'review' (cómo nació la carta: checked; si se revisó, ok, reason, suggested, chosen tuya|coco, draft = tu carta antes de la revisión, prompt_version, meta con modelo y segundos; siempre first_saved = la carta tal como se guardó la primera vez, que editarla no cambia)"
+    t.jsonb "extra", default: {}, null: false, comment: "Pista opcional ('hint') en el idioma nativo"
     t.datetime "next_action_date"
     t.datetime "last_action_date"
     t.integer "repetition_streak"
