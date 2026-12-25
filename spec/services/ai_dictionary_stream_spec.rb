@@ -19,6 +19,32 @@ RSpec.describe AiDictionary do
     end
   end
 
+  describe ".without_untranslated_form" do
+    def form(text, sentence) = described_class.without_untranslated_form({ "form_translation" => text }, sentence)["form_translation"]
+
+    it "vacía la forma copiada de la oración y deja las traducciones" do
+      expect(form("he had his car stolen", "He had his car stolen yesterday")).to eq("")
+      expect(form("le robaron el coche", "He had his car stolen yesterday")).to eq("le robaron el coche")
+      expect(form("hotel", "The hotel was full")).to eq("hotel") # se escribe igual en los dos
+      expect(form("", nil)).to eq("")
+      expect(described_class.without_untranslated_form({ "lemma" => "a" }, "a b")).to eq("lemma" => "a")
+    end
+
+    it "la oculta en la cabeza y en la respuesta, y lo anota" do
+      data = described_class.test_data("had").merge("form_translation" => "he had his car stolen")
+      allow(Rails.env).to receive(:test?).and_return(false)
+      allow(described_class).to receive(:post_streaming) do |_body, on_head, **|
+        on_head.call(data.slice(*described_class::HEAD_KEYS))
+        { "content" => [ { "type" => "text", "text" => data.to_json } ] }
+      end
+      heads = []
+      result = described_class.lookup(word_or_phrase: "had", context_sentence: "He had his car stolen yesterday",
+                                      target_language: "Inglés", native_language: "Español") { |head| heads << head }
+      expect([ heads.sole["form_translation"], result.data["form_translation"] ]).to eq([ "", "" ])
+      expect(result.meta["untranslated_form"]).to eq("he had his car stolen")
+    end
+  end
+
   describe ".post_streaming" do
     it "junta el texto, avisa la cabeza una vez y arma el mensaje" do
       data = AiDictionary.test_data("llevar")

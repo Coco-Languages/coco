@@ -48,6 +48,7 @@ RSpec.describe SearchTrace, "#flags" do
     term.sense_id = 1
     expect(trace({ "repaired_text" => true }, target).flags).to eq([ :repaired_text ])
     expect(trace({ "loose_options" => [ "de un día para otro" ] }, target).flags).to eq([ :loose_options ])
+    expect(trace({ "untranslated_form" => "he had his car stolen" }, target).flags).to eq([ :untranslated_form ])
     expect(trace({ "dropped_options" => [ "de un día para otro" ] }, target).flags).to eq([ :loose_options ]) # las de antes
     expect(trace({}, target('la opci\\u00f3n')).flags).to eq([ :garbled_text ])
     expect(trace({ "repaired_text" => true }, target('la opci\\u00f3n')).flags).to eq([ :garbled_text ])
