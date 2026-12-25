@@ -1,7 +1,8 @@
 # bin/regression: los casos de script/regression/cases.yml contra la IA de verdad (AiDictionary.lookup,
 # no escribe en la base), comparados con su respuesta esperada y con la corrida anterior.
 # Corre antes de mergear cualquier cambio de prompt o modelo (coco-hq/decisions.md: sin preguntar
-# mientras cueste < $1; 62 llamadas completas ≈ $0.60). Sale con 1 si algún caso falla.
+# mientras cueste < $1; 62 llamadas completas ≈ $0.60). Sale con 1 si algún caso falla,
+# salvo los marcados `known` en cases.yml (limitaciones conocidas), que se listan aparte.
 # Salida: tabla en pantalla + tmp/regression/<fecha>.md; tmp/regression/last.json es la anterior.
 require "yaml"
 require_relative "checks"
@@ -48,15 +49,23 @@ changed = results.filter_map do |k, r|
   "#{r['spec']['word']}: #{before['problems'].empty? ? 'pasaba, ahora falla' : 'fallaba, ahora pasa'}"
 end
 
-failed = results.values.reject { |r| r["problems"].empty? }
-summary = "#{results.size - failed.size} de #{results.size} bien · modelo #{AiDictionary.model} · " \
+# las limitaciones conocidas fallan sin tapar un fallo nuevo; un ERROR no es una limitación
+known, expected = results.values.partition { |r| r["spec"]["known"] && r["problems"].none? { |p| p.start_with?("ERROR") } }
+failed = expected.reject { |r| r["problems"].empty? }
+still, fixed = known.partition { |r| r["problems"].any? }
+name = ->(r) { "«#{r['spec']['sentence']}»" }
+limits = "Limitaciones conocidas: #{still.any? ? still.map { |r| "#{name.(r)} (#{r['spec']['known']})" }.join(', ') : 'ninguna falló'}"
+limits += "\nYa pasan (confirmar con REPEAT=3 y quitar `known`): #{fixed.map(&name).join(', ')}" if fixed.any?
+passed = results.values.count { |r| r["problems"].empty? }
+summary = "#{passed} de #{results.size} bien, #{failed.size} fallos, #{still.size} limitaciones conocidas · modelo #{AiDictionary.model} · " \
           "#{tokens['input']} tokens de entrada, #{tokens['output']} de salida"
 out = +"# Regresión — #{Time.now.strftime('%Y-%m-%d %H:%M')}\n\n#{summary}\n\n"
 out << "Cambios contra la anterior: #{changed.any? ? changed.join(', ') : 'ninguno'}\n\n"
+out << "#{limits}\n\n"
 out << "| | Buscado | Oración | Lema | Gloss | Problemas |\n|---|---|---|---|---|---|\n"
 results.each_value do |r|
   s = r["spec"]
-  out << "| #{r['problems'].empty? ? '✅' : '❌'} | #{s['word']} (#{s['target']}) | #{s['sentence']} | #{r['lemma']} | " \
+  out << "| #{r['problems'].empty? ? '✅' : (still.include?(r) ? '🟡' : '❌')} | #{s['word']} (#{s['target']}) | #{s['sentence']} | #{r['lemma']} | " \
          "#{r['gloss']} | #{r['problems'].join('; ')} |\n"
 end
 path = dir.join("#{Time.now.strftime('%Y%m%d-%H%M')}.md")
@@ -65,5 +74,6 @@ last_path.write(JSON.pretty_generate(last.merge(results)))
 
 puts "\n#{summary}"
 puts "Cambios contra la anterior: #{changed.any? ? changed.join(', ') : 'ninguno'}"
+puts limits
 puts "Detalle: #{path}"
 exit(failed.empty? ? 0 : 1)
