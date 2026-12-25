@@ -51,9 +51,23 @@ class Sense < ApplicationRecord
   # patológicos; si se toca, primero las del lema mismo, después las locuciones.
   MAX_CANDIDATES = 50
 
+  # Si se seleccionaron varias palabras, primero las expresiones que cubren más de ellas ("jotted
+  # down" → "jot down"). Si alguna cubre dos o más, solo van esas: ni "down" sola ni otra expresión
+  # que solo comparte "down" es lo que se buscó, y ofrecerlas le da al selector formas de equivocarse
+  # (Michael, 2026-12-25). Lo que se queda fuera lo ve el selector tardío si la IA dice ese lema.
   def self.candidates_for(word, language:, context: nil, limit: MAX_CANDIDATES)
-    live.joins(:lemma).preload(:lemma).where(lemma_id: Lemma.possible_for(word, language: language, context: context).select(:id))
-                 .order(Arel.sql("lemmas.key LIKE '% %'"), sense_examples_count: :desc, id: :asc).limit(limit)
+    lemmas = Lemma.possible_for(word, language: language, context: context, each_word: true)
+    found = live.joins(:lemma).preload(:lemma).where(lemma_id: lemmas.select(:id))
+                .order(Arel.sql("lemmas.key LIKE '% %'"), sense_examples_count: :desc, id: :asc)
+    return found.limit(limit) if Lemma.selected_words(word).empty?
+
+    selected = Lemma.words_in(word, language)
+    # cada palabra distinta una vez: "over and over" con "over budget" cubre una, no dos (Michael, revisión de coco#115)
+    covered = found.to_h { |sense| [ sense, Lemma.words_of(sense.lemma.key).map { |w| Lemma.fold(w) }.uniq.count { |w| selected.include?(w) } ] }
+    expressions, words = found.partition { |sense| sense.lemma.locution? }
+    matching = expressions.select { |sense| covered[sense] >= 2 }
+    expressions, words = matching, [] if matching.any?
+    (expressions.sort_by.with_index { |sense, i| [ -covered[sense], i ] } + words).first(limit)
   end
 
   # Una respuesta del AI Dictionary → acepción nueva de ese lema, ya traducida a ese nativo.
