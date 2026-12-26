@@ -189,11 +189,12 @@ RSpec.describe "La búsqueda exacta", type: :request do
   it "«Abrir en Coco» desde la extensión (?respuesta=) enseña esa búsqueda con su oración" do
     first, second = two_searches
     login
+    # la otra oración también sale, pero abajo, entre los ejemplos
+    shown = -> { Nokogiri::HTML(response.body).at_css(".aidict-your-sentence").text }
     get term_path(first["captured_term"]["id"], respuesta: second["response_id"])
-    expect(response.body).to include("Dos banco.")
-    expect(response.body).not_to include("Uno banco.")
+    expect(shown.call).to include("Dos banco.")
     get term_path(first["captured_term"]["id"])
-    expect(response.body).to include("Uno banco.")
+    expect(shown.call).to include("Uno banco.")
   end
 
   describe "una pantalla que quedó vieja" do
