@@ -36,12 +36,18 @@ class SenseCorrection
     Digest::SHA256.hexdigest(sorted.(content(sense)).to_json).first(12)
   end
 
-  # Lo que cambiaría, sin escribir: { before, after, cards, entries, edited (ids de las que no se tocan) }.
+  # Lo que cambiaría, sin escribir: { before, after, cards, entries, edited (ids de las que no se tocan),
+  # encounters (lo que la IA dijo de cada búsqueda), copies (otras búsquedas de esa misma oración que
+  # dicen lo mismo y no están en la lista) }.
   # Lanza Refused si no se puede publicar.
   def plan
     check!
     before = self.class.content(sense)
-    { "before" => before, "after" => @after, **self.class.dependents(sense, before, @after) }
+    encounters = AiResponse.where(id: @encounters.keys).order(:id).filter_map do |response|
+      self.class.encounter_change(response, response.corrections + [ { "fields" => @encounters[response.id] } ])
+    end
+    { "before" => before, "after" => @after, **self.class.dependents(sense, before, @after),
+      "encounters" => encounters, "copies" => copies(encounters) }
   end
 
   # Todo o nada. Devuelve la SenseRevision.
@@ -77,14 +83,30 @@ class SenseCorrection
       change = recorded[card.id]
       { "id" => card.id, "before" => change["after"], "after" => change["before"] } if [ card.front, card.back ] == change["after"]
     end
+    encounters = corrected_by(revision).order(:id).filter_map do |response|
+      encounter_change(response, response.corrections.reject { |correction| correction["revision_id"] == revision.id })
+    end
     { "before" => now, "after" => revision.before, "cards" => back + later["cards"], "entries" => later["entries"],
-      "edited" => (recorded.keys - back.map { |card| card["id"] }) + later["edited"] }
+      "edited" => (recorded.keys - back.map { |card| card["id"] }) + later["edited"], "encounters" => encounters, "copies" => [] }
+  end
+
+  # Las búsquedas que llevan esa corrección: las que se corrigieron y las que las reciclaron después.
+  def self.corrected_by(revision)
+    AiResponse.where("corrections @> ?", [ { revision_id: revision.id } ].to_json)
+  end
+
+  # Qué campos de esa búsqueda cambiarían con esas correcciones: { id, sentence, fields => { campo => [antes, después] } }.
+  def self.encounter_change(response, corrections)
+    before = AiResponse.encounter_fields(response.encounter)
+    after = AiResponse.encounter_fields(response.dup.tap { |copy| copy.corrections = corrections }.encounter)
+    fields = before.to_h { |field, text| [ field, [ text, after[field] ] ] }.reject { |_, (old, new)| old == new }
+    { "id" => response.id, "sentence" => response.meta["context_sentence"], "fields" => fields } if fields.any?
   end
 
   def self.undo!(revision, reason:)
     revision.sense.with_lock do
       undone = write!(revision.sense, plan_undo(revision), reason: reason, undoes: revision)
-      AiResponse.where("corrections @> ?", [ { revision_id: revision.id } ].to_json).lock.each do |response|
+      corrected_by(revision).lock.each do |response|
         response.update!(corrections: response.corrections.reject { |correction| correction["revision_id"] == revision.id })
       end
       undone
@@ -159,6 +181,16 @@ class SenseCorrection
   private_class_method :parts, :gloss, :texts
 
   private
+
+  # Quien recicló una búsqueda antes de corregirla tiene la misma nota mala en su fila: se avisa, para
+  # agregarla a la lista.
+  def copies(encounters)
+    encounters.flat_map do |change|
+      key = AiResponse.find(change["id"]).meta["sentence_key"]
+      AiResponse.where("meta->>'sentence_key' = ?", key).where("meta->>'sense_id' = ?", sense.id.to_s).where.not(id: @encounters.keys)
+                .select { |other| (AiResponse.encounter_fields(other.encounter).to_a & change["fields"].map { |field, (old, _)| [ field, old ] }).any? }.map(&:id)
+    end.uniq.sort
+  end
 
   def check!
     raise Refused, "la acepción #{sense.id} se fusionó en la #{sense.merged_into_id}" if sense.merged_into_id

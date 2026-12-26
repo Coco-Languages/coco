@@ -47,7 +47,9 @@ class CaptureSearch
       answer.response.update!(captured_term: term, content_id: @params[:content_id])
     elsif answer.response.captured_term_id != term.id
       # tu consulta de antes quedó en otra entrada: esta también necesita su respuesta
-      answer.response = answer.response.dup.tap { |copy| copy.update!(captured_term: term, response_json: answer.data, content_id: @params[:content_id]) }
+      # (dup trae sus corrections: por eso la copia va sin ellas aplicadas)
+      copied = answer.response.answer(corrected: false)
+      answer.response = answer.response.dup.tap { |copy| copy.update!(captured_term: term, response_json: copied, content_id: @params[:content_id]) }
     end
     term
   end

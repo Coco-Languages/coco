@@ -19,9 +19,9 @@ RSpec.describe "senses:correct y senses:undo" do
     Rake::Task[task].tap(&:reenable).invoke
   end
 
-  def correct(digests, **env)
+  def correct(digests, encounters: {}, **env)
     rows = senses.zip(digests).map do |sense, digest|
-      { "sense" => sense.id, "lemma" => sense.lemma_text, "digest" => digest, "reason" => "mala", "data" => data("nueva"), "translations" => { "en" => translation("new") } }
+      { "sense" => sense.id, "lemma" => sense.lemma_text, "digest" => digest, "reason" => "mala", "data" => data("nueva"), "translations" => { "en" => translation("new") }, "encounters" => encounters[sense.id] }.compact
     end
     file = Tempfile.new([ "corrections", ".yml" ]).tap { |f| f.write(rows.to_yaml) && f.flush }
     run("senses:correct", FILE: file.path, **env)
@@ -40,6 +40,19 @@ RSpec.describe "senses:correct y senses:undo" do
     revision = SenseRevision.order(:id).first
     expect { run("senses:undo", REVISION: revision.id, APPLY: 1, REASON: "x") }.to output(/DESHECHA/).to_stdout
     expect(signs).to eq(%w[vieja nueva])
+  end
+
+  it "enseña también lo que cambia de un encuentro, al publicar y al deshacer" do
+    response = AiResponse.create!(user: create(:user), native_language: english, meta: { "sense_id" => senses.first.id, "context_sentence" => "Me senté." },
+                                  response_json: { "form_translation" => "bad", "meaning" => {} })
+    digests = senses.map { |sense| SenseCorrection.digest(sense) }
+    encounters = { senses.first.id => { response.id => { "form_translation" => "good" } } }
+    expect { correct(digests, encounters: encounters) }
+      .to output(/búsqueda #{response.id} · "Me senté\."\n +form_translation\n +- "bad"\n +\+ "good".*Nada escrito/m).to_stdout
+    expect(response.reload.corrections).to be_empty
+
+    expect { correct(digests, encounters: encounters, APPLY: 1) }.to output(/PUBLICADA/).to_stdout
+    expect { run("senses:undo", REVISION: SenseRevision.order(:id).first.id, APPLY: 0) }.to output(/- "good"\n +\+ "bad"/).to_stdout
   end
 
   it "si una no se puede publicar, no se publica ninguna" do

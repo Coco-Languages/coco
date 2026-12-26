@@ -119,6 +119,94 @@ RSpec.describe SenseCorrection do
     expect(response.reload.answer["form_translation"]).to eq(copy["form_translation"])
   end
 
+  describe "un encuentro corregido (Michael, revisión de coco#116)" do
+    let(:sentence) { "Quedó impoluto." }
+    let(:fields) { { "contextual_meaning" => "nota buena", "contextual_meaning_native" => "good note", "form_translation" => "clean" } }
+
+    # solo el encuentro: el texto de la acepción queda igual
+    def encounter_only(ids = [ search.response.id ])
+      same = { data: sense.data, translations: sense.translations.to_h { |t| [ t.native_language_id, t.data ] } }
+      correction(**same, encounters: ids.index_with { fields })
+    end
+
+    def learner(email, native_language)
+      other = create(:user, email: email)
+      other.user_languages.create!(native: true, language: native_language)
+      other.user_languages.create!(active: true, native: false, language: user_language.language)
+    end
+
+    def notes(response) = AiResponse.encounter_fields(response.reload.answer)
+
+    def share
+      answer = DictionaryLookup.new(user: user, language: user_language.language, native_language: native,
+                                    params: { word_or_phrase: "impoluto", context_sentence: sentence, mode_hint: "meaning" }).call
+      SharedDefinition.snapshot!(user: user, answer: answer, word: "impoluto", context: sentence, language: user_language.language, native_language: native)
+    end
+
+    it "compartirlo otra vez da un link nuevo con lo corregido; el ya mandado no cambia" do
+      first = share
+      expect(share).to eq(first)
+      frozen = first.reload.attributes
+
+      revision = encounter_only.publish!
+      second = share
+      expect(second).not_to eq(first)
+      expect(second.response_json.dig("meaning", "target_language_version", "contextual_meaning")).to eq("nota buena")
+      expect(first.reload.attributes).to eq(frozen)
+      expect(share).to eq(second)
+
+      described_class.undo!(revision, reason: "x")
+      expect([ first, second ]).not_to include(share)
+      expect(second.reload.response_json.dig("meaning", "target_language_version", "contextual_meaning")).to eq("nota buena")
+    end
+
+    it "deshacer la corrección llega a quien recicló el encuentro corregido, y a quien recicló a ese" do
+      original = notes(search.response)
+      revision = encounter_only.publish!
+      copies = %w[a@x.co b@x.co].map { |email| look_up(sentence, lang: learner(email, native)).response }
+      expect(copies.map { |copy| copy.meta["recycled_from"] }).to eq([ search.response.id, copies.first.id ])
+      expect(copies.map { |copy| notes(copy) }).to all(include(fields))
+
+      expect(described_class.plan_undo(revision)["encounters"].map { |change| change["id"] }).to eq([ search.response, *copies ].map(&:id))
+      described_class.undo!(revision, reason: "x")
+      expect([ search.response, *copies ].map { |response| notes(response) }).to all(eq(original))
+    end
+
+    it "quien lo recicla en otro idioma nativo hereda solo lo del idioma meta" do
+      encounter_only.publish!
+      copy = look_up(sentence, lang: learner("fr@x.co", french = create(:language, :francés)), native_language: french).response
+      expect(notes(copy)["contextual_meaning"]).to eq("nota buena")
+      expect(notes(copy).values_at("contextual_meaning_native", "form_translation")).to eq([ nil, nil ])
+    end
+
+    it "tu búsqueda repetida dice lo de tu fila, aunque la última de esa oración sea la de otro sin corregir" do
+      look_up(sentence, lang: learner("a@x.co", native))
+      encounter_only.publish!
+      expect(look_up(sentence).data.dig("meaning", "target_language_version", "contextual_meaning")).to eq("nota buena")
+    end
+
+    it "la copia que queda en otra entrada tuya también se deshace" do
+      original = notes(search.response)
+      revision = encounter_only.publish!
+      other = user_language.captured_terms.create!(user: user, term: "otra")
+      search.response.update!(captured_term: other)
+      copy = look_up(sentence).response
+      expect(copy).not_to eq(search.response)
+      described_class.undo!(revision, reason: "x")
+      expect(notes(copy)).to eq(original)
+    end
+
+    it "la vista previa enseña cada campo antes y después, y avisa de otras búsquedas con la misma nota" do
+      copy = look_up(sentence, lang: learner("a@x.co", native)).response
+      before = notes(search.response)
+      plan = encounter_only.plan
+      expect(plan["encounters"]).to eq([ { "id" => search.response.id, "sentence" => sentence, "fields" => fields.to_h { |field, text| [ field, [ before[field], text ] ] } } ])
+      expect(plan["copies"]).to eq([ copy.id ])
+      expect(encounter_only([ search.response.id, copy.id ]).plan["copies"]).to be_empty
+      expect(search.response.reload.corrections).to be_empty
+    end
+  end
+
   describe "se niega, sin escribir nada" do
     def refuses(message, **changes)
       subject = correction(**changes)
