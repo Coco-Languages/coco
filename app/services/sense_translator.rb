@@ -63,6 +63,9 @@ class SenseTranslator
     output, usage = call_api(sense, native_language, target, examples)
     raise "SenseTranslator: #{examples.size} ejemplos, #{output['example_translations'].size} traducciones" if output["example_translations"].size != examples.size
 
+    # la primera traducción se queda para todos los de ese idioma: una vacía no puede entrar
+    raise "SenseTranslator: traducción vacía" if output.values_at("gloss_translation", "primary_meaning").any?(&:blank?)
+
     [ output.slice(*OUTPUT_SCHEMA[:required]),
       { "translator_model" => model, "translator_seconds" => (Time.current - started_at).round(2), "translator_usage" => usage } ]
   end
