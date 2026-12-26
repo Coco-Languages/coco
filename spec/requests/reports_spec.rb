@@ -6,7 +6,7 @@ RSpec.describe "Reportes", type: :request do
   let!(:role) { create(:user_language, :student, user: user) }
   let(:term) do
     role.captured_terms.create!(term: "correr", form: "corriste", context: "Corriste mucho.", state: :on_list).tap do |t|
-      t.ai_responses.create!(question: nil, meta: { "searched_term" => "corriste" },
+      t.ai_responses.create!(question: nil, meta: { "searched_term" => "corriste", "context_sentence" => "Corriste mucho." },
                              response_json: { "short_gloss" => { "disambiguator" => "ir rápido", "translation" => "to run" } })
     end
   end
