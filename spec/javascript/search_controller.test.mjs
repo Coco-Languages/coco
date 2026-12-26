@@ -122,3 +122,33 @@ test("cancelar suelta el texto de origen: la búsqueda siguiente no queda atribu
   c.cancel()
   assert.equal(c.contextTarget.value, "Mi oración.")
 })
+
+test("una búsqueda que falla no se mide con la respuesta del reintento", async () => {
+  const replies = [
+    `<turbo-stream action="update" target="search-answer"><template>falló</template></turbo-stream>`,
+    `<turbo-stream action="visit" url="/terminos/1?buscado=llevar&amp;respuesta=22"></turbo-stream>`
+  ]
+  const timings = []
+  globalThis.fetch = async (url, { body }) => {
+    if (url === "/buscar/tiempo") return timings.push(body)
+    return new Response(replies.shift())
+  }
+  let onTermPage = false
+  globalThis.document.querySelectorAll = (sel) => (onTermPage && sel === ".aidict-actions" ? [{ offsetParent: {} }] : [])
+  globalThis.document.querySelector = () => ({ content: "token" })
+  globalThis.location = { href: "https://coco.test/terminos/1?buscado=llevar&respuesta=22" }
+  globalThis.requestAnimationFrame = (look) => setTimeout(look, 5)
+
+  const c = controller()
+  await c.submit(submitEvent()) // falla dentro del stream: se avisa, sin "visit"
+  await sleep(150)
+  await c.submit(submitEvent()) // el reintento sí llega a su página
+  onTermPage = true
+  await sleep(30)
+  delete globalThis.requestAnimationFrame
+  delete globalThis.location
+
+  assert.equal(timings.length, 1, "solo se mide el reintento")
+  assert.equal(timings[0].get("respuesta"), "22")
+  assert.ok(Number(timings[0].get("completa")) < 0.1, "desde que se envió el reintento, no la que falló")
+})

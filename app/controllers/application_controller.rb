@@ -88,6 +88,14 @@ class ApplicationController < ActionController::Base
 
   # Lo que el inicio muestra (racha, avance de hoy, cartas de hoy). Lo arma el controlador, no la
   # vista, para que la vista no haga consultas por su cuenta (Michael, 21/12/2026).
+  # GET /?word=&go=1: una palabra tocada en Consumir, una opción de "¿cómo digo?", el Atajo. Pinta el
+  # esqueleto del término (searches/_pending), no el inicio. SearchStreamsController también pinta
+  # searches/new (un fallo), por eso vive aquí.
+  def auto_search?
+    controller_name == "searches" && request.get? && params[:go].present? && params[:word].present?
+  end
+  helper_method :auto_search?
+
   def load_home
     @activity = DailyActivity.new(current_user, current_language)
     @review_progress = current_language.flashcards.day_progress
@@ -106,6 +114,19 @@ class ApplicationController < ActionController::Base
 
   def search_trail
     params.permit(*SEARCH_TRAIL).to_h.symbolize_keys
+  end
+
+  # Una entrada tuya por id, también de un idioma que no es el activo: la extensión busca en el que elijas ahí,
+  # y «Abrir en Coco» trae a la página de esa palabra. Toda la petición corre entonces en el idioma de la
+  # entrada (su nivel, su mazo, su contenido); el activo de la cuenta no cambia.
+  def find_entry(id)
+    term = current_user.captured_terms.includes(:ai_responses).find_surviving(id) or raise ActiveRecord::RecordNotFound
+    @current_language = current_user.study_languages.find { |studied| studied.language_id == term.language_id } or raise ActiveRecord::RecordNotFound
+    term
+  end
+
+  def active_language?
+    current_language == current_user.active_language
   end
 
   # Un contenido de Consumir que llega por id (?contenido=, el campo oculto de la búsqueda): solo si está

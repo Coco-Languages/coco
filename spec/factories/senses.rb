@@ -10,6 +10,6 @@ FactoryBot.define do
     language { Language.find_by(code: "es") || create(:language, :español) }
     lemma { Lemma.for!(language, text) }
     data { {} }
-    after(:create) { |sense, ctx| sense.translate!(ctx.native, ctx.translation) }
+    after(:create) { |sense, ctx| sense.translate!(ctx.native, ctx.translation, of: sense.data) }
   end
 end

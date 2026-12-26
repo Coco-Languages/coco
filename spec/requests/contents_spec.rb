@@ -40,6 +40,8 @@ RSpec.describe "Consumir", type: :request do
     form = Nokogiri::HTML(response.body)
     expect(form.at_css("textarea[name=context]").text.strip).to eq("Y hoy descanso.")
     expect(form.at_css("input[type=hidden][name=contenido]")["value"]).to eq(text.id.to_s)
+    # mientras busca ya se puede volver al texto, en la oración tocada (Michael, revisión de coco#106)
+    expect(form.at_css("#search-page > a.aidict-btn-back")["href"]).to eq("/consumir/#{text.id}#frase-2")
     # "Corriste" llega a correr por inflections, y correr está en el mazo; "corrí" no está en la lista
     expect(page.css("a.read-word--deck").map(&:text)).to eq(%w[Corriste])
     expect(page.css(".read-text p").size).to eq(2)

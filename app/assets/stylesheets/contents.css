@@ -57,8 +57,17 @@
   .content-card:hover .content-card-image { transform: scale(1.04); }
 }
 .content-card:active { transform: scale(.99); }
+/* Abriendo una lectura de Coco (el POST que la agrega, contents/_card): Turbo pone aria-busy en el
+   formulario mientras espera. Sin esto, la tarjeta no reaccionaba y una espera larga parecía un toque perdido. */
+.content-card-form[aria-busy="true"] > .content-card { cursor: progress; }
+.content-card-form[aria-busy="true"] .content-card-text { opacity: .45; }
+.content-card-form[aria-busy="true"] > .content-card::before {
+  content: ""; position: absolute; z-index: 2; top: 50%; left: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px;
+  border-radius: 50%; border: 3px solid var(--ink); border-right-color: transparent; animation: cc-spin .8s linear infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   .content-card, .content-card-image { transition: none; }
+  .content-card-form[aria-busy="true"] > .content-card::before { animation-duration: 2.4s; }
   .content-card:hover, .content-card:hover .content-card-image, .content-card:active { transform: none; }
 }
 

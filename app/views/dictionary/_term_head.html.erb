@@ -1,12 +1,21 @@
 <%# Término, gloss, etiquetas de uso y nivel: lo primero que se ve de una entrada. El término es
     el lema y la forma vista va entre paréntesis: "correr (corriste)". %>
-<% form = local_assigns.fetch(:form, summary["form"]) %>
-<%# y lo que quiere decir esa forma aquí: "ir (fui · I went)" %>
-<% form_translation = local_assigns.fetch(:form_translation, summary["form_translation"]) if form.present? %>
+<%# seen: TermSummary.seen, la forma de esta búsqueda. Una palabra, entre paréntesis con lo que quiere
+    decir aquí: "ir (fui · I went)"; una frase, en su propia línea debajo (here) %>
+<% form, form_translation, here = seen.values_at("form", "form_translation", "here") %>
 <% detected = (response || {})["detected_case"] || summary["detected_case"] %>
 <div class="aidict-result-top">
   <div>
     <span class="aidict-term"><%= summary["term"] %></span><% if form.present? %><span class="aidict-term-form">(<%= form %><%= " · #{form_translation}" if form_translation.present? %>)</span><% end %><%# en "¿cómo digo?" la cabeza es tu palabra: no se escucha en el idioma meta %><%= render "dictionary/speak", text: summary["term"] unless detected == "native_language" %>
+    <% if here %>
+      <%# "have something done": la frase tal como está en la oración, y su traducción. Va antes que el
+          gloss, que es del lema en general (Michael, 2026-12-25). Igual en la extensión (render.js) %>
+      <p class="aidict-here">
+        <span class="aidict-label"><%= t("dictionary.here") %></span>
+        <% if here["text"] %><span class="aidict-here-text"><%= here["text"] %></span><% end %>
+        <span class="aidict-here-translation"><%= here["translation"] %></span>
+      </p>
+    <% end %>
     <%# en "¿cómo digo?" no hay seña ni traducción: es tu palabra, y las opciones (dictionary/_result)
         ya dicen cómo se dice, cada una con sus advertencias (Michael, 2026-11-06) %>
     <%= render "dictionary/gloss", gloss: (response || {})["short_gloss"] || summary["short_gloss"], term: summary["term"], fallback: summary["translation"] unless detected == "native_language" %>

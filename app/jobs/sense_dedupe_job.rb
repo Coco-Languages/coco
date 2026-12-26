@@ -3,8 +3,8 @@
 # en la más vieja. Así un "¿No es este sentido?" equivocado, o un error del selector, no deja
 # duplicados. Diseño: coco-hq/docs/diccionario-por-acepciones.md › "rechazos equivocados".
 class SenseDedupeJob < ApplicationJob
-  # se encola dentro de transacciones (el lock de SenseRejection): sin esto, el job corre antes del
-  # commit, no encuentra la acepción y no fusiona nada
+  # si alguien busca dentro de una transacción: sin esto, el job corre antes del commit, no encuentra la
+  # acepción y no fusiona nada
   self.enqueue_after_transaction_commit = true
 
   # rejected_id/sentence: la nueva salió de un "¿No es este sentido?" sobre esa acepción en esa
@@ -26,9 +26,23 @@ class SenseDedupeJob < ApplicationJob
     sense.merge_into!(older[choice - 1], { "model" => SensePicker.dedupe_model, "choice" => choice,
                                            "candidates" => older.map(&:id), "rejected_id" => rejected&.id,
                                            "sentence" => (sentence if rejected) }.compact)
+    translate_missing(sense, older[choice - 1])
   rescue StandardError => e
     # sin respuesta no se fusiona nada: un duplicado es mejor que una fusión equivocada
     Rails.logger.warn("SenseDedupeJob(#{sense_id}) falló: #{e.class}: #{e.message}")
     Rails.error.report(e, handled: true)
+  end
+
+  private
+
+  # Los nativos que tenía la duplicada y no la que quedó: se traducen los ejemplos de la que quedó. Si uno
+  # falla, la fusión se queda y lo traduce la próxima búsqueda de alguien con ese nativo.
+  def translate_missing(duplicate, target)
+    duplicate.translations.preload(:native_language).each do |translation|
+      SenseTranslator.ensure!(target, translation.native_language)
+    rescue StandardError => e
+      Rails.logger.warn("SenseDedupeJob: la acepción #{target.id} quedó sin traducir a #{translation.native_language&.code}: #{e.class}: #{e.message}")
+      Rails.error.report(e, handled: true)
+    end
   end
 end

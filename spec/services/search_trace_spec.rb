@@ -31,7 +31,9 @@ RSpec.describe SearchTrace, "#flags" do
 
   def target(primary_meaning = "moverse rápido con las piernas", lemma: "correr")
     { "detected_case" => "target_language", "lemma" => lemma,
-      "meaning" => { "target_language_version" => { "primary_meaning" => primary_meaning } } }
+      "short_gloss" => { "translation" => "run", "disambiguator" => "ir muy deprisa" },
+      "meaning" => { "target_language_version" => { "primary_meaning" => primary_meaning },
+                     "native_language_version" => { "primary_meaning" => "to move fast on foot" } } }
   end
 
   it "una búsqueda sana no tiene marcas" do
@@ -48,6 +50,7 @@ RSpec.describe SearchTrace, "#flags" do
     term.sense_id = 1
     expect(trace({ "repaired_text" => true }, target).flags).to eq([ :repaired_text ])
     expect(trace({ "loose_options" => [ "de un día para otro" ] }, target).flags).to eq([ :loose_options ])
+    expect(trace({ "untranslated_form" => "he had his car stolen" }, target).flags).to eq([ :untranslated_form ])
     expect(trace({ "dropped_options" => [ "de un día para otro" ] }, target).flags).to eq([ :loose_options ]) # las de antes
     expect(trace({}, target('la opci\\u00f3n')).flags).to eq([ :garbled_text ])
     expect(trace({ "repaired_text" => true }, target('la opci\\u00f3n')).flags).to eq([ :garbled_text ])
@@ -57,7 +60,12 @@ RSpec.describe SearchTrace, "#flags" do
     expect(trace({ "searched_term" => "corriste", "context_sentence" => "Corriste mucho." }, target).flags).to eq([ :no_sense ])
     expect(trace({ "searched_term" => "corriste" }, target).flags).to eq([])
     expect(trace({ "searched_term" => "qué onda", "context_sentence" => "¿Qué onda?" }, target).flags).to eq([])
-    expect(trace({ "searched_term" => "run", "context_sentence" => "x" }, { "detected_case" => "native_language" }).flags).to eq([])
+    expect(trace({ "searched_term" => "run", "context_sentence" => "x" }, { "detected_case" => "native_language", "translation_options" => [ { "target_phrase" => "correr" } ] }).flags).to eq([])
+  end
+
+  it "marca una respuesta guardada sin traducción" do
+    blank = { "detected_case" => "target_language", "lemma" => nil, "short_gloss" => { "translation" => "", "disambiguator" => "" }, "meaning" => nil }
+    expect(trace({}, blank).flags).to eq([ :unusable_answer ])
   end
 
   it "marca la definición que usa la palabra o la forma, como palabra entera" do

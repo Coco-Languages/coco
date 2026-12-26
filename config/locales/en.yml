@@ -255,6 +255,8 @@ en:
       submit: Search
       submitting: Searching…
       nuance_coming: The nuance is on its way…
+      option_details_coming: More details on the way…
+      looking_for_more: Looking for other options…
       in_progress: Already searching. One moment…
     create:
       blank: Type a word or phrase.
@@ -326,6 +328,7 @@ en:
       notice: "Card deleted from your deck: “%{back}”"
     create:
       notice: "Card added to your deck: “%{front}” → “%{back}”"
+    search_gone: "That search is gone. Look the word up again to make its card."
     blank: The front and back can't be empty.
   contents:
     new:
@@ -430,6 +433,7 @@ en:
       one: "%{count} year"
       other: "%{count} years"
   dictionary:
+    here: Here
     speak:
       listen: Listen
     no_context: "Without a sentence there's no telling which sense you mean: it may not be this one. For another, search with the sentence where you saw it."
@@ -552,6 +556,7 @@ en:
     later: Still far from your level
   api:
     search_failed: The search failed, try again.
+    search_gone: "That search is gone. Look the word up again to make its card."
     no_such_language: You don't have that language
   pages:
     privacy:
@@ -634,17 +639,20 @@ en:
           card: study
           extension: extension
         flags:
+          unusable_answer: empty answer
           picker_error: picker failed
           no_sense: word with no sense
           uses_word: definition uses the word
           slow_head: slow gloss (> 5 s)
           repaired_text: "escaped text repaired (cut off?)"
+          untranslated_form: "form came back untranslated (hidden)"
           loose_options: "showed loose «how do I say» options (⚠️)"
           garbled_text: "user sees escapes (\\u00f3)"
           duplicate_entry: duplicate entry
         steps:
           picker: picker
           translator: translator
+          unusable: empty (retried)
           full: full call
           late_picker: late picker
   shared_definitions:

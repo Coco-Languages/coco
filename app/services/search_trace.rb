@@ -1,8 +1,9 @@
 # Qué pasó en una búsqueda, leído de su ai_responses.meta (lo escribe DictionaryLookup): el camino, y
 # el modelo, los segundos y los tokens de cada llamada. Lo usa /admin/busquedas.
 class SearchTrace
-  # [paso, prefijo en meta]: la llamada completa no lleva prefijo ("model", "seconds", "usage")
-  STEPS = [ [ :picker, "picker_" ], [ :translator, "translator_" ], [ :full, "" ], [ :late_picker, "late_picker_" ] ].freeze
+  # [paso, prefijo en meta]: la llamada completa no lleva prefijo ("model", "seconds", "usage");
+  # unusable = la primera, si llegó vacía y se repitió (AiDictionary.lookup)
+  STEPS = [ [ :picker, "picker_" ], [ :translator, "translator_" ], [ :unusable, "unusable_" ], [ :full, "" ], [ :late_picker, "late_picker_" ] ].freeze
 
   attr_reader :response, :sense
 
@@ -57,18 +58,23 @@ class SearchTrace
   # búsqueda real y se pueda detectar con una regla entra aquí. duplicate: la entrada comparte
   # acepción (o "sin acepción" y texto) con otra entrada viva del mismo usuario (la calcula
   # Admin::SearchesController para toda la página).
+  #   unusable_answer la respuesta guardada no tiene ni traducción (DictionaryAnswer#missing): quien buscó vio una
+  #                   página vacía. Desde el 26/12/2026 no se guarda ninguna así
   #   picker_error    el selector falló o se cortó (cae a la llamada completa: más lenta y cara)
   #   no_sense        una palabra suelta, con oración y en el idioma meta, quedó sin acepción (¿sin lema?)
   #   uses_word       la definición completa usa la palabra o la forma buscada (regla de coco#22)
   #   slow_head       el gloss tardó más de SLOW_HEAD_SECONDS
-  #   repaired_text   el modelo escapó dos veces ("opci\u00f3n", AiText) y se arregló al leer; "…" = había un corte
-  #   garbled_text    la respuesta guardada TODAVÍA tiene escapes: el usuario los ve (vieja, sin ai_text:repair, o un
+  #   repaired_text   el modelo escapó dos veces ("opci\u00f3n") o rompió los acentos ("mÃĄquina"), y AiText lo
+  #                   arregló al leer; "…" = había un corte
+  #   garbled_text    la respuesta guardada TODAVÍA tiene escapes o acentos rotos: el usuario los ve (vieja, sin ai_text:repair, o un
   #                   escape que AiText no cubre)
+  #   untranslated_form  la forma vista vino copiada de la oración en vez de traducida; se ocultó
   #   loose_options   "¿cómo digo?" mostró opciones loose con ⚠️ (AiDictionary.rank_options; dropped_options en las de
   #                   antes del 2026-11-28, que las ocultaban): ver si de verdad no encajaban
   #   duplicate_entry dos entradas para lo mismo (las entradas estrictas, coco#19, no deberían dejarlo)
   def flags(duplicate: false)
     list = []
+    list << :unusable_answer unless DictionaryAnswer.new(answer).usable?
     list << :picker_error if meta["picker_error"].present?
     list << :no_sense if no_sense?
     list << :uses_word if uses_word?
@@ -76,6 +82,7 @@ class SearchTrace
     if AiText.garbled?(answer) then list << :garbled_text
     elsif meta["repaired_text"] then list << :repaired_text
     end
+    list << :untranslated_form if meta["untranslated_form"].present?
     list << :loose_options if meta["loose_options"].present? || meta["dropped_options"].present?
     list << :duplicate_entry if duplicate
     list

@@ -1,0 +1,8 @@
+<%# «← Volver a…»: venías de un texto de Consumir, volver a él en la oración que tocaste. En el iPhone (la app
+    de la pantalla de inicio) no hay "atrás" del navegador (Michael, 23/12/2026). Sale igual en la página del
+    término (terms/show), mientras se busca (searches/_pending) y en la cabeza (searches/_head): se puede
+    volver antes de que llegue la respuesta, y al llegar nada baja (Michael, 25/12/2026). %>
+<% if content %>
+  <%= link_to t("terms.show.back_to_text", title: content.title.truncate(32)),
+              content_path(content, anchor: ("frase-#{frase.to_i}" if frase.present?)), class: "aidict-btn-back" %>
+<% end %>
