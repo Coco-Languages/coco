@@ -74,7 +74,7 @@ class Lemma < ApplicationRecord
   end
 
   # Pronombres que se pegan al verbo, por idioma (los que no los pegan no van: inglés, francés). Un
-  # idioma nuevo que los pega se agrega aquí y en stem_variants; ver CLAUDE.md › "Adding a target
+  # idioma nuevo que los pega se agrega aquí y en stem_variants; ver docs/adding-a-language.md › "Adding a target
   # language".
   CLITICS = { "es" => /\A(?:me|te|se|nos|os|le|les|lo|los|la|las)+\z/,
               "it" => /\A(?:mi|ti|si|ci|vi|lo|la|li|le|ne|gli|me|te|se|ce|ve|glie)+\z/ }.freeze
