@@ -28,7 +28,7 @@ class DictionaryLookup
   #         ('meaning' | 'expression'), known_language_hint
   #         force_new_sense: true = "¿No es este sentido?": ni reciclar ni reusar acepción
   #         rejected_sense_id: la acepción que el usuario rechazó (la fusión lo tiene en cuenta)
-  # saved_band: opcional, ->(texto) { banda } que la cabeza adelantada debe respetar (la primera
+  # saved_band: opcional, ->(texto, cabeza) { banda } que la cabeza adelantada debe respetar (la primera
   #         medición de la entrada de quien busca; lo da CaptureSearch).
   def initialize(language:, native_language:, params:, user: nil, saved_band: nil)
     @language = language
@@ -147,7 +147,7 @@ class DictionaryLookup
 
     lemma = head["lemma"].presence if head["detected_case"] == "target_language"
     text = self.class.normalized_term(lemma || head["analyzed_unit"].presence || @params[:word_or_phrase])
-    saved = @saved_band.call(text)
+    saved = @saved_band.call(text, head)
     saved ? head.merge("frequency_level" => saved) : head
   end
 

@@ -66,6 +66,8 @@ namespace :import do
           source: meta.to_h["recycled_from"] ? "recycled" : "generated" }.merge(term_owner[r["captured_term_id"]]).merge(stamp.(r))
       end
       AiResponse.insert_all!(responses) if responses.any?
+      how_to_say = responses.select { |r| r[:question].nil? && DictionaryAnswer.new(r[:response_json]).native? }
+      CapturedTerm.where(id: how_to_say.map { |r| r[:captured_term_id] }).update_all(kind: :how_to_say)
 
       cards = rows.("SELECT * FROM flashcards").filter_map do |c|
         next unless (o = owner[c["language_role_id"]])

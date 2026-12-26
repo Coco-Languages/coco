@@ -59,6 +59,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_175827) do
     t.string "form", comment: "La forma vista si difiere del lema ('corriste'); se muestra 'correr (corriste)'"
     t.text "note", comment: "Nota libre del usuario sobre esta entrada (una acepción de una palabra). Sale en el dorso de todas sus cartas, nunca en el frente"
     t.datetime "listed_at", comment: "Cuándo entró a la lista (add_to_list!); nil = nunca, o guardada antes del 21/12/2026. Cuenta para Entender y la racha del día"
+    t.integer "kind", default: 0, null: false, comment: "0 meaning: qué significa, la palabra está en el idioma que aprendes (o en otro, o no se reconoció). 1 how_to_say: cómo se dice, está en tu idioma. Lo que detectó la IA (detected_case), no la pestaña donde se buscó"
     t.index ["language_id"], name: "index_captured_terms_on_language_id"
     t.index ["sense_id"], name: "index_captured_terms_on_sense_id"
     t.index ["user_id", "language_id", "state"], name: "index_captured_terms_on_user_id_and_language_id_and_state"
