@@ -1,5 +1,5 @@
 # AI Dictionary — un solo prompt para las dos direcciones ("¿qué quiere decir X?" / "¿cómo digo X?").
-# Spec completo del prompt/schema: coco-hq/docs/AI_DICTIONARY_PROMPT.md (Draft 3).
+# El prompt y el esquema vigentes son los de este archivo; el borrador original: coco-hq/archive/AI_DICTIONARY_PROMPT.md.
 # HTTP crudo vía HTTParty, igual que en la app vieja (allá el SDK oficial no corría en Ruby 2.7).
 class AiDictionary
   class Error < StandardError; end
@@ -518,7 +518,7 @@ class AiDictionary
 
   # En qué idioma va cada campo, por su nombre. Sin esto, a los nativos de español les llegaba en español la
   # definición de una palabra en francés, portugués o alemán (14 de 64 respuestas; con esta línea, 1:
-  # coco-hq/docs/calidad-de-acepciones.md, experimento 3). Va en el mensaje y no en SYSTEM_PROMPT porque cambia
+  # coco-hq/scripts/shakedown-out/diccionario-20261225.md, 10:35). Va en el mensaje y no en SYSTEM_PROMPT porque cambia
   # en cada búsqueda y partiría la caché.
   FIELD_LANGUAGES = "field_languages: short_gloss.disambiguator, every text in target_language_version and each example sentence " \
                     "are written in %<target>s; form_translation, short_gloss.translation, each example's translation and " \
@@ -526,7 +526,8 @@ class AiDictionary
 
   # Las palabras de estos idiomas van sin esa línea: ahí casi no se mezclaban (1 de 35 errores de idioma) y
   # con ella «I had my photograph taken» quedaba guardada en «have» y no en «have something done» (3 de 3;
-  # sin ella, 0 de 7: coco-hq/docs/experimentos-orden-diccionario.md).
+  # sin ella, 0 de 7:
+  # coco-hq/scripts/shakedown-out/diccionario-20261225.md, 13:24).
   FIELD_LANGUAGES_SKIPPED = %w[English Spanish].freeze
 
   # Huella del prompt + schema. Entra en la llave de reciclaje de búsquedas

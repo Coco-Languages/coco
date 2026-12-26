@@ -1,7 +1,7 @@
 require "rails_helper"
 
 # "pie" (el del cuerpo) y "pie" (el pastel) son dos cosas que aprender
-# (coco-hq/docs/auditoria-diccionario.md, E1).
+# (coco-hq, git show 203aa58:docs/auditoria-diccionario.md, E1).
 RSpec.describe "Qué significa y cómo digo", type: :request do
   let!(:es) { create(:language, :español) }
   let!(:en) { create(:language, :inglés) }
