@@ -43,7 +43,7 @@ class CardHints
     @card = card
     @term = card.captured_term
     @initial = (@term&.ai_responses&.select { |response| response.question.nil? } || []).sort_by(&:created_at)
-    @data = @initial.first&.response_json
+    @data = @initial.first&.answer
   end
 
   # [{ "kind" => "short" | "meaning" | "translation" | "sentence", "text" => ... }]

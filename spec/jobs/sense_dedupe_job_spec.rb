@@ -123,15 +123,16 @@ RSpec.describe SenseDedupeJob, type: :request do
     expect(older.reload).to have_attributes(sense_id: old.id, form: "bancos", state: "captured")
   end
 
-  it "las traducciones a otros nativos que la vieja no tenía pasan a la vieja" do
+  it "los nativos que la vieja no tenía se traducen de nuevo (spec/requests/sense_translation_pairs_spec.rb)" do
     en = Language.find_by(code: "en")
     fr = create(:language, :francés)
     old = create(:sense, language: user_language.language, native: en)
     dup = create(:sense, language: user_language.language, native: en, data: { "dup" => true })
-    dup.translate!(fr, { "fr" => true })
+    dup.translate!(fr, { "fr" => true }, of: dup.data)
     allow(SensePicker).to receive(:find_duplicate).and_return(1)
 
     SenseDedupeJob.perform_now(dup.id)
-    expect(old.translations.map { |t| [ t.native_language_id, t.data ] }).to contain_exactly([ en.id, {} ], [ fr.id, { "fr" => true } ])
+    expect(old.translations.pluck(:native_language_id)).to contain_exactly(en.id, fr.id)
+    expect(old.translation_for(fr).data).not_to include("fr")
   end
 end

@@ -21,6 +21,63 @@ class AiResponse < ApplicationRecord
     source == "generated" ? self : origin_response
   end
 
+  # La respuesta para mostrar HOY (coco-hq/docs/definiciones-vivas.md): lo del diccionario se lee de la
+  # acepción, así una corrección llega a la página de la palabra, a las cartas nuevas y a las pistas; lo
+  # de este encuentro (la unidad en tu oración, la traducción de la forma, la nota «En esta oración»)
+  # sale de esta fila. Sin acepción, o sin traducción a su nativo, la copia tal cual. response_json queda
+  # como registro de lo que se mostró ese día: solo lo leen /admin/busquedas y los links compartidos.
+  #
+  # Para una lista, precarga CapturedTerm::WITH_ANSWERS: así no hay consultas por fila.
+  #
+  # corrected: false = sin las correcciones a este encuentro. Así se guarda la copia de una fila que lo
+  # recicla: hereda corrections aparte, y deshacer una llega también a ella (SenseCorrection.undo!).
+  def answer(corrected: true)
+    shown = corrected ? encounter : response_json
+    live = dictionary_sense&.data_for(meta["searched_term"], native_language_id)
+    return shown if live.nil?
+
+    live["meaning"].each { |version, part| part["contextual_meaning"] = shown.dig("meaning", version, "contextual_meaning") }
+    shown.merge(live.slice(*Sense::ANSWER_FIELDS))
+  end
+
+  # Lo que la IA interpretó de este encuentro se puede corregir (corrections, SenseCorrection); el
+  # encuentro (la oración, la fuente, lo buscado: meta) y la copia de lo que se mostró, no.
+  ENCOUNTER_FIELDS = %w[analyzed_unit form_translation contextual_meaning contextual_meaning_native].freeze
+  NATIVE_ENCOUNTER_FIELDS = %w[form_translation contextual_meaning_native].freeze
+
+  # De una respuesta, lo que es del encuentro.
+  def self.encounter_fields(answer)
+    answer.slice("analyzed_unit", "form_translation").merge(
+      "contextual_meaning" => answer.dig("meaning", "target_language_version", "contextual_meaning"),
+      "contextual_meaning_native" => answer.dig("meaning", "native_language_version", "contextual_meaning"))
+  end
+
+  # Las correcciones que hereda quien recicla este encuentro. En otro idioma nativo, solo las del idioma meta.
+  def corrections_for(native_language)
+    return corrections if native_language_id == native_language&.id
+
+    corrections.map { |correction| correction.merge("fields" => correction["fields"].except(*NATIVE_ENCOUNTER_FIELDS)) }
+               .reject { |correction| correction["fields"].empty? }
+  end
+
+  # La copia con esas correcciones.
+  def encounter
+    fields = corrections.map { |correction| correction["fields"] }.reduce({}, :merge)
+    return response_json if fields.empty?
+
+    copy = response_json.deep_dup.merge(fields.slice("analyzed_unit", "form_translation"))
+    { "contextual_meaning" => "target_language_version", "contextual_meaning_native" => "native_language_version" }.each do |field, version|
+      copy["meaning"][version]["contextual_meaning"] = fields[field] if fields.key?(field) && copy.dig("meaning", version)
+    end
+    copy
+  end
+
+  # «¿No es este sentido?» aplica: la acepción la eligió el selector, no nació con esta respuesta.
+  # reused_sense = sin llamada completa; existing_sense = con ella (se cuentan aparte: SearchStats, SearchTrace).
+  def rejectable?
+    meta["reused_sense"] == true || meta["existing_sense"] == true
+  end
+
   # Lo que tardó en verse en pantalla, medido en el cliente desde que se envió la búsqueda (AiResponse
   # .meta, en segundos): client_first_useful_seconds (gloss, la frase de tu oración o la primera opción),
   # client_complete_seconds (la respuesta entera) y client_surface. Solo la primera vez y recién creada:
@@ -40,6 +97,14 @@ class AiResponse < ApplicationRecord
 
   private
 
+  # La acepción de esta respuesta: la de su entrada (casi siempre la misma, y suele venir precargada)
+  def dictionary_sense
+    id = meta.to_h["sense_id"]
+    return nil if id.nil?
+
+    captured_term&.sense_id == id ? captured_term.sense : Sense.find_by(id: id)
+  end
+
   def inherit_from_entry
     self.user_id ||= captured_term&.user_id
     self.language_id ||= captured_term&.language_id
@@ -54,7 +119,7 @@ class AiResponse < ApplicationRecord
 
   # question nil = la definición inicial generada al buscar.
   # question presente = pregunta de follow-up del usuario sobre esa definición.
-  # response_json = salida estructurada del AI Dictionary (ver coco-hq/docs/AI_DICTIONARY_PROMPT.md).
+  # response_json = lo que se mostró ese día (para mostrarla hoy, #answer): salida estructurada del AI Dictionary (ver coco-hq/docs/AI_DICTIONARY_PROMPT.md).
   # meta = metadata operacional: model, prompt (la versión, PROMPT_FINGERPRINT), stop_reason, seconds y
   #   usage, y la traza del camino (picker_*, translator_*, recycled_from, origin_model/origin_prompt...). Va aparte de
   #   response_json a propósito: esa columna es el contrato de contenido que renderiza la UI.

@@ -68,7 +68,7 @@ class CardsController < ApplicationController
   # GET /cartas/:id/fuente: el "Ver más" del dorso, bajo demanda (turbo frame perezoso).
   def source
     card = current_language.flashcards.find(params[:id])
-    @response = card.captured_term&.ai_responses&.order(:created_at)&.first&.response_json
+    @response = card.captured_term&.ai_responses&.order(:created_at)&.first&.answer
     render layout: false
   end
 

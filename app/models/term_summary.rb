@@ -59,7 +59,7 @@ class TermSummary
   # sort_by en Ruby y no .order en SQL: en la lista las ai_responses vienen precargadas,
   # así que esto no dispara una query por término
   def initial
-    @initial ||= @term.ai_responses.sort_by(&:created_at).first&.response_json || {}
+    @initial ||= @term.ai_responses.min_by(&:created_at)&.answer || {}
   end
 
   # Cuántas veces te topaste con el término: una AiResponse inicial (question nil) por captura.
@@ -82,8 +82,8 @@ class TermSummary
     # etiquetas de uso: de la respuesta MÁS RECIENTE que las tenga, no de la inicial; así una
     # entrada vieja las gana al volver a buscarla (la banda sí es "la primera gana"; una
     # advertencia de registro no puede faltar)
-    tagged = @term.ai_responses.sort_by(&:created_at).reverse.map(&:response_json)
-                  .find { |json| json.is_a?(Hash) && json.key?("register") } || {}
+    tagged = @term.ai_responses.sort_by(&:created_at).reverse
+                  .find { |response| response.response_json.is_a?(Hash) && response.response_json.key?("register") }&.answer || {}
 
     @term.attributes
          .slice("id", "term", "form", "context", "translation", "frequency_level", "state", "note", "created_at")

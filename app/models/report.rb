@@ -17,7 +17,7 @@ class Report < ApplicationRecord
   def self.capture!(user:, source:, note: nil, term: nil, card: nil)
     term ||= card&.captured_term
     response = term&.ai_responses&.where(question: nil)&.order(:created_at)&.last
-    gloss = response&.response_json.to_h["short_gloss"].to_h
+    gloss = response&.answer.to_h["short_gloss"].to_h
     snapshot = {
       "term" => term&.term, "form" => term&.form, "context" => term&.context, "sense_id" => term&.sense_id,
       "gloss" => gloss["translation"], "disambiguator" => gloss["disambiguator"],

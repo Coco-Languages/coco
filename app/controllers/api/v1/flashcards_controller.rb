@@ -93,7 +93,7 @@ class Api::V1::FlashcardsController < Api::BaseController
 
     render json: {
       captured_term: term.attributes.slice('id', 'term', 'context', 'translation', 'frequency_level'),
-      response: term.ai_responses.order(:created_at).first&.response_json
+      response: term.ai_responses.order(:created_at).first&.answer
     }
   end
 

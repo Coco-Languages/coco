@@ -97,7 +97,8 @@ RSpec.describe "Lemas", type: :request do
     expect(CapturedTerm.count).to eq(1)
     response = CapturedTerm.last.ai_responses.order(:created_at).last
     expect(response.meta).to include("late_picker_choice" => 1, "sense_id" => Sense.last.id)
-    expect(response.meta).not_to have_key("reused_sense") # la respuesta es completa: no hay nada que rechazar
+    expect(response.meta).not_to have_key("reused_sense") # hubo llamada completa: no cuenta como reuso
+    expect(response.meta).to include("existing_sense" => true)
     expect(Sense.last.sense_examples_count).to eq(2)
     expect(Inflection.where(form: "corrió").count).to eq(1)
   end
@@ -243,7 +244,7 @@ RSpec.describe "Lemas", type: :request do
       expect(Sense.last.sense_examples_count).to eq(3)
     end
 
-    it "si la traducción falla, la llamada completa contesta y queda como la traducción" do
+    it "si la traducción falla, la llamada completa contesta sin quedar como la traducción" do
       search("banco", "Me senté en el banco del parque.")
       picker_chooses(1)
       allow(SenseTranslator).to receive(:translate).and_raise("overloaded")
@@ -251,7 +252,7 @@ RSpec.describe "Lemas", type: :request do
       expect(AiDictionary).to receive(:lookup).once.and_call_original
       search("banco", "El banco estaba mojado.", as: other_user("fr1@example.com", native: french))
       expect(Sense.count).to eq(1)
-      expect(Sense.last.translations.pluck(:native_language_id)).to contain_exactly(english.id, french.id)
+      expect(Sense.last.translations.pluck(:native_language_id)).to eq([ english.id ])
     end
 
     it "si la traducción falla y la llamada completa analizó otro lema, no se guarda como traducción de la elegida" do
@@ -266,7 +267,7 @@ RSpec.describe "Lemas", type: :request do
       expect(CapturedTerm.last.term).to eq("qué onda")
     end
 
-    it "el selector tardío elige una acepción de otro nativo: la respuesta completa queda como su traducción" do
+    it "el selector tardío elige una acepción de otro nativo: la acepción se traduce" do
       ai_says("correr")
       search("corriste", "¿Corriste ayer en el parque?")
       picker_chooses(1)
@@ -276,14 +277,15 @@ RSpec.describe "Lemas", type: :request do
       expect(Sense.last.translations.pluck(:native_language_id)).to contain_exactly(english.id, french.id)
     end
 
-    it "una traducción sin idioma nativo no se duplica y pasa a la vieja al fusionar" do
+    it "una traducción sin idioma nativo no se duplica y se queda con la duplicada al fusionar" do
       en_sense = create(:sense, language: lang, native: english)
       dup = create(:sense, language: lang)
-      dup.translate!(nil, { "otra" => true })
+      dup.translate!(nil, { "otra" => true }, of: dup.data)
       expect(dup.translations.where(native_language_id: nil).count).to eq(1)
 
       dup.merge_into!(en_sense)
-      expect(en_sense.translations.pluck(:native_language_id)).to contain_exactly(english.id, nil)
+      expect(en_sense.translations.pluck(:native_language_id)).to eq([ english.id ])
+      expect(dup.translations.pluck(:native_language_id)).to eq([ nil ])
     end
   end
 
@@ -377,6 +379,86 @@ RSpec.describe "Lemas", type: :request do
       CapturedTerm.last.add_to_list!
       get "/lista"
       expect(response.body).to include("correr <span class=\"mylist-form\">(corriste)</span>")
+    end
+  end
+
+  describe "si se seleccionan varias palabras" do
+    let(:en) { english }
+
+    def sense(text, forms: [], language: en)
+      lemma = Lemma.for!(language, text)
+      forms.each { |form| Inflection.create!(language: language, lemma: lemma, form: form, source: "list") }
+      Sense.create!(language: language, lemma: lemma, data: {})
+    end
+
+    def candidates(word, context, language: en)
+      Sense.candidates_for(word, language: language, context: context)
+    end
+
+    it "encuentra la expresión y la palabra por sus formas, aunque la selección entera no sea una" do
+      jot_down = sense("jot down")
+      Inflection.create!(language: en, lemma: Lemma.for!(en, "jot"), form: "jotted", source: "list")
+      ask = sense("ask", forms: %w[asked])
+
+      expect(candidates("jotted down", "She jotted down the number.")).to eq([ jot_down ])
+      expect(candidates("were asked", "We were asked to leave.")).to eq([ ask ])
+    end
+
+    it "si una expresión cubre lo seleccionado, no ofrece las palabras sueltas ni otras expresiones" do
+      sense("down")
+      sense("get", forms: %w[got])
+      sense("get up")
+      get_down = sense("get down")
+
+      expect(candidates("got down", "He got down when they got up.")).to eq([ get_down ])
+    end
+
+    it "una palabra repetida en la expresión cuenta una vez" do
+      over = sense("over")
+      budget = sense("budget")
+      over_and_over = sense("over and over")
+
+      # "over and over" solo cubre "over": no deja fuera a "over" ni a "budget"
+      expect(candidates("over budget", "We went over budget and missed the deadline.")).to contain_exactly(over_and_over, over, budget)
+    end
+
+    it "sin una expresión que la cubra, primero las expresiones y después las palabras" do
+      blame = sense("blame")
+      take_the_blame = sense("take the blame")
+
+      expect(candidates("blame you", "I blame you, but I take the blame.")).to eq([ take_the_blame, blame ])
+    end
+
+    it "separa los pronombres pegados de cada palabra" do
+      es = create(:language, :español)
+      quedar = sense("quedar", forms: %w[queda], language: es)
+      expect(candidates("quédate aquí", "Quédate aquí conmigo.", language: es)).to eq([ quedar ])
+    end
+
+    it "un trozo largo de oración no trae las acepciones de cada palabra" do
+      sense("dog")
+      expect(candidates("the dog that I saw yesterday", "It is the dog that I saw yesterday.")).to be_empty
+    end
+
+    it "no hace más consultas por seleccionar más palabras" do
+      count = lambda do |word|
+        queries = 0
+        counter = ->(*, payload) { queries += 1 unless payload[:name] == "SCHEMA" || payload[:cached] }
+        ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { candidates(word, "One two three four five.") }
+        queries
+      end
+      count.("one two") # las del esquema, fuera de la cuenta
+      expect(count.("one two three four five")).to eq(count.("one two"))
+    end
+
+    it "sin oración, no recicla la respuesta de una de sus palabras" do
+      ai_says("deber")
+      search("deber", nil)
+      ai_says("deber algo")
+      search("deber algo", nil)
+
+      expect(AiDictionary).to have_received(:lookup).twice
+      expect(AiResponse.last.source).to eq("generated")
     end
   end
 end

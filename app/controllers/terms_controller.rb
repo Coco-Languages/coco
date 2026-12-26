@@ -18,13 +18,13 @@ class TermsController < ApplicationController
     searched = initial.find { |r| r.id == params[:respuesta].to_i } if params[:respuesta].present?
     # la respuesta que se ve; su id viaja en "Añadir al mazo" para que las cartas salgan de ESTA
     @response_record = searched || initial.min_by(&:created_at)
-    @response = @response_record&.response_json
+    @response = @response_record&.answer
     # sin ?respuesta= (el POST de antes, "¿No es este sentido?"): la última, como antes
     this_search = searched || initial.max_by(&:created_at)
     # la forma vista y su traducción: recién buscado, las de ESTA búsqueda ("fui" → "I went"); en la
     # lista, las de la entrada
     source = params[:buscado] ? this_search : @response_record
-    @seen = TermSummary.seen(source&.response_json, params[:buscado] || source&.meta.to_h["searched_term"] || @summary["form"] || @term.term, @term.term)
+    @seen = TermSummary.seen(source&.answer, params[:buscado] || source&.meta.to_h["searched_term"] || @summary["form"] || @term.term, @term.term)
     # la oración: recién buscado, la de ESTA búsqueda (la entrada guarda la de la primera captura);
     # en la lista, la de la entrada. Sin ella, a los minutos ya no recuerdas dónde la viste.
     @context = params[:buscado] ? this_search&.meta&.dig("context_sentence") : @term.context

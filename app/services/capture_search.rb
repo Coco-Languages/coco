@@ -31,6 +31,12 @@ class CaptureSearch
     DictionaryLookup.normalized_term(text)
   end
 
+  # El gloss en una línea que guarda la entrada (CapturedTerm#translation)
+  def self.rendered_gloss(result)
+    gloss = result["short_gloss"] || {}
+    [ gloss["disambiguator"].presence && "(#{gloss['disambiguator'].to_s.delete('()')})", gloss["translation"] ].compact.join(" ")
+  end
+
   private
 
   # La consulta pasa a ser un encuentro de tu entrada (times_seen cuenta sus respuestas).
@@ -41,7 +47,9 @@ class CaptureSearch
       answer.response.update!(captured_term: term, content_id: @params[:content_id])
     elsif answer.response.captured_term_id != term.id
       # tu consulta de antes quedó en otra entrada: esta también necesita su respuesta
-      answer.response = answer.response.dup.tap { |copy| copy.update!(captured_term: term, response_json: answer.data, content_id: @params[:content_id]) }
+      # (dup trae sus corrections: por eso la copia va sin ellas aplicadas)
+      copied = answer.response.answer(corrected: false)
+      answer.response = answer.response.dup.tap { |copy| copy.update!(captured_term: term, response_json: copied, content_id: @params[:content_id]) }
     end
     term
   end
@@ -85,7 +93,7 @@ class CaptureSearch
       term: term_text,
       form: (seen unless seen.casecmp?(term_text)),
       context: @params[:context_sentence],
-      translation: rendered_gloss(data),
+      translation: self.class.rendered_gloss(data),
       frequency_level: data["frequency_level"],
       context_url: @params[:context_url],
       sense: sense
@@ -94,10 +102,5 @@ class CaptureSearch
 
   def same_text(text)
     @user_language.captured_terms.where("LOWER(term) = ?", text.downcase).order(:created_at)
-  end
-
-  def rendered_gloss(result)
-    gloss = result["short_gloss"] || {}
-    [ gloss["disambiguator"].presence && "(#{gloss['disambiguator'].to_s.delete('()')})", gloss["translation"] ].compact.join(" ")
   end
 end
