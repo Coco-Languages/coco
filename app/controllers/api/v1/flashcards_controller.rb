@@ -36,9 +36,8 @@ class Api::V1::FlashcardsController < Api::BaseController
 
     return render json: { error: flashcard.errors.full_messages.to_sentence }, status: :unprocessable_content unless flashcard.save
 
-    changes = { state: :learned }
-    changes[:note] = params[:note].to_s.strip.presence if params.key?(:note)
-    term&.update!(changes)
+    term&.update!(state: :learned)
+    term&.edit_note!(params[:note], was: params[:note_was]) if params.key?(:note)
     render json: { flashcard: flashcard_json(flashcard) }
   rescue ArgumentError => e # card_type fuera del enum
     render json: { error: e.message }, status: :unprocessable_content
@@ -46,7 +45,7 @@ class Api::V1::FlashcardsController < Api::BaseController
 
   # GET /api/v1/flashcards — el mazo completo
   def index
-    cards = @user_language.flashcards.includes(:captured_term).order(created_at: :desc)
+    cards = @user_language.flashcards.includes(Flashcard::WITH_ANSWER).order(created_at: :desc)
     render json: {
       flashcards: cards.map { |f| flashcard_json(f) },
       due_count: @user_language.flashcards.due.count
@@ -59,7 +58,7 @@ class Api::V1::FlashcardsController < Api::BaseController
   # se manda al servidor al instante, así que salirse de la página no pierde progreso — solo
   # la posición en la cola.
   def due
-    cards = @user_language.flashcards.due.includes(:captured_term)
+    cards = @user_language.flashcards.due.includes(Flashcard::WITH_ANSWER)
     render json: {
       flashcards: cards.map { |f| flashcard_json(f) },
       remaining: cards.size,
@@ -139,7 +138,7 @@ class Api::V1::FlashcardsController < Api::BaseController
         # learning/relearning, la carta se reinserta más adelante (learning steps).
         .slice('id', 'card_type', 'front', 'back', 'extra', 'captured_term_id', 'state', 'step',
                'next_action_date', 'interval', 'repetition_streak', 'created_at')
-        .merge('has_source' => card.captured_term_id.present?,
+        .merge('has_source' => card.source?,
                # la oración real donde apareció el término. Viaja en el payload de estudio (no
                # detrás del "Ver más") a propósito: la carta debe quedarse atada al contexto en
                # el que se capturó, que es el principio de la metodología. Es una sola línea;

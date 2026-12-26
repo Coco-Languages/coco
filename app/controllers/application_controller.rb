@@ -109,6 +109,19 @@ class ApplicationController < ActionController::Base
     params.permit(*SEARCH_TRAIL).to_h.symbolize_keys
   end
 
+  # Una entrada tuya por id, también de un idioma que no es el activo: la extensión busca en el que elijas ahí,
+  # y «Abrir en Coco» trae a la página de esa palabra. Toda la petición corre entonces en el idioma de la
+  # entrada (su nivel, su mazo, su contenido); el activo de la cuenta no cambia.
+  def find_entry(id)
+    term = current_user.captured_terms.includes(:ai_responses).find_surviving(id) or raise ActiveRecord::RecordNotFound
+    @current_language = current_user.study_languages.find { |studied| studied.language_id == term.language_id } or raise ActiveRecord::RecordNotFound
+    term
+  end
+
+  def active_language?
+    current_language == current_user.active_language
+  end
+
   # Un contenido de Consumir que llega por id (?contenido=, el campo oculto de la búsqueda): solo si está
   # en tu biblioteca y es del idioma que estudias; si no, nil, como si no hubiera llegado.
   def library_content(id)

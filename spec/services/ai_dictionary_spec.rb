@@ -35,7 +35,7 @@ RSpec.describe AiDictionary do
       sent = nil
       allow(HTTParty).to receive(:post) do |*, **options|
         sent = JSON.parse(options[:body])
-        double(code: 200, body: { content: [ { type: "text", text: "{}" } ], usage: {} }.to_json)
+        double(code: 200, body: { content: [ { type: "text", text: described_class.test_data("banco").to_json } ], usage: {} }.to_json)
       end
       described_class.lookup(**search, mode_hint: "meaning")
 
@@ -61,12 +61,12 @@ RSpec.describe AiDictionary do
     it "si el reintento responde, devuelve esa respuesta" do
       ok = double(code: 200, body: {
         model: "m", stop_reason: "end_turn", usage: {},
-        content: [ { type: "text", text: { analyzed_unit: "banco" }.to_json } ]
+        content: [ { type: "text", text: described_class.test_data("banco").to_json } ]
       }.to_json)
       calls = 0
       allow(HTTParty).to receive(:post) { (calls += 1) == 1 ? raise(Net::ReadTimeout) : ok }
 
-      expect(described_class.lookup(**args).data).to eq("analyzed_unit" => "banco")
+      expect(described_class.lookup(**args).data).to eq(described_class.test_data("banco"))
     end
 
     it "un error de red es AiDictionary::Error (el controlador muestra 'intenta de nuevo')" do

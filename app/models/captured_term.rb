@@ -25,7 +25,8 @@ class CapturedTerm < ApplicationRecord
   enum :state, { captured: 0, on_list: 1, learned: 2, discarded: 3 }, prefix: :state
 
   # Lo que AiResponse#answer lee de cada entrada: precargado, una lista no hace consultas por fila.
-  WITH_ANSWERS = [ :ai_responses, { sense: %i[lemma translations] } ].freeze
+  WITH_SENSE = [ { sense: %i[lemma translations] } ].freeze
+  WITH_ANSWERS = [ :ai_responses, *WITH_SENSE ].freeze
 
   # Banda de número bajo = más frecuente = primero: los huecos más básicos del mapa arriba.
   # priority_score queda solo como desempate para las entradas viejas sin banda.
@@ -48,15 +49,31 @@ class CapturedTerm < ApplicationRecord
     Report.where(captured_term: other).update_all(captured_term_id: id)
   end
 
+  # Cambia la nota desde un formulario que la enseñó como `was`. Sin tocarla, no cambia nada: la entrada pudo
+  # ganar otra mientras tanto (una fusión, otra pestaña). Si la tocaste y además cambió por otro lado, se
+  # quedan las dos. was nil = no se sabe (una extensión de antes, que solo la manda si la editas): se reemplaza.
+  def edit_note!(text, was: nil)
+    text, was = [ text, was ].map { |note| note&.to_s&.gsub(/\r\n?/, "\n")&.strip }
+    return if text == was
+
+    with_lock do
+      now = note.to_s.gsub(/\r\n?/, "\n").strip
+      text = [ now, text ].compact_blank.uniq.join("\n\n") unless was.nil? || now == was
+      update!(note: text.presence)
+    end
+  end
+
   # Sus búsquedas, de la primera a la última (AiResponse.searches). En Ruby: suelen venir precargadas.
   def searches
     ai_responses.select(&:search?).sort_by { |response| [ response.created_at, response.id ] }
   end
 
   # La búsqueda de la que se está hablando: la de `response_id`. Sin él (la lista, una extensión vieja), la
-  # primera. Con uno que ya no está (se rechazó en otra pestaña), nil: nunca otra en su lugar.
+  # primera que sirva (DictionaryAnswer: de antes quedó alguna vacía). Con uno que ya no está (se rechazó en otra pestaña), nil: nunca otra en su lugar.
   def search_response(response_id = nil)
-    response_id.present? ? searches.find { |response| response.id == response_id.to_i } : searches.first
+    return searches.find { |response| response.id == response_id.to_i } if response_id.present?
+
+    searches.find { |response| DictionaryAnswer.new(response.answer).usable? } || searches.first
   end
 
   # Lo que dice el diccionario de su acepción, sin nada de ninguna búsqueda. nil si no tiene acepción.

@@ -43,6 +43,15 @@ class Flashcard < ApplicationRecord
     ai_response ? ai_response.answer : captured_term&.sense_answer
   end
 
+  # ¿Hay algo que enseñar en «Ver más»?
+  def source?
+    answer.present?
+  end
+
+  # Lo que #answer lee de cada carta: precargado, un mazo no hace consultas por fila.
+  WITH_ANSWER = [ { ai_response: { captured_term: CapturedTerm::WITH_SENSE } },
+                  { captured_term: [ *CapturedTerm::WITH_SENSE, { user: { user_languages: :language } } ] } ].freeze
+
   before_create :set_srs_defaults
   after_destroy :return_term_to_list
 

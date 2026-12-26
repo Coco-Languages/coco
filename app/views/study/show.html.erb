@@ -131,7 +131,7 @@
         <% end %>
 
         <%# sin su búsqueda ni acepción no hay nada que ampliar (Flashcard#answer) %>
-        <% if @card.answer %>
+        <% if @card.source? %>
           <details class="aidict-card-more">
             <summary class="aidict-btn-ghost"><%= t(".more") %></summary>
             <%= turbo_frame_tag "source_#{@card.id}", src: source_card_path(@card), loading: :lazy %>
