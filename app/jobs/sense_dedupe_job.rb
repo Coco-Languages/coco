@@ -3,8 +3,8 @@
 # en la más vieja. Así un "¿No es este sentido?" equivocado, o un error del selector, no deja
 # duplicados. Diseño: coco-hq/docs/diccionario-por-acepciones.md › "rechazos equivocados".
 class SenseDedupeJob < ApplicationJob
-  # se encola dentro de transacciones (el lock de SenseRejection): sin esto, el job corre antes del
-  # commit, no encuentra la acepción y no fusiona nada
+  # si alguien busca dentro de una transacción: sin esto, el job corre antes del commit, no encuentra la
+  # acepción y no fusiona nada
   self.enqueue_after_transaction_commit = true
 
   # rejected_id/sentence: la nueva salió de un "¿No es este sentido?" sobre esa acepción en esa
