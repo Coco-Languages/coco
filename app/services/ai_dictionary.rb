@@ -647,9 +647,11 @@ class AiDictionary
     text_block = (parsed['content'] || []).find { |block| block['type'] == 'text' }
     raise Error, "Respuesta sin bloque de texto: #{parsed.to_json}" if text_block.nil?
 
+    # JSON válido que no es un objeto (null, una lista) es una respuesta vacía: se repite como las demás
     data = JSON.parse(text_block['text'])
+    data = {} unless data.is_a?(Hash)
     # en el orden en que se escribieron, antes de rank_options: cada cuánto la primera ya es exact
-    option_fits = Array(data['translation_options']).filter_map { |op| op['fit'] }
+    option_fits = DictionaryAnswer.new(data).options.filter_map { |op| op['fit'] }
     data, loose = rank_options(data)
     repaired = AiText.repair(data, languages: languages)
     shown = without_untranslated_form(repaired, context_sentence)
@@ -770,7 +772,8 @@ class AiDictionary
   # "tradeoff"). Sin `fit` (respuestas viejas) no se toca nada. Devuelve [data, frases loose].
   def self.rank_options(data)
     options = data.is_a?(Hash) ? data['translation_options'] : nil
-    return [ data, [] ] unless options.is_a?(Array) && options.any? { |op| op.is_a?(Hash) && op['fit'] }
+    options = options.grep(Hash) if options.is_a?(Array)
+    return [ data, [] ] unless options.is_a?(Array) && options.any? { |op| op['fit'] }
 
     ranked = options.each_with_index.sort_by { |op, i| [ FIT_ORDER.index(op['fit']) || 0, i ] }.map(&:first)
                     .uniq { |op| op['target_phrase'].to_s.strip.downcase }

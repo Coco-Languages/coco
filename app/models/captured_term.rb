@@ -50,8 +50,16 @@ class CapturedTerm < ApplicationRecord
     update!(state: :on_list, listed_at: listed_at || Time.current) unless state_learned?
   end
 
+  # Las bloquea y las lee de nuevo, siempre por id: así dos operaciones que juntan entradas (Sense#merge_into!,
+  # SenseRejection) nunca se esperan una a la otra, y una nota que se guardó un instante antes no se pierde. Dentro
+  # de una transacción, antes de tocar otras filas.
+  def self.lock_in_order!
+    order(:id).lock.to_a
+  end
+
   # Lo que quien aprende puso en otra entrada suya que va a desaparecer: su nota (las dos, si las dos tienen),
-  # el día que la guardó en su lista (el primero: de ahí sale la racha, DailyActivity) y sus reportes.
+  # el día que la guardó en su lista (el primero: de ahí sale la racha, DailyActivity) y sus reportes. Con las
+  # dos ya bloqueadas (lock_in_order!).
   def keep_from!(other)
     update!(note: [ note, other.note ].compact_blank.uniq.join("\n\n").presence, listed_at: [ listed_at, other.listed_at ].compact.min)
     Report.where(captured_term: other).update_all(captured_term_id: id)
@@ -60,15 +68,20 @@ class CapturedTerm < ApplicationRecord
   # Cambia la nota desde un formulario que la enseñó como `was`. Sin tocarla, no cambia nada: la entrada pudo
   # ganar otra mientras tanto (una fusión, otra pestaña). Si la tocaste y además cambió por otro lado, se
   # quedan las dos. was nil = no se sabe (una extensión de antes, que solo la manda si la editas): se reemplaza.
+  # Devuelve la entrada donde quedó: si una fusión la juntó con otra mientras esperaba, la que sigue viva.
   def edit_note!(text, was: nil)
     text, was = [ text, was ].map { |note| note&.to_s&.gsub(/\r\n?/, "\n")&.strip }
-    return if text == was
+    return self if text == was
 
     with_lock do
       now = note.to_s.gsub(/\r\n?/, "\n").strip
       text = [ now, text ].compact_blank.uniq.join("\n\n") unless was.nil? || now == was
       update!(note: text.presence)
     end
+    self
+  rescue ActiveRecord::RecordNotFound
+    survivor = user.captured_terms.find_surviving(id) or raise
+    survivor.edit_note!(text, was: was)
   end
 
   # Sus búsquedas, de la primera a la última (AiResponse.searches). En Ruby: suelen venir precargadas.
