@@ -282,9 +282,10 @@ class DictionaryLookup
   # origin: la respuesta que escribió el contenido. Su modelo y prompt se copian: si esa consulta se
   # borra (con su entrada), se sigue sabiendo quién escribió esto.
   # content_id: el contenido de Consumir donde tocaste la palabra (ya validado por el controlador).
-  def log(sense, data, meta, source:, origin: nil)
+  # copy / corrections: al reciclar un encuentro corregido, la copia sin corregir y las correcciones que hereda.
+  def log(sense, data, meta, source:, origin: nil, copy: data, corrections: [])
     meta = meta.merge({ "origin_model" => origin.meta["model"], "origin_prompt" => origin.meta["prompt"] }.compact) if origin
-    response = AiResponse.create!(question: nil, response_json: data, meta: meta, user: @user, language: @language,
+    response = AiResponse.create!(question: nil, response_json: copy, corrections: corrections, meta: meta, user: @user, language: @language,
                                   native_language: @native_language, source: source, origin_response: origin,
                                   content_id: @params[:content_id])
     # sin usuario (consulta anónima) la oración no se vuelve ejemplo: nadie respondería por ella
@@ -315,14 +316,14 @@ class DictionaryLookup
                        .where("meta->>'reused_sense' IS NULL").order(created_at: :desc).first
     return nil if cached.nil?
 
-    data = cached.answer
     sense = Sense.find_by(id: cached.meta["sense_id"])
     own = own_response("lookup_key", key, sense)
-    return Answer.new(data: data, sense: sense, response: own, own: true) if own
+    return Answer.new(data: own.answer, sense: sense, response: own, own: true) if own
 
     meta = encounter_meta(key).merge("recycled_from" => cached.id, "model" => cached.meta["model"])
     meta["sense_id"] = sense.id if sense
-    log(sense, data, meta, source: "recycled", origin: cached.origin)
+    log(sense, cached.answer, meta, source: "recycled", origin: cached.origin,
+        copy: cached.answer(corrected: false), corrections: cached.corrections)
   end
 
   # Sin oración, la respuesta es la del lema (su sentido principal), no la de la forma: "milagros"
@@ -384,29 +385,35 @@ class DictionaryLookup
     data = sense.data_for(@params[:word_or_phrase], @native_language) || translate(sense, meta)
     return nil if data.nil?
 
-    restore_context(data, cached)
-    # tu re-clic en la misma oración: ni otro encuentro ni otro ejemplo
+    # tu re-clic en la misma oración: ni otro encuentro ni otro ejemplo, y con lo que dice TU fila (sus
+    # correcciones pueden no estar en la última de otra persona)
     own = own_response("sentence_key", key, sense)
-    return Answer.new(data: data, sense: sense, response: own, own: true) if own
+    return Answer.new(data: restore_context(data, own, own.encounter), sense: sense, response: own, own: true) if own
 
-    log(sense, data, encounter_meta(lookup_key).merge(meta).merge("sense_id" => sense.id, "reused_sense" => true),
-        source: "sense", origin: sense.origin_response)
+    log(sense, restore_context(data, cached, cached.encounter),
+        encounter_meta(lookup_key).merge(meta).merge("sense_id" => sense.id, "reused_sense" => true),
+        source: "sense", origin: sense.origin_response,
+        copy: restore_context(data, cached, cached.response_json), corrections: cached.corrections_for(@native_language))
   end
 
-  def restore_context(data, cached)
+  # data con lo que `cached` decía de esta oración: seen = cached.encounter (con sus correcciones, lo que
+  # se muestra) o su response_json (sin ellas, lo que se guarda).
+  def restore_context(data, cached, seen)
+    data = data.deep_dup
     # la unidad tal como está en esta oración ("had his car stolen"); la acepción solo sabe su lema
-    data["analyzed_unit"] = cached.response_json["analyzed_unit"].presence || data["analyzed_unit"]
+    data["analyzed_unit"] = seen["analyzed_unit"].presence || data["analyzed_unit"]
     versions = %w[target_language_version]
     if cached.meta["native_language_id"] == @native_language&.id
       versions << "native_language_version"
       # la misma forma en la misma oración: su traducción vale igual (está en tu idioma)
-      data["form_translation"] = cached.response_json["form_translation"]
+      data["form_translation"] = seen["form_translation"]
     end
     versions.each do |version|
-      source = cached.response_json.dig("meaning", version)
+      source = seen.dig("meaning", version)
       target = data.dig("meaning", version)
       Sense::CONTEXT_FIELDS.each { |field| target[field] = source[field] } if source.is_a?(Hash) && target.is_a?(Hash)
     end
+    data
   end
 
   # Palabra + oración + idioma meta: lo que decide la acepción (no el nativo, el modelo ni el prompt).

@@ -21,6 +21,7 @@ class Sense < ApplicationRecord
   before_update -> { translations.destroy_all }, if: -> { self.class.canonical_text(data) != self.class.canonical_text(data_was) }
   has_many :sense_examples, dependent: :delete_all
   has_many :captured_terms, dependent: :nullify
+  has_many :revisions, class_name: "SenseRevision", dependent: :restrict_with_error
   # fusionada en otra (merge_into!): queda como historia, nunca se vuelve a elegir
   belongs_to :merged_into, class_name: "Sense", optional: true
 

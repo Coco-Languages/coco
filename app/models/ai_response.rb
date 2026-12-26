@@ -28,12 +28,48 @@ class AiResponse < ApplicationRecord
   # como registro de lo que se mostró ese día: solo lo leen /admin/busquedas y los links compartidos.
   #
   # Para una lista, precarga CapturedTerm::WITH_ANSWERS: así no hay consultas por fila.
-  def answer
+  #
+  # corrected: false = sin las correcciones a este encuentro. Así se guarda la copia de una fila que lo
+  # recicla: hereda corrections aparte, y deshacer una llega también a ella (SenseCorrection.undo!).
+  def answer(corrected: true)
+    shown = corrected ? encounter : response_json
     live = dictionary_sense&.data_for(meta["searched_term"], native_language_id)
-    return response_json if live.nil?
+    return shown if live.nil?
 
-    live["meaning"].each { |version, part| part["contextual_meaning"] = response_json.dig("meaning", version, "contextual_meaning") }
-    response_json.merge(live.slice(*Sense::ANSWER_FIELDS))
+    live["meaning"].each { |version, part| part["contextual_meaning"] = shown.dig("meaning", version, "contextual_meaning") }
+    shown.merge(live.slice(*Sense::ANSWER_FIELDS))
+  end
+
+  # Lo que la IA interpretó de este encuentro se puede corregir (corrections, SenseCorrection); el
+  # encuentro (la oración, la fuente, lo buscado: meta) y la copia de lo que se mostró, no.
+  ENCOUNTER_FIELDS = %w[analyzed_unit form_translation contextual_meaning contextual_meaning_native].freeze
+  NATIVE_ENCOUNTER_FIELDS = %w[form_translation contextual_meaning_native].freeze
+
+  # De una respuesta, lo que es del encuentro.
+  def self.encounter_fields(answer)
+    answer.slice("analyzed_unit", "form_translation").merge(
+      "contextual_meaning" => answer.dig("meaning", "target_language_version", "contextual_meaning"),
+      "contextual_meaning_native" => answer.dig("meaning", "native_language_version", "contextual_meaning"))
+  end
+
+  # Las correcciones que hereda quien recicla este encuentro. En otro idioma nativo, solo las del idioma meta.
+  def corrections_for(native_language)
+    return corrections if native_language_id == native_language&.id
+
+    corrections.map { |correction| correction.merge("fields" => correction["fields"].except(*NATIVE_ENCOUNTER_FIELDS)) }
+               .reject { |correction| correction["fields"].empty? }
+  end
+
+  # La copia con esas correcciones.
+  def encounter
+    fields = corrections.map { |correction| correction["fields"] }.reduce({}, :merge)
+    return response_json if fields.empty?
+
+    copy = response_json.deep_dup.merge(fields.slice("analyzed_unit", "form_translation"))
+    { "contextual_meaning" => "target_language_version", "contextual_meaning_native" => "native_language_version" }.each do |field, version|
+      copy["meaning"][version]["contextual_meaning"] = fields[field] if fields.key?(field) && copy.dig("meaning", version)
+    end
+    copy
   end
 
   # «¿No es este sentido?» aplica: la acepción la eligió el selector, no nació con esta respuesta.

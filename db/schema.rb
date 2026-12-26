@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_191950) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_211848) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -27,6 +27,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_191950) do
     t.string "source", default: "generated", null: false, comment: "De dónde salió lo mostrado: generated = llamada completa a la IA; recycled = copia de otra respuesta con la misma llave o el mismo lema; sense = armada de una acepción guardada (con SenseTranslator si faltaba la traducción)"
     t.bigint "origin_response_id", comment: "La generated que escribió este contenido (recycled: la raíz de la cadena; sense: la que dio la acepción). nil en las generated, que son su propio origen, o si no se sabe"
     t.bigint "content_id", comment: "El contenido de Consumir donde tocaste la palabra, si la búsqueda salió de ahí (solo uno de tu biblioteca). nil = búsqueda suelta, extensión o Atajo. Una búsqueda idéntica que reusa la fila guarda el de la primera vez (Michael, 23/12/2026)"
+    t.jsonb "corrections", default: [], null: false, comment: "Correcciones a lo que la IA interpretó de ESTE encuentro (la nota «En esta oración», la traducción de la forma, la unidad): [{ revision_id, fields }]; manda la última. response_json queda como se mostró. Vive aquí, y no en sense_revisions, porque habla de la oración de una persona: se borra con su búsqueda"
     t.index "((meta ->> 'lookup_key'::text))", name: "index_ai_responses_on_lookup_key"
     t.index "((meta ->> 'sense_id'::text))", name: "index_ai_responses_on_meta_sense_id"
     t.index ["captured_term_id"], name: "index_ai_responses_on_captured_term_id"
@@ -95,8 +96,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_191950) do
     t.bigint "language_id", null: false
     t.bigint "captured_term_id"
     t.integer "card_type", null: false, comment: "0 definition, 1 term_translation, 2 phrase_translation"
-    t.text "front", null: false, comment: "Texto propio de la carta: no cambia si la acepción se fusiona o reescribe"
-    t.text "back", null: false, comment: "Texto propio de la carta: no cambia si la acepción se fusiona o reescribe"
+    t.text "front", null: false, comment: "Texto propio de la carta. Solo lo cambian su dueño, o una corrección publicada de su acepción si nadie lo había editado (SenseCorrection)"
+    t.text "back", null: false, comment: "Texto propio de la carta. Solo lo cambian su dueño, o una corrección publicada de su acepción si nadie lo había editado (SenseCorrection)"
     t.jsonb "extra", default: {}, null: false, comment: "Pista opcional ('hint') en el idioma nativo"
     t.datetime "next_action_date"
     t.datetime "last_action_date"
@@ -202,6 +203,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_191950) do
     t.index ["native_language_id"], name: "index_sense_examples_on_native_language_id"
     t.index ["sense_id"], name: "index_sense_examples_on_sense_id"
     t.index ["user_id"], name: "index_sense_examples_on_user_id"
+  end
+
+  create_table "sense_revisions", comment: "Cada corrección publicada de una acepción, o su deshacer: qué decía, qué dice y qué cartas y entradas cambiaron. Solo se agrega, nunca se edita", force: :cascade do |t|
+    t.bigint "sense_id", null: false, comment: "La acepción corregida"
+    t.bigint "undoes_id", comment: "Si esta fila deshace otra, cuál; nil = una corrección"
+    t.text "reason", null: false, comment: "Por qué se corrigió"
+    t.jsonb "before", null: false, comment: "Lo que decía: data (senses.data) y translations ({ id del idioma nativo => sense_translations.data })"
+    t.jsonb "after", null: false, comment: "Lo que pasó a decir, con la misma forma que before"
+    t.jsonb "cards", default: [], null: false, comment: "Las cartas que cambiaron: [{ id, before: [frente, dorso], after: [frente, dorso] }]. Una editada por su dueño nunca está"
+    t.jsonb "entries", default: [], null: false, comment: "Las entradas cuyo gloss de la lista cambió: [{ id, before, after }]"
+    t.datetime "created_at", null: false
+    t.index ["sense_id"], name: "index_sense_revisions_on_sense_id"
+    t.index ["undoes_id"], name: "index_sense_revisions_on_undoes_id", unique: true
   end
 
   create_table "sense_translations", force: :cascade do |t|
@@ -329,6 +343,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_191950) do
   add_foreign_key "sense_examples", "languages", column: "native_language_id"
   add_foreign_key "sense_examples", "senses", on_delete: :cascade
   add_foreign_key "sense_examples", "users", on_delete: :cascade
+  add_foreign_key "sense_revisions", "sense_revisions", column: "undoes_id"
+  add_foreign_key "sense_revisions", "senses"
   add_foreign_key "sense_translations", "languages", column: "native_language_id"
   add_foreign_key "sense_translations", "senses", on_delete: :cascade
   add_foreign_key "senses", "languages"

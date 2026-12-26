@@ -22,7 +22,7 @@ class SharedDefinition < ApplicationRecord
     same = { user: user, word: word, context: context.presence, language: language, native_language: native_language }
     existing = where(same).order(:id).last
     # el mismo texto, o la misma consulta (un re-clic) aunque el JSON venga rearmado de la acepción. Si la
-    # definición se corrigió después, un link nuevo: el ya mandado no cambia
+    # definición, o lo que decía de esta oración, se corrigió después, un link nuevo: el ya mandado no cambia
     return existing if existing && (existing.response_json == answer.data ||
                                     (existing.ai_response_id == answer.response.id && same_definition?(existing.response_json, answer.data)))
 
@@ -31,7 +31,13 @@ class SharedDefinition < ApplicationRecord
   end
 
   def self.same_definition?(one, other)
-    Sense.target_part(one) == Sense.target_part(other) && Sense.native_part(one) == Sense.native_part(other)
+    Sense.target_part(one) == Sense.target_part(other) && Sense.native_part(one) == Sense.native_part(other) &&
+      encounter_part(one) == encounter_part(other)
+  end
+
+  # Sin unidad vale el lema: la respuesta armada de una acepción lo pone, la recién generada no siempre.
+  def self.encounter_part(answer)
+    AiResponse.encounter_fields(answer.merge("analyzed_unit" => answer["analyzed_unit"].presence || answer["lemma"])).compact_blank
   end
 
   # La cabeza (dictionary/_term_head) sin veredicto ni "cuántas veces": son de quien buscó, y no
