@@ -73,11 +73,15 @@ RSpec.describe DictionaryLookup do
     expect { lookup(context: "Otro banco.") }.not_to change { [ term.reload.attributes, term.ai_responses.count ] }
   end
 
-  it "si la oración ahora lleva a otra acepción, la entrada nueva tiene su propia respuesta" do
+  it "que otra persona llegue a otra acepción en la misma oración no mueve la tuya" do
     mine = capture
     other = create(:sense, text: "banco", native: en, translation: Sense.native_part(mine.data), data: Sense.target_part(mine.data))
     AiResponse.create!(user: javier, language: es, source: "sense", response_json: mine.data, created_at: 1.minute.from_now,
                        meta: mine.response.meta.merge("sense_id" => other.id, "reused_sense" => true))
+    expect(capture).to have_attributes(term: mine.term, response: mine.response)
+
+    # tu propia búsqueda sí apunta a otra acepción que su entrada: la entrada nueva tiene su propia respuesta
+    mine.response.update!(meta: mine.response.meta.merge("sense_id" => other.id))
     again = capture
     expect(again.term).to have_attributes(sense: other)
     expect(again.term).not_to eq(mine.term)

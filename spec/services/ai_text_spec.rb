@@ -19,4 +19,64 @@ RSpec.describe AiText do
     expect(described_class.garbled?(described_class.repair(data))).to be false
     expect(described_class.repair("C:\\ruta normal")).to eq("C:\\ruta normal")
   end
+
+  describe "acentos rotos" do
+    let(:es_en) { %w[Español Inglés] }
+
+    # tal como quedaron en prod (respuestas 7 a 209, 2026-12-25) y en la prueba del mismo día
+    it "arregla los vistos en español, venga cada uno del alfabeto que venga" do
+      { "mÃĄquina" => "máquina", "MĂĄs" => "Más", "anotÃĐ" => "anoté", "telĂŠfono" => "teléfono", "telĂ©fono" => "teléfono",
+        "versiÃŗn" => "versión", "reuniÃģn" => "reunión", "echĂł" => "echó", "comĂşn" => "común", "Ãștil" => "útil",
+        "pequeÃąa" => "pequeña", "aĂąo" => "año", "Ăšsalo" => "Úsalo", "Ă‰l" => "Él", "ÂżPuedo" => "¿Puedo",
+        "aquĂ\u00AD" => "aquí", "energÃ\u00ADa" => "energía", "DeberÃas" => "Deberías", "pelÃcula" => "película",
+        "bÃosquedas" => "búsquedas", "nºmero" => "número" }.each do |broken, whole|
+        expect(described_class.garbled?(broken)).to be(true), broken
+        expect(described_class.repair(broken, languages: es_en)).to eq(whole)
+      end
+    end
+
+    it "deja roto y marcado lo que puede ser más de una letra" do
+      { "crÃŠpe" => %w[Francés Español], "oĂš" => %w[Francés Inglés], "Ãšnico" => es_en, "rÃo" => es_en, "ÃL dio" => es_en, "compaºia" => es_en,
+        "dÃa" => %w[Español Francés], "mÃĄquina" => [], "telĂŠfono" => [ "Klingon" ] }.each do |broken, languages|
+        expect(described_class.repair(broken, languages: languages)).to eq(broken)
+        expect(described_class.garbled?(broken)).to be(true), broken
+      end
+    end
+
+    it "usa los idiomas de la respuesta y las letras de al lado" do
+      expect(described_class.repair("trÃ¨s", languages: %w[Francés Inglés])).to eq("très")
+      expect(described_class.repair("ÃšLTIMO", languages: es_en)).to eq("ÚLTIMO")
+      expect(described_class.repair("segÃšn", languages: es_en)).to eq("según")
+    end
+
+    # ida y vuelta: cada letra de cada idioma, rota con cada alfabeto, sale bien o sale igual; nunca otra letra
+    it "nunca cambia una letra por otra" do
+      wrong = described_class::LETTERS.keys.repeated_combination(2).flat_map do |codes|
+        languages = codes.uniq.map { |code| Language::OFFERED.fetch(code) }
+        described_class.letters_for(languages).chars.uniq.product(described_class::ALPHABETS.values.flatten.uniq).flat_map do |letter, alphabet|
+          broken = letter.b.force_encoding(alphabet).encode("UTF-8")
+          inside = letter.match?(/[[:upper:]]/) ? "CASI#{broken}N" : "casi#{broken}n"
+          [ inside, "#{broken}nico", broken ].filter_map do |text|
+            result = described_class.repair(text, languages: languages)
+            [ codes, alphabet, text, result ] unless [ text, text.sub(broken, letter) ].include?(result)
+          end
+        rescue Encoding::UndefinedConversionError
+          []
+        end
+      end
+      expect(wrong).to eq([])
+    end
+
+    it "no toca texto sano, tampoco cuando habla de las letras" do
+      [ "¿Qué pequeño año común, Él?", "n.º 3, nº 4, los nºs, 1ª", "NÃO, SÃO PAULO, MÃE, não, irmã", "Âge, âme, château, À côté, garçon",
+        "Übung, größer", "perché, città, È vero", "«hola»", "A letra «Ã» é nasal.", "A letra “Ã” é nasal.", "A letra 'Ã', a letra Ã.",
+        "Le mot «Â» se prononce...", "Le mot « Â » se prononce", "la lettre «\u00A0Â\u00A0»", "“Â”, ‘Ã’, ‹Ă›, Ã–Õ, Ã · Õ, Ã·Õ, (Ã)", "La letra Ñ y la Ã",
+        "Ăștia, Ăştia, CĂRȚI" ].each do |text|
+        Language::OFFERED.each_value do |language|
+          expect(described_class.repair(text, languages: [ language, "Español" ])).to eq(text)
+        end
+        expect(described_class.garbled?(text)).to be(false), text
+      end
+    end
+  end
 end

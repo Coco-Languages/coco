@@ -31,7 +31,7 @@ RSpec.describe SenseTranslator do
     expect(data).to eq("gloss_translation" => "porter, emmener", "primary_meaning" => "Déplacer quelque chose.",
                        "base_meaning" => "déplacer", "base_connection" => "ce que tu portes sur toi", "example_translations" => [ "Porte la boîte." ])
 
-    sense.translate!(french, data)
+    sense.translate!(french, data, of: sense.data)
     answer = sense.data_for("llevo", french)
     expect(answer["short_gloss"]).to eq("disambiguator" => "transportar a otro lugar", "translation" => "porter, emmener")
     expect(answer["frequency_level"]).to eq(2)
@@ -53,5 +53,10 @@ RSpec.describe SenseTranslator do
   it "si faltan traducciones de ejemplos, falla (y la búsqueda sigue con la llamada completa)" do
     api_returns("gloss_translation" => "porter", "primary_meaning" => "Déplacer.", "base_meaning" => nil, "base_connection" => nil, "example_translations" => [])
     expect { described_class.translate(sense, french) }.to raise_error(/1 ejemplos, 0 traducciones/)
+  end
+
+  it "si la traducción viene vacía, falla: no se queda para todos los de ese idioma" do
+    api_returns("gloss_translation" => "", "primary_meaning" => "Déplacer.", "base_meaning" => nil, "base_connection" => nil, "example_translations" => [ "Porte la boîte." ])
+    expect { described_class.translate(sense, french) }.to raise_error(/traducción vacía/)
   end
 end

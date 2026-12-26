@@ -172,11 +172,14 @@ RSpec.describe 'FlashcardsController', type: :request do
         expect(option.values_at(:front, :back)).to eq([ 'esperar con ansias', "I can't wait for" ]) # frente = lo buscado (#79)
       end
 
-      it 'sin response_id (o uno ajeno), de la primera, como antes' do
+      it 'sin response_id, de la primera; con uno que no es de aquí, ninguna en vez de las de otra' do
         ajena = captured_with(second_answer, term: 'otra').ai_responses.first
 
         get "/api/v1/captured_terms/#{ct.id}/flashcard_candidates?response_id=#{ajena.id}", headers: headers
+        expect(response).to have_http_status(:not_found)
+        expect(json[:error]).to eq(I18n.t('api.search_gone'))
 
+        get "/api/v1/captured_terms/#{ct.id}/flashcard_candidates", headers: headers
         expect(json[:candidates].find { |c| c[:option] == 1 }[:back]).to eq("I'm really looking forward to")
       end
     end
@@ -263,11 +266,11 @@ RSpec.describe 'FlashcardsController', type: :request do
       post '/api/v1/flashcards', params: { captured_term_id: ct.id, card_type: 'definition', front: 'a', back: 'b' }, headers: headers
       expect(Flashcard.last.context).to eq('Primera oración.')
 
-      # una respuesta de otra entrada no cuenta: la primera de esta
+      # una respuesta de otra entrada no cuenta, y no se pone otra en su lugar
       other = captured_with(target_data, term: 'otro')
       foreign = other.ai_responses.create!(question: nil, response_json: target_data, meta: { 'context_sentence' => 'Ajena.' }, content: song)
       post '/api/v1/flashcards', params: { captured_term_id: ct.id, card_type: 'definition', front: 'a', back: 'b', response_id: foreign.id }, headers: headers
-      expect(Flashcard.last).to have_attributes(context: 'Primera oración.', content_id: nil)
+      expect(Flashcard.last).to have_attributes(context: nil, content_id: nil, ai_response_id: nil)
     end
 
     it 'rechaza un card_type inválido' do
@@ -454,7 +457,7 @@ RSpec.describe 'FlashcardsController', type: :request do
 
     it 'con hints_used topa la nota como la web (CardHints) y lo guarda' do
       ct = captured_with(target_data)
-      hinted = language_role.flashcards.create!(captured_term: ct, card_type: 'definition',
+      hinted = language_role.flashcards.create!(captured_term: ct, ai_response: ct.ai_responses.first, card_type: 'definition',
                                                 front: 'de sonido apagado, sin claridad', back: 'amortiguado')
       put "/api/v1/flashcards/#{hinted.id}/study", params: { quality: 'easy', hints_used: 1 }, headers: headers
 
@@ -540,7 +543,7 @@ RSpec.describe 'FlashcardsController', type: :request do
     it 'devuelve la definición completa del término de origen (el "Ver más" del dorso)' do
       ct = captured_with(target_data)
       card = language_role.flashcards.create!(card_type: 'definition', front: 'a', back: 'b',
-                                              captured_term: ct)
+                                              captured_term: ct, ai_response: ct.ai_responses.first)
 
       get "/api/v1/flashcards/#{card.id}/source", headers: headers
 

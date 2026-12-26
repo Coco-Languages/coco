@@ -139,6 +139,8 @@ es:
       submit: Buscar
       submitting: Buscando…
       nuance_coming: Llega el matiz…
+      option_details_coming: Llegan los detalles…
+      looking_for_more: Buscando otras opciones…
       in_progress: Ya se está buscando. Un momento…
     create:
       blank: Escribe una palabra o frase.
@@ -210,6 +212,7 @@ es:
       notice: "Carta borrada de tu mazo: “%{back}”"
     create:
       notice: "Carta añadida a tu mazo: “%{front}” → “%{back}”"
+    search_gone: "Esa búsqueda ya no está. Vuelve a buscar la palabra para sacar su carta."
     blank: El frente y el dorso no pueden quedar vacíos.
   contents:
     new:
@@ -314,6 +317,7 @@ es:
       one: "%{count} año"
       other: "%{count} años"
   dictionary:
+    here: Aquí
     speak:
       listen: Escuchar
     no_context: "Sin oración no se sabe qué sentido buscas: puede que no sea este. Para otro, búscalo con la oración donde lo viste."
@@ -436,6 +440,7 @@ es:
     later: Todavía lejos de tu nivel
   api:
     search_failed: La búsqueda falló, intenta de nuevo.
+    search_gone: "Esa búsqueda ya no está. Vuelve a buscar la palabra para sacar su carta."
     no_such_language: No tienes ese idioma
   pages:
     privacy:
@@ -518,17 +523,20 @@ es:
           card: estudio
           extension: extensión
         flags:
+          unusable_answer: respuesta vacía
           picker_error: el selector falló
           no_sense: palabra sin acepción
           uses_word: la definición usa la palabra
           slow_head: gloss lento (> 5 s)
           repaired_text: "texto con escapes arreglado (¿cortado?)"
+          untranslated_form: "la forma vino sin traducir (oculta)"
           loose_options: "mostró opciones de «¿cómo digo?» que quizá no encajan (⚠️)"
           garbled_text: "el usuario ve escapes (\\u00f3)"
           duplicate_entry: entrada duplicada
         steps:
           picker: selector
           translator: traductor
+          unusable: vacía (se repitió)
           full: completa
           late_picker: selector tardío
   shared_definitions:

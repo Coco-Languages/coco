@@ -10,6 +10,7 @@
     <% end %>
   </summary>
   <%= form_with url: note_term_path(term), method: :patch, class: "aidict-note-form" do |f| %>
+    <%= f.hidden_field :note_was, value: term.note.to_s, id: nil %>
     <%= f.text_area :note, value: term.note, rows: 2, class: "aidict-input", placeholder: t("terms.note.placeholder") %>
     <%= f.submit t("terms.note.save"), class: "aidict-btn-search" %>
   <% end %>

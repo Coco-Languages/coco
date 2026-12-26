@@ -16,7 +16,7 @@ class CaptureSearch
     @user_language = user_language
     @params = params.to_h.symbolize_keys
     @lookup = DictionaryLookup.new(language: user_language.language, native_language: native_language, params: @params,
-                                   user: user_language.user, saved_band: ->(text) { saved_band(text) })
+                                   user: user_language.user, saved_band: ->(text, head) { saved_band(text, head) })
   end
 
   # Lanza AiDictionary::Error si la IA falla. Con bloque, recibe la cabeza de la respuesta en cuanto
@@ -31,6 +31,12 @@ class CaptureSearch
     DictionaryLookup.normalized_term(text)
   end
 
+  # El gloss en una línea que guarda la entrada (CapturedTerm#translation)
+  def self.rendered_gloss(result)
+    gloss = result["short_gloss"] || {}
+    [ gloss["disambiguator"].presence && "(#{gloss['disambiguator'].to_s.delete('()')})", gloss["translation"] ].compact.join(" ")
+  end
+
   private
 
   # La consulta pasa a ser un encuentro de tu entrada (times_seen cuenta sus respuestas).
@@ -41,13 +47,15 @@ class CaptureSearch
       answer.response.update!(captured_term: term, content_id: @params[:content_id])
     elsif answer.response.captured_term_id != term.id
       # tu consulta de antes quedó en otra entrada: esta también necesita su respuesta
-      answer.response = answer.response.dup.tap { |copy| copy.update!(captured_term: term, response_json: answer.data, content_id: @params[:content_id]) }
+      # (dup trae sus corrections: por eso la copia va sin ellas aplicadas)
+      copied = answer.response.answer(corrected: false)
+      answer.response = answer.response.dup.tap { |copy| copy.update!(captured_term: term, response_json: copied, content_id: @params[:content_id]) }
     end
     term
   end
 
-  def saved_band(text)
-    same_text(text).find_by(sense_id: nil)&.frequency_level
+  def saved_band(text, head)
+    without_sense(text, head)&.frequency_level
   end
 
   # Deduplicación: una sola entrada por término en cada idioma. Si ya existe (sin importar
@@ -57,7 +65,8 @@ class CaptureSearch
   #
   # Una entrada por acepción, estricto: con acepción, solo la entrada de esa acepción ("banco"
   # asiento y "banco" dinero son dos); sin acepción (sin oración, ¿cómo digo?, selector caído), solo
-  # la entrada del mismo texto sin acepción, "significado desconocido". Nunca se cruzan: si una
+  # la entrada del mismo texto sin acepción, "significado desconocido", y del mismo tipo: "pie" que buscas para
+  # entender y "pie" que quieres decir son dos (CapturedTerm.kind_of). Nunca se cruzan: si una
   # búsqueda con acepción adoptara la entrada sin acepción, la entrada diría "asiento" con la
   # respuesta (y las cartas) de "bank".
   #
@@ -67,13 +76,15 @@ class CaptureSearch
     seen = self.class.normalized_term(data["analyzed_unit"].presence || @params[:word_or_phrase])
     lemma = data["lemma"].presence if data["detected_case"] == "target_language"
     term_text = sense&.lemma_text || lemma&.then { |lemma| self.class.normalized_term(lemma) }.presence || seen
-    existing = sense ? @user_language.captured_terms.find_by(sense_id: sense.id) : same_text(term_text).find_by(sense_id: nil)
+    existing = sense ? @user_language.captured_terms.find_by(sense_id: sense.id) : without_sense(term_text, data)
 
     if existing
       changes = {}
       changes[:state] = :captured if existing.state_discarded? # volver a topártela la rescata
       # entradas viejas sin banda: se completa con la primera medición que llegue
       changes[:frequency_level] = data["frequency_level"] if existing.frequency_level.nil?
+      # y la que nació de una respuesta vacía, con la traducción de esta
+      changes[:translation] = self.class.rendered_gloss(data) if existing.translation.blank?
       existing.update!(changes) if changes.any?
       return existing
     end
@@ -85,19 +96,16 @@ class CaptureSearch
       term: term_text,
       form: (seen unless seen.casecmp?(term_text)),
       context: @params[:context_sentence],
-      translation: rendered_gloss(data),
+      translation: self.class.rendered_gloss(data),
       frequency_level: data["frequency_level"],
       context_url: @params[:context_url],
-      sense: sense
+      sense: sense,
+      kind: CapturedTerm.kind_of(data)
     )
   end
 
-  def same_text(text)
-    @user_language.captured_terms.where("LOWER(term) = ?", text.downcase).order(:created_at)
-  end
-
-  def rendered_gloss(result)
-    gloss = result["short_gloss"] || {}
-    [ gloss["disambiguator"].presence && "(#{gloss['disambiguator'].to_s.delete('()')})", gloss["translation"] ].compact.join(" ")
+  def without_sense(text, data)
+    @user_language.captured_terms.where("LOWER(term) = ?", text.downcase)
+                  .where(sense_id: nil, kind: CapturedTerm.kind_of(data)).order(:created_at).first
   end
 end

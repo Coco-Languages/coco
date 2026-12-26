@@ -51,7 +51,7 @@
       <%# La barra de pestañas de Paco (TabBar.dc.html, 20/12/2026): Inicio, Mi lista y las tres puertas
           del ciclo. Comunicarte dice "Pronto" hasta que llegue Escribir (Michael, 20/12). Entender abre
           Leer (Michael, 20/12); el resultado de una búsqueda también es Entender. %>
-      <% tab = if params[:buscado] || controller_name == "contents" then :understand
+      <% tab = if params[:buscado] || auto_search? || controller_name == "contents" then :understand
                elsif controller_name == "searches" then :home
                elsif controller_name.in?(%w[terms cards]) then :list
                elsif controller_name == "study" then :review

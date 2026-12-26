@@ -28,7 +28,7 @@ class DictionaryLookup
   #         ('meaning' | 'expression'), known_language_hint
   #         force_new_sense: true = "¿No es este sentido?": ni reciclar ni reusar acepción
   #         rejected_sense_id: la acepción que el usuario rechazó (la fusión lo tiene en cuenta)
-  # saved_band: opcional, ->(texto) { banda } que la cabeza adelantada debe respetar (la primera
+  # saved_band: opcional, ->(texto, cabeza) { banda } que la cabeza adelantada debe respetar (la primera
   #         medición de la entrada de quien busca; lo da CaptureSearch).
   def initialize(language:, native_language:, params:, user: nil, saved_band: nil)
     @language = language
@@ -46,7 +46,8 @@ class DictionaryLookup
 
   # Lanza AiDictionary::Error si la IA falla. on_head recibe la cabeza de la respuesta
   # (AiDictionary::HEAD_KEYS) en cuanto llega, antes del matiz; si se recicla o se reusa una
-  # acepción, la respuesta completa ya está y no hay cabeza que adelantar.
+  # acepción, la respuesta completa ya está y no hay cabeza que adelantar. En "¿cómo digo?" llega con
+  # la primera opción exact, y otra vez con cada una (AiDictionary.lookup).
   # record: ->(answer) que corre antes de SenseDedupeJob, para que lo que se guarde con la acepción
   # nueva (la entrada de CaptureSearch) ya exista si el job la fusiona.
   def call(on_head: nil, record: nil)
@@ -87,14 +88,17 @@ class DictionaryLookup
   def search(on_head)
     key = lookup_key
     unless @params[:force_new_sense]
-      recycled = recycle_sense || recycle(key) || recycle_lemma
-      return recycled if recycled
+      settled = settled_searches
+      unless settled == :contested
+        recycled = (recycle_sense(settled) if settled) || recycle(key) || recycle_lemma
+        return recycled if recycled
+      end
 
       picked, picker_meta = pick_sense
       if picked
         reused = picked.data_for(@params[:word_or_phrase], @native_language) || translate(picked, picker_meta)
         return reuse(picked, reused, key, picker_meta) if reused
-        # si la traducción falló, la llamada completa contesta y su respuesta queda como la traducción
+        # si la traducción falló, contesta la llamada completa; la acepción sigue sin ese nativo
       end
     end
 
@@ -122,7 +126,14 @@ class DictionaryLookup
       data = keep_rejected(sense, data)
     end
     meta["lemma_key"] = lemma_key(lemma.key) if lemma && lemma_recyclable?
-    log(sense, data, meta, source: "generated")
+    # la llamada completa acabó en una acepción que ya estaba (el selector tardío, o el traductor caído): la
+    # eligió el selector, así que se puede rechazar como cualquier reuso (AiResponse#rejectable?)
+    landed = sense && sense != @new_sense && !meta["only_sense"]
+    meta["existing_sense"] = true if landed
+    answer = log(sense, data, meta, source: "generated")
+    # y se devuelve lo que enseñará su página (la acepción guardada), no el texto recién generado
+    answer.data = answer.response.answer if landed
+    answer
   end
 
   # La cabeza (búsqueda en dos tiempos) con la banda guardada en la entrada de quien busca: la
@@ -136,7 +147,7 @@ class DictionaryLookup
 
     lemma = head["lemma"].presence if head["detected_case"] == "target_language"
     text = self.class.normalized_term(lemma || head["analyzed_unit"].presence || @params[:word_or_phrase])
-    saved = @saved_band.call(text)
+    saved = @saved_band.call(text, head)
     saved ? head.merge("frequency_level" => saved) : head
   end
 
@@ -174,12 +185,12 @@ class DictionaryLookup
     # sin oración no hay sentido que distinguir: la respuesta es la acepción principal, y guardarla
     # duplicaría acepciones cada vez que alguien busca la palabra suelta
     return [ nil, picker_meta ] if lemma.nil? || @params[:context_sentence].blank?
-    # el traductor falló y contestó la llamada completa: su respuesta es la traducción de la elegida,
-    # solo si habla del mismo lema (si analizó otra cosa, "qué onda" en vez de "onda", sigue abajo)
-    if picked&.lemma_id == lemma.id
-      picked.translate!(@native_language, Sense.native_part(data))
-      return [ picked, picker_meta ]
-    end
+    # el traductor falló y contestó la llamada completa: la acepción es la elegida, solo si habla del
+    # mismo lema (si analizó otra cosa, "qué onda" en vez de "onda", sigue abajo). Su parte nativa NO se
+    # guarda: traduce sus propios ejemplos, no los de la acepción. Esta consulta se muestra con su copia
+    # (AiResponse#answer) y la próxima búsqueda vuelve a intentar la traducción.
+    return [ picked, picker_meta ] if picked&.lemma_id == lemma.id
+
     if @params[:force_new_sense]
       # "¿No es este sentido?": la llamada completa lee la oración sin saber qué rechazaste (una
       # segunda opinión sin sesgo). Si vuelve con la misma acepción, el selector tenía razón: se queda
@@ -201,7 +212,10 @@ class DictionaryLookup
     if unseen.any?
       sense, late_meta = SensePicker.pick_sense(word: @params[:word_or_phrase], context: @params[:context_sentence], candidates: unseen)
       picker_meta = picker_meta.merge(late_meta.transform_keys { |k| "late_#{k}" })
-      return [ sense.tap { |s| s.translate!(@native_language, Sense.native_part(data)) }, picker_meta ] if sense
+      if sense
+        translate(sense, picker_meta) # sus ejemplos, no los de esta respuesta; si falla, se queda sin ella
+        return [ sense, picker_meta ]
+      end
 
       known_new &&= late_meta["picker_choice"] == 0
     end
@@ -214,9 +228,7 @@ class DictionaryLookup
   def rejected_sense
     return @rejected_sense if defined?(@rejected_sense)
 
-    sense = Sense.find_by(id: @params[:rejected_sense_id]) if @params[:rejected_sense_id]
-    sense = sense.merged_into while sense&.merged_into_id
-    @rejected_sense = sense
+    @rejected_sense = (Sense.find_by(id: @params[:rejected_sense_id])&.surviving if @params[:rejected_sense_id])
   end
 
   def same_as_rejected?(data, lemma)
@@ -245,13 +257,10 @@ class DictionaryLookup
   # La acepción todavía no está en tu idioma nativo: se traduce (SenseTranslator, barato) en vez de
   # regenerarla. Devuelve la respuesta lista para mostrar, o nil si falló.
   def translate(sense, picker_meta)
-    data, meta = SenseTranslator.translate(sense, @native_language)
-    sense.translate!(@native_language, data)
-    picker_meta.merge!(meta)
-    picker_meta["translator_prompt"] = SenseTranslator::PROMPT_FINGERPRINT if meta.key?("translator_model")
+    picker_meta.merge!(SenseTranslator.ensure!(sense, @native_language))
     sense.data_for(@params[:word_or_phrase], @native_language)
   rescue StandardError => e
-    Rails.logger.warn("SenseTranslator falló, se sigue con la llamada completa: #{e.class}: #{e.message}")
+    Rails.logger.warn("SenseTranslator falló, la acepción #{sense.id} sigue sin ese nativo: #{e.class}: #{e.message}")
     Rails.error.report(e, handled: true)
     nil
   end
@@ -274,9 +283,10 @@ class DictionaryLookup
   # origin: la respuesta que escribió el contenido. Su modelo y prompt se copian: si esa consulta se
   # borra (con su entrada), se sigue sabiendo quién escribió esto.
   # content_id: el contenido de Consumir donde tocaste la palabra (ya validado por el controlador).
-  def log(sense, data, meta, source:, origin: nil)
+  # copy / corrections: al reciclar un encuentro corregido, la copia sin corregir y las correcciones que hereda.
+  def log(sense, data, meta, source:, origin: nil, copy: data, corrections: [])
     meta = meta.merge({ "origin_model" => origin.meta["model"], "origin_prompt" => origin.meta["prompt"] }.compact) if origin
-    response = AiResponse.create!(question: nil, response_json: data, meta: meta, user: @user, language: @language,
+    response = AiResponse.create!(question: nil, response_json: copy, corrections: corrections, meta: meta, user: @user, language: @language,
                                   native_language: @native_language, source: source, origin_response: origin,
                                   content_id: @params[:content_id])
     # sin usuario (consulta anónima) la oración no se vuelve ejemplo: nadie respondería por ella
@@ -287,13 +297,13 @@ class DictionaryLookup
 
   # La misma consulta de la misma persona, resuelta a la misma acepción y explicada en el mismo
   # idioma, ya está registrada (un re-clic): ni otro registro ni otro ejemplo. En otro idioma sí es
-  # otra (la misma palabra para un amigo hispanohablante y para uno francés). field: lookup_key o
-  # sentence_key.
+  # otra (la misma palabra para un amigo hispanohablante y para uno francés). Si la tuya quedó vacía, no
+  # cuenta: se registra otra con la buena. field: lookup_key o sentence_key.
   def own_response(field, key, sense)
     return nil if @user.nil?
 
-    AiResponse.where(user_id: @user.id, native_language_id: @native_language&.id, question: nil).where("meta->>? = ?", field, key).order(:created_at, :id)
-              .select { |response| response.meta["sense_id"] == sense&.id }.last
+    AiResponse.searches.where(user_id: @user.id, native_language_id: @native_language&.id).where("meta->>? = ?", field, key).order(:created_at, :id)
+              .select { |response| response.meta["sense_id"] == sense&.id && usable?(response) }.last
   end
 
   # Reciclaje: misma palabra + mismo contexto (+ mismos idiomas, pistas, modelo y prompt) ⇒ la
@@ -301,20 +311,35 @@ class DictionaryLookup
   # instantáneo. Vale entre usuarios: la respuesta no depende de quién pregunta, solo de la llave.
   # Contexto distinto ⇒ se vuelve a preguntar: otro contexto puede ser otro sentido ("banco").
   def recycle(key)
-    # una respuesta que salió de reusar acepción no se recicla: si el selector se equivocó, el
-    # otro usuario recibiría el error sin el "¿No es este sentido?" (y sin pasar por el selector)
-    cached = AiResponse.where(question: nil).where("meta->>'lookup_key' = ?", key)
-                       .where("meta->>'reused_sense' IS NULL").order(created_at: :desc).first
+    cached = recyclable("lookup_key", key)
     return nil if cached.nil?
 
-    data = cached.response_json
     sense = Sense.find_by(id: cached.meta["sense_id"])
     own = own_response("lookup_key", key, sense)
-    return Answer.new(data: data, sense: sense, response: own, own: true) if own
+    return Answer.new(data: own.answer, sense: sense, response: own, own: true) if own
 
     meta = encounter_meta(key).merge("recycled_from" => cached.id, "model" => cached.meta["model"])
     meta["sense_id"] = sense.id if sense
-    log(sense, data, meta, source: "recycled", origin: cached.origin)
+    log(sense, cached.answer, meta, source: "recycled", origin: cached.origin,
+        copy: cached.answer(corrected: false), corrections: cached.corrections)
+  end
+
+  # La última respuesta con esa llave (lookup_key o lemma_key) que se puede volver a dar. No:
+  #   - una donde el selector eligió la acepción (AiResponse#rejectable?): si el selector se equivocó, el otro usuario recibiría el error
+  #     sin el "¿No es este sentido?" (y sin pasar por el selector);
+  #   - una sin acepción porque el selector falló: se le vuelve a preguntar, o la falla de un momento
+  #     quedaría para siempre;
+  #   - una vacía (DictionaryAnswer), de antes de que dejaran de guardarse.
+  def recyclable(field, key)
+    AiResponse.searches.where("meta->>? = ?", field, key)
+              .where("NOT jsonb_exists_any(meta, ARRAY['reused_sense', 'existing_sense'])")
+              .where("meta ? 'sense_id' OR NOT jsonb_exists_any(meta, ARRAY['picker_error', 'late_picker_error'])")
+              .order(created_at: :desc).limit(5).find { |response| usable?(response) }
+  end
+
+  # Lo que se va a mostrar de ella (con la acepción de hoy), no su copia
+  def usable?(response)
+    DictionaryAnswer.new(response.answer).usable?
   end
 
   # Sin oración, la respuesta es la del lema (su sentido principal), no la de la forma: "milagros"
@@ -328,8 +353,7 @@ class DictionaryLookup
     lemmas = Lemma.possible_for(@params[:word_or_phrase], language: @language).limit(2).to_a
     return nil unless lemmas.one?
 
-    cached = AiResponse.where(question: nil).where("meta->>'lemma_key' = ?", lemma_key(lemmas.first.key))
-                       .where("meta->>'reused_sense' IS NULL").order(created_at: :desc).first
+    cached = recyclable("lemma_key", lemma_key(lemmas.first.key))
     return nil if cached.nil?
 
     data = cached.response_json.deep_dup
@@ -358,45 +382,71 @@ class DictionaryLookup
     Digest::SHA256.hexdigest(parts.join("\u0001"))
   end
 
+  # Las búsquedas que ya resolvieron esta palabra en esta oración, todas a la MISMA acepción viva (la última
+  # primero). nil si no hay ninguna.
+  #
+  # Primero mandan las tuyas: lo que decidió otra persona no cambia la palabra que ya estás aprendiendo. Si
+  # las de otros no se ponen de acuerdo, o la única salió de un "¿No es este sentido?", :contested: decide el
+  # selector, como en una oración nueva. El rechazo de alguien es una opinión, no la regla para los que
+  # vienen después (Michael, 26/12/2026).
+  def settled_searches
+    return nil unless sense_lookup? && @params[:context_sentence].present?
+
+    rows = AiResponse.searches.where("meta->>'sentence_key' = ?", sentence_key).where("meta ? 'sense_id'").order(created_at: :desc, id: :desc).to_a
+    live = Sense.live.where(id: rows.map { |row| row.meta["sense_id"] }).ids.to_set
+    rows.select! { |row| live.include?(row.meta["sense_id"]) }
+    return nil if rows.empty?
+
+    mine = rows.find { |row| row.user_id == @user.id } if @user
+    return rows.select { |row| row.meta["sense_id"] == mine.meta["sense_id"] } if mine
+
+    rejected = Sense.where(id: rows.filter_map { |row| row.meta["rejected_sense_id"] }).map { |sense| sense.surviving.id }
+    (rows.map { |row| row.meta["sense_id"] } + rejected).uniq.one? ? rows : :contested
+  end
+
   # La misma palabra en la misma oración ya se resolvió a una acepción, con cualquier nativo, modelo
   # o versión del prompt: se reusa esa acepción (traducida a tu nativo si hace falta), sin selector
   # ni llamada completa. Una acepción no caduca con el prompt, así que la oración tampoco. Lo que
   # explicaba ESTA oración (contextual_meaning) se conserva: la parte en idioma meta siempre, la de
-  # tu idioma si quien la buscó primero tenía tu nativo. Se puede rechazar como cualquier reuso.
-  def recycle_sense
-    return nil unless sense_lookup? && @params[:context_sentence].present?
-
-    key = sentence_key
-    cached = AiResponse.where(question: nil).where("meta->>'sentence_key' = ?", key).where("meta ? 'sense_id'")
-                       .order(created_at: :desc).first
-    sense = Sense.live.find_by(id: cached&.meta&.dig("sense_id"))
-    return nil if sense.nil?
+  # tu idioma si alguien con tu nativo ya la buscó (de esa búsqueda se toma, aunque no sea la última).
+  # Se puede rechazar como cualquier reuso.
+  def recycle_sense(settled)
+    cached = settled.find { |row| row.native_language_id == @native_language&.id } || settled.first
+    sense = Sense.find(cached.meta["sense_id"])
 
     meta = { "recycled_from" => cached.id }
     data = sense.data_for(@params[:word_or_phrase], @native_language) || translate(sense, meta)
     return nil if data.nil?
 
-    restore_context(data, cached)
-    # tu re-clic en la misma oración: ni otro encuentro ni otro ejemplo
-    own = own_response("sentence_key", key, sense)
-    return Answer.new(data: data, sense: sense, response: own, own: true) if own
+    # tu re-clic en la misma oración: ni otro encuentro ni otro ejemplo, y con lo que dice TU fila (sus
+    # correcciones pueden no estar en la última de otra persona)
+    own = own_response("sentence_key", sentence_key, sense)
+    return Answer.new(data: restore_context(data, own, own.encounter), sense: sense, response: own, own: true) if own
 
-    log(sense, data, encounter_meta(lookup_key).merge(meta).merge("sense_id" => sense.id, "reused_sense" => true),
-        source: "sense", origin: sense.origin_response)
+    log(sense, restore_context(data, cached, cached.encounter),
+        encounter_meta(lookup_key).merge(meta).merge("sense_id" => sense.id, "reused_sense" => true),
+        source: "sense", origin: sense.origin_response,
+        copy: restore_context(data, cached, cached.response_json), corrections: cached.corrections_for(@native_language))
   end
 
-  def restore_context(data, cached)
+  # data con lo que `cached` decía de esta oración: seen = cached.encounter (con sus correcciones, lo que
+  # se muestra) o su response_json (sin ellas, lo que se guarda).
+  def restore_context(data, cached, seen)
+    data = data.deep_dup
+    # la unidad tal como está en esta oración ("had his car stolen"); la acepción solo sabe su lema
+    data["analyzed_unit"] = seen["analyzed_unit"].presence || data["analyzed_unit"]
     versions = %w[target_language_version]
-    if cached.meta["native_language_id"] == @native_language&.id
+    if cached.native_language_id == @native_language&.id
       versions << "native_language_version"
       # la misma forma en la misma oración: su traducción vale igual (está en tu idioma)
-      data["form_translation"] = cached.response_json["form_translation"]
+      data["form_translation"] = seen["form_translation"]
     end
     versions.each do |version|
-      source = cached.response_json.dig("meaning", version)
+      source = seen.dig("meaning", version)
       target = data.dig("meaning", version)
       Sense::CONTEXT_FIELDS.each { |field| target[field] = source[field] } if source.is_a?(Hash) && target.is_a?(Hash)
     end
+    data
   end
 
   # Palabra + oración + idioma meta: lo que decide la acepción (no el nativo, el modelo ni el prompt).

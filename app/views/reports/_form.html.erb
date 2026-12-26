@@ -1,10 +1,11 @@
 <%# "Algo raro": abajo y discreto, a un toque. Se abre un campo opcional y se envía; el "Gracias"
-    reemplaza el formulario dentro del mismo frame (ReportsController). locals: term_id o card_id %>
+    reemplaza el formulario dentro del mismo frame (ReportsController). locals: term_id y response_id (la respuesta que se ve), o card_id %>
 <%= turbo_frame_tag "report" do %>
   <details class="aidict-report">
     <summary class="aidict-btn-link"><%= t("reports.form.open") %></summary>
     <%= form_with url: reports_path, class: "aidict-report-form" do |f| %>
       <%= hidden_field_tag :term_id, local_assigns[:term_id] if local_assigns[:term_id] %>
+      <%= hidden_field_tag :response_id, local_assigns[:response_id] if local_assigns[:response_id] %>
       <%= hidden_field_tag :card_id, local_assigns[:card_id] if local_assigns[:card_id] %>
       <%= f.text_area :note, rows: 2, class: "aidict-report-note", placeholder: t("reports.form.placeholder") %>
       <%= f.submit t("reports.form.send"), class: "aidict-btn-ghost" %>

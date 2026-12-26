@@ -1,0 +1,74 @@
+# Correcciones propuestas a mano, sin pruebas pagadas (coco-hq/docs/definiciones-vivas.md). Cada acepción se queda con la
+# idea de su búsqueda real; las otras que mezclaba nacen solas cuando alguien las busque.
+# Publicar: bin/rails senses:correct FILE=db/corrections/2026-12-26.yml
+---
+- sense: 53
+  lemma: let go
+  digest: 3f97d4fd37ee
+  reason: Mezclaba despedirse («I'll let you go») con soltar algo y con despedir del trabajo
+  data:
+    frequency_level: 4
+    register:
+    - colloquial
+    region:
+    understood_by: almost_all
+    short_gloss:
+      disambiguator: politely end a conversation
+    meaning:
+      target_language_version:
+        primary_meaning: To politely end a conversation by saying that you don't want to keep the other person any longer. It is often said by the person who actually wants to leave.
+        base_meaning: To allow someone to leave.
+        base_connection: You say goodbye as if you were giving the other person their time back.
+        commonality: muy común
+        example_sentences:
+        - sentence: I'll let you go now.
+        - sentence: It's getting late, so I'll let you go.
+        - sentence: Well, I should let you go. Talk soon!
+  translations:
+    es:
+      gloss_translation: te dejo (para despedirse)
+      primary_meaning: Terminar una conversación con cortesía, diciendo que no quieres entretener más a la otra persona. A menudo lo dice quien en realidad quiere irse.
+      base_meaning: Permitir que alguien se vaya.
+      base_connection: Te despides como si le devolvieras su tiempo a la otra persona.
+      example_translations:
+      - Bueno, te dejo.
+      - Se está haciendo tarde, así que te dejo.
+      - Bueno, ya te dejo. ¡Hablamos pronto!
+  encounters:
+    100:
+      form_translation: te dejo (para que sigas con lo tuyo)
+- sense: 97
+  lemma: lar
+  digest: b632729c4205
+  reason: Mezclaba los dioses romanos de la casa con «volver a sus lares» (el hogar)
+  data:
+    frequency_level: 10
+    register:
+    - neutral
+    region:
+    understood_by: many
+    short_gloss:
+      disambiguator: dios romano que protegía la casa
+    meaning:
+      target_language_version:
+        primary_meaning: En la antigua Roma, cada uno de los dioses que protegían la casa y a la familia. Se usa casi siempre en plural.
+        base_meaning:
+        base_connection:
+        commonality: raro
+        example_sentences:
+        - sentence: Los romanos honraban a los lares.
+        - sentence: La familia tenía un pequeño altar para los lares.
+        - sentence: Los lares cuidaban la casa.
+  translations:
+    en:
+      gloss_translation: household god (in ancient Rome)
+      primary_meaning: In ancient Rome, each of the gods who protected the house and the family. It is almost always used in the plural.
+      base_meaning:
+      base_connection:
+      example_translations:
+      - The Romans honored the household gods.
+      - The family had a small altar for the household gods.
+      - The household gods watched over the house.
+  encounters:
+    190:
+      form_translation: household gods

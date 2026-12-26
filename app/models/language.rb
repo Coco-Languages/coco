@@ -20,6 +20,14 @@ class Language < ApplicationRecord
     ENDONYMS[code] || display_name
   end
 
+  # En inglés, para los prompts (están en inglés). Recibe `name` ("Francés"); uno sin entrada queda como está.
+  ENGLISH_NAMES = { "es" => "Spanish", "en" => "English", "fr" => "French", "pt" => "Portuguese",
+                    "it" => "Italian", "de" => "German" }.freeze
+
+  def self.english_name(name)
+    ENGLISH_NAMES.fetch(OFFERED.key(name), name)
+  end
+
   def self.for_code!(code)
     find_by(code: code) || create!(code: code, name: OFFERED.fetch(code))
   end
