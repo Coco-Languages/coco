@@ -110,7 +110,34 @@ RSpec.describe "Cada ejemplo con su propia traducción", type: :request do
     allow(SenseTranslator).to receive(:translate).and_wrap_original do |original, *args|
       original.call(*args).tap { Sense.find(sense.id).update!(data: { "otra" => true }) }
     end
-    expect { SenseTranslator.ensure!(sense, french) }.to raise_error(/cambió/)
-    expect(sense.translations.pluck(:native_language_id)).to eq([ english.id ])
+    expect { SenseTranslator.ensure!(sense, french) }.to raise_error(Sense::TranslationMismatch)
+    expect(sense.translations.pluck(:native_language_id)).not_to include(french.id)
+  end
+
+  # La regla vive en el modelo: ningún camino puede guardar una traducción de otro texto
+  describe "Sense" do
+    let(:other) { sense_with([ "Corrió a casa.", "No corras." ], [ "He ran home.", "Don't run." ]) }
+    let(:native_data) { { "gloss_translation" => "courir", "example_translations" => %w[uno dos] } }
+
+    it "rechaza una traducción hecha de otro texto, o a la que le falta un ejemplo" do
+      expect { sense.translate!(french, native_data, of: other.data) }.to raise_error(Sense::TranslationMismatch, /otro texto/)
+      expect { sense.translate!(french, native_data.merge("example_translations" => [ "uno" ]), of: sense.data) }.to raise_error(Sense::TranslationMismatch, /por ejemplo/)
+      expect { sense.translations.sole.update!(sense: other) }.to raise_error(ActiveRecord::ReadonlyAttributeError)
+    end
+
+    it "si cambia el texto, sus traducciones se van; si solo cambia la banda, se quedan" do
+      sense.update!(data: sense.data.merge("frequency_level" => 3))
+      expect(sense.translations.count).to eq(1)
+      sense.update!(data: other.data)
+      expect(sense.translations.reload).to be_empty
+    end
+
+    it "el texto y sus traducciones se cambian juntos, o nada" do
+      before = sense.data
+      expect { sense.rewrite!(data: other.data, translations: { english.id => { "example_translations" => [ "solo una" ] } }) }.to raise_error(Sense::TranslationMismatch)
+      expect([ sense.reload.data, sense.translations.count ]).to eq([ before, 1 ])
+      sense.rewrite!(data: other.data, translations: { english.id => native_data })
+      expect(sense.reload.translations.sole.data).to eq(native_data)
+    end
   end
 end

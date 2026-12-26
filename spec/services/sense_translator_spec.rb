@@ -31,7 +31,7 @@ RSpec.describe SenseTranslator do
     expect(data).to eq("gloss_translation" => "porter, emmener", "primary_meaning" => "Déplacer quelque chose.",
                        "base_meaning" => "déplacer", "base_connection" => "ce que tu portes sur toi", "example_translations" => [ "Porte la boîte." ])
 
-    sense.translate!(french, data)
+    sense.translate!(french, data, of: sense.data)
     answer = sense.data_for("llevo", french)
     expect(answer["short_gloss"]).to eq("disambiguator" => "transportar a otro lugar", "translation" => "porter, emmener")
     expect(answer["frequency_level"]).to eq(2)
