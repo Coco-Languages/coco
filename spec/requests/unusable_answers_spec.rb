@@ -34,6 +34,24 @@ RSpec.describe "Respuestas que no sirven", type: :request do
     [ michael, jake ].each { |user| expect(search(user)["response"].dig("short_gloss", "translation")).to be_present }
   end
 
+  it "si la tuya quedó vacía y otra persona recibió una buena, te toca la buena, y queda registrada a tu nombre" do
+    phrase = "Fui al banco ayer."
+    mine = old_blank_row(michael, word_or_phrase: phrase, context_sentence: phrase)
+    entry = michael.active_language.captured_terms.create!(term: "Fui al banco ayer", translation: "")
+    mine.update!(captured_term: entry)
+    good = blank.merge("short_gloss" => { "translation" => "I went to the bank yesterday.", "disambiguator" => "" })
+    allow(AiDictionary).to receive(:lookup).and_return(AiDictionary::Result.new(good, {}))
+    search(jake, phrase, context: phrase)
+
+    again = search(michael, phrase, context: phrase)
+    expect(again["response"].dig("short_gloss", "translation")).to eq("I went to the bank yesterday.")
+    expect(AiResponse.find(again["response_id"])).to have_attributes(user: michael, captured_term: entry, source: "recycled")
+    expect(entry.reload.translation).to eq("I went to the bank yesterday.")
+    # y la siguiente ya es un re-clic, sin otra fila
+    expect(search(michael, phrase, context: phrase)["response_id"]).to eq(again["response_id"])
+    expect(AiDictionary).to have_received(:lookup).once
+  end
+
   it "si la IA falla dos veces, no queda ni búsqueda ni entrada, y compartir no publica nada" do
     allow(AiDictionary).to receive(:lookup).and_raise(AiDictionary::Error, "vacía dos veces")
     search(michael)
