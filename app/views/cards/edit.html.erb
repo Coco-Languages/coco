@@ -10,6 +10,15 @@
         <%= t(".note_label") %>
         <%= text_area_tag :note, @card.captured_term.note, class: "aidict-input", rows: 2, placeholder: t("terms.note.placeholder") %>
       </label>
+    <% elsif @card.type_custom? %>
+      <label class="aidict-note-label">
+        <%= t("custom_cards.fields.hint") %>
+        <%= text_field_tag :hint, @card.extra.to_h["hint"], class: "aidict-input" %>
+      </label>
+      <label class="aidict-note-label">
+        <%= t(".note_label") %>
+        <%= text_area_tag :note, @card.extra.to_h["note"], class: "aidict-input", rows: 2 %>
+      </label>
     <% end %>
     <%= f.submit t(".submit"), class: "aidict-btn-search" %>
   <% end %>

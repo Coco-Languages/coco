@@ -13,6 +13,7 @@ en:
   nav:
     main: Main
     study_now: Study now
+    new_card: "New card"
     close: Close
     ui_language: Display language
     admin: Admin
@@ -185,6 +186,7 @@ en:
       definition: Definition
       term_translation: Translation
       phrase_translation: Phrase
+      custom: "Your own card"
       with_sentence: "With your sentence"
       just_phrase: "Just the phrase"
     help:
@@ -213,6 +215,31 @@ en:
     create:
       notice: "Card added to your deck: “%{front}” → “%{back}”"
     blank: The front and back can't be empty.
+  custom_cards:
+    new:
+      title: "Your card"
+      help: "Already know the card you want? Write it yourself: the front is what you'll see, the back is what you'll say."
+      review: "Have Coco check it before saving"
+      submit: "Add to deck"
+      submitting: "Saving…"
+    create:
+      notice: "Card added to your deck: “%{front}” → “%{back}”"
+      notice_reviewed: "Coco checked it and found nothing to change. Card added: “%{front}” → “%{back}”"
+    review:
+      title: "Coco suggests a change"
+      tuya: "Yours"
+      coco: "Coco's"
+      use_tuya: "Use mine"
+      use_coco: "Use Coco's"
+    fields:
+      front: "Front"
+      front_placeholder: "What you'll see: in your language, or a clue"
+      back: "Back"
+      back_placeholder: "What you'll say, in the language you're learning"
+      hint: "Hint (optional)"
+      hint_placeholder: "Helps if you get stuck"
+      note: "Note (optional)"
+      note_placeholder: "Where it came from, when it's used"
   contents:
     new:
       title: "Consume"
@@ -277,6 +304,7 @@ en:
       meaning: "Full meaning"
       translation: "The word in your language"
       sentence: "In another sentence"
+      own: "Your hint"
     grades:
       wrong: "Forgot"
       hard: "Barely got it"

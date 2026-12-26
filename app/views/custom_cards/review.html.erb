@@ -1,0 +1,18 @@
+<%# Coco sugiere un cambio: la tuya y la de Coco, las dos editables, cada una con su botón. Ninguna
+    va marcada (la carta es tuya, Michael 2026-11-12). Elegir no la revisa otra vez. %>
+<div class="aidict-page">
+  <h1 class="aidict-modal-title"><%= t(".title") %></h1>
+  <% if @result["reason"].present? %><p class="aidict-notice"><%= @result["reason"] %></p><% end %>
+  <% revision = { "ok" => false, "reason" => @result["reason"], "suggested" => @result["card"], "meta" => @result["meta"], "draft" => @card.compact }.to_json %>
+  <div class="aidict-custom-choices">
+    <% [ [ "tuya", @card ], [ "coco", @result["card"] ] ].each do |chosen, card| %>
+      <%= form_with url: custom_cards_path, class: "aidict-form aidict-custom-card" do %>
+        <span class="aidict-cardopt-label"><%= t(".#{chosen}") %></span>
+        <%= render "custom_cards/fields", card: card %>
+        <%= hidden_field_tag :elegida, chosen, id: nil %>
+        <%= hidden_field_tag :revision, revision, id: nil %>
+        <%= submit_tag t(".use_#{chosen}"), class: "aidict-btn-primary", data: { turbo_submits_with: t("custom_cards.new.submitting") } %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

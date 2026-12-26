@@ -68,6 +68,25 @@ html, body {
   .aidict-row .aidict-level--compact { flex-basis: 100%; }
 }
 
+/* Carta propia: el "+" va dentro de la barra de pestañas, a la derecha (TabBar de Paco) */
+.tabbar-add { margin-right: 2px; }
+.tabbar-add .cc-icon { width: 26px; height: 26px; }
+
+.aidict-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-muted);
+  font-size: 14px;
+  margin: 0 0 16px;
+}
+
+.aidict-custom-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
 /* La vista previa de un PR (Coco.preview?): una etiqueta fija arriba, y en la entrada la cuenta de prueba */
 .preview-chip { position: fixed; top: calc(env(safe-area-inset-top) + 4px); left: 50%; transform: translateX(-50%); z-index: 50; pointer-events: none; }
 .login-preview { margin: 0; font-family: var(--font-sans); font-size: 13px; line-height: 18px; color: var(--ink-muted); }

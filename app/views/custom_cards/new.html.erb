@@ -1,0 +1,13 @@
+<%# Carta propia: la abres con el "+" de abajo a la derecha. Estilo provisional hasta el diseño de Paco. %>
+<div class="aidict-page">
+  <h1 class="aidict-modal-title"><%= t(".title") %></h1>
+  <p class="aidict-modal-help"><%= t(".help") %></p>
+  <%= form_with url: custom_cards_path, class: "aidict-form aidict-custom-card" do %>
+    <%= render "custom_cards/fields", card: @card %>
+    <label class="aidict-check">
+      <%= check_box_tag :revisar, "1", false, id: nil %>
+      <span><%= t(".review") %></span>
+    </label>
+    <%= submit_tag t(".submit"), class: "aidict-btn-search", data: { turbo_submits_with: t(".submitting") } %>
+  <% end %>
+</div>

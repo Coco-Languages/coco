@@ -49,7 +49,15 @@ class CardsController < ApplicationController
   # PATCH /cartas/:id: solo el texto, NUNCA el estado SRS.
   def update
     card = current_language.flashcards.find(params[:id])
-    if card.update(params.permit(:front, :back))
+    changes = params.permit(:front, :back).to_h
+    # carta propia: la pista y la nota son suyas (extra), no de una entrada
+    if card.type_custom?
+      extra = card.extra.to_h
+      extra["hint"] = params[:hint].to_s.strip.presence if params.key?(:hint)
+      extra["note"] = params[:note].to_s.strip.presence if params.key?(:note)
+      changes[:extra] = extra.compact
+    end
+    if card.update(changes)
       card.captured_term&.update!(note: params[:note].to_s.strip.presence) if params.key?(:note)
       redirect_to study_path
     else

@@ -12,6 +12,7 @@ fr:
   nav:
     main: Principale
     study_now: Étudier maintenant
+    new_card: "Nouvelle carte"
     close: Fermer
     ui_language: "Langue d'affichage"
     admin: Admin
@@ -184,6 +185,7 @@ fr:
       definition: Définition
       term_translation: Traduction
       phrase_translation: Phrase
+      custom: "Ta carte"
       with_sentence: "Avec ta phrase"
       just_phrase: "Juste l'expression"
     help:
@@ -212,6 +214,31 @@ fr:
     create:
       notice: "Carte ajoutée à ton paquet : « %{front} » → « %{back} »"
     blank: Le recto et le verso ne peuvent pas être vides.
+  custom_cards:
+    new:
+      title: "Ta carte"
+      help: "Tu sais déjà quelle carte tu veux ? Écris-la toi-même : au recto ce que tu verras, au verso ce que tu diras."
+      review: "Faire vérifier par Coco avant d'enregistrer"
+      submit: "Ajouter au paquet"
+      submitting: "Enregistrement…"
+    create:
+      notice: "Carte ajoutée à ton paquet : « %{front} » → « %{back} »"
+      notice_reviewed: "Coco l'a vérifiée et n'a rien trouvé à changer. Carte ajoutée : « %{front} » → « %{back} »"
+    review:
+      title: "Coco propose un changement"
+      tuya: "La tienne"
+      coco: "Celle de Coco"
+      use_tuya: "Garder la mienne"
+      use_coco: "Prendre celle de Coco"
+    fields:
+      front: "Recto"
+      front_placeholder: "Ce que tu verras : dans ta langue, ou un indice"
+      back: "Verso"
+      back_placeholder: "Ce que tu diras, dans la langue que tu apprends"
+      hint: "Indice (facultatif)"
+      hint_placeholder: "T'aide si tu bloques"
+      note: "Note (facultative)"
+      note_placeholder: "D'où elle vient, quand on l'utilise"
   contents:
     new:
       title: "Consommer"
@@ -276,6 +303,7 @@ fr:
       meaning: "Sens complet"
       translation: "Le mot dans ta langue"
       sentence: "Dans une autre phrase"
+      own: "Ton indice"
     grades:
       wrong: "Oublié"
       hard: "Réussi de justesse"

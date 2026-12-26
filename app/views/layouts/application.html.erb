@@ -71,6 +71,8 @@
             <% end %>
           <% end %>
         </div>
+        <%# carta propia: el "+" a la derecha de la barra (IconButton primary del TabBar de Paco; Michael, 2026-12-14) %>
+        <%= link_to icon("add"), new_custom_card_path, class: "cc-iconbtn cc-iconbtn-primary cc-iconbtn-lg tabbar-add", title: t("nav.new_card"), aria: { label: t("nav.new_card") } unless controller_name == "custom_cards" %>
       </nav>
     <% end %>
   </body>

@@ -19,12 +19,19 @@ class Api::V1::FlashcardsController < Api::BaseController
   def create
     term = params[:captured_term_id].present? ? (find_term(params[:captured_term_id]) || return) : nil
 
+    extra = params[:extra].presence || {}
+    if params[:card_type].to_s == "custom"
+      extra = extra.respond_to?(:to_unsafe_h) ? extra.to_unsafe_h : extra.to_h
+      saved = { "front" => params[:front], "back" => params[:back], "hint" => extra["hint"], "note" => extra["note"] }
+      extra = extra.merge("review" => CardReview.history(extra["review"], saved))
+    end
+
     flashcard = @user_language.flashcards.new(
       captured_term: term,
       card_type: params[:card_type],
       front: params[:front],
       back: params[:back],
-      extra: params[:extra].presence || {},
+      extra: extra,
       source_response: term&.search_response(params[:response_id]),
       # sin contenido: la extensión busca fuera de Consumir, y la carta es de ESTA búsqueda, no del
       # contenido que una respuesta reusada traiga de antes (revisión de Michael a coco#99)
@@ -39,6 +46,17 @@ class Api::V1::FlashcardsController < Api::BaseController
     render json: { flashcard: flashcard_json(flashcard) }
   rescue ArgumentError => e # card_type fuera del enum
     render json: { error: e.message }, status: :unprocessable_content
+  end
+
+  # POST /api/v1/flashcards/review — carta propia: la revisión opcional de Coco antes de crearla.
+  # params: front, back, hint, note. Devuelve { ok, reason, card: {front, back, hint, note}, meta };
+  # nunca falla por la IA (CardReview: cualquier error = ok). Crear sigue siendo POST /flashcards
+  # con card_type custom y extra { hint, note, review }.
+  def review
+    card = CardReview::FIELDS.to_h { |field| [ field, params[field] ] }
+    return render json: { error: I18n.t("cards.blank") }, status: :unprocessable_content if card["front"].blank? || card["back"].blank?
+
+    render json: CardReview.review(card, target_language: @user_language.language, native_language: @native_language)
   end
 
   # GET /api/v1/flashcards — el mazo completo
@@ -143,7 +161,7 @@ class Api::V1::FlashcardsController < Api::BaseController
                # lo pesado (response_json completo) sigue siendo bajo demanda.
                'context' => card.context,
                # tu nota sobre la entrada: va en el dorso, debajo de la respuesta
-               'note' => card.captured_term&.note,
+               'note' => card.note,
                # los cuatro botones y a cuánto empuja cada uno
                'study_buttons' => card.study_buttons,
                # los puntitos de la carta (0 = de repaso, sin puntitos)
