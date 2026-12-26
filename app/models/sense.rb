@@ -113,7 +113,8 @@ class Sense < ApplicationRecord
   end
 
   # La parte de un nativo (native_part o SenseTranslator) pasa a ser la traducción de esta acepción.
-  # Si ya la tenía, se queda la primera (como la banda: la primera medición gana).
+  # Si ya la tenía, se queda la primera (como la banda: la primera medición gana). native_data tiene que
+  # traducir los ejemplos de ESTA acepción, en su orden: para una que ya existe, SenseTranslator.ensure!.
   def translate!(native_language, native_data)
     # find_by antes: el índice único no frena dos nil (NULL ≠ NULL en Postgres)
     translations.find_by(native_language_id: native_language&.id) ||
@@ -223,12 +224,8 @@ class Sense < ApplicationRecord
 
     transaction do
       sense_examples.update_all(sense_id: target.id)
-      # las traducciones a nativos que target no tenía pasan a target; las demás sobran
-      # (el nativo nil va aparte: NOT IN nunca incluye los NULL)
-      taken = target.translations.pluck(:native_language_id)
-      movable = translations.where.not(native_language_id: nil).where.not(native_language_id: taken.compact)
-      movable = movable.or(translations.where(native_language_id: nil)) unless taken.include?(nil)
-      movable.update_all(sense_id: target.id)
+      # las traducciones se quedan con la duplicada: traducen SUS ejemplos, no los de target. Los
+      # nativos que le falten a target los traduce SenseDedupeJob después de fusionar.
       AiResponse.where("meta->>'sense_id' = ?", id.to_s)
                 .update_all([ "meta = jsonb_set(meta, '{sense_id}', to_jsonb(?::bigint))", target.id ])
       captured_terms.each do |term|
