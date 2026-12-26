@@ -77,8 +77,8 @@ class Api::V1::AiDictionaryController < Api::BaseController
     term = find_term || return
     render json: {
       captured_term: TermSummary.for(term, @user_language),
-      ai_responses: term.ai_responses.order(:created_at).map do |r|
-        { id: r.id, question: r.question, response: r.response_json, created_at: r.created_at }
+      ai_responses: term.ai_responses.sort_by(&:created_at).map do |r|
+        { id: r.id, question: r.question, response: r.answer, created_at: r.created_at }
       end
     }
   end

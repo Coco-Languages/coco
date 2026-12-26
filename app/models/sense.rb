@@ -18,6 +18,7 @@ class Sense < ApplicationRecord
   belongs_to :language
   belongs_to :lemma
   has_many :translations, class_name: "SenseTranslation", dependent: :delete_all
+  before_update -> { translations.destroy_all }, if: -> { self.class.canonical_text(data) != self.class.canonical_text(data_was) }
   has_many :sense_examples, dependent: :delete_all
   has_many :captured_terms, dependent: :nullify
   # fusionada en otra (merge_into!): queda como historia, nunca se vuelve a elegir
@@ -28,6 +29,10 @@ class Sense < ApplicationRecord
   # Lo que sí depende de la oración: vive en el ejemplo (SenseExample) y en ai_responses, nunca en
   # la acepción ni en sus traducciones. base_meaning es de la acepción.
   CONTEXT_FIELDS = %w[contextual_meaning].freeze
+
+  # Lo que una respuesta lee en vivo de su acepción (AiResponse#answer). El resto (la unidad, la
+  # traducción de la forma) es de cada búsqueda.
+  ANSWER_FIELDS = %w[lemma frequency_level register region understood_by short_gloss meaning].freeze
 
   # Sitios donde lo que se lee es privado (correo, chats, documentos, IAs, cuentas, el propio Coco):
   # de ahí no se guarda ni el dominio, y una oración capturada ahí nunca se le muestra a otro usuario.
@@ -70,7 +75,7 @@ class Sense < ApplicationRecord
   def self.record!(data:, lemma:, native_language:)
     transaction do
       sense = create!(language_id: lemma.language_id, lemma: lemma, data: target_part(data))
-      sense.translate!(native_language, native_part(data))
+      sense.translate!(native_language, native_part(data), of: target_part(data))
       sense
     end
   end
@@ -99,16 +104,49 @@ class Sense < ApplicationRecord
       "example_translations" => Array(answer.dig("meaning", "target_language_version", "example_sentences")).map { |example| example["translation"] } }
   end
 
-  def translation_for(native_language)
-    translations.find_by(native_language_id: native_language&.id)
+  # native: Language, su id o nil. Con las traducciones precargadas (una lista) no consulta.
+  def translation_for(native)
+    id = native.is_a?(Language) ? native.id : native
+    return translations.find { |translation| translation.native_language_id == id } if translations.loaded?
+
+    translations.find_by(native_language_id: id)
   end
 
-  # La parte de un nativo (native_part o SenseTranslator) pasa a ser la traducción de esta acepción.
-  # Si ya la tenía, se queda la primera (como la banda: la primera medición gana).
-  def translate!(native_language, native_data)
-    # find_by antes: el índice único no frena dos nil (NULL ≠ NULL en Postgres)
-    translations.find_by(native_language_id: native_language&.id) ||
-      translations.create_or_find_by!(native_language_id: native_language&.id) { |translation| translation.data = native_data }
+  # Una traducción corresponde siempre al texto EXACTO de su acepción (Michael, 2026-12-26):
+  # example_translations va por posición, así que una hecha de otro texto enseña pares falsos. La regla vive
+  # aquí, no en quien llama: #translate! es la única entrada, y si el texto cambia, sus traducciones se van
+  # (before_update); #rewrite! cambia las dos cosas juntas.
+  class TranslationMismatch < StandardError; end
+
+  # native_data (la forma de native_part) pasa a ser la traducción a ese nativo. of: el texto del que se
+  # tradujo (un data de acepción); si no es el de esta acepción hoy, lanza. Si ya la tenía, se queda la
+  # primera (como la banda: la primera medición gana). Para traducir una acepción que ya existe:
+  # SenseTranslator.ensure!.
+  def translate!(native_language, native_data, of:)
+    with_lock do
+      raise TranslationMismatch, "la traducción es de otro texto, no del de la acepción #{id}" if self.class.canonical_text(of) != self.class.canonical_text(data)
+      if Array(native_data["example_translations"]).size != Array(data.dig("meaning", "target_language_version", "example_sentences")).size
+        raise TranslationMismatch, "la acepción #{id} necesita una traducción por ejemplo"
+      end
+
+      # find_by antes: el índice único no frena dos nil (NULL ≠ NULL en Postgres)
+      translations.find_by(native_language_id: native_language&.id) || translations.create!(native_language: native_language, data: native_data)
+    end
+  end
+
+  # Cambia el texto junto con todas sus traducciones ({ native_language_id => data }): las que no vengan se
+  # quitan y se vuelven a hacer cuando alguien las pida.
+  def rewrite!(data:, translations:)
+    transaction do
+      update!(data: data)
+      self.translations.destroy_all
+      translations.each { |native_id, native_data| translate!(Language.find_by(id: native_id), native_data, of: data) }
+    end
+  end
+
+  # Lo que una traducción traduce (la banda, el registro o la región no).
+  def self.canonical_text(data)
+    data.slice("short_gloss", "meaning")
   end
 
   # La respuesta lista para mostrar en cualquier oración (quizás con otra forma: "corre" en vez de
@@ -116,8 +154,8 @@ class Sense < ApplicationRecord
   # traducción de ese nativo, con el lema, sin contextual_meaning (lo pone quien sepa de la oración),
   # y con analyzed_unit solo si es una locución que no es lo que se buscó (la UI avisa: "onda" →
   # "qué onda"). nil si todavía no está traducida a ese nativo.
-  def data_for(searched, native_language)
-    native = translation_for(native_language)&.data
+  def data_for(searched, native)
+    native = translation_for(native)&.data
     return nil if native.nil?
 
     target = data.dig("meaning", "target_language_version") || {}
@@ -191,7 +229,7 @@ class Sense < ApplicationRecord
   end
 
   # Lo que la UI necesita de la acepción de una entrada: la API (`sense`) y la página del término.
-  # rejectable = la respuesta salió de reusar la acepción, así que "¿No es este sentido?" aplica.
+  # rejectable = la acepción la eligió el selector (AiResponse#rejectable?), así que "¿No es este sentido?" aplica.
   # only_sense = se rechazó y la IA dijo que no hay otra acepción que encaje en la oración.
   # response: la respuesta que se está viendo (de ella sale si se puede rechazar y qué oración no se
   # repite entre los ejemplos). Sin ella, la última de la entrada.
@@ -200,7 +238,7 @@ class Sense < ApplicationRecord
 
     latest = response || term.ai_responses.select { |r| r.question.nil? }.max_by(&:created_at)
     { "id" => term.sense_id,
-      "rejectable" => latest&.meta.to_h["reused_sense"] == true,
+      "rejectable" => latest&.rejectable? || false,
       "only_sense" => latest&.meta.to_h["only_sense"] == true,
       "examples" => term.sense.examples_for(user, except: latest&.meta.to_h["context_sentence"]).map(&:as_json) }
   end
@@ -214,12 +252,8 @@ class Sense < ApplicationRecord
 
     transaction do
       sense_examples.update_all(sense_id: target.id)
-      # las traducciones a nativos que target no tenía pasan a target; las demás sobran
-      # (el nativo nil va aparte: NOT IN nunca incluye los NULL)
-      taken = target.translations.pluck(:native_language_id)
-      movable = translations.where.not(native_language_id: nil).where.not(native_language_id: taken.compact)
-      movable = movable.or(translations.where(native_language_id: nil)) unless taken.include?(nil)
-      movable.update_all(sense_id: target.id)
+      # las traducciones se quedan con la duplicada: traducen SUS ejemplos, no los de target. Los
+      # nativos que le falten a target los traduce SenseDedupeJob después de fusionar.
       AiResponse.where("meta->>'sense_id' = ?", id.to_s)
                 .update_all([ "meta = jsonb_set(meta, '{sense_id}', to_jsonb(?::bigint))", target.id ])
       captured_terms.each do |term|

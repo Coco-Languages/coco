@@ -50,7 +50,7 @@ class SenseTranslator
   end
 
   # Devuelve [data, meta]: data es la parte de ese nativo (la forma de Sense.native_part), lista
-  # para Sense#translate!. Lanza si la API falla: DictionaryLookup sigue con la llamada completa.
+  # para Sense#translate!. No guarda nada (eso es ensure!). Lanza si la API falla: DictionaryLookup sigue con la llamada completa.
   def self.translate(sense, native_language)
     source = sense.data
     target = source.dig("meaning", "target_language_version") || {}
@@ -65,6 +65,18 @@ class SenseTranslator
 
     [ output.slice(*OUTPUT_SCHEMA[:required]),
       { "translator_model" => model, "translator_seconds" => (Time.current - started_at).round(2), "translator_usage" => usage } ]
+  end
+
+  # Deja la acepción traducida a ese nativo: si ya lo está, nada; si no, la traduce y la guarda. Devuelve la
+  # meta (vacía si ya estaba). Lanza si la API falla o si la acepción cambió mientras se traducía
+  # (Sense#translate!).
+  def self.ensure!(sense, native_language)
+    return {} if sense.translation_for(native_language)
+
+    source = sense.data
+    data, meta = translate(sense, native_language)
+    sense.translate!(native_language, data, of: source)
+    meta.merge("translator_prompt" => PROMPT_FINGERPRINT)
   end
 
   def self.call_api(sense, native_language, target, examples)

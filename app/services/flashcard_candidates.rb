@@ -1,6 +1,6 @@
 # Dado un CapturedTerm, propone las cartas que se pueden sacar de él.
 #
-# CERO llamadas a la IA: todo sale del response_json que ya se guardó al buscar. Crear una carta
+# CERO llamadas a la IA: todo sale de la respuesta que ya se guardó al buscar (AiResponse#answer). Crear una carta
 # es instantáneo y gratis. Esa es justamente la razón de que los tipos de carta sean fijos —
 # si hicieran falta decisiones caras, habría que volver a llamar al modelo.
 #
@@ -13,7 +13,7 @@ class FlashcardCandidates
   # es de esta entrada, la primera (CapturedTerm#search_response).
   def self.for(captured_term, response_id: nil)
     record = captured_term.search_response(response_id)
-    data = record&.response_json
+    data = record&.answer
     return [] if data.blank?
 
     cards = case data['detected_case']

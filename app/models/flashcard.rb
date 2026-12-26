@@ -5,8 +5,8 @@
 # tiene que producir la versión en idioma meta.
 #
 # front/back se materializan al crear, NO se derivan en vivo de ai_responses.response_json:
-# así son editables a mano y no se rompen si el prompt cambia. El JSON completo sigue
-# disponible vía captured_term para el "Ver más" del dorso.
+# así son editables a mano y no se rompen si el prompt cambia. La definición de hoy sigue
+# disponible vía captured_term (AiResponse#answer) para el "Ver más" del dorso.
 class Flashcard < ApplicationRecord
   belongs_to :user
   belongs_to :language
@@ -152,7 +152,7 @@ class Flashcard < ApplicationRecord
   # pide. Sale de la respuesta con la que se hizo la carta (cero IA, vale para cartas viejas): en
   # "¿cómo digo?", la región de ESA opción; si no, la de la acepción. nil si se usa en todo el idioma.
   def region
-    data = captured_term&.ai_responses&.select { |response| response.question.nil? }&.min_by(&:created_at)&.response_json
+    data = captured_term&.ai_responses&.select { |response| response.question.nil? }&.min_by(&:created_at)&.answer
     return nil unless data.is_a?(Hash)
 
     if data["detected_case"] == "native_language"
