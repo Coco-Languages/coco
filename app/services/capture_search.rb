@@ -82,6 +82,8 @@ class CaptureSearch
       changes[:state] = :captured if existing.state_discarded? # volver a topártela la rescata
       # entradas viejas sin banda: se completa con la primera medición que llegue
       changes[:frequency_level] = data["frequency_level"] if existing.frequency_level.nil?
+      # y la que nació de una respuesta vacía, con la traducción de esta
+      changes[:translation] = self.class.rendered_gloss(data) if existing.translation.blank?
       existing.update!(changes) if changes.any?
       return existing
     end

@@ -50,7 +50,7 @@ class TermsController < ApplicationController
   # PATCH /terminos/:id/nota: tu nota sobre esta entrada (sale en el dorso de todas sus cartas).
   # Vacía = sin nota. Se edita desde la página de la palabra y desde "Editar carta".
   def note
-    @term.update!(note: params[:note].to_s.strip.presence)
+    @term.edit_note!(params[:note], was: params[:note_was])
     redirect_back_or_to term_path(@term)
   end
 
@@ -83,6 +83,6 @@ class TermsController < ApplicationController
   private
 
   def set_term
-    @term = current_language.captured_terms.includes(:ai_responses).find_surviving(params[:id]) or raise ActiveRecord::RecordNotFound
+    @term = find_entry(params[:id])
   end
 end

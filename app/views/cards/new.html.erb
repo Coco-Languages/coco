@@ -17,6 +17,7 @@
         <% @candidates.each do |card| %>
           <%= form_with url: term_card_path(@term), class: "aidict-cardopt", data: { action: "submit->note-copy#copy" } do |f| %>
             <%= hidden_field_tag :note, @term.note, id: nil %>
+            <%= hidden_field_tag :note_was, @term.note.to_s, id: nil %>
             <%# "¿cómo digo?" (candidatas con option): se dice por lo que lleva, como en la extensión %>
             <% kind = card[:option] ? (card[:card_type] == "phrase_translation" ? "with_sentence" : "just_phrase") : card[:card_type] %>
             <span class="aidict-cardopt-label"><%= t(kind, scope: "cards.types") %></span>

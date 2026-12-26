@@ -6,7 +6,7 @@ class CardsController < ApplicationController
   # ?opcion=N: el "+ Carta" de una fila de "¿cómo digo?": solo las candidatas de esa opción (con tu
   # oración y solo la frase). Se elige antes de crear (Michael, 2026-11-12).
   def new
-    @term = find_term
+    @term = find_entry(params[:term_id])
     # la búsqueda de donde vienes (lo que escribiste, la respuesta, el contenido y la oración): viaja con
     # la carta y con el "←" de vuelta a la palabra, para no terminar en la respuesta o el contenido de otra
     @trail = search_trail
@@ -20,7 +20,7 @@ class CardsController < ApplicationController
 
   # POST /terminos/:term_id/carta. Crear la carta marca la entrada como `learned`: sale de la lista.
   def create
-    term = find_term
+    term = find_entry(params[:term_id])
     # si esa búsqueda ya no está, la carta se guarda igual (el texto lo elegiste tú), sin oración ni origen
     source = term.search_response(params[:response_id])
     content = card_content(source)
@@ -29,13 +29,13 @@ class CardsController < ApplicationController
                                        extra: params[:extra]&.to_unsafe_h || {},
                                        source_response: source, content: content)
     if card.save
-      changes = { state: :learned }
+      term.update!(state: :learned)
       # la nota es de la entrada, no de la carta: la comparten todas sus cartas
-      changes[:note] = params[:note].to_s.strip.presence if params.key?(:note)
-      term.update!(changes)
-      flash[:study_link] = true
+      term.edit_note!(params[:note], was: params[:note_was]) if params.key?(:note)
+      # /estudiar es el mazo del idioma activo; una entrada de otro (find_entry) no sale ahí
+      flash[:study_link] = active_language?
       # una opción de "¿cómo digo?": de vuelta al término (la misma búsqueda), para agregar otra opción
-      back_to = card.extra.to_h["option"] ? term_path(term, **search_trail) : terms_path
+      back_to = card.extra.to_h["option"] || !active_language? ? term_path(term, **search_trail) : terms_path
       # hecha desde un texto: de vuelta a leer, en la oración donde estabas
       back_to = content_path(content, anchor: ("frase-#{params[:frase].to_i}" if params[:frase].present?)) if content && params[:contenido].present?
       redirect_to back_to, notice: t(".notice", front: card.front, back: card.back)
@@ -54,7 +54,7 @@ class CardsController < ApplicationController
   def update
     card = current_language.flashcards.find(params[:id])
     if card.update(params.permit(:front, :back))
-      card.captured_term&.update!(note: params[:note].to_s.strip.presence) if params.key?(:note)
+      card.captured_term&.edit_note!(params[:note], was: params[:note_was]) if params.key?(:note)
       redirect_to study_path
     else
       redirect_to edit_card_path(card), alert: t("cards.blank")
@@ -77,10 +77,6 @@ class CardsController < ApplicationController
   end
 
   private
-
-  def find_term
-    current_language.captured_terms.includes(:ai_responses).find_surviving(params[:term_id]) or raise ActiveRecord::RecordNotFound
-  end
 
   # El contenido de Consumir de donde sale la carta. Venías de buscar (?contenido=, aunque vacío): el de
   # ESA búsqueda, que puede no ser el de la respuesta si la búsqueda la reusó (la misma oración en dos

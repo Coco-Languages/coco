@@ -58,7 +58,7 @@ class TermSummary
 
   # Sin búsquedas (la única se rechazó, y la entrada sigue por su carta), lo que dice su acepción
   def initial
-    @initial ||= @term.searches.first&.answer || @term.sense_answer || {}
+    @initial ||= @term.search_response&.answer || @term.sense_answer || {}
   end
 
   # Cuántas veces te topaste con el término: una AiResponse inicial (question nil) por captura.

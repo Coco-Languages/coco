@@ -133,6 +133,19 @@ RSpec.describe "La búsqueda exacta", type: :request do
     end
   end
 
+  it "un reporte de una búsqueda que ya no está no se queda con la oración de otra" do
+    first, second = two_searches
+    reject(second)
+    seen = { term_id: first["captured_term"]["id"], captured_term_id: first["captured_term"]["id"], response_id: second["response_id"] }
+    login
+    [ -> { post "/reportes", params: seen }, -> { post "/api/v1/reports", params: seen, headers: headers } ].each do |send_report|
+      send_report.call
+      expect(Report.last).to have_attributes(ai_response_id: nil, captured_term_id: first["captured_term"]["id"])
+      expect(Report.last.snapshot).to include("gone_response_id" => second["response_id"].to_s)
+      expect(Report.last.snapshot).not_to include("context", "gloss")
+    end
+  end
+
   describe "rechazar un sentido" do
     # Jake reusa la acepción de Michael, hace una carta y después dice "¿No es este sentido?"
     let!(:mine) { search(sentence: "Fui al banco.") }
@@ -195,6 +208,104 @@ RSpec.describe "La búsqueda exacta", type: :request do
     expect(shown.call).to include("Dos banco.")
     get term_path(first["captured_term"]["id"])
     expect(shown.call).to include("Uno banco.")
+  end
+
+  it "«Abrir en Coco» funciona con una palabra de otro idioma que estudias, sin cambiar el activo" do
+    fr = create(:language, :francés)
+    french = michael.user_languages.create!(native: false, active: false, language: fr, fluency_level: 3)
+    first = search("banque", sentence: "Je vais à la banque.", language_role_id: french.id)
+    entry = CapturedTerm.find(first["captured_term"]["id"])
+    expect(entry.language).to eq(fr)
+    login
+    get term_path(entry, respuesta: first["response_id"])
+    expect(response.body).to include("Je vais à la banque.")
+
+    patch add_to_list_term_path(entry, respuesta: first["response_id"])
+    expect(entry.reload).to be_state_on_list
+    get new_term_card_path(entry, respuesta: first["response_id"])
+    expect(response).to have_http_status(:ok)
+    post term_card_path(entry), params: { card_type: "definition", front: "f", back: "banque", response_id: first["response_id"] }
+    # el mazo y la lista de la web son del idioma activo: de vuelta a la palabra
+    expect(response).to redirect_to(term_path(entry))
+    expect(Flashcard.sole).to have_attributes(language: fr, ai_response_id: first["response_id"])
+    expect(User.find(michael.id).active_language.language).to eq(es)
+
+    login(jake)
+    get term_path(entry)
+    expect(response).to have_http_status(:not_found)
+  end
+
+  it "has_source dice si la carta de verdad tiene algo que ampliar, como la web" do
+    ai(meaning("bench", "asiento", "asiento largo"))
+    known = add_card(search)
+    unknown = michael.active_language.flashcards.create!(captured_term: known.captured_term, card_type: :definition, front: "f", back: "banco")
+    get "/api/v1/flashcards", headers: headers
+    expect(json["flashcards"].to_h { |card| [ card["id"], card["has_source"] ] }).to eq(known.id => true, unknown.id => false)
+    get "/api/v1/flashcards/#{unknown.id}/source", headers: headers
+    expect(json["response"]).to be_nil
+  end
+
+  it "con una búsqueda vieja vacía, la palabra enseña la primera que sirve" do
+    blank = AiDictionary.test_data("x").merge("lemma" => nil, "meaning" => nil, "short_gloss" => { "translation" => "", "disambiguator" => "" })
+    entry = michael.active_language.captured_terms.create!(term: "banco")
+    entry.ai_responses.create!(response_json: blank, meta: {}, created_at: 1.day.ago)
+    good = entry.ai_responses.create!(response_json: meaning("bank", "dinero", "empresa"), meta: {})
+    expect(entry.reload.search_response).to eq(good)
+    expect(TermSummary.for(entry, michael.active_language)["short_gloss"]["translation"]).to eq("bank")
+  end
+
+  describe "la nota de una pantalla vieja" do
+    let(:entry) { CapturedTerm.find(search(sentence: "Uno banco.")["captured_term"]["id"]) }
+
+    # los campos tal como los manda el navegador
+    def fields(form) = form.css("input[name], textarea[name]").to_h { |field| [ field["name"], field["value"] || field.text.delete_prefix("\n") ] }
+
+    def form_at(path, selector)
+      get path
+      Nokogiri::HTML(response.body).at_css(selector)
+    end
+
+    before do
+      entry.update!(note: "la vieja\ncon dos líneas")
+      login
+    end
+
+    it "crear la carta sin tocar la nota no pisa la que llegó mientras tanto" do
+      form = form_at(new_term_card_path(entry), "form.aidict-cardopt")
+      entry.update!(note: "la nueva")
+      post form["action"], params: fields(form)
+      expect(Flashcard.count).to eq(1)
+      expect(entry.reload).to have_attributes(note: "la nueva", state: "learned")
+    end
+
+    it "si la editaste, se guarda; y si además cambió por otro lado, se quedan las dos" do
+      form = form_at(new_term_card_path(entry), "form.aidict-cardopt")
+      post form["action"], params: fields(form).merge("note" => "editada")
+      expect(entry.reload.note).to eq("editada")
+      post form["action"], params: fields(form).merge("note" => "otra edición")
+      expect(entry.reload.note).to eq("editada\n\notra edición")
+    end
+
+    it "igual al editar una carta y desde la página de la palabra" do
+      card = michael.active_language.flashcards.create!(captured_term: entry, card_type: :definition, front: "f", back: "banco")
+      forms = [ form_at(edit_card_path(card), "form.aidict-form"), form_at(term_path(entry), "form.aidict-note-form") ]
+      entry.update!(note: "la nueva")
+      forms.each do |form|
+        patch form["action"], params: fields(form)
+        expect(entry.reload.note).to eq("la nueva")
+      end
+      patch forms.last["action"], params: fields(forms.last).merge("note" => "")
+      expect(entry.reload.note).to eq("la nueva")
+      patch note_term_path(entry), params: { note: "", note_was: "la nueva" }
+      expect(entry.reload.note).to be_nil
+    end
+
+    it "por la API: note_was protege; sin él (una extensión de antes), se reemplaza" do
+      put "/api/v1/captured_terms/#{entry.id}/note", params: { note: "x", note_was: "otra" }, headers: headers
+      expect(entry.reload.note).to eq("la vieja\ncon dos líneas\n\nx")
+      put "/api/v1/captured_terms/#{entry.id}/note", params: { note: "y" }, headers: headers
+      expect(entry.reload.note).to eq("y")
+    end
   end
 
   describe "una pantalla que quedó vieja" do

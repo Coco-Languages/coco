@@ -98,10 +98,10 @@ class Api::V1::AiDictionaryController < Api::BaseController
     render json: { captured_term: TermSummary.for(term, @user_language) }
   end
 
-  # PUT /api/v1/captured_terms/:id/note: params: note (vacía = sin nota)
+  # PUT /api/v1/captured_terms/:id/note: params: note (vacía = sin nota), note_was (la que se veía: CapturedTerm#edit_note!)
   def note
     term = find_term || return
-    term.update!(note: params[:note].to_s.strip.presence)
+    term.edit_note!(params[:note], was: params[:note_was])
     render json: { captured_term: TermSummary.for(term, @user_language) }
   end
 

@@ -13,16 +13,18 @@ class Report < ApplicationRecord
 
   scope :pending, -> { where(resolved_at: nil) }
 
-  # Guarda lo que el usuario vio: la entrada (o la de la carta), la respuesta y la carta. response = la que
-  # tenía delante (CapturedTerm#search_response); en una carta, la suya. nil = no se sabe, y no se pone otra.
-  def self.capture!(user:, source:, note: nil, term: nil, card: nil, response: card&.ai_response)
+  # Guarda lo que el usuario vio: la entrada (o la de la carta), la respuesta y la carta. response_id = la que
+  # tenía delante (CapturedTerm#search_response); en una carta, la suya. Si ya no está (se rechazó en otra
+  # pestaña), queda anotado cuál era y nada más: ni otra respuesta ni la oración de la entrada en su lugar.
+  def self.capture!(user:, source:, note: nil, term: nil, card: nil, response_id: nil)
     term ||= card&.captured_term
+    response = card ? card.ai_response : term&.search_response(response_id)
     gloss = response&.answer.to_h["short_gloss"].to_h
-    context = response ? response.meta.to_h["context_sentence"] : (term&.context if card.nil?)
+    context = response ? response.meta.to_h["context_sentence"] : (term&.context if card.nil? && response_id.blank?)
     snapshot = {
       "term" => term&.term, "form" => term&.form, "context" => context, "sense_id" => term&.sense_id,
       "gloss" => gloss["translation"], "disambiguator" => gloss["disambiguator"],
-      "searched_term" => response&.meta.to_h["searched_term"]
+      "searched_term" => response&.meta.to_h["searched_term"], "gone_response_id" => (response_id if response.nil?).presence
     }
     snapshot.merge!("card_type" => card.card_type, "front" => card.front, "back" => card.back, "extra" => card.extra,
                     "card_context" => card.context) if card

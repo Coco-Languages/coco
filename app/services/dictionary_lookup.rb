@@ -296,13 +296,13 @@ class DictionaryLookup
 
   # La misma consulta de la misma persona, resuelta a la misma acepción y explicada en el mismo
   # idioma, ya está registrada (un re-clic): ni otro registro ni otro ejemplo. En otro idioma sí es
-  # otra (la misma palabra para un amigo hispanohablante y para uno francés). field: lookup_key o
-  # sentence_key.
+  # otra (la misma palabra para un amigo hispanohablante y para uno francés). Si la tuya quedó vacía, no
+  # cuenta: se registra otra con la buena. field: lookup_key o sentence_key.
   def own_response(field, key, sense)
     return nil if @user.nil?
 
     AiResponse.searches.where(user_id: @user.id, native_language_id: @native_language&.id).where("meta->>? = ?", field, key).order(:created_at, :id)
-              .select { |response| response.meta["sense_id"] == sense&.id }.last
+              .select { |response| response.meta["sense_id"] == sense&.id && usable?(response) }.last
   end
 
   # Reciclaje: misma palabra + mismo contexto (+ mismos idiomas, pistas, modelo y prompt) ⇒ la
@@ -333,7 +333,12 @@ class DictionaryLookup
     AiResponse.searches.where("meta->>? = ?", field, key)
               .where("NOT jsonb_exists_any(meta, ARRAY['reused_sense', 'existing_sense'])")
               .where("meta ? 'sense_id' OR NOT jsonb_exists_any(meta, ARRAY['picker_error', 'late_picker_error'])")
-              .order(created_at: :desc).limit(5).find { |response| DictionaryAnswer.new(response.response_json).usable? }
+              .order(created_at: :desc).limit(5).find { |response| usable?(response) }
+  end
+
+  # Lo que se va a mostrar de ella (con la acepción de hoy), no su copia
+  def usable?(response)
+    DictionaryAnswer.new(response.answer).usable?
   end
 
   # Sin oración, la respuesta es la del lema (su sentido principal), no la de la forma: "milagros"
