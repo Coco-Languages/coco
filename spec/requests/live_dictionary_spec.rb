@@ -25,9 +25,8 @@ RSpec.describe "Diccionario en vivo", type: :request do
     data["meaning"]["target_language_version"].merge!("primary_meaning" => "definición corregida",
                                                       "example_sentences" => [ { "sentence" => "Otro ejemplo corregido." } ])
     data.merge!("region" => "México", "register" => [ "slang" ])
-    sense.update!(data: data)
-    sense.translations.sole.update!(data: { "gloss_translation" => "fixed gloss", "primary_meaning" => "fixed meaning",
-                                            "example_translations" => [ "Another fixed example." ] })
+    sense.rewrite!(data: data, translations: { sense.translations.sole.native_language_id =>
+      { "gloss_translation" => "fixed gloss", "primary_meaning" => "fixed meaning", "example_translations" => [ "Another fixed example." ] } })
   end
 
   def queries

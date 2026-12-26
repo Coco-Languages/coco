@@ -128,7 +128,7 @@ RSpec.describe SenseDedupeJob, type: :request do
     fr = create(:language, :francés)
     old = create(:sense, language: user_language.language, native: en)
     dup = create(:sense, language: user_language.language, native: en, data: { "dup" => true })
-    dup.translate!(fr, { "fr" => true })
+    dup.translate!(fr, { "fr" => true }, of: dup.data)
     allow(SensePicker).to receive(:find_duplicate).and_return(1)
 
     SenseDedupeJob.perform_now(dup.id)
