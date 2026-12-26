@@ -15,6 +15,11 @@ namespace :senses do
     end
     changes["entries"].each { |entry| puts "  entrada #{entry['id']}: #{entry['before'].inspect} → #{entry['after'].inspect}" }
     changes["cards"].each { |card| puts "  carta #{card['id']}: #{card['before'].inspect} → #{card['after'].inspect}" }
+    changes["encounters"].each do |change|
+      puts "  búsqueda #{change['id']} · #{change['sentence'].inspect}"
+      change["fields"].each { |field, (before, after)| puts "    #{field}\n      - #{before.inspect}\n      + #{after.inspect}" }
+    end
+    puts "  OJO, otras búsquedas de esa oración dicen lo mismo y no están en la lista: #{changes['copies'].join(', ')}" if changes["copies"].any?
     puts "  cartas que no se tocan (editadas): #{changes['edited'].join(', ')}" if changes["edited"].any?
   end
 
