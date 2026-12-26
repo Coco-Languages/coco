@@ -6,15 +6,18 @@ class Api::V1::FlashcardsController < Api::BaseController
   # GET /api/v1/captured_terms/:id/flashcard_candidates
   # Las cartas que se pueden sacar de esta entrada. No crea nada.
   # response_id (opcional): la respuesta que la extensión está mostrando (search_json); sin él, la primera.
+  # 404 si esa búsqueda ya no está (se rechazó en otra pestaña): nunca las cartas de otra.
   def candidates
     term = find_term || return
+    return render json: { error: I18n.t("api.search_gone") }, status: :not_found if params[:response_id].present? && term.search_response(params[:response_id]).nil?
+
     render json: { candidates: FlashcardCandidates.for(term, response_id: params[:response_id]) }
   end
 
   # POST /api/v1/flashcards
   # params: captured_term_id (opcional), card_type, front, back, extra, note (opcional: la nota
   # de la entrada, que comparten todas sus cartas), response_id (opcional: el de la candidata; de esa
-  # búsqueda salen la oración y el contenido de la carta; sin él, la primera de la entrada)
+  # búsqueda sale la oración de la carta; sin él, la primera de la entrada; si ya no está, sin oración)
   # Crear la carta marca la entrada como `learned` — ya se procesó, sale de la lista.
   def create
     term = params[:captured_term_id].present? ? (find_term(params[:captured_term_id]) || return) : nil
@@ -33,9 +36,8 @@ class Api::V1::FlashcardsController < Api::BaseController
 
     return render json: { error: flashcard.errors.full_messages.to_sentence }, status: :unprocessable_content unless flashcard.save
 
-    changes = { state: :learned }
-    changes[:note] = params[:note].to_s.strip.presence if params.key?(:note)
-    term&.update!(changes)
+    term&.update!(state: :learned)
+    term&.edit_note!(params[:note], was: params[:note_was]) if params.key?(:note)
     render json: { flashcard: flashcard_json(flashcard) }
   rescue ArgumentError => e # card_type fuera del enum
     render json: { error: e.message }, status: :unprocessable_content
@@ -43,7 +45,7 @@ class Api::V1::FlashcardsController < Api::BaseController
 
   # GET /api/v1/flashcards — el mazo completo
   def index
-    cards = @user_language.flashcards.includes(:captured_term).order(created_at: :desc)
+    cards = @user_language.flashcards.includes(Flashcard::WITH_ANSWER).order(created_at: :desc)
     render json: {
       flashcards: cards.map { |f| flashcard_json(f) },
       due_count: @user_language.flashcards.due.count
@@ -56,7 +58,7 @@ class Api::V1::FlashcardsController < Api::BaseController
   # se manda al servidor al instante, así que salirse de la página no pierde progreso — solo
   # la posición en la cola.
   def due
-    cards = @user_language.flashcards.due.includes(:captured_term)
+    cards = @user_language.flashcards.due.includes(Flashcard::WITH_ANSWER)
     render json: {
       flashcards: cards.map { |f| flashcard_json(f) },
       remaining: cards.size,
@@ -75,7 +77,7 @@ class Api::V1::FlashcardsController < Api::BaseController
 
     render json: {
       captured_term: term.attributes.slice('id', 'term', 'context', 'translation', 'frequency_level'),
-      response: term.ai_responses.order(:created_at).first&.answer
+      response: card.answer
     }
   end
 
@@ -125,7 +127,7 @@ class Api::V1::FlashcardsController < Api::BaseController
   end
 
   def find_term(id = params[:id])
-    term = @user_language.captured_terms.find_by(id: id)
+    term = @user_language.captured_terms.find_surviving(id)
     render json: { error: 'CapturedTerm no encontrado' }, status: :not_found if term.nil?
     term
   end
@@ -136,7 +138,7 @@ class Api::V1::FlashcardsController < Api::BaseController
         # learning/relearning, la carta se reinserta más adelante (learning steps).
         .slice('id', 'card_type', 'front', 'back', 'extra', 'captured_term_id', 'state', 'step',
                'next_action_date', 'interval', 'repetition_streak', 'created_at')
-        .merge('has_source' => card.captured_term_id.present?,
+        .merge('has_source' => card.source?,
                # la oración real donde apareció el término. Viaja en el payload de estudio (no
                # detrás del "Ver más") a propósito: la carta debe quedarse atada al contexto en
                # el que se capturó, que es el principio de la metodología. Es una sola línea;

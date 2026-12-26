@@ -77,7 +77,7 @@ class Api::V1::AiDictionaryController < Api::BaseController
     term = find_term || return
     render json: {
       captured_term: TermSummary.for(term, @user_language),
-      ai_responses: term.ai_responses.sort_by(&:created_at).map do |r|
+      ai_responses: term.ai_responses.reject(&:rejected_at).sort_by(&:created_at).map do |r|
         { id: r.id, question: r.question, response: r.answer, created_at: r.created_at }
       end
     }
@@ -98,17 +98,17 @@ class Api::V1::AiDictionaryController < Api::BaseController
     render json: { captured_term: TermSummary.for(term, @user_language) }
   end
 
-  # PUT /api/v1/captured_terms/:id/note: params: note (vacía = sin nota)
+  # PUT /api/v1/captured_terms/:id/note: params: note (vacía = sin nota), note_was (la que se veía: CapturedTerm#edit_note!)
   def note
     term = find_term || return
-    term.update!(note: params[:note].to_s.strip.presence)
+    term.edit_note!(params[:note], was: params[:note_was])
     render json: { captured_term: TermSummary.for(term, @user_language) }
   end
 
   private
 
   def find_term
-    term = @user_language.captured_terms.find_by(id: params[:id])
+    term = @user_language.captured_terms.find_surviving(params[:id])
     render json: { error: "CapturedTerm no encontrado" }, status: :not_found if term.nil?
     term
   end

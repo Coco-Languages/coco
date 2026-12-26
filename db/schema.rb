@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_211848) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_172954) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -28,8 +28,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_211848) do
     t.bigint "origin_response_id", comment: "La generated que escribió este contenido (recycled: la raíz de la cadena; sense: la que dio la acepción). nil en las generated, que son su propio origen, o si no se sabe"
     t.bigint "content_id", comment: "El contenido de Consumir donde tocaste la palabra, si la búsqueda salió de ahí (solo uno de tu biblioteca). nil = búsqueda suelta, extensión o Atajo. Una búsqueda idéntica que reusa la fila guarda el de la primera vez (Michael, 23/12/2026)"
     t.jsonb "corrections", default: [], null: false, comment: "Correcciones a lo que la IA interpretó de ESTE encuentro (la nota «En esta oración», la traducción de la forma, la unidad): [{ revision_id, fields }]; manda la última. response_json queda como se mostró. Vive aquí, y no en sense_revisions, porque habla de la oración de una persona: se borra con su búsqueda"
+    t.datetime "rejected_at", comment: "Cuándo quien aprende dijo «¿No es este sentido?». Solo queda si una carta salió de ella; para todo lo demás es como si se hubiera borrado (AiResponse.searches). nil = no rechazada"
+    t.index "((meta ->> 'lemma_key'::text))", name: "index_ai_responses_on_lemma_key"
     t.index "((meta ->> 'lookup_key'::text))", name: "index_ai_responses_on_lookup_key"
     t.index "((meta ->> 'sense_id'::text))", name: "index_ai_responses_on_meta_sense_id"
+    t.index "((meta ->> 'sentence_key'::text))", name: "index_ai_responses_on_sentence_key"
     t.index ["captured_term_id"], name: "index_ai_responses_on_captured_term_id"
     t.index ["content_id"], name: "index_ai_responses_on_content_id"
     t.index ["language_id"], name: "index_ai_responses_on_language_id"
@@ -113,6 +116,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_211848) do
     t.float "difficulty", comment: "FSRS: 1 (fácil) a 10 (difícil). nil = nunca estudiada"
     t.text "context", comment: "La oración de la búsqueda de donde salió la carta (la respuesta que se veía al crearla). nil = sin oración: no se toma la de la entrada (Michael, 23/12/2026). Las cartas de antes del 24/12/2026 se rellenaron con la oración de su entrada"
     t.bigint "content_id", comment: "El contenido de Consumir de donde salió la búsqueda de la carta (ai_responses.content_id de esa respuesta, ya validado como de tu biblioteca). nil = de otra parte"
+    t.bigint "ai_response_id", comment: "La búsqueda exacta de donde salió la carta: de ella leen las pistas, la región y «Ver más». nil = no se sabe (cartas de antes del 26/12/2026 cuya entrada tenía varias búsquedas) o carta propia; no se adivina"
+    t.index ["ai_response_id"], name: "index_flashcards_on_ai_response_id"
     t.index ["captured_term_id"], name: "index_flashcards_on_captured_term_id"
     t.index ["content_id"], name: "index_flashcards_on_content_id"
     t.index ["language_id"], name: "index_flashcards_on_language_id"
@@ -167,7 +172,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_211848) do
     t.bigint "user_id", null: false
     t.bigint "captured_term_id", comment: "La entrada reportada (o la de la carta); nil si se borró"
     t.bigint "flashcard_id", comment: "La carta reportada desde el estudio; nil si se reportó la respuesta"
-    t.bigint "ai_response_id", comment: "La respuesta que vio (la última de la entrada al reportar)"
+    t.bigint "ai_response_id", comment: "La respuesta que vio; nil si no se sabe (una carta sin búsqueda conocida) o se borró"
     t.string "source", null: false, comment: "Desde dónde: term (página del término), card (estudio) o extension (popover)"
     t.text "note", comment: "Lo que escribió el usuario; opcional"
     t.jsonb "snapshot", default: {}, null: false, comment: "Lo que vio al reportar (entrada, gloss, carta): las cartas se editan y las acepciones se fusionan"
@@ -237,7 +242,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_211848) do
     t.bigint "lemma_id", null: false
     t.bigint "merged_into_id", comment: "Si se fusionó: la acepción que la absorbió. Queda como historial; Sense.live la excluye"
     t.datetime "merged_at", comment: "Cuándo se fusionó"
-    t.jsonb "merge_meta", comment: "Por qué se fusionó: model, choice (1 = primer candidato), candidates (ids comparados) y, tras un '¿No es este sentido?', rejected_id y sentence"
+    t.jsonb "merge_meta", comment: "Por qué se fusionó: model, choice (1 = primer candidato), candidates (ids comparados) y, tras un '¿No es este sentido?', rejected_id y sentence. folded_terms = { id de la entrada que desapareció => la que quedó }, para una pantalla abierta con el id viejo (CapturedTerm.find_surviving)"
     t.index ["language_id"], name: "index_senses_on_language_id"
     t.index ["lemma_id"], name: "index_senses_on_lemma_id"
     t.index ["merged_into_id"], name: "index_senses_on_merged_into_id"
@@ -325,6 +330,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_211848) do
   add_foreign_key "contents", "languages"
   add_foreign_key "contents", "users", column: "added_by_id", on_delete: :nullify
   add_foreign_key "flashcard_repetitions", "flashcards", on_delete: :cascade
+  add_foreign_key "flashcards", "ai_responses", on_delete: :nullify
   add_foreign_key "flashcards", "captured_terms", on_delete: :nullify
   add_foreign_key "flashcards", "contents", on_delete: :nullify
   add_foreign_key "flashcards", "languages"

@@ -212,6 +212,7 @@ es:
       notice: "Carta borrada de tu mazo: “%{back}”"
     create:
       notice: "Carta añadida a tu mazo: “%{front}” → “%{back}”"
+    search_gone: "Esa búsqueda ya no está. Vuelve a buscar la palabra para sacar su carta."
     blank: El frente y el dorso no pueden quedar vacíos.
   contents:
     new:
@@ -418,6 +419,7 @@ es:
     later: Todavía lejos de tu nivel
   api:
     search_failed: La búsqueda falló, intenta de nuevo.
+    search_gone: "Esa búsqueda ya no está. Vuelve a buscar la palabra para sacar su carta."
     no_such_language: No tienes ese idioma
   pages:
     privacy:

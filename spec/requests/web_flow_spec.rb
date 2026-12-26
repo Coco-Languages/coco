@@ -29,14 +29,14 @@ RSpec.describe "App web", type: :request do
 
   it "la carta muestra en el frente la región de lo que hay que producir (la de ESA opción en ¿cómo digo?)" do
     term = role.captured_terms.create!(term: "peanut butter", state: :learned)
-    term.ai_responses.create!(question: nil, meta: {}, response_json: {
+    search = term.ai_responses.create!(question: nil, meta: {}, response_json: {
       "detected_case" => "native_language",
       "translation_options" => [
         { "target_phrase" => "crema de cacahuate", "native_translation" => "peanut butter", "region" => "México" },
         { "target_phrase" => "mantequilla de maní", "native_translation" => "peanut butter", "region" => "" }
       ]
     })
-    mexico = role.flashcards.create!(captured_term: term, card_type: "term_translation", front: "peanut butter",
+    mexico = role.flashcards.create!(captured_term: term, ai_response: search, card_type: "term_translation", front: "peanut butter",
                                      back: "crema de cacahuate", extra: { "option" => "crema de cacahuate" })
     get "/estudiar"
     expect(response.body).to include("aidict-card-region", "📍 México")
@@ -44,7 +44,7 @@ RSpec.describe "App web", type: :request do
     expect(response.body.index("aidict-card-region")).to be < response.body.index("aidict-card-front")
 
     mexico.destroy!
-    role.flashcards.create!(captured_term: term, card_type: "term_translation", front: "peanut butter", back: "mantequilla de maní")
+    role.flashcards.create!(captured_term: term, ai_response: search, card_type: "term_translation", front: "peanut butter", back: "mantequilla de maní")
     get "/estudiar"
     expect(response.body).not_to include("aidict-card-region") # sin región: se usa en todo el idioma
   end
@@ -298,12 +298,12 @@ RSpec.describe "App web", type: :request do
 
   it "las pistas: una por toque, quitan botones y el servidor topa la nota" do
     term = role.captured_terms.create!(term: "llevar", state: :learned)
-    term.ai_responses.create!(question: nil, meta: {}, response_json: {
+    search = term.ai_responses.create!(question: nil, meta: {}, response_json: {
       "detected_case" => "target_language", "lemma" => "llevar",
       "short_gloss" => { "disambiguator" => "transportar algo", "translation" => "carry" },
       "meaning" => { "target_language_version" => { "primary_meaning" => "Mover algo de un lugar a otro.",
                                                      "example_sentences" => [ { "sentence" => "Hay que llevar agua." } ] } } })
-    card = role.flashcards.create!(captured_term: term, card_type: "definition", front: "transportar algo", back: "llevar",
+    card = role.flashcards.create!(captured_term: term, ai_response: search, card_type: "definition", front: "transportar algo", back: "llevar",
                                    extra: { "hint" => "carry" })
 
     get "/estudiar"
