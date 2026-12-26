@@ -186,6 +186,16 @@ RSpec.describe "La búsqueda exacta", type: :request do
     end
   end
 
+  it "«Abrir en Coco» desde la extensión (?respuesta=) enseña esa búsqueda con su oración" do
+    first, second = two_searches
+    login
+    get term_path(first["captured_term"]["id"], respuesta: second["response_id"])
+    expect(response.body).to include("Dos banco.")
+    expect(response.body).not_to include("Uno banco.")
+    get term_path(first["captured_term"]["id"])
+    expect(response.body).to include("Uno banco.")
+  end
+
   describe "una pantalla que quedó vieja" do
     it "con la búsqueda rechazada en otra pestaña, no ofrece ni crea la carta con la oración de otra" do
       first, second = two_searches
