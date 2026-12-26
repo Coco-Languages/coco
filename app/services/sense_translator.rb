@@ -67,6 +67,24 @@ class SenseTranslator
       { "translator_model" => model, "translator_seconds" => (Time.current - started_at).round(2), "translator_usage" => usage } ]
   end
 
+  # La traducción guardada de esta acepción a ese nativo; si no hay, la traduce y la guarda. Es la ÚNICA
+  # forma de agregarle un nativo a una acepción que ya existe: example_translations va por posición con
+  # los ejemplos de ESTA acepción, así que lo que vino en otra respuesta (o de otra acepción que se
+  # fusiona) traduce otras oraciones. Devuelve la meta (vacía si ya estaba). Lanza si la API falla o si
+  # la acepción cambió mientras se traducía: mejor sin traducción que con una de otro texto.
+  def self.ensure!(sense, native_language)
+    return {} if sense.translation_for(native_language)
+
+    source = sense.data
+    data, meta = translate(sense, native_language)
+    sense.with_lock do
+      raise "SenseTranslator: la acepción #{sense.id} cambió mientras se traducía" if sense.data != source
+
+      sense.translate!(native_language, data)
+    end
+    meta.merge("translator_prompt" => PROMPT_FINGERPRINT)
+  end
+
   def self.call_api(sense, native_language, target, examples)
     content = {
       word: sense.lemma_text, target_language: sense.language.name, native_language: native_language&.name || "inglés",

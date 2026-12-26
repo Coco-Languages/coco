@@ -95,7 +95,7 @@ class DictionaryLookup
       if picked
         reused = picked.data_for(@params[:word_or_phrase], @native_language) || translate(picked, picker_meta)
         return reuse(picked, reused, key, picker_meta) if reused
-        # si la traducción falló, la llamada completa contesta y su respuesta queda como la traducción
+        # si la traducción falló, contesta la llamada completa; la acepción sigue sin ese nativo
       end
     end
 
@@ -175,12 +175,12 @@ class DictionaryLookup
     # sin oración no hay sentido que distinguir: la respuesta es la acepción principal, y guardarla
     # duplicaría acepciones cada vez que alguien busca la palabra suelta
     return [ nil, picker_meta ] if lemma.nil? || @params[:context_sentence].blank?
-    # el traductor falló y contestó la llamada completa: su respuesta es la traducción de la elegida,
-    # solo si habla del mismo lema (si analizó otra cosa, "qué onda" en vez de "onda", sigue abajo)
-    if picked&.lemma_id == lemma.id
-      picked.translate!(@native_language, Sense.native_part(data))
-      return [ picked, picker_meta ]
-    end
+    # el traductor falló y contestó la llamada completa: la acepción es la elegida, solo si habla del
+    # mismo lema (si analizó otra cosa, "qué onda" en vez de "onda", sigue abajo). Su parte nativa NO se
+    # guarda: traduce sus propios ejemplos, no los de la acepción. Esta consulta se muestra con su copia
+    # (AiResponse#answer) y la próxima búsqueda vuelve a intentar la traducción.
+    return [ picked, picker_meta ] if picked&.lemma_id == lemma.id
+
     if @params[:force_new_sense]
       # "¿No es este sentido?": la llamada completa lee la oración sin saber qué rechazaste (una
       # segunda opinión sin sesgo). Si vuelve con la misma acepción, el selector tenía razón: se queda
@@ -202,7 +202,10 @@ class DictionaryLookup
     if unseen.any?
       sense, late_meta = SensePicker.pick_sense(word: @params[:word_or_phrase], context: @params[:context_sentence], candidates: unseen)
       picker_meta = picker_meta.merge(late_meta.transform_keys { |k| "late_#{k}" })
-      return [ sense.tap { |s| s.translate!(@native_language, Sense.native_part(data)) }, picker_meta ] if sense
+      if sense
+        translate(sense, picker_meta) # sus ejemplos, no los de esta respuesta; si falla, se queda sin ella
+        return [ sense, picker_meta ]
+      end
 
       known_new &&= late_meta["picker_choice"] == 0
     end
@@ -246,13 +249,10 @@ class DictionaryLookup
   # La acepción todavía no está en tu idioma nativo: se traduce (SenseTranslator, barato) en vez de
   # regenerarla. Devuelve la respuesta lista para mostrar, o nil si falló.
   def translate(sense, picker_meta)
-    data, meta = SenseTranslator.translate(sense, @native_language)
-    sense.translate!(@native_language, data)
-    picker_meta.merge!(meta)
-    picker_meta["translator_prompt"] = SenseTranslator::PROMPT_FINGERPRINT if meta.key?("translator_model")
+    picker_meta.merge!(SenseTranslator.ensure!(sense, @native_language))
     sense.data_for(@params[:word_or_phrase], @native_language)
   rescue StandardError => e
-    Rails.logger.warn("SenseTranslator falló, se sigue con la llamada completa: #{e.class}: #{e.message}")
+    Rails.logger.warn("SenseTranslator falló, la acepción #{sense.id} sigue sin ese nativo: #{e.class}: #{e.message}")
     Rails.error.report(e, handled: true)
     nil
   end
