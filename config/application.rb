@@ -26,7 +26,7 @@ module Coco
   # producción (PRODUCTION_SECRETS, ver abajo), respuestas enlatadas en vez de IA (AiDictionary.lookup),
   # sin listas de formas (lemmas:import), una base que tiene que ser suya (PreviewDatabase) y una
   # cuenta con datos de prueba (preview:seed).
-  # Ver CLAUDE.md › "Preview mode".
+  # Ver docs/production-and-previews.md › "Preview mode".
   def self.preview?
     check_preview_override!
     name = ENV["RAILWAY_ENVIRONMENT_NAME"].to_s

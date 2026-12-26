@@ -1,5 +1,5 @@
 # Cada carta sabe de qué búsqueda salió, y una búsqueda rechazada con carta se conserva para ella
-# (coco-hq/docs/auditoria-diccionario.md, B2-B5).
+# (coco-hq, git show 203aa58:docs/auditoria-diccionario.md, B2-B5).
 class AddAiResponseToFlashcards < ActiveRecord::Migration[8.1]
   def up
     add_reference :flashcards, :ai_response, foreign_key: { on_delete: :nullify },

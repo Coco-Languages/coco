@@ -1,7 +1,7 @@
 require "rails_helper"
 
 # Qué búsqueda anterior de la misma oración se reusa, y qué se conserva al rechazar o fusionar
-# (coco-hq/docs/auditoria-diccionario.md, C1, C2, D1 y E3).
+# (coco-hq, git show 203aa58:docs/auditoria-diccionario.md, C1, C2, D1 y E3).
 RSpec.describe "La búsqueda que toca", type: :request do
   let!(:es) { create(:language, :español) }
   let!(:en) { create(:language, :inglés) }

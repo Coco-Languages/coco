@@ -1,7 +1,7 @@
 require "rails_helper"
 
 # Una respuesta vacía, o de un momento en que el selector falló, no se queda para siempre
-# (coco-hq/docs/auditoria-diccionario.md, A1-A3).
+# (coco-hq, git show 203aa58:docs/auditoria-diccionario.md, A1-A3).
 RSpec.describe "Respuestas que no sirven", type: :request do
   let!(:es) { create(:language, :español) }
   let!(:en) { create(:language, :inglés) }

@@ -1,7 +1,7 @@
 require "rails_helper"
 
 # Una carta, un reporte y un rechazo son de UNA búsqueda, la que tenías delante, aunque la entrada tenga
-# varias (coco-hq/docs/auditoria-diccionario.md, B2-B5 y E2).
+# varias (coco-hq, git show 203aa58:docs/auditoria-diccionario.md, B2-B5 y E2).
 RSpec.describe "La búsqueda exacta", type: :request do
   let!(:es) { create(:language, :español) }
   let!(:en) { create(:language, :inglés) }
