@@ -86,6 +86,52 @@ RSpec.describe "Cada ejemplo con su propia traducción", type: :request do
     end
   end
 
+  # Auditoría del 26/12: la extensión enseñaba el texto nuevo y la página, el guardado, sin poder rechazarlo
+  describe "la búsqueda acaba en una acepción guardada después de la llamada completa" do
+    let(:learner) { french_user }
+
+    def shown(answer) = answer.deep_stringify_keys.slice("short_gloss", "meaning")
+
+    before do
+      ai_writes_other_examples
+      picker_chooses_first
+    end
+
+    it "la extensión recibe lo mismo que la página de la palabra" do
+      search("corrió", "El perro corrió.", as: learner)
+      expect(shown(json[:response])).to eq(shown(AiResponse.last.answer))
+      expect(json.dig(:response, :short_gloss, :translation)).to start_with("[fr]")
+      expect(CapturedTerm.last.translation).to include("[fr]") # y la lista
+    end
+
+    it "se puede rechazar: nace otra acepción y la guardada no cambia" do
+      search("corrió", "El perro corrió.", as: learner)
+      expect(json[:sense][:rejectable]).to be(true)
+      stored = sense.reload.data
+
+      allow(SensePicker).to receive(:same_sense?).and_return(false)
+      post "/api/v1/captured_terms/#{json[:captured_term][:id]}/other_sense", params: { response_id: json[:response_id] }, headers: learner
+      expect(json[:sense]).to include(id: Sense.last.id, rejectable: false)
+      expect(Sense.last).not_to eq(sense)
+      expect(sense.reload.data).to eq(stored)
+    end
+
+    it "con el traductor caído también se puede rechazar" do
+      allow(SenseTranslator).to receive(:translate).and_raise("overloaded")
+      search("correr", "Quiero correr hoy.", as: learner)
+      expect(json[:sense][:rejectable]).to be(true)
+      expect(shown(json[:response])).to eq(shown(AiResponse.last.answer))
+    end
+  end
+
+  it "una acepción recién nacida no se puede rechazar" do
+    ai_writes_other_examples
+    allow(SensePicker).to receive(:pick_sense) { |candidates:, **| [ nil, { "picker_choice" => 0, "picker_candidates" => candidates.map(&:id) } ] }
+    search("correr", "Quiero correr hoy.", as: french_user)
+    expect(Sense.last).not_to eq(sense)
+    expect(json[:sense][:rejectable]).to be(false)
+  end
+
   describe "al fusionar" do
     let(:duplicate) { sense_with([ "Corrió a casa.", "No corras." ], [ "Il a couru chez lui.", "Ne cours pas." ], native: french) }
 

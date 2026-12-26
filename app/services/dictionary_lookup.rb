@@ -123,7 +123,14 @@ class DictionaryLookup
       data = keep_rejected(sense, data)
     end
     meta["lemma_key"] = lemma_key(lemma.key) if lemma && lemma_recyclable?
-    log(sense, data, meta, source: "generated")
+    # la llamada completa acabó en una acepción que ya estaba (el selector tardío, o el traductor caído): la
+    # eligió el selector, así que se puede rechazar como cualquier reuso (AiResponse#rejectable?)
+    landed = sense && sense != @new_sense && !meta["only_sense"]
+    meta["existing_sense"] = true if landed
+    answer = log(sense, data, meta, source: "generated")
+    # y se devuelve lo que enseñará su página (la acepción guardada), no el texto recién generado
+    answer.data = answer.response.answer if landed
+    answer
   end
 
   # La cabeza (búsqueda en dos tiempos) con la banda guardada en la entrada de quien busca: la

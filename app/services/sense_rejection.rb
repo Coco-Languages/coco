@@ -17,7 +17,7 @@ class SenseRejection
     term.with_lock do
       initial = term.ai_responses.reload.select { |r| r.question.nil? }
       rejected = response_id.present? ? initial.find { |r| r.id == response_id.to_i } : initial.max_by(&:created_at)
-      next nil unless rejected&.meta.to_h["reused_sense"]
+      next nil unless rejected&.rejectable?
 
       meta = rejected.meta
       result = CaptureSearch.new(
