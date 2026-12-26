@@ -105,6 +105,13 @@ class Sense < ApplicationRecord
       "example_translations" => Array(answer.dig("meaning", "target_language_version", "example_sentences")).map { |example| example["translation"] } }
   end
 
+  # Ella misma, o la acepción en la que terminó si se fusionó.
+  def surviving
+    sense = self
+    sense = sense.merged_into while sense.merged_into_id
+    sense
+  end
+
   # native: Language, su id o nil. Con las traducciones precargadas (una lista) no consulta.
   def translation_for(native)
     id = native.is_a?(Language) ? native.id : native
@@ -252,13 +259,15 @@ class Sense < ApplicationRecord
     raise ArgumentError, "solo se fusionan acepciones vivas" if merged_into_id || target.merged_into_id || target.id == id
 
     transaction do
+      # las entradas que se van a juntar, antes que nada: lo que se combine es lo que dicen ahora
+      CapturedTerm.where(sense_id: [ id, target.id ], user_id: captured_terms.select(:user_id)).lock_in_order!
       sense_examples.update_all(sense_id: target.id)
       # las traducciones se quedan con la duplicada: traducen SUS ejemplos, no los de target. Los
       # nativos que le falten a target los traduce SenseDedupeJob después de fusionar.
       AiResponse.where("meta->>'sense_id' = ?", id.to_s)
                 .update_all([ "meta = jsonb_set(meta, '{sense_id}', to_jsonb(?::bigint))", target.id ])
       folded = {}
-      captured_terms.each do |term|
+      captured_terms.reload.each do |term|
         keeper = CapturedTerm.where(user_id: term.user_id, language_id: term.language_id, sense_id: target.id)
                              .where.not(id: term.id).order(:created_at).first
         if keeper.nil? || keeper.created_at > term.created_at
@@ -285,6 +294,7 @@ class Sense < ApplicationRecord
     term.ai_responses.update_all(captured_term_id: into.id)
     term.flashcards.update_all(captured_term_id: into.id)
     into.update!(state: term.state) if STATE_RANK[term.state] > STATE_RANK[into.state]
+    into.keep_from!(term)
     term.reload.destroy!
   end
 end
