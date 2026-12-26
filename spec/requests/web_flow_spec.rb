@@ -136,6 +136,10 @@ RSpec.describe "App web", type: :request do
 
     get "/estudiar"
     expect(response.body).to include("(sentido de prueba)", "Llevo dos horas esperando.", "Forgot", "Barely got it", "Got it")
+    # el Rating de Paco (21/12): cuatro en fila, cada uno con su tono (colores de Anki, Michael 21/12)
+    rating = Nokogiri::HTML(response.body).css(".cc-rate .cc-rate-btn")
+    expect(rating.map { |b| b["class"][/is-\w+/] }).to eq(%w[is-again is-hard is-good is-easy])
+    expect(rating.map { |b| b["data-quality"] }).to eq(%w[wrong hard good easy])
     expect(response.body).to include(%(data-speak-text-value="Llevo dos horas esperando.")) # 🔊 en la oración de captura de la carta
 
     patch "/estudiar/#{card.id}", params: { quality: "good" }
@@ -171,13 +175,45 @@ RSpec.describe "App web", type: :request do
     expect(response.body).to include("1 of 2 done", "+1", 'aria-label="1 of 2 right answers"')
     assert_select ".aidict-progress-fill[style*='width: 75.0%']"
 
-    patch "/estudiar/#{nueva.id}", params: { quality: "easy" } # la última: fin del día, con fiesta
+    patch "/estudiar/#{nueva.id}", params: { quality: "easy" } # la última: fin del día, con la racha (Paco)
     follow_redirect!
-    expect(response.body).to include("2 of 2 done", "+1")
-    assert_select ".aidict-done--celebrate .aidict-confetti i", 14
+    page = Nokogiri::HTML(response.body)
+    expect(page.at_css(".study-fin--celebrate .study-fin-title").text.squish).to eq("That's 1 day in a row!")
+    expect(page.at_css(".study-fin--celebrate .study-fin-text").text).to eq("You reviewed 2 cards. Today counts toward your streak.")
+    expect(page.css(".study-fin-week .cc-streak-day.is-today.is-done").size).to eq(1)
+    expect(page.at_css(".study-fin-actions a[href='/consumir']").text).to eq("Continue with Consume") # a Consumir le falta
+    expect(page.text).not_to include("all three") # la regla de Michael: la racha no pide las tres metas
+    assert_select ".tabbar", 0 # sesión enfocada
 
-    get "/estudiar" # volver a abrirla ya terminada: sin fiesta
-    assert_select ".aidict-done--celebrate", 0
+    get "/estudiar" # volver a abrirla ya terminada: sin fiesta, con lo que queda del día
+    page = Nokogiri::HTML(response.body)
+    assert_select ".study-fin--celebrate", 0
+    expect(page.at_css(".study-fin-title").text).to eq("You finished your cards")
+    expect(page.at_css(".study-fin-overline").text).to eq("To wrap up the day")
+    expect(page.at_css(".study-fin-row .study-fin-count").text).to eq("2/7") # las dos cartas de hoy (sin palabra) cuentan
+    expect(page.at_css(".study-fin-row .cc-lrow-sub").text).to eq("5 new words to go")
+    expect(page.at_css(".study-fin-actions a[href='/']").text).to eq("Back to home")
+  end
+
+  it "Repasar es una sesión enfocada: sin pestañas, y la X la termina" do
+    role.flashcards.create!(card_type: "definition", front: "nueva", back: "a")
+    get "/estudiar"
+    assert_select ".tabbar", 0
+    assert_select ".study-top a.study-close[href='/'][aria-label='End session']"
+    get "/lista"
+    assert_select ".tabbar", 1
+  end
+
+  it "con la meta de Consumir cumplida, el final lleva solo al inicio" do
+    user.update!(daily_new_words_goal: 1)
+    term = role.captured_terms.create!(term: "llevar")
+    term.add_to_list!
+    card = role.flashcards.create!(card_type: "definition", front: "nueva", back: "a")
+    card.update!(last_action_date: Time.current, next_action_date: Fsrs.day_start + 2.days)
+    get "/estudiar"
+    page = Nokogiri::HTML(response.body)
+    expect(page.css(".study-fin-actions a").map { |a| a["href"] }).to eq(["/"])
+    expect(page.at_css(".study-fin-row .cc-lrow-sub")).to be_nil
   end
 
   it "una carta fallada no sale dos veces seguidas si queda otra (aunque las demás esperen sus 10 min)" do

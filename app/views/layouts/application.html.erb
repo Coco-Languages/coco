@@ -47,7 +47,7 @@
       <% end %>
     </main>
 
-    <% if current_user %>
+    <% if current_user && !content_for?(:focus) %>
       <%# La barra de pestañas de Paco (TabBar.dc.html, 20/12/2026): Inicio, Mi lista y las tres puertas
           del ciclo. Comunicarte dice "Pronto" hasta que llegue Escribir (Michael, 20/12). Entender abre
           Leer (Michael, 20/12); el resultado de una búsqueda también es Entender. %>

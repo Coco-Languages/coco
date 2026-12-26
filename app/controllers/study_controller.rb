@@ -12,6 +12,8 @@ class StudyController < ApplicationController
     @finished = @progress[:done]
     @card = current_language.flashcards.includes(:captured_term).next_due
     @hints = @card ? CardHints.for(@card) : []
+    # sin cartas: el final de Repasar muestra la racha y el avance de hoy
+    @activity = DailyActivity.new(current_user, current_language) unless @card
   end
 
   # PATCH /estudiar/:id: quality wrong | hard | good | easy, hints_used (cuántas pistas abriste).

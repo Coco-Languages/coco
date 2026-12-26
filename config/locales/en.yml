@@ -238,6 +238,8 @@ en:
         other: "%{count} min read"
   study:
     show:
+      how_did_it_go: "How did it go?"
+      close: End session
       progress_total:
         one: "%{count} card today"
         other: "%{count} cards today"
@@ -271,6 +273,25 @@ en:
       hint_more: "Another hint"
       hint_notice_meaning: "With a hint, it wasn't easy."
       hint_notice_sentence: "The sentence gave the word away: only “Forgot” or “Barely got it”."
+    finished:
+      title: You finished your cards
+      reviewed:
+        one: You reviewed 1 card.
+        other: "You reviewed %{count} cards."
+      come_back: The hard ones come back soon.
+      counts_today: Today counts toward your streak.
+      close_the_day: To wrap up the day
+      new_words_left:
+        one: 1 new word to go
+        other: "%{count} new words to go"
+      ready: Done
+      continue_understand: Continue with Consume
+      home: Back to home
+      streak_lead: That's
+      streak_days:
+        one: 1 day
+        other: "%{count} days"
+      streak_end: " in a row!"
     hints:
       usage: "How it's used"
       short: "Short meaning"

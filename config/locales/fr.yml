@@ -237,6 +237,8 @@ fr:
         other: "%{count} min de lecture"
   study:
     show:
+      how_did_it_go: "Comment ça s’est passé ?"
+      close: Terminer la session
       progress_total:
         one: "%{count} carte aujourd'hui"
         other: "%{count} cartes aujourd'hui"
@@ -270,6 +272,25 @@ fr:
       hint_more: "Un autre indice"
       hint_notice_meaning: "Avec un indice, ce n'était pas facile."
       hint_notice_sentence: "La phrase t’a donné le mot : seulement « Oublié » ou « Réussi de justesse »."
+    finished:
+      title: Tu as fini tes cartes
+      reviewed:
+        one: Tu as révisé 1 carte.
+        other: "Tu as révisé %{count} cartes."
+      come_back: Celles qui t'ont donné du mal reviennent bientôt.
+      counts_today: Aujourd'hui compte pour ta série.
+      close_the_day: Pour finir la journée
+      new_words_left:
+        one: Il te reste 1 nouveau mot
+        other: "Il te reste %{count} nouveaux mots"
+      ready: Fait
+      continue_understand: Continuer avec Consommer
+      home: Retour à l'accueil
+      streak_lead: Déjà
+      streak_days:
+        one: 1 jour
+        other: "%{count} jours"
+      streak_end: " !"
     hints:
       usage: "Comment on l'emploie"
       short: "Sens court"

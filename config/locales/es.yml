@@ -238,6 +238,8 @@ es:
         other: "%{count} min de lectura"
   study:
     show:
+      how_did_it_go: "¿Cómo te fue?"
+      close: Terminar sesión
       progress_total:
         one: "%{count} carta hoy"
         other: "%{count} cartas hoy"
@@ -271,6 +273,25 @@ es:
       hint_more: "Otra pista"
       hint_notice_meaning: "Con pista, no fue fácil."
       hint_notice_sentence: "La oración te dio la palabra: solo «Lo olvidé» o «Apenas acerté»."
+    finished:
+      title: Terminaste tus cartas
+      reviewed:
+        one: Repasaste 1 carta.
+        other: "Repasaste %{count} cartas."
+      come_back: Las que te costaron vuelven pronto.
+      counts_today: Hoy ya cuenta para tu racha.
+      close_the_day: Para cerrar el día
+      new_words_left:
+        one: Te falta 1 palabra nueva
+        other: "Te faltan %{count} palabras nuevas"
+      ready: Listo
+      continue_understand: Seguir con Consumir
+      home: Volver al inicio
+      streak_lead: "¡Llevas"
+      streak_days:
+        one: 1 día
+        other: "%{count} días"
+      streak_end: "!"
     hints:
       usage: "Cómo se usa"
       short: "Significado corto"
