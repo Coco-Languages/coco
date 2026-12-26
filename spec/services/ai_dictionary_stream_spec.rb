@@ -53,7 +53,7 @@ RSpec.describe AiDictionary do
       allow(Rails.env).to receive(:test?).and_return(false)
       allow(described_class).to receive(:post_streaming) do |_body, on_head, **|
         data = answers.shift
-        on_head.call(data.slice(*described_class::HEAD_KEYS))
+        on_head.call(data.slice(*described_class::HEAD_KEYS)) if data.is_a?(Hash)
         { "content" => [ { "type" => "text", "text" => data.to_json } ], "head_seconds" => 1.0, "model" => "m", "usage" => { "output_tokens" => 7 } }
       end
       allow(described_class).to receive(:post) { { "content" => [ { "type" => "text", "text" => answers.shift.to_json } ] } }
@@ -76,6 +76,21 @@ RSpec.describe AiDictionary do
       answer_with(good.merge("meaning" => nil), good)
       ask(heads = [])
       expect(heads.size).to eq(1)
+    end
+
+    it "un JSON válido que no es un objeto (null, una lista, un texto) se repite igual, y dos veces es el mismo error" do
+      [ nil, [], [ 1 ], "texto", 5 ].each do |malformed|
+        answer_with(malformed, good)
+        expect(ask.meta["unusable_missing"]).to eq(%w[detected_case])
+        answer_with(malformed, malformed, good)
+        expect { ask }.to raise_error(described_class::Error, /detected_case, dos veces/)
+      end
+    end
+
+    it "opciones con otra forma tampoco rompen: quedan las que sirven" do
+      option = { "target_phrase" => "pastel", "fit" => "exact" }
+      answer_with(good.merge("detected_case" => "native_language", "translation_options" => [ nil, 5, option ]))
+      expect(ask.data["translation_options"]).to eq([ option ])
     end
 
     it "vacía dos veces es un error, no una tercera llamada" do
