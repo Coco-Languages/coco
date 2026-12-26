@@ -54,4 +54,9 @@ RSpec.describe SenseTranslator do
     api_returns("gloss_translation" => "porter", "primary_meaning" => "Déplacer.", "base_meaning" => nil, "base_connection" => nil, "example_translations" => [])
     expect { described_class.translate(sense, french) }.to raise_error(/1 ejemplos, 0 traducciones/)
   end
+
+  it "si la traducción viene vacía, falla: no se queda para todos los de ese idioma" do
+    api_returns("gloss_translation" => "", "primary_meaning" => "Déplacer.", "base_meaning" => nil, "base_connection" => nil, "example_translations" => [ "Porte la boîte." ])
+    expect { described_class.translate(sense, french) }.to raise_error(/traducción vacía/)
+  end
 end

@@ -500,6 +500,7 @@ es:
           card: estudio
           extension: extensión
         flags:
+          unusable_answer: respuesta vacía
           picker_error: el selector falló
           no_sense: palabra sin acepción
           uses_word: la definición usa la palabra
@@ -512,6 +513,7 @@ es:
         steps:
           picker: selector
           translator: traductor
+          unusable: vacía (se repitió)
           full: completa
           late_picker: selector tardío
   shared_definitions:

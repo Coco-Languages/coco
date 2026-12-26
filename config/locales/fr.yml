@@ -498,6 +498,7 @@ fr:
           card: étude
           extension: extension
         flags:
+          unusable_answer: réponse vide
           picker_error: le sélecteur a échoué
           no_sense: mot sans sens
           uses_word: la définition utilise le mot
@@ -510,6 +511,7 @@ fr:
         steps:
           picker: sélecteur
           translator: traducteur
+          unusable: vide (relancée)
           full: appel complet
           late_picker: sélecteur tardif
   shared_definitions:

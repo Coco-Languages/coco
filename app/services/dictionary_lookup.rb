@@ -310,10 +310,7 @@ class DictionaryLookup
   # instantáneo. Vale entre usuarios: la respuesta no depende de quién pregunta, solo de la llave.
   # Contexto distinto ⇒ se vuelve a preguntar: otro contexto puede ser otro sentido ("banco").
   def recycle(key)
-    # una respuesta que salió de reusar acepción no se recicla: si el selector se equivocó, el
-    # otro usuario recibiría el error sin el "¿No es este sentido?" (y sin pasar por el selector)
-    cached = AiResponse.where(question: nil).where("meta->>'lookup_key' = ?", key)
-                       .where("meta->>'reused_sense' IS NULL").order(created_at: :desc).first
+    cached = recyclable("lookup_key", key)
     return nil if cached.nil?
 
     sense = Sense.find_by(id: cached.meta["sense_id"])
@@ -324,6 +321,19 @@ class DictionaryLookup
     meta["sense_id"] = sense.id if sense
     log(sense, cached.answer, meta, source: "recycled", origin: cached.origin,
         copy: cached.answer(corrected: false), corrections: cached.corrections)
+  end
+
+  # La última respuesta con esa llave (lookup_key o lemma_key) que se puede volver a dar. No:
+  #   - una donde el selector eligió la acepción (AiResponse#rejectable?): si el selector se equivocó, el otro usuario recibiría el error
+  #     sin el "¿No es este sentido?" (y sin pasar por el selector);
+  #   - una sin acepción porque el selector falló: se le vuelve a preguntar, o la falla de un momento
+  #     quedaría para siempre;
+  #   - una vacía (DictionaryAnswer), de antes de que dejaran de guardarse.
+  def recyclable(field, key)
+    AiResponse.where(question: nil).where("meta->>? = ?", field, key)
+              .where("NOT jsonb_exists_any(meta, ARRAY['reused_sense', 'existing_sense'])")
+              .where("meta ? 'sense_id' OR NOT jsonb_exists_any(meta, ARRAY['picker_error', 'late_picker_error'])")
+              .order(created_at: :desc).limit(5).find { |response| DictionaryAnswer.new(response.response_json).usable? }
   end
 
   # Sin oración, la respuesta es la del lema (su sentido principal), no la de la forma: "milagros"
@@ -337,8 +347,7 @@ class DictionaryLookup
     lemmas = Lemma.possible_for(@params[:word_or_phrase], language: @language).limit(2).to_a
     return nil unless lemmas.one?
 
-    cached = AiResponse.where(question: nil).where("meta->>'lemma_key' = ?", lemma_key(lemmas.first.key))
-                       .where("meta->>'reused_sense' IS NULL").order(created_at: :desc).first
+    cached = recyclable("lemma_key", lemma_key(lemmas.first.key))
     return nil if cached.nil?
 
     data = cached.response_json.deep_dup

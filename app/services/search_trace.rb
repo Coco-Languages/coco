@@ -1,8 +1,9 @@
 # Qué pasó en una búsqueda, leído de su ai_responses.meta (lo escribe DictionaryLookup): el camino, y
 # el modelo, los segundos y los tokens de cada llamada. Lo usa /admin/busquedas.
 class SearchTrace
-  # [paso, prefijo en meta]: la llamada completa no lleva prefijo ("model", "seconds", "usage")
-  STEPS = [ [ :picker, "picker_" ], [ :translator, "translator_" ], [ :full, "" ], [ :late_picker, "late_picker_" ] ].freeze
+  # [paso, prefijo en meta]: la llamada completa no lleva prefijo ("model", "seconds", "usage");
+  # unusable = la primera, si llegó vacía y se repitió (AiDictionary.lookup)
+  STEPS = [ [ :picker, "picker_" ], [ :translator, "translator_" ], [ :unusable, "unusable_" ], [ :full, "" ], [ :late_picker, "late_picker_" ] ].freeze
 
   attr_reader :response, :sense
 
@@ -57,6 +58,8 @@ class SearchTrace
   # búsqueda real y se pueda detectar con una regla entra aquí. duplicate: la entrada comparte
   # acepción (o "sin acepción" y texto) con otra entrada viva del mismo usuario (la calcula
   # Admin::SearchesController para toda la página).
+  #   unusable_answer la respuesta guardada no tiene ni traducción (DictionaryAnswer#missing): quien buscó vio una
+  #                   página vacía. Desde el 26/12/2026 no se guarda ninguna así
   #   picker_error    el selector falló o se cortó (cae a la llamada completa: más lenta y cara)
   #   no_sense        una palabra suelta, con oración y en el idioma meta, quedó sin acepción (¿sin lema?)
   #   uses_word       la definición completa usa la palabra o la forma buscada (regla de coco#22)
@@ -71,6 +74,7 @@ class SearchTrace
   #   duplicate_entry dos entradas para lo mismo (las entradas estrictas, coco#19, no deberían dejarlo)
   def flags(duplicate: false)
     list = []
+    list << :unusable_answer unless DictionaryAnswer.new(answer).usable?
     list << :picker_error if meta["picker_error"].present?
     list << :no_sense if no_sense?
     list << :uses_word if uses_word?
