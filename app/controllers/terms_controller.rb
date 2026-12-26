@@ -22,9 +22,9 @@ class TermsController < ApplicationController
     @summary = TermSummary.for(@term, current_language)
     # la forma vista y su traducción ("fui" → "I went")
     @seen = TermSummary.seen(@response, params[:buscado] || @response_record&.meta.to_h["searched_term"] || @summary["form"] || @term.term, @term.term)
-    # la oración: recién buscado, la de ESTA búsqueda; en la lista, la de la entrada. Sin ella, a los
-    # minutos ya no recuerdas dónde la viste.
-    @context = params[:buscado] ? @response_record&.meta&.dig("context_sentence") : @term.context
+    # la oración: la de ESTA búsqueda, recién hecha o abierta desde la extensión (?respuesta=); en la lista, la
+    # de la entrada. Sin ella, a los minutos ya no recuerdas dónde la viste.
+    @context = params[:buscado] || params[:respuesta] ? @response_record&.meta&.dig("context_sentence") : @term.context
     @sense = Sense.summary_for(@term, current_user, @response_record)
     # recién buscado: el contenido de Consumir de donde salió ESTA búsqueda (solo de tu biblioteca y tu
     # idioma). Pasa a la carta y a "¿No es este sentido?" (revisión de Michael a coco#90 y #99)
