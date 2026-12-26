@@ -38,7 +38,7 @@
 - sense: 105
   lemma: likewise
   digest: 793b4752f873
-  reason: Un ejemplo no era una respuesta («he did likewise») y la seña la limitaba a los saludos
+  reason: Un ejemplo no era una respuesta («he did likewise») y la seña la limitaba a los saludos; también vale para algo negativo
   data:
     frequency_level: 6
     register:
@@ -46,25 +46,27 @@
     region:
     understood_by: almost_all
     short_gloss:
-      disambiguator: said to return a friendly feeling
+      disambiguator: said to return the same feeling or wish
     meaning:
       target_language_version:
-        primary_meaning: Used to say that you feel or do the same as what someone just said to you. It is often a short answer to a kind or polite remark.
+        primary_meaning: Used as a short reply to say that you feel or wish the same as what someone just said to you. It is often an answer to a kind or polite remark, but the feeling can also be negative.
         base_meaning:
         base_connection:
         commonality: común
         example_sentences:
         - sentence: Nice to meet you. - Likewise.
         - sentence: Have a good day. - Likewise!
+        - sentence: I don't trust you. - Likewise.
   translations:
     es:
-      gloss_translation: igualmente
-      primary_meaning: Se usa para decir que sientes o haces lo mismo que alguien acaba de decirte. Suele ser una respuesta corta a un comentario amable o cortés.
+      gloss_translation: igualmente, lo mismo digo
+      primary_meaning: Se usa como respuesta corta para decir que sientes o deseas lo mismo que alguien acaba de decirte. Suele responder a un comentario amable o cortés, pero el sentimiento también puede ser negativo.
       base_meaning:
       base_connection:
       example_translations:
       - Mucho gusto. - Igualmente.
       - Que tengas un buen día. - ¡Igualmente!
+      - No confío en ti. - Lo mismo digo.
 - sense: 121
   lemma: notice
   digest: 37dab2a1a81c
@@ -125,7 +127,7 @@
   translations:
     en:
       gloss_translation: dig into, delve
-      primary_meaning: To search carefully and with effort through a matter or information to find something that isn't visible at first glance.
+      primary_meaning: To search a subject or information carefully and persistently to uncover something that isn't obvious at first glance.
       base_meaning: To scratch or dig at the ground with hands, nails, or paws.
       base_connection: It is like digging into the soil to bring out what is hidden underneath.
       example_translations:
@@ -136,7 +138,7 @@
 - sense: 134
   lemma: have something done
   digest: e2eb2a7badb9
-  reason: Mezclaba que te pase algo malo (le robaron el coche) con encargar un trabajo (cortarse el pelo)
+  reason: Mezclaba que te pase algo que no encargaste (le robaron el coche) con encargarlo (cortarse el pelo). La diferencia es quién lo decide, no si es malo
   data:
     frequency_level: 4
     register:
@@ -144,24 +146,24 @@
     region:
     understood_by: almost_all
     short_gloss:
-      disambiguator: suffer something bad done by others
+      disambiguator: experience something you didn't arrange
     meaning:
       target_language_version:
-        primary_meaning: To say that something happens to you or your things because someone else does it, often something bad that you did not want.
+        primary_meaning: To be affected by something someone else does to you or to something connected to you, without having arranged for it to happen. Often used for unpleasant experiences, but the outcome can also be positive.
         base_meaning:
         base_connection:
         commonality: muy común
         example_sentences:
         - sentence: She had her bag stolen.
-        - sentence: He had his wallet taken on the bus.
-        - sentence: We had our house robbed last year.
+        - sentence: I had my seat upgraded for free without even asking.
+        - sentence: He had his visa denied.
   translations:
     es:
-      gloss_translation: sufrir (que te roben/hagan algo)
-      primary_meaning: Expresar que algo le ocurre a una persona o a sus cosas porque lo hace otra persona, a menudo algo malo que no quería.
+      gloss_translation: que te hagan algo (sin haberlo encargado)
+      primary_meaning: Verte afectado por algo que otra persona te hace a ti o le hace a algo relacionado contigo, sin que tú lo hayas encargado. Se usa a menudo para experiencias desagradables, pero el resultado también puede ser positivo.
       base_meaning:
       base_connection:
       example_translations:
       - Le robaron el bolso.
-      - Le quitaron la cartera en el autobús.
-      - El año pasado nos robaron en casa.
+      - Me cambiaron gratis a un asiento mejor sin que yo lo pidiera.
+      - Le negaron la visa.
