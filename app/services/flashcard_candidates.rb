@@ -28,7 +28,7 @@ class FlashcardCandidates
   def self.from_target(captured_term, data)
     gloss = data['short_gloss'] || {}
     term = captured_term.term
-    return sentence_card(term, gloss) if sentence?(data)
+    return sentence_card(term, gloss) if DictionaryAnswer.new(data).sentence?
 
     cards = []
 
@@ -109,12 +109,6 @@ class FlashcardCandidates
     return [] if gloss['translation'].blank?
 
     [ { card_type: 'phrase_translation', front: gloss['translation'], back: term, extra: {} } ]
-  end
-
-  # lemma null en una búsqueda en idioma meta = oración o trozo libre. Las respuestas de antes de
-  # que existiera el campo no traen la clave: esas no cuentan como oración.
-  def self.sentence?(data)
-    data['detected_case'] == 'target_language' && data.key?('lemma') && data['lemma'].nil?
   end
 
   # La frase más SIMPLE disponible, y "simple" se aproxima por "corta" — sin pedirle nada más

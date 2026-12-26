@@ -45,6 +45,45 @@ RSpec.describe AiDictionary do
     end
   end
 
+  describe "una respuesta vacía" do
+    let(:good) { described_class.test_data("banco") }
+    let(:blank) { good.merge("lemma" => nil, "meaning" => nil, "short_gloss" => { "translation" => "", "disambiguator" => "" }) }
+
+    def answer_with(*answers)
+      allow(Rails.env).to receive(:test?).and_return(false)
+      allow(described_class).to receive(:post_streaming) do |_body, on_head, **|
+        data = answers.shift
+        on_head.call(data.slice(*described_class::HEAD_KEYS))
+        { "content" => [ { "type" => "text", "text" => data.to_json } ], "head_seconds" => 1.0, "model" => "m", "usage" => { "output_tokens" => 7 } }
+      end
+      allow(described_class).to receive(:post) { { "content" => [ { "type" => "text", "text" => answers.shift.to_json } ] } }
+    end
+
+    def ask(heads = [])
+      described_class.lookup(word_or_phrase: "banco", target_language: "Español", native_language: "Inglés") { |head| heads << head }
+    end
+
+    it "se repite una vez, sin pintar la cabeza vacía, y anota lo que costó la primera" do
+      answer_with(blank, good)
+      result = ask(heads = [])
+      expect(heads.sole.dig("short_gloss", "translation")).to be_present
+      expect(result.data).to eq(good)
+      expect(result.meta).to include("unusable_missing" => %w[translation], "unusable_model" => "m", "unusable_usage" => { "output_tokens" => 7 })
+      expect(SearchTrace.new(AiResponse.new(response_json: good, meta: result.meta)).calls.map { |call| call[:step] }).to eq(%i[unusable full])
+    end
+
+    it "si la cabeza ya se veía, la repetición no pinta otra encima" do
+      answer_with(good.merge("meaning" => nil), good)
+      ask(heads = [])
+      expect(heads.size).to eq(1)
+    end
+
+    it "vacía dos veces es un error, no una tercera llamada" do
+      answer_with(blank, blank, good)
+      expect { ask }.to raise_error(described_class::Error, /translation, dos veces/)
+    end
+  end
+
   describe ".post_streaming" do
     it "junta el texto, avisa la cabeza una vez y arma el mensaje" do
       data = AiDictionary.test_data("llevar")

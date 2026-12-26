@@ -599,8 +599,37 @@ class AiDictionary
                                                        known_language_hint: known_language_hint, mode_hint: mode_hint) }]
     }.compact
 
-    # la cabeza se pinta antes que la respuesta: también sin la forma que quedó sin traducir
-    show_head = ->(head) { on_head.call(without_untranslated_form(head, context_sentence)) } if on_head
+    # la cabeza se pinta antes que la respuesta: también sin la forma que quedó sin traducir. Una sin
+    # traducción no se pinta (nada que leer, y se va a repetir la llamada), ni otra encima de la primera
+    head_shown = false
+    show_head = if on_head
+                  lambda do |head|
+                    next if head['detected_case'] == 'target_language' && head.dig('short_gloss', 'translation').blank?
+
+                    head_shown = true
+                    on_head.call(without_untranslated_form(head, context_sentence))
+                  end
+                end
+    result = ask(body, show_head, languages: languages, context_sentence: context_sentence)
+    missing = DictionaryAnswer.new(result.data).missing
+    return result if missing.empty?
+
+    # A veces la respuesta llega vacía ("I completely forgot to reply": 3 de 256 en producción, 3 de 300 en la
+    # prueba del 25/12). Se repite una vez; si vuelve igual, es un error: nada se guarda ni se recicla.
+    Rails.logger.warn("AI Dictionary: respuesta sin #{missing.join(', ')}; se repite")
+    first = result.meta
+    result = ask(body, (show_head unless head_shown), languages: languages, context_sentence: context_sentence)
+    missing_again = DictionaryAnswer.new(result.data).missing
+    raise Error, "Respuesta sin #{missing_again.join(', ')}, dos veces" if missing_again.any?
+
+    # lo que costó la primera, con el prefijo que lee SearchTrace; los relojes cuentan desde que se buscó
+    waited = first['seconds'].to_f
+    clocks = result.meta.slice('head_seconds', 'first_option_seconds').transform_values { |seconds| (seconds + waited).round(2) }
+    Result.new(result.data, result.meta.merge(clocks).merge('unusable_missing' => missing, **first.slice('model', 'seconds', 'usage').transform_keys { |key| "unusable_#{key}" }))
+  end
+
+  # Una llamada: pregunta (en vivo si hay show_head) y deja la respuesta lista para guardar.
+  def self.ask(body, show_head, languages:, context_sentence:)
     started_at = Time.current
     attempts = 0
     begin

@@ -500,6 +500,7 @@ en:
           card: study
           extension: extension
         flags:
+          unusable_answer: empty answer
           picker_error: picker failed
           no_sense: word with no sense
           uses_word: definition uses the word
@@ -512,6 +513,7 @@ en:
         steps:
           picker: picker
           translator: translator
+          unusable: empty (retried)
           full: full call
           late_picker: late picker
   shared_definitions:
