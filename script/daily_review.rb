@@ -30,7 +30,7 @@ SQL
 rows = prod_sql(<<~SQL)
   SELECT r.id, r.meta, r.response_json, r.created_at, t.id AS term_id, t.user_id, t.sense_id, t.form, t.term
   FROM ai_responses r LEFT JOIN captured_terms t ON t.id = r.captured_term_id
-  WHERE r.question IS NULL AND r.created_at > now() - interval '#{HOURS} hours'
+  WHERE r.question IS NULL AND r.rejected_at IS NULL AND r.created_at > now() - interval '#{HOURS} hours'
   ORDER BY r.id
 SQL
 

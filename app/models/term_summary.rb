@@ -56,15 +56,14 @@ class TermSummary
     @user_language = user_language
   end
 
-  # sort_by en Ruby y no .order en SQL: en la lista las ai_responses vienen precargadas,
-  # así que esto no dispara una query por término
+  # Sin búsquedas (la única se rechazó, y la entrada sigue por su carta), lo que dice su acepción
   def initial
-    @initial ||= @term.ai_responses.min_by(&:created_at)&.answer || {}
+    @initial ||= @term.search_response&.answer || @term.sense_answer || {}
   end
 
   # Cuántas veces te topaste con el término: una AiResponse inicial (question nil) por captura.
   def times_seen
-    [ @term.ai_responses.to_a.count { |r| r.question.nil? }, 1 ].max
+    [ @term.searches.size, 1 ].max
   end
 
   # Ya es carta (learned): "Hueco en tu mapa" / "Para después" ya no dicen nada, el chip se va
@@ -82,8 +81,8 @@ class TermSummary
     # etiquetas de uso: de la respuesta MÁS RECIENTE que las tenga, no de la inicial; así una
     # entrada vieja las gana al volver a buscarla (la banda sí es "la primera gana"; una
     # advertencia de registro no puede faltar)
-    tagged = @term.ai_responses.sort_by(&:created_at).reverse
-                  .find { |response| response.response_json.is_a?(Hash) && response.response_json.key?("register") }&.answer || {}
+    tagged = @term.searches.reverse
+                  .find { |response| response.response_json.is_a?(Hash) && response.response_json.key?("register") }&.answer || initial
 
     @term.attributes
          .slice("id", "term", "form", "context", "translation", "frequency_level", "state", "note", "created_at")

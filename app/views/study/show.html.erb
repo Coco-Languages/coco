@@ -130,7 +130,8 @@
           <p class="aidict-card-context">“<%= @card.context %>” <%= render "dictionary/speak", text: @card.context, lang: @card.language.code %></p>
         <% end %>
 
-        <% if @card.captured_term_id %>
+        <%# sin su búsqueda ni acepción no hay nada que ampliar (Flashcard#answer) %>
+        <% if @card.source? %>
           <details class="aidict-card-more">
             <summary class="aidict-btn-ghost"><%= t(".more") %></summary>
             <%= turbo_frame_tag "source_#{@card.id}", src: source_card_path(@card), loading: :lazy %>

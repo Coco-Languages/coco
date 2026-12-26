@@ -237,7 +237,7 @@ class Sense < ApplicationRecord
   def self.summary_for(term, user, response = nil)
     return nil if term.sense.nil?
 
-    latest = response || term.ai_responses.select { |r| r.question.nil? }.max_by(&:created_at)
+    latest = response || term.searches.last
     { "id" => term.sense_id,
       "rejectable" => latest&.rejectable? || false,
       "only_sense" => latest&.meta.to_h["only_sense"] == true,
@@ -257,19 +257,24 @@ class Sense < ApplicationRecord
       # nativos que le falten a target los traduce SenseDedupeJob después de fusionar.
       AiResponse.where("meta->>'sense_id' = ?", id.to_s)
                 .update_all([ "meta = jsonb_set(meta, '{sense_id}', to_jsonb(?::bigint))", target.id ])
+      folded = {}
       captured_terms.each do |term|
         keeper = CapturedTerm.where(user_id: term.user_id, language_id: term.language_id, sense_id: target.id)
                              .where.not(id: term.id).order(:created_at).first
         if keeper.nil? || keeper.created_at > term.created_at
           term.update!(sense_id: target.id)
-          self.class.fold_term!(keeper, into: term) if keeper
+          kept, extra = term, keeper
         else
-          self.class.fold_term!(term, into: keeper)
+          kept, extra = keeper, term
         end
+        next if extra.nil?
+
+        self.class.fold_term!(extra, into: kept)
+        folded[extra.id] = kept.id
       end
       Sense.reset_counters(target.id, :sense_examples)
       Sense.reset_counters(id, :sense_examples)
-      update!(merged_into: target, merged_at: Time.current, merge_meta: meta)
+      update!(merged_into: target, merged_at: Time.current, merge_meta: meta.merge({ "folded_terms" => folded.presence }.compact))
     end
   end
 

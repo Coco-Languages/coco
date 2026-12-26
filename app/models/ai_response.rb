@@ -15,6 +15,15 @@ class AiResponse < ApplicationRecord
   before_validation :inherit_from_entry, on: :create
   before_save :keep_only_origin
 
+  # Las búsquedas que cuentan: ni las preguntas de seguimiento (question) ni las que se rechazaron y solo
+  # quedan para su carta (rejected_at). Lo que lea "las búsquedas" parte de aquí o, con una entrada ya
+  # cargada, de CapturedTerm#searches.
+  scope :searches, -> { where(question: nil, rejected_at: nil) }
+
+  def search?
+    question.nil? && rejected_at.nil?
+  end
+
   # La respuesta que escribió este contenido (de ahí salen su modelo y su versión del prompt), o nil
   # si no se sabe.
   def origin

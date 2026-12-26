@@ -13,7 +13,7 @@ class SearchStats
   # { week: { total:, full:, reused:, recycled:, users: }, month: ..., all: ... }
   def self.searches(now: Time.current)
     PERIODS.transform_values do |span|
-      scope = AiResponse.where(question: nil)
+      scope = AiResponse.searches
       scope = scope.where(created_at: (now - span)..) if span
       counts = scope.group(Arel.sql(PATH_SQL)).count
       { total: counts.values.sum, full: counts["full"].to_i, reused: counts["reused"].to_i,
@@ -24,7 +24,7 @@ class SearchStats
 
   # Cuánto se reúsa cada acepción viva: búsquedas y usuarios que llegaron a ella.
   def self.senses
-    by_searches = AiResponse.where(question: nil).where("meta ? 'sense_id'")
+    by_searches = AiResponse.searches.where("meta ? 'sense_id'")
                             .group(Arel.sql("meta->>'sense_id'")).count.values
     by_users = CapturedTerm.where.not(sense_id: nil).group(:sense_id).distinct.count(:user_id).values
     { live: Sense.live.count, searched_twice: by_searches.count { |n| n > 1 }, shared: by_users.count { |n| n > 1 } }

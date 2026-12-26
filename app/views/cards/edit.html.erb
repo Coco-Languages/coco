@@ -8,6 +8,7 @@
     <% if @card.captured_term %>
       <label class="aidict-note-label">
         <%= t(".note_label") %>
+        <%= hidden_field_tag :note_was, @card.captured_term.note.to_s, id: nil %>
         <%= text_area_tag :note, @card.captured_term.note, class: "aidict-input", rows: 2, placeholder: t("terms.note.placeholder") %>
       </label>
     <% end %>
