@@ -8,8 +8,8 @@ class Api::V1::ReportsController < Api::BaseController
     term = current_user.captured_terms.find_surviving(params[:captured_term_id])
     return render json: { error: "CapturedTerm no encontrado" }, status: :not_found if term.nil?
 
-    response = params[:response_id].present? ? term.search_response(params[:response_id]) : term.searches.last
-    report = Report.capture!(user: current_user, source: "extension", term: term, note: params[:note], response: response)
+    report = Report.capture!(user: current_user, source: "extension", term: term, note: params[:note],
+                             response_id: params[:response_id].presence || term.searches.last&.id)
     render json: { report: { id: report.id } }
   end
 end

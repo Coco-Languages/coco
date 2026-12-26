@@ -28,6 +28,12 @@ RSpec.describe DictionaryAnswer do
     %w[other_language unrecognizable].each { |kind| expect(missing(detected_case: kind, meaning: nil, short_gloss: blank_gloss)).to eq([]) }
   end
 
+  it "sin una clase conocida, o con otra forma, no es una respuesta" do
+    [ nil, {}, "texto", [] ].each { |data| expect(described_class.new(data).missing).to eq(%w[detected_case]) }
+    [ nil, "", "target" ].each { |kind| expect(missing(detected_case: kind)).to eq(%w[detected_case]) }
+    expect(missing(short_gloss: "bank", meaning: [ "x" ])).to eq(%w[translation disambiguator meaning native_meaning])
+  end
+
   it "sentence? no cuenta las respuestas de antes de que existiera lemma" do
     expect(described_class.new("detected_case" => "target_language", "lemma" => nil)).to be_sentence
     expect(described_class.new("detected_case" => "target_language")).not_to be_sentence

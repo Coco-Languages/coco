@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_173740) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_175827) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -29,6 +29,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_173740) do
     t.bigint "content_id", comment: "El contenido de Consumir donde tocaste la palabra, si la búsqueda salió de ahí (solo uno de tu biblioteca). nil = búsqueda suelta, extensión o Atajo. Una búsqueda idéntica que reusa la fila guarda el de la primera vez (Michael, 23/12/2026)"
     t.jsonb "corrections", default: [], null: false, comment: "Correcciones a lo que la IA interpretó de ESTE encuentro (la nota «En esta oración», la traducción de la forma, la unidad): [{ revision_id, fields }]; manda la última. response_json queda como se mostró. Vive aquí, y no en sense_revisions, porque habla de la oración de una persona: se borra con su búsqueda"
     t.datetime "rejected_at", comment: "Cuándo quien aprende dijo «¿No es este sentido?». Solo queda si una carta salió de ella; para todo lo demás es como si se hubiera borrado (AiResponse.searches). nil = no rechazada"
+    t.datetime "rejection_started_at", comment: "Cuándo empezó un «¿No es este sentido?» que espera a la IA, para que un segundo toque no haga otro. Caduca (SenseRejection::CLAIM); la búsqueda sigue contando hasta que termina (rejected_at). nil = ninguno en curso"
     t.index "((meta ->> 'lemma_key'::text))", name: "index_ai_responses_on_lemma_key"
     t.index "((meta ->> 'lookup_key'::text))", name: "index_ai_responses_on_lookup_key"
     t.index "((meta ->> 'sense_id'::text))", name: "index_ai_responses_on_meta_sense_id"

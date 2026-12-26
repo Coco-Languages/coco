@@ -175,6 +175,47 @@ RSpec.describe "La búsqueda que toca", type: :request do
       expect([ calls, Sense.count, anne.captured_terms.count, AiResponse.where(user: anne).count ]).to eq([ 1, 2, 1, 1 ])
     end
 
+    # lo mismo que deja un kill: ni ensure ni rescue alcanzan a correr
+    def cut_short(wrong, at:)
+      AiResponse.where(id: wrong["response_id"]).update_all(rejection_started_at: at)
+    end
+
+    it "si el servidor se reinicia en medio, la búsqueda no se esconde y se puede rechazar otra vez" do
+      search(michael)
+      wrong = search(anne)
+      cut_short(wrong, at: 10.seconds.ago)
+      expect(CapturedTerm.find(wrong["captured_term"]["id"]).searches.map(&:id)).to eq([ wrong["response_id"] ])
+      expect(AiDictionary).not_to receive(:lookup)
+      reject(anne, wrong) # la otra puede seguir en curso
+      expect(response).to have_http_status(:unprocessable_content)
+      RSpec::Mocks.space.proxy_for(AiDictionary).reset
+
+      travel(SenseRejection::CLAIM + 1.second) { reject(anne, wrong) }
+      expect(response).to have_http_status(:ok)
+      expect(AiResponse.exists?(wrong["response_id"])).to be(false)
+      expect(anne.captured_terms.count).to eq(1)
+    end
+
+    it "si la limpieza falla a la mitad, te toca la respuesta nueva y la de antes queda entera, para rechazarla otra vez" do
+      search(michael)
+      wrong = search(anne)
+      old = CapturedTerm.find(wrong["captured_term"]["id"])
+      old.update!(note: "la de la esquina")
+      allow_any_instance_of(CapturedTerm).to receive(:keep_from!).and_raise(ActiveRecord::StatementInvalid, "se cortó")
+      fresh = reject(anne, wrong)
+      expect(response).to have_http_status(:ok)
+      expect(fresh["captured_term"]["id"]).not_to eq(old.id)
+      expect(old.reload).to have_attributes(note: "la de la esquina")
+      expect(old.searches.sole).to have_attributes(id: wrong["response_id"], rejected_at: nil, rejection_started_at: nil)
+      expect(SenseExample.where(ai_response_id: wrong["response_id"])).to be_present
+
+      allow_any_instance_of(CapturedTerm).to receive(:keep_from!).and_call_original
+      reject(anne, wrong)
+      expect(response).to have_http_status(:ok)
+      expect(AiResponse.exists?(wrong["response_id"])).to be(false)
+      expect(anne.captured_terms.where("note LIKE '%esquina%'").count).to eq(1)
+    end
+
     it "una carta que haces en ese rato conserva su búsqueda" do
       search(michael)
       wrong = search(anne)

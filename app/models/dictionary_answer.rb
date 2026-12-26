@@ -25,18 +25,15 @@ class DictionaryAnswer
 
   # Lo que le falta para servirle a alguien, según la clase; [] = sirve. Una oración vale solo con su
   # traducción (8 de las 11 de producción sin definición estaban bien, 26/12/2026) y los ejemplos nunca son
-  # obligatorios. Otro idioma o irreconocible ya es una respuesta: la app dice eso.
+  # obligatorios. Otro idioma o irreconocible ya es una respuesta: la app dice eso. Sin una clase conocida
+  # (nil, {}, un detected_case inventado) no es una respuesta.
   def missing
-    return options.any? { |option| option["target_phrase"].present? } ? [] : %w[translation_options] if native?
-    return [] unless target?
-
-    needed = { "translation" => @data.dig("short_gloss", "translation") }
-    unless sentence?
-      needed.merge!("disambiguator" => @data.dig("short_gloss", "disambiguator"),
-                    "meaning" => @data.dig("meaning", "target_language_version", "primary_meaning"),
-                    "native_meaning" => @data.dig("meaning", "native_language_version", "primary_meaning"))
+    case @data["detected_case"]
+    when "target_language" then missing_meaning
+    when "native_language" then options.any? { |option| option["target_phrase"].present? } ? [] : %w[translation_options]
+    when "other_language", "unrecognizable" then []
+    else %w[detected_case]
     end
-    needed.select { |_, text| text.blank? }.keys
   end
 
   def usable?
@@ -51,5 +48,22 @@ class DictionaryAnswer
   # Las opciones de "¿cómo digo?"
   def options
     Array(@data["translation_options"]).grep(Hash)
+  end
+
+  private
+
+  def missing_meaning
+    needed = { "translation" => text("short_gloss", "translation") }
+    unless sentence?
+      needed.merge!("disambiguator" => text("short_gloss", "disambiguator"),
+                    "meaning" => text("meaning", "target_language_version", "primary_meaning"),
+                    "native_meaning" => text("meaning", "native_language_version", "primary_meaning"))
+    end
+    needed.select { |_, value| value.blank? }.keys
+  end
+
+  # Como dig, pero algo con otra forma (un texto donde iba un hash) es que falta, no un error.
+  def text(*path)
+    path.reduce(@data) { |part, key| part[key] if part.is_a?(Hash) }
   end
 end
