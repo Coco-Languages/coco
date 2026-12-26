@@ -52,13 +52,10 @@ class SenseRejection
     ).call
   end
 
-  # term: la entrada de la búsqueda rechazada; fresh: la de la nueva (la misma, si no había otro sentido). Se
-  # leen de sus búsquedas, que siguen a su entrada si una fusión la juntó con otra mientras contestaba la IA.
-  # Con lock, por si en ese rato le hiciste una carta o una nota. Si algo falla, no se toca nada y se avisa: la
-  # respuesta nueva ya está guardada y se enseña; la de antes se queda, y se puede volver a rechazar.
+  # Si algo falla, no se toca nada y se avisa: la respuesta nueva ya está guardada y se enseña; la de antes se
+  # queda, y se puede volver a rechazar.
   def self.clean_up(rejected, response)
-    term, fresh = rejected.reload.captured_term, response.reload.captured_term
-    term.with_lock do
+    with_entries(rejected, response) do |term, fresh|
       SenseExample.where(ai_response_id: rejected.id).destroy_all
       # una carta que ya salió de ella la necesita (sus pistas, «Ver más»): se queda, marcada, solo para esa carta
       Flashcard.where(ai_response_id: rejected.id).none? ? rejected.destroy! : rejected.update!(rejected_at: Time.current)
@@ -66,7 +63,7 @@ class SenseRejection
 
       # la entrada solo existía por la búsqueda equivocada: fuera, si no le queda nada (ni otras
       # búsquedas, ni preguntas de seguimiento, ni carta). Tu nota y el día que la guardaste pasan a la nueva
-      leftover = term.ai_responses.reload.none? && term.flashcards.none? && !term.state_learned?
+      leftover = term.ai_responses.none? && term.flashcards.none? && !term.state_learned?
       fresh.keep_from!(term) if leftover
       # si ya estaba en tu lista, lo que querías guardar era este sentido: la entrada nueva hereda la lista
       fresh.add_to_list! if term.state_on_list?
@@ -77,5 +74,23 @@ class SenseRejection
     Rails.error.report(e, handled: true)
   end
 
-  private_class_method :claim, :search_again, :clean_up
+  # term: la entrada de la búsqueda rechazada; fresh: la de la nueva (la misma, si no había otro sentido), las dos
+  # bloqueadas y recién leídas, por si mientras contestaba la IA les hiciste una carta o una nota. Una fusión
+  # pudo mover las búsquedas a otra entrada justo antes del lock: se suelta y se empieza otra vez.
+  def self.with_entries(rejected, response)
+    ids = -> { [ rejected, response ].map { |row| row.reload.captured_term_id } }
+    loop do
+      settled = CapturedTerm.transaction do
+        wanted = ids.call
+        locked = CapturedTerm.where(id: wanted).lock_in_order!.index_by(&:id)
+        next false if ids.call != wanted
+
+        yield(*locked.values_at(*wanted))
+        true
+      end
+      break if settled
+    end
+  end
+
+  private_class_method :claim, :search_again, :clean_up, :with_entries
 end
