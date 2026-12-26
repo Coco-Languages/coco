@@ -24,6 +24,14 @@ class CapturedTerm < ApplicationRecord
   # learned = ya se procesó (ej. se convirtió en flashcard); discarded = se decidió no aprenderlo.
   enum :state, { captured: 0, on_list: 1, learned: 2, discarded: 3 }, prefix: :state
 
+  # Qué se aprende: qué significa, o cómo se dice. El mismo texto en los dos ("pie") son dos entradas.
+  enum :kind, { meaning: 0, how_to_say: 1 }, prefix: :kind
+
+  # El de una respuesta: lo que detectó la IA, no la pestaña (se busca mucho en la equivocada).
+  def self.kind_of(answer)
+    DictionaryAnswer.new(answer).native? ? :how_to_say : :meaning
+  end
+
   # Lo que AiResponse#answer lee de cada entrada: precargado, una lista no hace consultas por fila.
   WITH_ANSWERS = [ :ai_responses, { sense: %i[lemma translations] } ].freeze
 

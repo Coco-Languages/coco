@@ -39,7 +39,7 @@ duplicates = prod_sql(<<~SQL).map { |row| row["id"] }.to_set
   WHERE t.state <> 3 AND EXISTS (
     SELECT 1 FROM captured_terms o WHERE o.id <> t.id AND o.state <> 3 AND o.user_id = t.user_id
       AND o.language_id = t.language_id
-      AND (o.sense_id = t.sense_id OR (o.sense_id IS NULL AND t.sense_id IS NULL AND lower(o.term) = lower(t.term))))
+      AND (o.sense_id = t.sense_id OR (o.sense_id IS NULL AND t.sense_id IS NULL AND o.kind = t.kind AND lower(o.term) = lower(t.term))))
 SQL
 
 flagged = rows.filter_map do |row|

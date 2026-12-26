@@ -16,7 +16,7 @@ class CaptureSearch
     @user_language = user_language
     @params = params.to_h.symbolize_keys
     @lookup = DictionaryLookup.new(language: user_language.language, native_language: native_language, params: @params,
-                                   user: user_language.user, saved_band: ->(text) { saved_band(text) })
+                                   user: user_language.user, saved_band: ->(text, head) { saved_band(text, head) })
   end
 
   # Lanza AiDictionary::Error si la IA falla. Con bloque, recibe la cabeza de la respuesta en cuanto
@@ -54,8 +54,8 @@ class CaptureSearch
     term
   end
 
-  def saved_band(text)
-    same_text(text).find_by(sense_id: nil)&.frequency_level
+  def saved_band(text, head)
+    without_sense(text, head)&.frequency_level
   end
 
   # Deduplicación: una sola entrada por término en cada idioma. Si ya existe (sin importar
@@ -65,7 +65,8 @@ class CaptureSearch
   #
   # Una entrada por acepción, estricto: con acepción, solo la entrada de esa acepción ("banco"
   # asiento y "banco" dinero son dos); sin acepción (sin oración, ¿cómo digo?, selector caído), solo
-  # la entrada del mismo texto sin acepción, "significado desconocido". Nunca se cruzan: si una
+  # la entrada del mismo texto sin acepción, "significado desconocido", y del mismo tipo: "pie" que buscas para
+  # entender y "pie" que quieres decir son dos (CapturedTerm.kind_of). Nunca se cruzan: si una
   # búsqueda con acepción adoptara la entrada sin acepción, la entrada diría "asiento" con la
   # respuesta (y las cartas) de "bank".
   #
@@ -75,7 +76,7 @@ class CaptureSearch
     seen = self.class.normalized_term(data["analyzed_unit"].presence || @params[:word_or_phrase])
     lemma = data["lemma"].presence if data["detected_case"] == "target_language"
     term_text = sense&.lemma_text || lemma&.then { |lemma| self.class.normalized_term(lemma) }.presence || seen
-    existing = sense ? @user_language.captured_terms.find_by(sense_id: sense.id) : same_text(term_text).find_by(sense_id: nil)
+    existing = sense ? @user_language.captured_terms.find_by(sense_id: sense.id) : without_sense(term_text, data)
 
     if existing
       changes = {}
@@ -96,11 +97,13 @@ class CaptureSearch
       translation: self.class.rendered_gloss(data),
       frequency_level: data["frequency_level"],
       context_url: @params[:context_url],
-      sense: sense
+      sense: sense,
+      kind: CapturedTerm.kind_of(data)
     )
   end
 
-  def same_text(text)
-    @user_language.captured_terms.where("LOWER(term) = ?", text.downcase).order(:created_at)
+  def without_sense(text, data)
+    @user_language.captured_terms.where("LOWER(term) = ?", text.downcase)
+                  .where(sense_id: nil, kind: CapturedTerm.kind_of(data)).order(:created_at).first
   end
 end
