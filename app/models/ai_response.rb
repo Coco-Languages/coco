@@ -128,7 +128,7 @@ class AiResponse < ApplicationRecord
 
   # question nil = la definición inicial generada al buscar.
   # question presente = pregunta de follow-up del usuario sobre esa definición.
-  # response_json = lo que se mostró ese día (para mostrarla hoy, #answer): salida estructurada del AI Dictionary (ver coco-hq/docs/AI_DICTIONARY_PROMPT.md).
+  # response_json = lo que se mostró ese día (para mostrarla hoy, #answer): salida estructurada del AI Dictionary (ver AiDictionary::OUTPUT_SCHEMA).
   # meta = metadata operacional: model, prompt (la versión, PROMPT_FINGERPRINT), stop_reason, seconds y
   #   usage, y la traza del camino (picker_*, translator_*, recycled_from, origin_model/origin_prompt...). Va aparte de
   #   response_json a propósito: esa columna es el contrato de contenido que renderiza la UI.
