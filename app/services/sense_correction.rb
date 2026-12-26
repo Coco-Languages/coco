@@ -145,9 +145,7 @@ class SenseCorrection
   end
 
   def self.write!(sense, changes, reason:, undoes: nil)
-    sense.update!(data: changes["after"]["data"])
-    sense.translations.where.not(native_language_id: changes["after"]["translations"].keys).delete_all
-    changes["after"]["translations"].each { |native, data| sense.translations.find_by!(native_language_id: native).update!(data: data) }
+    sense.rewrite!(data: changes["after"]["data"], translations: changes["after"]["translations"])
     # con la fila bloqueada y otra vez a prueba: si alguien la editó en este instante, su edición manda
     applied = changes["cards"].select do |change|
       card = Flashcard.lock.find_by(id: change["id"])

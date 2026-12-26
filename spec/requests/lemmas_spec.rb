@@ -279,7 +279,7 @@ RSpec.describe "Lemas", type: :request do
     it "una traducción sin idioma nativo no se duplica y se queda con la duplicada al fusionar" do
       en_sense = create(:sense, language: lang, native: english)
       dup = create(:sense, language: lang)
-      dup.translate!(nil, { "otra" => true })
+      dup.translate!(nil, { "otra" => true }, of: dup.data)
       expect(dup.translations.where(native_language_id: nil).count).to eq(1)
 
       dup.merge_into!(en_sense)
