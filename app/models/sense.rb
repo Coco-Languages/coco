@@ -105,6 +105,13 @@ class Sense < ApplicationRecord
       "example_translations" => Array(answer.dig("meaning", "target_language_version", "example_sentences")).map { |example| example["translation"] } }
   end
 
+  # Ella misma, o la acepción en la que terminó si se fusionó.
+  def surviving
+    sense = self
+    sense = sense.merged_into while sense.merged_into_id
+    sense
+  end
+
   # native: Language, su id o nil. Con las traducciones precargadas (una lista) no consulta.
   def translation_for(native)
     id = native.is_a?(Language) ? native.id : native
@@ -285,6 +292,7 @@ class Sense < ApplicationRecord
     term.ai_responses.update_all(captured_term_id: into.id)
     term.flashcards.update_all(captured_term_id: into.id)
     into.update!(state: term.state) if STATE_RANK[term.state] > STATE_RANK[into.state]
+    into.keep_from!(term)
     term.reload.destroy!
   end
 end
