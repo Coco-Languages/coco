@@ -97,7 +97,8 @@ RSpec.describe "Lemas", type: :request do
     expect(CapturedTerm.count).to eq(1)
     response = CapturedTerm.last.ai_responses.order(:created_at).last
     expect(response.meta).to include("late_picker_choice" => 1, "sense_id" => Sense.last.id)
-    expect(response.meta).not_to have_key("reused_sense") # la respuesta es completa: no hay nada que rechazar
+    expect(response.meta).not_to have_key("reused_sense") # hubo llamada completa: no cuenta como reuso
+    expect(response.meta).to include("existing_sense" => true)
     expect(Sense.last.sense_examples_count).to eq(2)
     expect(Inflection.where(form: "corrió").count).to eq(1)
   end

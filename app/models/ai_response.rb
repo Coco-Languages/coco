@@ -72,6 +72,12 @@ class AiResponse < ApplicationRecord
     copy
   end
 
+  # «¿No es este sentido?» aplica: la acepción la eligió el selector, no nació con esta respuesta.
+  # reused_sense = sin llamada completa; existing_sense = con ella (se cuentan aparte: SearchStats, SearchTrace).
+  def rejectable?
+    meta["reused_sense"] == true || meta["existing_sense"] == true
+  end
+
   # Lo que tardó en verse en pantalla, medido en el cliente desde que se envió la búsqueda (AiResponse
   # .meta, en segundos): client_first_useful_seconds (gloss, la frase de tu oración o la primera opción),
   # client_complete_seconds (la respuesta entera) y client_surface. Solo la primera vez y recién creada:
