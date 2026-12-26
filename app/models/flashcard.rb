@@ -13,6 +13,8 @@ class Flashcard < ApplicationRecord
   belongs_to :captured_term, optional: true
   # el contenido de Consumir de donde salió su búsqueda (nil: de otra parte o carta propia)
   belongs_to :content, optional: true
+  # la búsqueda exacta de donde salió; nil = no se sabe, y entonces no se adivina (#answer)
+  belongs_to :ai_response, optional: true
   has_many :repetitions, class_name: 'FlashcardRepetition', dependent: :destroy
 
   # definition         => frente: definición en meta (la traducción es pista, CardHints); dorso: el término
@@ -25,12 +27,20 @@ class Flashcard < ApplicationRecord
 
   validates :front, :back, presence: true
 
-  # La búsqueda de donde sale la carta (CapturedTerm#search_response): su oración. Sin oración, la carta
+  # La búsqueda de donde sale la carta (CapturedTerm#search_response): ella y su oración. Sin oración, la carta
   # queda sin oración: nil es nil, no se toma la de la entrada (Opción A, Michael, 23/12/2026). El
   # contenido NO sale de aquí: una respuesta reusada guarda el de la primera vez, y la carta es del
   # contenido donde la hiciste (lo pone quien la crea, validado; revisión de Michael a coco#99).
   def source_response=(response)
+    self.ai_response = response
     self.context = response&.meta.to_h["context_sentence"].presence
+  end
+
+  # Lo que hay detrás de la carta hoy (pistas, región, «Ver más»): la búsqueda de donde salió. Si no se
+  # sabe cuál fue, lo que dice su acepción, igual para todas las búsquedas de la entrada; y sin acepción,
+  # nada: mejor sin pista que con la de otro significado (Michael, 26/12/2026).
+  def answer
+    ai_response ? ai_response.answer : captured_term&.sense_answer
   end
 
   before_create :set_srs_defaults
@@ -152,14 +162,10 @@ class Flashcard < ApplicationRecord
   # pide. Sale de la respuesta con la que se hizo la carta (cero IA, vale para cartas viejas): en
   # "¿cómo digo?", la región de ESA opción; si no, la de la acepción. nil si se usa en todo el idioma.
   def region
-    data = captured_term&.ai_responses&.select { |response| response.question.nil? }&.min_by(&:created_at)&.answer
-    return nil unless data.is_a?(Hash)
-
-    if data["detected_case"] == "native_language"
-      option = Array(data["translation_options"]).find { |op| op["target_phrase"].present? && [ extra.to_h["option"], back ].include?(op["target_phrase"]) }
-      option&.dig("region").presence
-    elsif data["detected_case"] == "target_language"
-      data["region"].presence
+    data = answer
+    known = DictionaryAnswer.new(data)
+    if known.native? then known.option(extra.to_h["option"], back)&.dig("region").presence
+    elsif known.target? then data["region"].presence
     end
   end
 

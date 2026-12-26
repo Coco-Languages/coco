@@ -6,15 +6,18 @@ class Api::V1::FlashcardsController < Api::BaseController
   # GET /api/v1/captured_terms/:id/flashcard_candidates
   # Las cartas que se pueden sacar de esta entrada. No crea nada.
   # response_id (opcional): la respuesta que la extensión está mostrando (search_json); sin él, la primera.
+  # 404 si esa búsqueda ya no está (se rechazó en otra pestaña): nunca las cartas de otra.
   def candidates
     term = find_term || return
+    return render json: { error: I18n.t("api.search_gone") }, status: :not_found if params[:response_id].present? && term.search_response(params[:response_id]).nil?
+
     render json: { candidates: FlashcardCandidates.for(term, response_id: params[:response_id]) }
   end
 
   # POST /api/v1/flashcards
   # params: captured_term_id (opcional), card_type, front, back, extra, note (opcional: la nota
   # de la entrada, que comparten todas sus cartas), response_id (opcional: el de la candidata; de esa
-  # búsqueda salen la oración y el contenido de la carta; sin él, la primera de la entrada)
+  # búsqueda sale la oración de la carta; sin él, la primera de la entrada; si ya no está, sin oración)
   # Crear la carta marca la entrada como `learned` — ya se procesó, sale de la lista.
   def create
     term = params[:captured_term_id].present? ? (find_term(params[:captured_term_id]) || return) : nil
@@ -75,7 +78,7 @@ class Api::V1::FlashcardsController < Api::BaseController
 
     render json: {
       captured_term: term.attributes.slice('id', 'term', 'context', 'translation', 'frequency_level'),
-      response: term.ai_responses.order(:created_at).first&.answer
+      response: card.answer
     }
   end
 
@@ -125,7 +128,7 @@ class Api::V1::FlashcardsController < Api::BaseController
   end
 
   def find_term(id = params[:id])
-    term = @user_language.captured_terms.find_by(id: id)
+    term = @user_language.captured_terms.find_surviving(id)
     render json: { error: 'CapturedTerm no encontrado' }, status: :not_found if term.nil?
     term
   end

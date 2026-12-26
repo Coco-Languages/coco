@@ -9,8 +9,8 @@ class FlashcardCandidates
   # Devuelve un array de hashes {card_type, front, back, extra, response_id}. response_id = la
   # respuesta de donde salieron: al crear la carta vuelve con ella, y de ella salen su oración y su
   # contenido (Flashcard#source_response=). Pedido: la AiResponse que el usuario está viendo (la
-  # extensión muestra la de SU búsqueda, que puede no ser la primera de la entrada). Sin él, o si no
-  # es de esta entrada, la primera (CapturedTerm#search_response).
+  # extensión muestra la de SU búsqueda, que puede no ser la primera de la entrada). Sin él, la primera; si
+  # ya no está, ninguna (CapturedTerm#search_response).
   def self.for(captured_term, response_id: nil)
     record = captured_term.search_response(response_id)
     data = record&.answer

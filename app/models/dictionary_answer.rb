@@ -43,6 +43,11 @@ class DictionaryAnswer
     missing.empty?
   end
 
+  # La opción de una carta: la de alguna de estas frases (la elegida, extra["option"], o su dorso).
+  def option(*phrases)
+    options.find { |option| option["target_phrase"].present? && phrases.include?(option["target_phrase"]) }
+  end
+
   # Las opciones de "¿cómo digo?"
   def options
     Array(@data["translation_options"]).grep(Hash)

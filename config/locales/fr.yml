@@ -211,6 +211,7 @@ fr:
       notice: "Carte supprimée de ton paquet : « %{back} »"
     create:
       notice: "Carte ajoutée à ton paquet : « %{front} » → « %{back} »"
+    search_gone: "Cette recherche n'existe plus. Cherche à nouveau le mot pour en faire une carte."
     blank: Le recto et le verso ne peuvent pas être vides.
   contents:
     new:
@@ -416,6 +417,7 @@ fr:
     later: Encore loin de ton niveau
   api:
     search_failed: La recherche a échoué, réessaie.
+    search_gone: "Cette recherche n'existe plus. Cherche à nouveau le mot pour en faire une carte."
     no_such_language: Tu n'as pas cette langue
   pages:
     privacy:

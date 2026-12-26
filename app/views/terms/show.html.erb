@@ -100,6 +100,6 @@
       <%= render "dictionary/sense", sense: @sense, term: @term %>
     </div>
 
-    <%= render "reports/form", term_id: @term.id %>
+    <%= render "reports/form", term_id: @term.id, response_id: @response_record&.id %>
   </div>
 </div>

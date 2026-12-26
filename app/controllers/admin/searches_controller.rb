@@ -7,7 +7,7 @@ class Admin::SearchesController < ApplicationController
 
   def index
     @page = [ params[:pagina].to_i, 1 ].max
-    responses = AiResponse.where(question: nil).order(created_at: :desc, id: :desc)
+    responses = AiResponse.searches.order(created_at: :desc, id: :desc)
                           .includes(:user, :language, :captured_term)
                           .offset((@page - 1) * PER_PAGE).limit(PER_PAGE + 1).to_a
     @next_page = responses.size > PER_PAGE

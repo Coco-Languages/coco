@@ -212,6 +212,7 @@ en:
       notice: "Card deleted from your deck: “%{back}”"
     create:
       notice: "Card added to your deck: “%{front}” → “%{back}”"
+    search_gone: "That search is gone. Look the word up again to make its card."
     blank: The front and back can't be empty.
   contents:
     new:
@@ -418,6 +419,7 @@ en:
     later: Still far from your level
   api:
     search_failed: The search failed, try again.
+    search_gone: "That search is gone. Look the word up again to make its card."
     no_such_language: You don't have that language
   pages:
     privacy:

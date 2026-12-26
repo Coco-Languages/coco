@@ -15,8 +15,8 @@ class SenseRejection
   # acepciones y dos entradas; el segundo espera y ya no encuentra nada que rechazar.
   def self.call(term:, user_language:, native_language:, response_id: nil, content_id: :keep)
     term.with_lock do
-      initial = term.ai_responses.reload.select { |r| r.question.nil? }
-      rejected = response_id.present? ? initial.find { |r| r.id == response_id.to_i } : initial.max_by(&:created_at)
+      term.ai_responses.reload
+      rejected = response_id.present? ? term.search_response(response_id) : term.searches.last
       next nil unless rejected&.rejectable?
 
       meta = rejected.meta
@@ -30,7 +30,8 @@ class SenseRejection
       ).call
 
       SenseExample.where(ai_response_id: rejected.id).destroy_all
-      rejected.destroy!
+      # una carta que ya salió de ella la necesita (sus pistas, «Ver más»): se queda solo para esa carta
+      Flashcard.exists?(ai_response_id: rejected.id) ? rejected.update!(rejected_at: Time.current) : rejected.destroy!
       # si ya estaba en tu lista, lo que querías guardar era este sentido: la entrada nueva hereda la lista
       result.term.add_to_list! if term.state_on_list?
       # la entrada solo existía por la búsqueda equivocada: fuera, si no le queda nada (ni otras

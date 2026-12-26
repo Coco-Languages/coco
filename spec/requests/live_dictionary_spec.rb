@@ -67,7 +67,7 @@ RSpec.describe "Diccionario en vivo", type: :request do
       expect(page).to include("definición corregida")
       get "/api/v1/flashcards/#{card.id}/source", headers: headers
       expect(json[:response][:short_gloss][:disambiguator]).to eq("seña corregida")
-      expect(Report.capture!(user: user, source: "term", term: term).snapshot["gloss"]).to eq("fixed gloss")
+      expect(Report.capture!(user: user, source: "term", term: term, response: response_row.reload).snapshot["gloss"]).to eq("fixed gloss")
     end
 
     it "no cambia la copia de lo que se mostró ese día ni el texto de tu carta" do

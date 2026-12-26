@@ -301,7 +301,7 @@ class DictionaryLookup
   def own_response(field, key, sense)
     return nil if @user.nil?
 
-    AiResponse.where(user_id: @user.id, native_language_id: @native_language&.id, question: nil).where("meta->>? = ?", field, key).order(:created_at, :id)
+    AiResponse.searches.where(user_id: @user.id, native_language_id: @native_language&.id).where("meta->>? = ?", field, key).order(:created_at, :id)
               .select { |response| response.meta["sense_id"] == sense&.id }.last
   end
 
@@ -330,7 +330,7 @@ class DictionaryLookup
   #     quedaría para siempre;
   #   - una vacía (DictionaryAnswer), de antes de que dejaran de guardarse.
   def recyclable(field, key)
-    AiResponse.where(question: nil).where("meta->>? = ?", field, key)
+    AiResponse.searches.where("meta->>? = ?", field, key)
               .where("NOT jsonb_exists_any(meta, ARRAY['reused_sense', 'existing_sense'])")
               .where("meta ? 'sense_id' OR NOT jsonb_exists_any(meta, ARRAY['picker_error', 'late_picker_error'])")
               .order(created_at: :desc).limit(5).find { |response| DictionaryAnswer.new(response.response_json).usable? }
@@ -385,7 +385,7 @@ class DictionaryLookup
     return nil unless sense_lookup? && @params[:context_sentence].present?
 
     key = sentence_key
-    cached = AiResponse.where(question: nil).where("meta->>'sentence_key' = ?", key).where("meta ? 'sense_id'")
+    cached = AiResponse.searches.where("meta->>'sentence_key' = ?", key).where("meta ? 'sense_id'")
                        .order(created_at: :desc).first
     sense = Sense.live.find_by(id: cached&.meta&.dig("sense_id"))
     return nil if sense.nil?

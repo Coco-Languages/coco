@@ -6,18 +6,22 @@ class CardsController < ApplicationController
   # ?opcion=N: el "+ Carta" de una fila de "¿cómo digo?": solo las candidatas de esa opción (con tu
   # oración y solo la frase). Se elige antes de crear (Michael, 2026-11-12).
   def new
-    @term = current_language.captured_terms.includes(:ai_responses).find(params[:term_id])
+    @term = find_term
     # la búsqueda de donde vienes (lo que escribiste, la respuesta, el contenido y la oración): viaja con
     # la carta y con el "←" de vuelta a la palabra, para no terminar en la respuesta o el contenido de otra
     @trail = search_trail
-    # ?respuesta=ID: la respuesta que se estaba viendo (sin él, la primera de la entrada)
+    # ?respuesta=ID: la respuesta que se estaba viendo (sin él, la primera de la entrada). Si ya no está, no
+    # se ofrecen las cartas de otra
+    return redirect_to term_path(@term), alert: t("cards.search_gone") if @term.search_response(params[:respuesta]).nil? && params[:respuesta].present?
+
     @candidates = FlashcardCandidates.for(@term, response_id: params[:respuesta])
     @candidates = @candidates.select { |card| card[:option] == params[:opcion].to_i } if params[:opcion].present?
   end
 
   # POST /terminos/:term_id/carta. Crear la carta marca la entrada como `learned`: sale de la lista.
   def create
-    term = current_language.captured_terms.find(params[:term_id])
+    term = find_term
+    # si esa búsqueda ya no está, la carta se guarda igual (el texto lo elegiste tú), sin oración ni origen
     source = term.search_response(params[:response_id])
     content = card_content(source)
     card = current_language.flashcards.new(captured_term: term, card_type: params[:card_type],
@@ -60,7 +64,7 @@ class CardsController < ApplicationController
   # GET /cartas/:id/fuente: el "Ver más" del dorso, bajo demanda (turbo frame perezoso).
   def source
     card = current_language.flashcards.find(params[:id])
-    @response = card.captured_term&.ai_responses&.order(:created_at)&.first&.answer
+    @response = card.answer
     render layout: false
   end
 
@@ -73,6 +77,10 @@ class CardsController < ApplicationController
   end
 
   private
+
+  def find_term
+    current_language.captured_terms.includes(:ai_responses).find_surviving(params[:term_id]) or raise ActiveRecord::RecordNotFound
+  end
 
   # El contenido de Consumir de donde sale la carta. Venías de buscar (?contenido=, aunque vacío): el de
   # ESA búsqueda, que puede no ser el de la respuesta si la búsqueda la reusó (la misma oración en dos

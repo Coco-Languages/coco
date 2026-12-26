@@ -9,25 +9,22 @@ class TermsController < ApplicationController
 
   # GET /terminos/:id: también es donde aterriza una búsqueda (?buscado=lo que se escribió).
   def show
+    # La búsqueda que se ve: de ella salen la respuesta, la oración, "Leer este texto", el reporte y las
+    # cartas, siempre la misma (revisión de Michael a coco#90). Con ?respuesta= (CaptureSearch), esa exacta,
+    # también si se reusó una fila vieja (buscar A, luego B, luego A otra vez vuelve a la fila de A). Si ya
+    # no está (la rechazaste en otra pestaña, y esta quedó vieja), la página de la entrada, no otra búsqueda.
+    @response_record = @term.search_response(params[:respuesta])
+    return redirect_to term_path(@term) if params[:respuesta].present? && @response_record.nil?
+
+    # recién buscado sin ?respuesta=: la última
+    @response_record = @term.searches.last if params[:buscado] && params[:respuesta].blank?
+    @response = @response_record&.answer || @term.sense_answer
     @summary = TermSummary.for(@term, current_language)
-    initial = @term.ai_responses.select { |r| r.question.nil? }
-    # Recién buscado, la respuesta exacta de ESTA búsqueda (?respuesta=, de CaptureSearch): también
-    # cuando se reusó una fila vieja (buscar A, luego B, luego A otra vez vuelve a la fila de A, que no
-    # es la última). Solo una de esta entrada. De ella salen la oración, "Leer este texto" y las
-    # cartas, siempre la misma (revisión de Michael a coco#90).
-    searched = initial.find { |r| r.id == params[:respuesta].to_i } if params[:respuesta].present?
-    # la respuesta que se ve; su id viaja en "Añadir al mazo" para que las cartas salgan de ESTA
-    @response_record = searched || initial.min_by(&:created_at)
-    @response = @response_record&.answer
-    # sin ?respuesta= (el POST de antes, "¿No es este sentido?"): la última, como antes
-    this_search = searched || initial.max_by(&:created_at)
-    # la forma vista y su traducción: recién buscado, las de ESTA búsqueda ("fui" → "I went"); en la
-    # lista, las de la entrada
-    source = params[:buscado] ? this_search : @response_record
-    @seen = TermSummary.seen(source&.answer, params[:buscado] || source&.meta.to_h["searched_term"] || @summary["form"] || @term.term, @term.term)
-    # la oración: recién buscado, la de ESTA búsqueda (la entrada guarda la de la primera captura);
-    # en la lista, la de la entrada. Sin ella, a los minutos ya no recuerdas dónde la viste.
-    @context = params[:buscado] ? this_search&.meta&.dig("context_sentence") : @term.context
+    # la forma vista y su traducción ("fui" → "I went")
+    @seen = TermSummary.seen(@response, params[:buscado] || @response_record&.meta.to_h["searched_term"] || @summary["form"] || @term.term, @term.term)
+    # la oración: recién buscado, la de ESTA búsqueda; en la lista, la de la entrada. Sin ella, a los
+    # minutos ya no recuerdas dónde la viste.
+    @context = params[:buscado] ? @response_record&.meta&.dig("context_sentence") : @term.context
     @sense = Sense.summary_for(@term, current_user, @response_record)
     # recién buscado: el contenido de Consumir de donde salió ESTA búsqueda (solo de tu biblioteca y tu
     # idioma). Pasa a la carta y a "¿No es este sentido?" (revisión de Michael a coco#90 y #99)
@@ -86,6 +83,6 @@ class TermsController < ApplicationController
   private
 
   def set_term
-    @term = current_language.captured_terms.includes(:ai_responses).find(params[:id])
+    @term = current_language.captured_terms.includes(:ai_responses).find_surviving(params[:id]) or raise ActiveRecord::RecordNotFound
   end
 end

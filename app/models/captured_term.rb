@@ -41,11 +41,32 @@ class CapturedTerm < ApplicationRecord
     update!(state: :on_list, listed_at: listed_at || Time.current) unless state_learned?
   end
 
-  # La respuesta de una búsqueda de esta entrada (las preguntas del botón "?" no cuentan): la de
-  # `response_id` si es de aquí, si no la primera. De ella salen las cartas candidatas y la oración y
-  # el contenido de la carta (Flashcard#source_response=), siempre la misma.
+  # Sus búsquedas, de la primera a la última (AiResponse.searches). En Ruby: suelen venir precargadas.
+  def searches
+    ai_responses.select(&:search?).sort_by { |response| [ response.created_at, response.id ] }
+  end
+
+  # La búsqueda de la que se está hablando: la de `response_id`. Sin él (la lista, una extensión vieja), la
+  # primera. Con uno que ya no está (se rechazó en otra pestaña), nil: nunca otra en su lugar.
   def search_response(response_id = nil)
-    initial = ai_responses.select { |r| r.question.nil? }
-    (response_id.present? && initial.find { |r| r.id == response_id.to_i }) || initial.min_by(&:created_at)
+    response_id.present? ? searches.find { |response| response.id == response_id.to_i } : searches.first
+  end
+
+  # Lo que dice el diccionario de su acepción, sin nada de ninguna búsqueda. nil si no tiene acepción.
+  def sense_answer
+    sense&.data_for(term, user.native_language)
+  end
+
+  # Por id, también si una fusión (Sense#merge_into!) juntó esa entrada con otra mientras la pantalla o el
+  # popover seguían abiertos con el id viejo. Se llama sobre las entradas de alguien: user_language.captured_terms.
+  def self.find_surviving(id)
+    found = find_by(id: id)
+    until found
+      id = Sense.where("jsonb_exists(merge_meta->'folded_terms', ?)", id.to_s).pick(Arel.sql("merge_meta->'folded_terms'"))&.fetch(id.to_s)
+      return nil if id.nil?
+
+      found = find_by(id: id)
+    end
+    found
   end
 end
