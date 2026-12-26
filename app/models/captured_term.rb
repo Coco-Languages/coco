@@ -42,6 +42,13 @@ class CapturedTerm < ApplicationRecord
     update!(state: :on_list, listed_at: listed_at || Time.current) unless state_learned?
   end
 
+  # Lo que quien aprende puso en otra entrada suya que va a desaparecer: su nota (las dos, si las dos tienen),
+  # el día que la guardó en su lista (el primero: de ahí sale la racha, DailyActivity) y sus reportes.
+  def keep_from!(other)
+    update!(note: [ note, other.note ].compact_blank.uniq.join("\n\n").presence, listed_at: [ listed_at, other.listed_at ].compact.min)
+    Report.where(captured_term: other).update_all(captured_term_id: id)
+  end
+
   # Cambia la nota desde un formulario que la enseñó como `was`. Sin tocarla, no cambia nada: la entrada pudo
   # ganar otra mientras tanto (una fusión, otra pestaña). Si la tocaste y además cambió por otro lado, se
   # quedan las dos. was nil = no se sabe (una extensión de antes, que solo la manda si la editas): se reemplaza.
