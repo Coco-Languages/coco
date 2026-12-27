@@ -30,7 +30,7 @@ export default class extends Controller {
   }
 
   async create() {
-    this.buttonTarget.disabled = true
+    this.lock(true)
     this.failedTarget.hidden = true
     this.againTarget.hidden = true
     try {
@@ -48,8 +48,14 @@ export default class extends Controller {
       this.failedTarget.hidden = false
       return false
     } finally {
-      this.buttonTarget.disabled = false
+      this.lock(false)
     }
+  }
+
+  // también la casilla: cambiarla a medio camino compartiría un link distinto del que se ve
+  lock(on) {
+    this.buttonTarget.disabled = on
+    if (this.hasInviteTarget) this.inviteTarget.disabled = on
   }
 
   // cambiar "invitar" pide otro link
