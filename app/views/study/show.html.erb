@@ -117,7 +117,8 @@
           </div>
 
           <div class="cc-flash-face is-back" data-reveal-target="back" tabindex="-1" inert>
-            <div class="cc-flash-top"><span class="cc-overline"><%= t(".answer") %></span></div>
+            <%# lo que pedía la carta sigue a la vista: no hay cómo volver al frente (Michael, 2026-12-27) %>
+            <p class="study-asked"><%= @card.front %></p>
             <div class="cc-flash-compare">
               <p class="cc-flash-mine" data-reveal-target="yours" hidden>
                 <span class="cc-flash-tag"><%= t(".you_wrote") %></span>

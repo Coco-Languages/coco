@@ -269,7 +269,6 @@ es:
       edit_card: Editar carta
       answer_placeholder: "Escríbela si quieres"
       your_answer: "Tu respuesta"
-      answer: "Respuesta"
       you_wrote: "Escribiste"
       show_answer: Ver respuesta
       more: Ver más
@@ -591,6 +590,6 @@ es:
   reports:
     form:
       open: "¿Algo raro?"
-      placeholder: "¿Qué está mal? (opcional)"
+      placeholder: "¿Qué está mal?"
       send: Enviar
     thanks: Gracias, lo revisamos.

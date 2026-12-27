@@ -269,7 +269,6 @@ en:
       edit_card: Edit card
       answer_placeholder: "Type it if you like"
       your_answer: "Your answer"
-      answer: "Answer"
       you_wrote: "You wrote"
       show_answer: Show answer
       more: See more
@@ -591,6 +590,6 @@ en:
   reports:
     form:
       open: "Something off?"
-      placeholder: "What's wrong? (optional)"
+      placeholder: "What's wrong?"
       send: Send
     thanks: Thanks, we'll look into it.

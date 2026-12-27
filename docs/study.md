@@ -9,7 +9,7 @@ Read before changing this area. The short rules are in `CLAUDE.md`; this is the 
 ## The card on screen
 
 - **Paco's Flashcard (`study/show`, `study_card.css`, `cc-flash-*`; 2026-12-27).** Two faces share one grid cell, so the card is as tall as the taller one; `reveal_controller` flips it (`is-flipped`), sets `inert` on the hidden face and shows the grades below the card. The `hints` and `reveal` controllers wrap both the card and the grades, because a hint also disables grades.
-- **Different from Paco on purpose (Michael, 2026-12-27):** no "Escríbelo en inglés", and the answer is one quiet, optional line, not a big box. The rest of the differences: `coco-hq/decisions.md` › "La carta de Repasar".
+- **Different from Paco on purpose (Michael, 2026-12-27):** no "Escríbelo en inglés", and the answer is one quiet, optional line, not a big box. The back repeats what the card asked for, small and on top (there is no way to flip back), and the audio sits right next to the answer. The rest of the differences: `coco-hq/decisions.md` › "La carta de Repasar".
 
 ## Hints
 

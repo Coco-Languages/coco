@@ -143,6 +143,7 @@ RSpec.describe "App web", type: :request do
     # la carta de Paco: dos caras, el dorso apagado (inert) y las notas debajo, escondidas hasta voltearla
     page = Nokogiri::HTML(response.body)
     expect(page.at_css(".cc-flash-face.is-back[inert] .cc-flash-correct")).to be_present
+    expect(page.at_css(".is-back .study-asked").text).to eq(page.at_css(".cc-flash-prompt").text) # lo que pedía, también al dorso
     expect(page.at_css(".cc-flash > .cc-rate[hidden]")).to be_present
     expect(page.at_css(".study-answer")["placeholder"]).to eq("Type it if you like")
     # apagado por una pista, el motivo sale en lugar del intervalo (Rating de Paco)

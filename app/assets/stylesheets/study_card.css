@@ -31,6 +31,7 @@
 .study-prompt--definition { font: var(--text-title-3); letter-spacing: 0; }
 .cc-flash-correct { min-width: 0; }
 .cc-flash-correct.is-long { font-size: 22px; line-height: 28px; }
+.study-asked { margin: 0; color: var(--ink-muted); font-family: var(--font-serif); font-size: 17px; line-height: 24px; white-space: pre-line; overflow-wrap: anywhere; }
 .study-region { min-width: 0; }
 
 /* Tu respuesta: un renglón callado (Michael, 27/12: escribir es opcional y la caja grande distraía) */
@@ -52,7 +53,9 @@
 /* Escuchar */
 .study-speak { flex: none; color: var(--ink-muted); }
 .study-speak[hidden] { display: none; }
-.cc-flash-correct-row .study-speak { margin: -4px -10px 0 0; }
+/* junto a la respuesta, no en la otra orilla de la carta (Michael, 27/12) */
+.cc-flash-correct-row { justify-content: flex-start; align-items: center; gap: var(--space-1); }
+.cc-flash-correct-row .study-speak { margin: -4px 0; }
 .study-speak--inline { padding: 0 var(--space-1); border: 0; background: none; cursor: pointer; vertical-align: -3px; }
 .study-speak--inline .cc-icon { width: 18px; height: 18px; }
 

@@ -268,7 +268,6 @@ fr:
       edit_card: Modifier la carte
       answer_placeholder: "Écris-la si tu veux"
       your_answer: "Ta réponse"
-      answer: "Réponse"
       you_wrote: "Tu as écrit"
       show_answer: Voir la réponse
       more: Voir plus
@@ -589,6 +588,6 @@ fr:
   reports:
     form:
       open: "Quelque chose cloche ?"
-      placeholder: "Qu'est-ce qui ne va pas ? (facultatif)"
+      placeholder: "Qu'est-ce qui ne va pas ?"
       send: Envoyer
     thanks: Merci, on va regarder.
