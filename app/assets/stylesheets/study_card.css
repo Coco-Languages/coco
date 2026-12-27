@@ -23,6 +23,7 @@
 .study-edit { margin-left: auto; }
 
 .cc-flash [hidden] { display: none; }
+.cc-flash-card { scroll-margin-top: calc(env(safe-area-inset-top) + var(--space-3)); } /* al voltear una carta larga (reveal_controller) */
 .cc-flash-face:focus { outline: 0; } /* recibe el foco al voltear, pero no es un control */
 .cc-flash-prompt, .cc-flash-correct, .cc-flash-mine { white-space: pre-line; overflow-wrap: anywhere; }
 .cc-flash-mine { white-space: normal; }

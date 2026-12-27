@@ -17,5 +17,10 @@ export default class extends Controller {
     this.cardTarget.classList.add("is-flipped")
     this.gradesTarget.hidden = false
     this.backTarget.focus({ preventScroll: true }) // el lector de pantalla sigue en la respuesta
+    // carta larga: si su tope quedó arriba de lo que se ve, la respuesta también. Con el teclado del
+    // iPhone abierto lo visible empieza en visualViewport, no en 0
+    if (this.cardTarget.getBoundingClientRect().top < (window.visualViewport?.offsetTop ?? 0)) {
+      this.cardTarget.scrollIntoView({ block: "start" })
+    }
   }
 }
