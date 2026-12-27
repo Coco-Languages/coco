@@ -1,0 +1,18 @@
+<%# «Compartir» crea el link (POST, con CSRF) y abre la hoja del teléfono. Hasta ese toque no existe %>
+<div class="aidict-share-bar" data-controller="share" data-share-create-url-value="<%= create_path %>"
+     data-share-title-value="<%= shared.term %>" data-share-copied-value="<%= t("shared_definitions.show.copied") %>">
+  <% if current_user.admin? %>
+    <div class="aidict-share-check-row">
+      <label class="aidict-share-check">
+        <input type="checkbox" data-share-target="invite" data-action="share#reset">
+        <span><%= t("shared_definitions.show.invite") %></span>
+      </label>
+      <span class="aidict-info" tabindex="0" role="note" data-tip="<%= t("shared_definitions.show.invite_info") %>">ⓘ</span>
+    </div>
+  <% end %>
+  <button type="button" class="cc-btn cc-btn-primary cc-btn-full" data-action="share#share" data-share-target="button"><%= t("shared_definitions.show.share") %></button>
+  <p class="aidict-notice" data-share-target="again" hidden><%= t("shared_definitions.show.tap_again") %></p>
+  <p class="aidict-error" data-share-target="failed" hidden><%= t("shared_definitions.show.share_failed") %></p>
+  <p class="aidict-notice"><%= t("shared_definitions.show.privacy_note") %></p>
+  <input class="cc-field-input aidict-share-url" data-share-target="link" hidden readonly data-action="click->share#select" aria-label="<%= t("shared_definitions.show.link") %>">
+</div>

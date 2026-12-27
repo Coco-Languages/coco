@@ -20,22 +20,58 @@ RSpec.describe "Compartir desde una entrada", type: :request do
     CapturedTerm.last
   end
 
-  it "la página de la palabra lleva el ícono, y abre la vista previa del link en tu par de idiomas" do
+  it "la vista previa no escribe nada; el POST crea el link en tu par de idiomas, y repetirlo da el mismo" do
     login
     term = search
     search_record = term.searches.last
     get "/terminos/#{term.id}"
     expect(response.body).to include("aidict-share-icon", "/terminos/#{term.id}/compartir")
 
-    get "/terminos/#{term.id}/compartir", params: { respuesta: search_record.id }
+    expect { get "/terminos/#{term.id}/compartir", params: { respuesta: search_record.id } }.not_to change(SharedDefinition, :count)
+    expect(response.body).to include("aidict-share-bar", "No tengo chamba", "/terminos/#{term.id}?respuesta=#{search_record.id}",
+                                     "/compartir?context=No+tengo+chamba")
+    expect(response.body).not_to include("og:url", "/d/")
+
+    post "/terminos/#{term.id}/compartir", params: { respuesta: search_record.id }
     shared = SharedDefinition.last
-    expect(response).to redirect_to("/d/#{shared.token}?nuevo=1")
+    expect(response.parsed_body["url"]).to eq("http://www.example.com/d/#{shared.token}")
     expect(shared).to have_attributes(user: user, captured_term: term, ai_response: search_record, language: spanish,
                                       native_language: english, word: "chamba", context: "No tengo chamba")
-    follow_redirect!
-    expect(response.body).to include("aidict-share-bar", "No tengo chamba", "/terminos/#{term.id}", "/compartir?context=No+tengo+chamba")
+    expect { post "/terminos/#{term.id}/compartir", params: { respuesta: search_record.id } }.not_to change(SharedDefinition, :count)
+  end
 
-    expect { get "/terminos/#{term.id}/compartir", params: { respuesta: search_record.id } }.not_to change(SharedDefinition, :count)
+  it "volver lleva al mismo encuentro que abriste, aunque el link sea uno reusado del menú" do
+    login
+    term = search
+    first = term.searches.last
+    second = first.dup.tap(&:save!) # otro encuentro de la misma entrada
+    SharedDefinition.from_entry!(term: term, response: first).update!(captured_term: nil)
+
+    [ first, second ].each do |encounter|
+      get "/terminos/#{term.id}/compartir", params: { respuesta: encounter.id }
+      expect(response.body).to include("/terminos/#{term.id}?respuesta=#{encounter.id}")
+    end
+  end
+
+  it "con protección CSRF, el POST sin token no crea nada" do
+    login
+    term = search
+    ActionController::Base.allow_forgery_protection = true
+    post "/terminos/#{term.id}/compartir"
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(SharedDefinition.count).to eq(0)
+  ensure
+    ActionController::Base.allow_forgery_protection = false
+  end
+
+  it "solo un admin puede sumar una invitación al link" do
+    login
+    term = search
+    post "/terminos/#{term.id}/compartir", params: { invitar: "1" }
+    expect(Invitation.count).to eq(0)
+    allow_any_instance_of(User).to receive(:admin?).and_return(true)
+    post "/terminos/#{term.id}/compartir", params: { invitar: "1" }
+    expect(response.parsed_body["url"]).to end_with("?i=#{Invitation.last.token}")
   end
 
   it "desde la extensión sin sesión en la web: entras y sigues hasta la vista previa" do
@@ -52,6 +88,8 @@ RSpec.describe "Compartir desde una entrada", type: :request do
     term = search
     term.update!(user: create(:user))
     get "/terminos/#{term.id}/compartir"
+    expect(response).to have_http_status(:not_found)
+    post "/terminos/#{term.id}/compartir"
     expect(response).to have_http_status(:not_found)
     expect(SharedDefinition.count).to eq(0)
   end

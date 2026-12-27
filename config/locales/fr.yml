@@ -537,6 +537,8 @@ fr:
       submit: "Voir la définition →"
       back: "← Accueil"
     show:
+      tap_again: "Le lien est prêt : touche Partager encore une fois."
+      share_failed: "Impossible de créer le lien. Réessaie."
       sentence: "Dans :"
       copied: "Lien copié"
       edit_search: "← Modifier la recherche"

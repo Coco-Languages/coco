@@ -539,6 +539,8 @@ en:
       submit: "Preview definition →"
       back: "← Home"
     show:
+      tap_again: "The link is ready: tap Share again."
+      share_failed: "Couldn’t create the link. Try again."
       sentence: "In:"
       copied: "Link copied"
       edit_search: "← Edit search"

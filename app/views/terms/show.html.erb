@@ -36,7 +36,7 @@
         o era un error de escritura. Decírselo es la parte pedagógica del momento. %>
     <% searched = CaptureSearch.normalized_term(params[:buscado]); unit = @response&.dig("analyzed_unit").to_s.strip %>
     <%= render "dictionary/term_head", summary: @summary, response: @response, seen: @seen,
-               share_url: (share_term_path(@term, respuesta: @response_record&.id) if @term.searches.any?) %>
+               share_url: (share_term_path(@term, **@card_params) if @term.searches.any?) %>
 
     <%# si la línea de arriba ya enseña lo buscado dentro de su frase ("had" en "had his car stolen"), no se
         repite. Un error de escritura no está ahí: ese sí se dice %>

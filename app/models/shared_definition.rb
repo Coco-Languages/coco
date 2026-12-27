@@ -21,11 +21,24 @@ class SharedDefinition < ApplicationRecord
   # La definición de una entrada tuya tal como la ves hoy, con la oración de esa búsqueda y en tu par de
   # idiomas (Michael, 2026-12-27).
   def self.from_entry!(term:, response:)
-    answer = DictionaryLookup::Answer.new(data: response.answer, sense: term.sense, response: response, own: true, new_sense: nil)
-    snapshot!(user: term.user, answer: answer, word: response.meta["searched_term"].presence || term.term,
-              context: response.meta["context_sentence"], language: term.language,
-              native_language: response.native_language || term.user.native_language, captured_term: term)
+    snapshot!(**entry_snapshot(term, response))
   end
+
+  # Lo mismo sin guardar, para la vista previa: todavía no hay link.
+  def self.draft_from_entry(term:, response:)
+    attributes = entry_snapshot(term, response)
+    answer = attributes.delete(:answer)
+    new(attributes.merge(context: attributes[:context].presence, ai_response: answer.response, sense: answer.sense,
+                         response_json: answer.data, summary: summary_for(answer.data, attributes[:word])))
+  end
+
+  def self.entry_snapshot(term, response)
+    answer = DictionaryLookup::Answer.new(data: response.answer, sense: term.sense, response: response, own: true, new_sense: nil)
+    { user: term.user, answer: answer, word: response.meta["searched_term"].presence || term.term,
+      context: response.meta["context_sentence"], language: term.language,
+      native_language: response.native_language || term.user.native_language, captured_term: term }
+  end
+  private_class_method :entry_snapshot
 
   # answer: DictionaryLookup::Answer. Compartir dos veces lo mismo da el mismo link.
   def self.snapshot!(user:, answer:, word:, context:, language:, native_language:, captured_term: nil)
