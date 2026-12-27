@@ -8,7 +8,6 @@
 .mylist .cc-wrow-hit { text-decoration: none; }
 .mylist .cc-wrow-hit > .cc-icon { width: var(--icon-sm); height: var(--icon-sm); color: var(--ink-subtle); flex: none; }
 .mylist-form { font-style: normal; font-weight: 400; font-size: 17px; color: var(--ink-muted); }
-.mylist-note { color: var(--butter); font-size: 14px; }
 /* el gloss en una línea: "traducción · seña" */
 .mylist-gloss .aidict-gloss-translation + .aidict-gloss-sense::before { content: " · "; opacity: .5; }
 .mylist .cc-wrow-freq .cc-icon { width: 14px; height: 14px; color: var(--ink-subtle); }
