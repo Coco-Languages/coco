@@ -1,0 +1,78 @@
+/* Repasar: la carta de Paco (Flashcard, StudyHeader, Hint y Rating de 02-cc-components.css) y lo que cambia aquí. */
+
+/* Encabezado: el desglose se abre encima de la carta, sin empujarla */
+.aidict-progress { position: relative; margin-bottom: var(--space-1); }
+.aidict-progress > summary .aidict-header { align-items: center; }
+.aidict-progress-detail {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  left: 0;
+  right: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-2);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow-float);
+}
+.aidict-progress-dot--half { background: linear-gradient(90deg, var(--green) 50%, var(--surface-3) 50%); }
+.aidict-progress-dot--seen { background: var(--surface-3); box-shadow: inset 0 0 0 1.5px var(--green); }
+
+/* «¿Algo raro?» a la izquierda, «Editar carta» a la derecha */
+.aidict-page .aidict-card-toolbar { align-items: center; margin-bottom: var(--space-1); }
+.aidict-card-toolbar .aidict-btn-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.study-edit { margin-left: auto; }
+
+.cc-flash [hidden] { display: none; }
+.cc-flash-face:focus { outline: 0; } /* recibe el foco al voltear, pero no es un control */
+.cc-flash-prompt, .cc-flash-correct, .cc-flash-mine { white-space: pre-line; overflow-wrap: anywhere; }
+.cc-flash-mine { white-space: normal; }
+/* una definición entera se lee, no se mira: más chica, para que la carta quepa en el teléfono */
+.study-prompt--definition { font: var(--text-title-3); letter-spacing: 0; }
+.cc-flash-correct { min-width: 0; }
+.cc-flash-correct.is-long { font-size: 22px; line-height: 28px; }
+.study-region { min-width: 0; }
+
+/* Tu respuesta: un renglón callado (Michael, 27/12: escribir es opcional y la caja grande distraía) */
+.study-answer {
+  width: 100%;
+  padding: var(--space-2) 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 17px; /* 16 px o más: iOS no hace zoom al enfocar */
+  line-height: 24px;
+}
+.study-answer::placeholder { color: var(--ink-subtle); }
+.aidict-page .study-answer:focus { outline: 0; border-bottom-color: var(--ink-muted); }
+
+/* Escuchar */
+.study-speak { flex: none; color: var(--ink-muted); }
+.study-speak[hidden] { display: none; }
+.cc-flash-correct-row .study-speak { margin: -4px -10px 0 0; }
+.study-speak--inline { padding: 0 var(--space-1); border: 0; background: none; cursor: pointer; vertical-align: -3px; }
+.study-speak--inline .cc-icon { width: 18px; height: 18px; }
+
+/* tu nota sobre la entrada: tu voz, no la del diccionario */
+.study-note { margin: 0; padding-left: var(--space-3); border-left: 3px solid var(--butter); font-family: var(--font-serif); font-size: 17px; line-height: 24px; white-space: pre-line; }
+.cc-flash-note .cc-icon { flex: none; width: 18px; height: 18px; }
+
+/* Ver más: se abre en el mismo dorso */
+.study-more > summary { list-style: none; }
+.study-more > summary::-webkit-details-marker { display: none; }
+.study-more > summary .cc-icon { width: 18px; height: 18px; transition: transform .2s ease; }
+.study-more[open] > summary .cc-icon { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .study-more > summary .cc-icon { transition: none; } }
+
+/* Calificar (Rating) */
+.cc-rate-btn { font-family: inherit; } /* un <button> no hereda la fuente: sin esto no sale en Figtree */
+.cc-rate-icon .cc-icon { display: block; width: 24px; height: 24px; }
+.cc-rate-btn:disabled .cc-rate-interval,
+.cc-rate-btn:not(:disabled) .cc-rate-reason { display: none; }
+/* "facilement" (Réussi facilement) manda en el celular: medido de 320 a 700 px en en, es y fr */
+@media (max-width: 480px) { .cc-rate-btn { padding-inline: 3px; } }
+@media (max-width: 385px) { .cc-rate-label { font-size: 14px; } }
+@media (max-width: 362px) { .cc-rate-label { font-size: 13px; line-height: 16px; } }
+@media (max-width: 335px) { .cc-rate { gap: 4px; } .cc-rate-label { font-size: 12px; } }

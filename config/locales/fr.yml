@@ -264,9 +264,12 @@ fr:
         one: "%{count} carte révisée."
         other: "%{count} cartes révisées."
       back_to_list: "← Retour à ma liste"
-      title: Étudier
+      title: Réviser
       edit_card: Modifier la carte
-      answer_placeholder: Écris ta réponse…
+      answer_placeholder: "Écris-la si tu veux"
+      your_answer: "Ta réponse"
+      answer: "Réponse"
+      you_wrote: "Tu as écrit"
       show_answer: Voir la réponse
       more: Voir plus
       hint: "Indice"

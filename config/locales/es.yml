@@ -265,9 +265,12 @@ es:
         one: "%{count} carta repasada."
         other: "%{count} cartas repasadas."
       back_to_list: "← Volver a mi lista"
-      title: Estudiar
+      title: Repasar
       edit_card: Editar carta
-      answer_placeholder: Escribe tu respuesta…
+      answer_placeholder: "Escríbela si quieres"
+      your_answer: "Tu respuesta"
+      answer: "Respuesta"
+      you_wrote: "Escribiste"
       show_answer: Ver respuesta
       more: Ver más
       hint: "Pista"

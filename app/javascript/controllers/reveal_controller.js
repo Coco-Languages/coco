@@ -1,17 +1,21 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Ver respuesta: muestra el dorso y, al lado, lo que escribiste (si escribiste algo).
+// Ver respuesta: voltea la carta, pone en el dorso lo que escribiste (si escribiste algo) y saca las
+// notas debajo. La cara escondida queda `inert`: sin foco (se va el teclado del teléfono) ni lector.
 export default class extends Controller {
-  static targets = ["question", "answer", "answerSide", "yours"]
+  static targets = ["card", "front", "back", "answer", "yours", "typed", "grades"]
 
   show(event) {
     event.preventDefault()
     const typed = this.answerTarget.value.trim()
     if (typed) {
-      this.yoursTarget.textContent = typed
+      this.typedTarget.textContent = typed
       this.yoursTarget.hidden = false
     }
-    this.questionTarget.hidden = true
-    this.answerSideTarget.hidden = false
+    this.frontTarget.inert = true
+    this.backTarget.inert = false
+    this.cardTarget.classList.add("is-flipped")
+    this.gradesTarget.hidden = false
+    this.backTarget.focus({ preventScroll: true }) // el lector de pantalla sigue en la respuesta
   }
 }
