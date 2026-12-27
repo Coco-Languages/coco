@@ -27,7 +27,9 @@ class CardReview
   # Sube este número cada vez que cambie SYSTEM_PROMPT u OUTPUT_SCHEMA: cada carta guarda con qué
   # versión la revisaron (extra["review"]["prompt_version"]), para comparar meses después.
   # 2 (2026-12-16): una carta al revés (idioma meta al frente) es válida, nunca se voltea (Michael).
-  PROMPT_VERSION = 2
+  # 3 (2026-12-27; sin medir todavía): que pruebe una sola cosa (faltaba de los criterios del 13/11), y cuándo
+  # un aviso de uso basta para sugerir (antes pedía añadirlo a la nota y a la vez copiar la carta igual).
+  PROMPT_VERSION = 3
 
   SYSTEM_PROMPT = <<~PROMPT.freeze
     You review a flashcard that a language learner wrote themselves. The card has:
@@ -46,10 +48,15 @@ class CardReview
     3. Neither the front nor the hint gives away the back (for example, the hint is the answer, or
        the front already contains it). Which side holds which language is the learner's choice,
        never a reason to flag the card.
-    4. The front has only one good answer. If several answers would be right and the learner
+    4. The card tests one thing. If it is a long sentence or joins two separate ideas, suggest only
+       the part that carries what the learner is studying. A normal short sentence is fine as it is.
+    5. The front has only one good answer. If several answers would be right and the learner
        clearly means one, add a short clarifier in parentheses to the front.
-    5. Usage warnings (vulgar, slang, regional, old-fashioned) are not errors: don't change the
-       card for them; add one short line about it to the note.
+    6. Usage warnings (vulgar, slang, regional, old-fashioned) never change the front or the back.
+       If you are already suggesting a change, add the warning to the note in one short line. If
+       nothing else fails, ok is true, with one exception: the target-language side is vulgar or
+       offensive and the card doesn't say so. Then ok is false, the only change is that line in
+       the note, and the reason is the warning.
 
     Golden rule: only flag a problem if one of these checks fails. When in doubt, the card is fine.
     Never comment on style, capitalization or punctuation. Change the minimum and keep the
