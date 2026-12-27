@@ -142,7 +142,9 @@
                           class: "cc-rate-btn is-#{tone}", data: { quality: quality } do %>
               <span class="cc-rate-icon"><%= icon(glyph) %></span>
               <span class="cc-rate-label"><%= t(quality, scope: "study.grades") %></span>
-              <span class="cc-rate-when"><%= interval %></span>
+              <span class="cc-rate-when cc-rate-interval"><%= interval %></span>
+              <%# apagado por una pista (hints_controller): el motivo en vez del intervalo; lo cambia el CSS %>
+              <span class="cc-rate-when cc-rate-reason"><%= t(".not_with_hint") %></span>
             <% end %>
           <% end %>
         </div>

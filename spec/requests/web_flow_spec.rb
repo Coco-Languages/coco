@@ -140,6 +140,8 @@ RSpec.describe "App web", type: :request do
     rating = Nokogiri::HTML(response.body).css(".cc-rate .cc-rate-btn")
     expect(rating.map { |b| b["class"][/is-\w+/] }).to eq(%w[is-again is-hard is-good is-easy])
     expect(rating.map { |b| b["data-quality"] }).to eq(%w[wrong hard good easy])
+    # apagado por una pista, el motivo sale en lugar del intervalo (Rating de Paco)
+    expect(rating.map { |b| b.at_css(".cc-rate-reason").text }).to all(eq("Not with a hint"))
     expect(response.body).to include(%(data-speak-text-value="Llevo dos horas esperando.")) # 🔊 en la oración de captura de la carta
 
     patch "/estudiar/#{card.id}", params: { quality: "good" }

@@ -1126,7 +1126,10 @@
 
 /* Calificar: el Rating de Paco (02-cc-components.css, 21/12): una fila de cuatro. */
 .aidict-grades { margin-top: 22px; }
+.cc-rate-btn { font-family: inherit; } /* un <button> no hereda la fuente: sin esto no sale en Figtree */
 .cc-rate-icon .cc-icon { display: block; width: 24px; height: 24px; }
+.cc-rate-btn:disabled .cc-rate-interval,
+.cc-rate-btn:not(:disabled) .cc-rate-reason { display: none; }
 
 .aidict-done {
   background: var(--surface-1);
@@ -1189,11 +1192,19 @@
   }
 }
 
-/* pantallas muy angostas (iPhone SE): que "Réussi facilement" quepa sin salirse */
-@media (max-width: 360px) {
+/* En el celular, "facilement" (Réussi facilement) no cabe a 15px en un cuarto de la carta: la fila
+   se acerca al borde de la carta y la etiqueta baja un poco. Medido de 320 a 560 px en en, es y fr. */
+@media (max-width: 560px) {
+  .aidict-grades { margin-inline: -16px; }
   .cc-rate { gap: 4px; }
   .cc-rate-btn { padding-inline: 3px; }
-  .cc-rate-label { font-size: 13px; line-height: 16px; overflow-wrap: anywhere; hyphens: auto; }
+  .cc-rate-label { font-size: 14px; }
+}
+@media (max-width: 385px) {
+  .cc-rate-label { font-size: 13px; line-height: 16px; }
+}
+@media (max-width: 350px) {
+  .cc-rate-label { font-size: 12px; }
 }
 
 /* confirmación efímera tras añadir una carta al mazo */

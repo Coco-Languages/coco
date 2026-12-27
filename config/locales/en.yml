@@ -272,6 +272,7 @@ en:
       more: See more
       hint: "Hint"
       hint_more: "Another hint"
+      not_with_hint: "Not with a hint"
       hint_notice_meaning: "With a hint, it wasn't easy."
       hint_notice_sentence: "The sentence gave the word away: only “Forgot” or “Barely got it”."
     finished:

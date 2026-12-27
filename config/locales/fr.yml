@@ -271,6 +271,7 @@ fr:
       more: Voir plus
       hint: "Indice"
       hint_more: "Un autre indice"
+      not_with_hint: "Pas avec un indice"
       hint_notice_meaning: "Avec un indice, ce n'était pas facile."
       hint_notice_sentence: "La phrase t’a donné le mot : seulement « Oublié » ou « Réussi de justesse »."
     finished:
