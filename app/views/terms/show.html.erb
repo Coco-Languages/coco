@@ -55,15 +55,6 @@
       <p class="aidict-notice"><%= t("dictionary.sense.only_sense") %></p>
     <% end %>
 
-    <% if @sense&.dig("rejectable") %>
-      <%# la respuesta que se ve, y si venías de buscar, de qué contenido (vacío = de ninguno) y de qué
-          oración, para que "atrás" siga volviendo ahí %>
-      <%= button_to t("dictionary.sense.other_sense"), other_sense_term_path(@term), method: :patch, class: "aidict-btn-other-sense",
-                    params: { respuesta: @response_record&.id, contenido: (@search_content&.id.to_s if params[:buscado]),
-                              frase: (params[:frase].presence if @search_content) }.compact,
-                    form: { data: { turbo_submits_with: t("dictionary.sense.searching_other_sense") } } %>
-    <% end %>
-
     <%# "¿Cómo digo?": lo que se aprende son las opciones (cada fila tiene su "+ Carta",
         dictionary/_result). Aquí no hay "al mazo": tomaba solo la primera. Las entradas viejas que ya
         estaban en la lista conservan sus botones. %>
@@ -100,6 +91,18 @@
       <%= render "dictionary/sense", sense: @sense, term: @term %>
     </div>
 
-    <%= render "reports/form", term_id: @term.id, response_id: @response_record&.id %>
+    <%# Al pie, lo de "esto no está bien": "Algo raro" y, si se reusó una acepción guardada, "¿No es este
+        sentido?" (Michael, 27/12/2026: arriba estorbaba antes de los botones) %>
+    <div class="aidict-foot">
+      <%= render "reports/form", term_id: @term.id, response_id: @response_record&.id %>
+      <% if @sense&.dig("rejectable") %>
+        <%# la respuesta que se ve, y si venías de buscar, de qué contenido (vacío = de ninguno) y de qué
+            oración, para que "atrás" siga volviendo ahí %>
+        <%= button_to t("dictionary.sense.other_sense"), other_sense_term_path(@term), method: :patch, class: "aidict-btn-other-sense",
+                      params: { respuesta: @response_record&.id, contenido: (@search_content&.id.to_s if params[:buscado]),
+                                frase: (params[:frase].presence if @search_content) }.compact,
+                      form: { data: { turbo_submits_with: t("dictionary.sense.searching_other_sense") } } %>
+      <% end %>
+    </div>
   </div>
 </div>
