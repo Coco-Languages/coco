@@ -34,8 +34,10 @@
         </div>
       <% end %>
       <%# lo que agrega ESTA oración: solo en la búsqueda que la trajo %>
-      <% if target["contextual_meaning"].present? || native["contextual_meaning"].present? %>
-        <div class="aidict-contextual">
+      <%# si la IA la escribió en un solo idioma, el título se esconde junto con ella en la vista del otro %>
+      <% in_target = target["contextual_meaning"].present?; in_native = native["contextual_meaning"].present? %>
+      <% if in_target || in_native %>
+        <div class="<%= class_names("aidict-contextual", "lv-target": !in_native, "lv-native": !in_target) %>">
           <span class="aidict-label"><%= t(".in_context") %></span>
           <%= render "dictionary/bilingual", target: target["contextual_meaning"], native: native["contextual_meaning"] %>
         </div>
