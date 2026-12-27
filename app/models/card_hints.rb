@@ -1,7 +1,7 @@
-# Las pistas de una carta al estudiar (escalera v6, coco-hq/docs/cartas-temas-abiertos.md › 1).
+# Las pistas de una carta al estudiar (coco-hq/docs/pistas.md).
 # Primero las de significado, después oraciones con la palabra tapada; una por toque:
 #
-#   Definición: significado completo → la palabra en tu idioma → oraciones tapadas
+#   Definición: la palabra en tu idioma → oraciones tapadas (el frente ya es el significado completo)
 #   Traducción: seña corta → significado completo → oraciones tapadas
 #   Frase:      la palabra en tu idioma → su seña corta → oraciones tapadas (sin la del dorso)
 #
@@ -20,6 +20,13 @@ class CardHints
 
   def self.for(card)
     new(card).hints
+  end
+
+  # El frente de una carta Definición: el significado completo con la palabra tapada; si la respuesta no lo
+  # trae, la seña corta. nil si no hay ninguno.
+  def self.definition_front(card)
+    hints = new(card)
+    hints.blank_definition(hints.full_meaning.presence || hints.sign).presence
   end
 
   # Las notas que quedan después de ver pistas de estos tipos.
@@ -52,12 +59,24 @@ class CardHints
     return [] unless DictionaryAnswer.new(@data).target?
 
     steps = case @card.card_type
-            when "definition" then [ meaning, translation ]
+            when "definition" then [ (meaning if same?(sign, @card.front)), translation ] # frente viejo, con la seña: el significado aún ayuda
             when "term_translation" then [ short, meaning ]
             when "phrase_translation" then [ translation, short ]
             else []
             end
     steps.compact.reject { |hint| hint["text"].blank? || same?(hint["text"], @card.front) } + sentences
+  end
+
+  # La seña corta y el significado completo, sin tapar
+  def sign = @data.to_h.dig("short_gloss", "disambiguator")
+  def full_meaning = @data.to_h.dig("meaning", "target_language_version", "primary_meaning")
+
+  # La definición tapa el lema y solo las formas que no son también otra palabra ("para" de parar
+  # y preposición): tapar esas daría un hueco engañoso. Si no aparece, va tal cual.
+  def blank_definition(text)
+    return text if text.blank?
+
+    blank(text, definition_forms, clitics: false) || text
   end
 
   private
@@ -89,11 +108,11 @@ class CardHints
   def short
     return if DictionaryAnswer.new(@data).sentence?
 
-    { "kind" => "short", "text" => blank_definition(@data.dig("short_gloss", "disambiguator")) }
+    { "kind" => "short", "text" => blank_definition(sign) }
   end
 
   def meaning
-    { "kind" => "meaning", "text" => blank_definition(@data.dig("meaning", "target_language_version", "primary_meaning")) }
+    { "kind" => "meaning", "text" => blank_definition(full_meaning) }
   end
 
   def translation
@@ -123,14 +142,6 @@ class CardHints
 
     @term.sense.sense_examples.where.not(user_id: @card.user_id).where.not(context_url: nil).where.not(sentence: nil)
          .order(:created_at).limit(20).pluck(:sentence)
-  end
-
-  # La definición tapa el lema y solo las formas que no son también otra palabra ("para" de parar
-  # y preposición): tapar esas daría un hueco engañoso. Si no aparece, va tal cual.
-  def blank_definition(text)
-    return text if text.blank?
-
-    blank(text, definition_forms, clitics: false) || text
   end
 
   # La oración es de esta acepción: se tapan todas las formas, también con pronombres pegados

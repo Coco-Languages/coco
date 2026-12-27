@@ -71,7 +71,7 @@ RSpec.describe "La búsqueda exacta", type: :request do
       expect(CapturedTerm.sole.ai_responses.size).to eq(2)
 
       card = add_card(bank)
-      expect(CardHints.for(card).map { |hint| hint["text"] }.first(2)).to eq([ "empresa de dinero", "bank" ])
+      expect(CardHints.for(card).map { |hint| hint["text"] }.first).to eq("bank")
       get "/api/v1/flashcards/#{card.id}/source", headers: headers
       expect(json["response"]["short_gloss"]["translation"]).to eq("bank")
     end
@@ -99,7 +99,7 @@ RSpec.describe "La búsqueda exacta", type: :request do
 
       search(sentence: "Me senté en el banco.")
       sensed = michael.active_language.flashcards.create!(captured_term: CapturedTerm.last, card_type: :definition, front: "f", back: "banco")
-      expect(CardHints.for(sensed).map { |hint| hint["text"] }.first(2)).to eq([ "asiento largo", "bench" ])
+      expect(CardHints.for(sensed).map { |hint| hint["text"] }.first).to eq("bench")
     end
   end
 

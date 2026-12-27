@@ -28,7 +28,13 @@ RSpec.describe CardHints do
   def kinds(card) = described_class.for(card).map { |hint| hint["kind"] }
   def texts(card) = described_class.for(card).map { |hint| hint["text"] }
 
-  it "Definición: significado completo, la palabra en tu idioma y oraciones tapadas" do
+  it "Definición: la palabra en tu idioma y oraciones tapadas, sin repetir el significado aunque hayas editado el frente" do
+    [ "Mover algo de un lugar a otro.", "Mover algo de un lugar a otro (con las manos)." ].each do |front|
+      expect(kinds(card_for(:definition, front: front))).to eq(%w[translation sentence sentence])
+    end
+  end
+
+  it "una Definición vieja, con la seña al frente, todavía da el significado completo primero" do
     card = card_for(:definition)
     expect(kinds(card)).to eq(%w[meaning translation sentence sentence])
     expect(texts(card)).to eq([ "Mover algo de un lugar a otro.", "carry, take", "Siempre ___ paraguas.", "___ a casa." ])
@@ -118,7 +124,8 @@ RSpec.describe CardHints do
       Flashcard.create!(user: user, language: fr, captured_term: entry, ai_response: search, card_type: :definition, front: "f", back: lemma)
     end
     today = card.("aujourd'hui", "Aujourd'hui veut dire ce jour.", [ "Il fait beau aujourd’hui.", "Aujourd'hui-même ? Non." ])
-    expect(texts(today)).to eq([ "___ veut dire ce jour.", "carry, take", "Il fait beau ___." ])
+    expect(described_class.definition_front(today)).to eq("___ veut dire ce jour.")
+    expect(texts(today)).to eq([ "carry, take", "Il fait beau ___." ])
     # "l'eau": si la palabra entera no es forma, cuenta cada parte
     water = card.("eau", "Liquide.", [ "Je bois de l'eau.", "L’eau est froide." ])
     expect(texts(water).last(2)).to eq([ "Je bois de l'___.", "L’___ est froide." ])

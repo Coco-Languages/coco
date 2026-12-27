@@ -78,16 +78,18 @@ class SenseCorrection
     raise Refused, "la acepción #{sense.id} cambió después de la revisión #{revision.id}: deshaz primero la última" unless same
 
     recorded = revision.cards.index_by { |card| card["id"] }
-    later = dependents(sense, now, revision.before) { |card| card.created_at > revision.created_at }
     back = Flashcard.where(id: recorded.keys).filter_map do |card|
       change = recorded[card.id]
       { "id" => card.id, "before" => change["after"], "after" => change["before"] } if [ card.front, card.back ] == change["after"]
     end
+    # las de después, y las que corrigió pero ya llevan otro frente generado (FullDefinitionFronts)
+    pending = recorded.keys - back.map { |card| card["id"] }
+    later = dependents(sense, now, revision.before) { |card| card.created_at > revision.created_at || pending.include?(card.id) }
     encounters = corrected_by(revision).order(:id).filter_map do |response|
       encounter_change(response, response.corrections.reject { |correction| correction["revision_id"] == revision.id })
     end
     { "before" => now, "after" => revision.before, "cards" => back + later["cards"], "entries" => later["entries"],
-      "edited" => (recorded.keys - back.map { |card| card["id"] }) + later["edited"], "encounters" => encounters, "copies" => [] }
+      "edited" => (pending - later["cards"].map { |card| card["id"] }) | later["edited"], "encounters" => encounters, "copies" => [] }
   end
 
   # Las búsquedas que llevan esa corrección: las que se corrigieron y las que las reciclaron después.
@@ -134,10 +136,10 @@ class SenseCorrection
         next if block_given? && !yield(card)
 
         text = [ card.front, card.back ]
-        next edited << card.id if old.none? { |part| texts(card.card_type, *part, term.term).include?(text) }
+        next edited << card.id if old.none? { |part| texts(card, *part).include?(text) }
 
         # la carta de frase enseña ESA oración: si ya no está en el texto nuevo, se queda como está
-        fresh = texts(card.card_type, *new, term.term).find { |_, back| back == card.back }
+        fresh = texts(card, *new).find { |_, back| back == card.back }
         cards << { "id" => card.id, "before" => text, "after" => fresh } if fresh && fresh.first.present? && fresh != text
       end
     end
@@ -166,10 +168,14 @@ class SenseCorrection
     CaptureSearch.rendered_gloss("short_gloss" => { "disambiguator" => data.dig("short_gloss", "disambiguator"), "translation" => native["gloss_translation"] })
   end
 
-  # Los [frente, dorso] que ese texto da para un tipo de carta (los mismos que FlashcardCandidates)
-  def self.texts(card_type, data, native, term)
-    case card_type
-    when "definition" then [ [ data.dig("short_gloss", "disambiguator"), term ] ]
+  # Los [frente, dorso] que ese texto da para esa carta (los mismos que FlashcardCandidates). Una Definición
+  # de antes del 27/12/2026 puede llevar la seña corta al frente: se reconoce, y queda con el significado.
+  def self.texts(card, data, native)
+    term = card.captured_term.term
+    case card.card_type
+    when "definition"
+      full = CardHints.new(card).blank_definition(data.dig("meaning", "target_language_version", "primary_meaning"))
+      [ full, data.dig("short_gloss", "disambiguator") ].compact_blank.map { |front| [ front, term ] }
     when "term_translation" then [ [ native["gloss_translation"], term ] ]
     else
       sentences = Array(data.dig("meaning", "target_language_version", "example_sentences")).map { |example| example["sentence"] }
