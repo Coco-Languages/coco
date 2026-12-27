@@ -295,6 +295,9 @@ fr:
       one: "%{count} an"
       other: "%{count} ans"
   dictionary:
+    friend_language: "Changer la langue de ton ami"
+    share: "Partager"
+    back_to_word: "← Retour au mot"
     here: Ici
     speak:
       listen: Écouter

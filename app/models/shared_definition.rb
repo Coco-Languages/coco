@@ -1,10 +1,11 @@
-# Una definición compartida con un link público, /d/:token: la consultaste para un amigo, sin
-# que quedara en tu recorrido (DictionaryLookup, no CaptureSearch). Es una copia congelada de lo
+# Una definición compartida con un link público, /d/:token. Sale de /compartir (la consultaste para un
+# amigo, sin que quedara en tu recorrido: DictionaryLookup, no CaptureSearch) o del ícono de compartir
+# de una entrada tuya (from_entry!). Es una copia congelada de lo
 # que viste: las acepciones se fusionan y las entradas se editan, pero un link ya mandado por
 # WhatsApp no debe cambiar. El link no invita a Coco: la invitación es aparte (Invitation, ?i=).
 class SharedDefinition < ApplicationRecord
   belongs_to :user
-  # reservado para compartir desde una entrada tuya (BACKLOG); consultar para un amigo no crea entrada
+  # la entrada tuya de donde salió; nil si la consultaste para un amigo (no crea entrada)
   belongs_to :captured_term, optional: true
   belongs_to :ai_response, optional: true # la consulta que la produjo: modelo, prompt, de dónde salió
   belongs_to :sense, optional: true # la de ese momento, aunque luego se fusione
@@ -17,8 +18,17 @@ class SharedDefinition < ApplicationRecord
   has_secure_token :token
   validates :word, presence: true
 
+  # La definición de una entrada tuya tal como la ves hoy, con la oración de esa búsqueda y en tu par de
+  # idiomas (Michael, 2026-12-27).
+  def self.from_entry!(term:, response:)
+    answer = DictionaryLookup::Answer.new(data: response.answer, sense: term.sense, response: response, own: true, new_sense: nil)
+    snapshot!(user: term.user, answer: answer, word: response.meta["searched_term"].presence || term.term,
+              context: response.meta["context_sentence"], language: term.language,
+              native_language: response.native_language || term.user.native_language, captured_term: term)
+  end
+
   # answer: DictionaryLookup::Answer. Compartir dos veces lo mismo da el mismo link.
-  def self.snapshot!(user:, answer:, word:, context:, language:, native_language:)
+  def self.snapshot!(user:, answer:, word:, context:, language:, native_language:, captured_term: nil)
     same = { user: user, word: word, context: context.presence, language: language, native_language: native_language }
     existing = where(same).order(:id).last
     # el mismo texto, o la misma consulta (un re-clic) aunque el JSON venga rearmado de la acepción. Si la
@@ -26,7 +36,7 @@ class SharedDefinition < ApplicationRecord
     return existing if existing && (existing.response_json == answer.data ||
                                     (existing.ai_response_id == answer.response.id && same_definition?(existing.response_json, answer.data)))
 
-    create!(same.merge(ai_response: answer.response, sense: answer.sense, response_json: answer.data,
+    create!(same.merge(captured_term: captured_term, ai_response: answer.response, sense: answer.sense, response_json: answer.data,
                        summary: summary_for(answer.data, word)))
   end
 

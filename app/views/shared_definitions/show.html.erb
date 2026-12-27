@@ -20,8 +20,17 @@
         decide si la manda. Lo suyo sale en SU idioma, no en el del amigo. %>
     <% I18n.with_locale(@sharer_locale) do %>
       <div class="aidict-share-top">
-        <%= link_to t(".edit_search"), new_share_path(word: @shared.word, context: @shared.context, language: @shared.language.code, native: @shared.native_language.code), class: "aidict-btn-back" %>
+        <% edit_path = new_share_path(word: @shared.word, context: @shared.context, language: @shared.language.code, native: @shared.native_language.code) %>
+        <% if @shared.captured_term %>
+          <%# desde una entrada tuya: volver a ella (la app en el iPhone no tiene botón Atrás) %>
+          <%= link_to t("dictionary.back_to_word"), term_path(@shared.captured_term), class: "aidict-btn-back" %>
+        <% else %>
+          <%= link_to t(".edit_search"), edit_path, class: "aidict-btn-back" %>
+        <% end %>
         <p class="aidict-notice"><%= t(".preview_note", language: I18n.locale == :en ? @shared.native_language.display_name : @shared.native_language.display_name.downcase) %><%= " #{t(".not_sent")}" if params[:nuevo] %></p>
+        <% if @shared.captured_term %>
+          <p><%= link_to t("dictionary.friend_language"), edit_path, class: "aidict-btn-link" %></p>
+        <% end %>
       </div>
     <% end %>
   <% elsif @shared.sharer_first_name.present? %>

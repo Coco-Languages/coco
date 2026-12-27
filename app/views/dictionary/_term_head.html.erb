@@ -29,6 +29,12 @@
     <%# en "¿cómo digo?" las advertencias van en cada opción (dictionary/_result): eran las de la primera %>
     <%= render "dictionary/usage_tags", summary: summary, understood: understood, understood_value: (response || {})["understood_by"] || summary["understood_by"] unless detected == "native_language" %>
   </div>
+  <%# compartir esta definición (terms#share), arriba a la derecha. Sin prefetch: abrirlo crea el link.
+      Espejo: coco-share en coco-extension/render.js %>
+  <% if local_assigns[:share_url] %>
+    <%= link_to icon("share"), share_url, class: "aidict-share-icon", data: { turbo_prefetch: false },
+                "aria-label": t("dictionary.share"), title: t("dictionary.share") %>
+  <% end %>
 </div>
 <%# en "¿cómo digo?" cada opción lleva su banda (dictionary/_result): una sola aquí sería la de la
     primera opción, como si fuera la de todas %>

@@ -21,6 +21,7 @@ Rails.application.routes.draw do
       patch :discard, path: "descartar"
       patch :other_sense, path: "otro-sentido"
       patch :note, path: "nota"
+      get :share, path: "compartir" # el ícono de la definición (y el del popover): a la vista previa /d/:token
     end
     resource :card, path: "carta", only: %i[new create], path_names: { new: "" }
   end

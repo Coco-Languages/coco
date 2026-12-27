@@ -39,6 +39,17 @@ class TermsController < ApplicationController
     @card_params.compact!
   end
 
+  # GET /terminos/:id/compartir (?respuesta=): congela esta definición en un link (SharedDefinition) y abre su
+  # vista previa, donde se ve la oración antes de mandarla. Es GET porque la extensión solo abre una pestaña
+  # (y si no hay sesión en la web, entrar vuelve aquí); repetirlo da el mismo link.
+  def share
+    response_record = @term.search_response(params[:respuesta])
+    return redirect_to term_path(@term) if response_record.nil?
+
+    shared = SharedDefinition.from_entry!(term: @term, response: response_record)
+    redirect_to shared_definition_path(shared.token, nuevo: 1)
+  end
+
   # PATCH /terminos/:id/lista: la captura completa pasa a la lista, sin más decisiones.
   def add_to_list
     @term.add_to_list!

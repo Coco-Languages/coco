@@ -296,6 +296,9 @@ en:
       one: "%{count} year"
       other: "%{count} years"
   dictionary:
+    friend_language: "Change your friend’s language"
+    share: "Share"
+    back_to_word: "← Back to the word"
     here: Here
     speak:
       listen: Listen

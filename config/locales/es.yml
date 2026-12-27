@@ -296,6 +296,9 @@ es:
       one: "%{count} año"
       other: "%{count} años"
   dictionary:
+    friend_language: "Cambiar el idioma de tu amigo"
+    share: "Compartir"
+    back_to_word: "← Volver a la palabra"
     here: Aquí
     speak:
       listen: Escuchar
