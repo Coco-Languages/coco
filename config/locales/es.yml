@@ -296,6 +296,9 @@ es:
       one: "%{count} año"
       other: "%{count} años"
   dictionary:
+    friend_language: "Cambiar el idioma de tu amigo"
+    share: "Compartir"
+    back_to_word: "← Volver a la palabra"
     here: Aquí
     speak:
       listen: Escuchar
@@ -536,6 +539,8 @@ es:
       submit: "Ver definición →"
       back: "← Inicio"
     show:
+      tap_again: "El link está listo: toca Compartir otra vez."
+      share_failed: "No se pudo crear el link. Intenta de nuevo."
       sentence: "En:"
       copied: "Link copiado"
       edit_search: "← Editar búsqueda"

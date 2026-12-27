@@ -295,6 +295,9 @@ fr:
       one: "%{count} an"
       other: "%{count} ans"
   dictionary:
+    friend_language: "Changer la langue de ton ami"
+    share: "Partager"
+    back_to_word: "← Retour au mot"
     here: Ici
     speak:
       listen: Écouter
@@ -534,6 +537,8 @@ fr:
       submit: "Voir la définition →"
       back: "← Accueil"
     show:
+      tap_again: "Le lien est prêt : touche Partager encore une fois."
+      share_failed: "Impossible de créer le lien. Réessaie."
       sentence: "Dans :"
       copied: "Lien copié"
       edit_search: "← Modifier la recherche"

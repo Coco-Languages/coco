@@ -99,7 +99,7 @@ New detail goes in the area's doc; only a rule that someone could break without 
 - **Reach a content only through the person's library** (`current_user.contents`, `library_content`). Drafts and corrections are private to their `user_contents` row. Never merge identical texts across users.
 - **The sentence never travels in the URL;** `word`, `context` and `body` are filtered from logs. The whole `SEARCH_TRAIL` travels with links and forms between search, term and card.
 - **A new kind of learning activity** goes in `DailyActivity#activity_sources`. The map shows no numbers yet, on purpose.
-- **Sharing** is an experiment behind the home menu: no buttons elsewhere (Michael). A shared definition is frozen, and its link is never an invitation (`Invitation` has its own token).
+- **Sharing** starts from the home menu or the share icon on a definition. Opening a preview never writes: only a POST creates the public link (it carries the learner's sentence). A shared definition is frozen, and its link is never an invitation (`Invitation` has its own token).
 
 ### Quality and production
 
