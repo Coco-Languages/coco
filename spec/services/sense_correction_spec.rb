@@ -13,10 +13,10 @@ RSpec.describe SenseCorrection do
                       params: { word_or_phrase: "impoluto", context_sentence: sentence }).call
   end
 
-  def new_text(sign: "sin ninguna mancha", example: "Oración nueva.")
+  def new_text(sign: "sin ninguna mancha", example: "Oración nueva.", meaning: "Del todo limpio.")
     data = sense.data.deep_dup
     data["short_gloss"]["disambiguator"] = sign
-    data["meaning"]["target_language_version"]["primary_meaning"] = "Del todo limpio."
+    data["meaning"]["target_language_version"]["primary_meaning"] = meaning
     data["meaning"]["target_language_version"]["example_sentences"] = [ { "sentence" => example } ]
     translation = sense.translations.sole.data.merge("gloss_translation" => "spotless", "primary_meaning" => "Perfectly clean.", "example_translations" => [ "New sentence." ])
     { data: data, translations: { native.id => translation } }
@@ -43,7 +43,7 @@ RSpec.describe SenseCorrection do
     untouched = -> { [ srs.call, search.response.reload.response_json, term.reload.slice(:context, :note, :state, :listed_at, :form), FlashcardRepetition.count ] }
 
     expect { correction.publish! }.not_to(change { untouched.call })
-    expect(texts(definition, translation)).to eq([ [ "sin ninguna mancha", "impoluto" ], [ "spotless", "impoluto" ] ])
+    expect(texts(definition, translation)).to eq([ [ "Del todo limpio.", "impoluto" ], [ "spotless", "impoluto" ] ])
     expect(term.reload.translation).to eq("(sin ninguna mancha) spotless")
     expect(search.response.reload.answer.dig("meaning", "native_language_version", "primary_meaning")).to eq("Perfectly clean.")
 
@@ -52,6 +52,13 @@ RSpec.describe SenseCorrection do
     expect(revision.after).to eq(described_class.content(sense.reload))
     expect(revision.cards.map { |c| c["id"] }).to contain_exactly(definition.id, translation.id)
     expect { revision.update!(reason: "otro") }.to raise_error(ActiveRecord::ReadOnlyRecord)
+  end
+
+  it "una Definición vieja, con la seña al frente, queda con el significado nuevo; la palabra va tapada" do
+    old = card("definition")
+    old.update!(front: sense.data.dig("short_gloss", "disambiguator"))
+    correction(**new_text(meaning: "Impoluto es del todo limpio.")).publish!
+    expect(texts(old)).to eq([ [ "___ es del todo limpio.", "impoluto" ] ])
   end
 
   it "no toca una carta editada (ninguno de sus lados), ni una de frase cuya oración ya no está" do
@@ -80,7 +87,7 @@ RSpec.describe SenseCorrection do
 
     it "nunca pisa lo que alguien editó después de la corrección, ni una carta que ya había editado antes" do
       after, coincidence = card("definition"), card("definition")
-      coincidence.update!(front: "sin ninguna mancha") # su edición dice, por casualidad, lo mismo que la corrección
+      coincidence.update!(front: "Del todo limpio.") # su edición dice, por casualidad, lo mismo que la corrección
       revision = correction.publish!
       after.update!(front: "mi propia seña")
       expect(described_class.plan_undo(revision)["edited"]).to include(after.id)
@@ -88,11 +95,24 @@ RSpec.describe SenseCorrection do
     end
 
     it "corrige también una carta que se hizo con el texto corregido" do
-      old_sign = sense.data.dig("short_gloss", "disambiguator")
+      old_meaning = sense.data.dig("meaning", "target_language_version", "primary_meaning")
       revision = correction.publish!
       later = travel_to(1.minute.from_now) { card("definition") }
       described_class.undo!(revision, reason: "x")
-      expect(texts(later)).to eq([ [ old_sign, "impoluto" ] ])
+      expect(texts(later)).to eq([ [ old_meaning, "impoluto" ] ])
+    end
+
+    it "también vuelve una carta corregida con la seña al frente que después pasó al significado completo" do
+      old_meaning = sense.data.dig("meaning", "target_language_version", "primary_meaning")
+      definition = card("definition")
+      revision = correction.publish!
+      # como quedó una corrección de antes del 27/12/2026: la seña al frente
+      sign = sense.reload.data.dig("short_gloss", "disambiguator")
+      SenseRevision.where(id: revision.id).update_all(cards: [ { "id" => definition.id, "before" => [ "seña vieja", "impoluto" ], "after" => [ sign, "impoluto" ] } ])
+      plan = described_class.plan_undo(revision.reload)
+      expect(plan["edited"]).to be_empty
+      described_class.undo!(revision, reason: "x")
+      expect(texts(definition)).to eq([ [ old_meaning, "impoluto" ] ])
     end
 
     it "se niega si hay una corrección posterior" do

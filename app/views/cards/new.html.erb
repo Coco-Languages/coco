@@ -23,7 +23,7 @@
             <span class="aidict-cardopt-label"><%= t(kind, scope: "cards.types") %></span>
             <span class="aidict-cardopt-card">
               <span class="aidict-cardopt-face">
-                <%= f.text_area :front, value: card[:front], class: "aidict-cardopt-input", rows: 2 %>
+                <%= f.text_area :front, value: card[:front], class: "aidict-cardopt-input", rows: [ 2, card[:front].size / 40 + 1 ].max %>
                 <% if card[:extra]["hint"].present? %><span class="aidict-cardopt-hint"><%= card[:extra]["hint"] %></span><% end %>
               </span>
               <span class="aidict-cardopt-face aidict-cardopt-face--back">

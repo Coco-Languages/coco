@@ -86,7 +86,7 @@
           <% end %>
         </div>
       <% end %>
-      <p class="aidict-card-front"><%= @card.front %></p>
+      <p class="aidict-card-front<%= " aidict-card-front--definition" if @card.type_definition? %>"><%= @card.front %></p>
       <%# la nota de uso de "¿cómo digo?" ya no va a la vista: es la primera pista (CardHints, 2026-11-09) %>
 
       <%# Pistas (CardHints): una por toque. Cada una dice qué notas quedan después de verla. %>
