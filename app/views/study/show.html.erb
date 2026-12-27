@@ -25,10 +25,10 @@
     <% p = @progress %>
     <% fill, seen = Flashcard.bar_widths(p) %>
     <% from_fill, from_seen = flash[:bar_from] || [fill, seen] %>
-    <details class="aidict-progress">
+    <details class="aidict-progress" data-controller="dropdown">
       <summary>
         <span class="aidict-header">
-          <h1 class="aidict-title"><%= t(".title") %></h1>
+          <h1 class="cc-study-title"><%= t(".title") %></h1>
           <span class="aidict-progress-count">
             <% if flash[:card_done] %><span class="aidict-progress-plus" aria-hidden="true">+1</span><% end %>
             <%= p[:done].zero? ? t(".progress_total", count: p[:total]) : t(".progress_done", done: p[:done], total: p[:total]) %>
@@ -55,99 +55,118 @@
 
     <div class="aidict-card-toolbar">
       <%= render "reports/form", card_id: @card.id %>
-      <%= link_to t(".edit_card"), edit_card_path(@card), class: "aidict-btn-link" %>
+      <%= link_to t(".edit_card"), edit_card_path(@card), class: "aidict-btn-link study-edit" %>
     </div>
 
-    <%# Escribes, revelas y TÚ decides: lo tuyo y la respuesta, en neutro, sin rojo ni verde. %>
-    <div class="aidict-card" data-controller="reveal hints" data-hints-more-value="<%= t(".hint_more") %>">
-      <%# Arriba de la carta: la región a la izquierda (dice cuál de las variantes hay que producir,
-          Flashcard#region) y los puntitos a la derecha (aciertos seguidos que pide mientras aprende:
-          solo nuevas u olvidadas hoy). La región subió de debajo del frente al tope (Michael, 2026-12-15). %>
-      <% region = @card.region %>
-      <% if region || @card.steps_total.positive? %>
-        <div class="aidict-card-top">
-          <% if region %>
-            <span class="aidict-card-region"><span class="aidict-chip aidict-chip--usage aidict-chip--region">📍 <%= region %></span></span>
-          <% end %>
-          <% if @card.steps_total.positive? %>
-            <% correct_in_a_row = @card.steps_total - @card.steps_left %>
-            <span class="aidict-pips">
-              <span class="aidict-pips-dots" role="img" aria-label="<%= t(".pips_label", done: correct_in_a_row, total: @card.steps_total) %>">
-                <% @card.steps_total.times do |i| %><i class="<%= "on" if i < correct_in_a_row %>"></i><% end %>
-              </span>
-              <span class="aidict-info" tabindex="0" role="note" data-tip="<%= t(@card.srs_relearning? ? ".pips_info_relearning" : ".pips_info", count: @card.steps_left, total: @card.steps_total) %>">ⓘ</span>
-            </span>
-          <% end %>
-        </div>
-      <% end %>
-      <p class="aidict-card-front<%= " aidict-card-front--definition" if @card.type_definition? %>"><%= @card.front %></p>
-      <%# la nota de uso de "¿cómo digo?" ya no va a la vista: es la primera pista (CardHints, 2026-11-09) %>
+    <%# La carta de Paco (Flashcard, study_card.css): dos caras en el mismo sitio; «Ver respuesta» la voltea y
+        abajo salen las notas. La cara que no se ve va con `inert`: ni foco ni lector de pantalla.
+        Escribes si quieres, revelas y TÚ decides: lo tuyo y la respuesta, en neutro, sin rojo ni verde. %>
+    <div class="cc-flash" data-controller="reveal hints" data-hints-more-value="<%= t(".hint_more") %>">
+      <div class="cc-flash-card" data-reveal-target="card">
+        <div class="cc-flash-inner">
+          <div class="cc-flash-face" data-reveal-target="front">
+            <%# Arriba de la carta: la región a la izquierda (dice cuál de las variantes hay que producir,
+                Flashcard#region) y los puntitos a la derecha (aciertos seguidos que pide mientras aprende:
+                solo nuevas u olvidadas hoy). Aquí iba «Escríbelo en inglés» de Paco: escribir es opcional
+                (Michael, 2026-12-27). %>
+            <% region = @card.region %>
+            <% if region || @card.steps_total.positive? %>
+              <div class="cc-flash-top">
+                <% if region %>
+                  <span class="study-region"><span class="aidict-chip aidict-chip--usage aidict-chip--region">📍 <%= region %></span></span>
+                <% end %>
+                <% if @card.steps_total.positive? %>
+                  <% correct_in_a_row = @card.steps_total - @card.steps_left %>
+                  <span class="aidict-pips">
+                    <span class="aidict-pips-dots" role="img" aria-label="<%= t(".pips_label", done: correct_in_a_row, total: @card.steps_total) %>">
+                      <% @card.steps_total.times do |i| %><i class="<%= "on" if i < correct_in_a_row %>"></i><% end %>
+                    </span>
+                    <span class="aidict-info" tabindex="0" role="note" data-tip="<%= t(@card.srs_relearning? ? ".pips_info_relearning" : ".pips_info", count: @card.steps_left, total: @card.steps_total) %>">ⓘ</span>
+                  </span>
+                <% end %>
+              </div>
+            <% end %>
+            <p class="cc-flash-prompt<%= " study-prompt--definition" if @card.type_definition? %>"><%= @card.front %></p>
 
-      <%# Pistas (CardHints): una por toque. Cada una dice qué notas quedan después de verla. %>
-      <% if @hints.any? %>
-        <ol class="aidict-hints">
-          <% @hints.each_with_index do |hint, i| %>
-            <% allowed = CardHints.qualities_for(@hints.first(i + 1).map { |h| h["kind"] }) %>
-            <li class="aidict-hint" data-hints-target="item" data-qualities="<%= allowed.join(" ") %>"
-                data-notice="<%= t(allowed.include?("good") ? ".hint_notice_meaning" : ".hint_notice_sentence") %>" hidden>
-              <span class="aidict-hint-kind"><%= t(hint["kind"], scope: "study.hints") %></span>
-              <span class="aidict-hint-text"><%= hint["text"] %></span>
-            </li>
-          <% end %>
-        </ol>
-      <% end %>
+            <%# un renglón callado, no una caja: escribir es opcional. Enter voltea, con o sin texto %>
+            <input class="study-answer" aria-label="<%= t(".your_answer") %>" placeholder="<%= t(".answer_placeholder") %>" autofocus
+                   autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"
+                   data-reveal-target="answer" data-action="keydown.enter->reveal#show">
 
-      <div data-reveal-target="question">
-        <input class="aidict-card-input" placeholder="<%= t(".answer_placeholder") %>" autofocus autocomplete="off"
-               autocapitalize="off" enterkeyhint="done" data-reveal-target="answer" data-action="keydown.enter->reveal#show">
-        <div class="aidict-card-actions">
-          <% if @hints.any? %>
-            <button type="button" class="aidict-btn-ghost aidict-btn-hint" data-hints-target="button" data-action="hints#next"><%= t(".hint") %></button>
-          <% end %>
-          <button type="button" class="aidict-btn-primary aidict-btn-reveal" data-action="reveal#show"><%= t(".show_answer") %></button>
+            <%# Pistas (CardHints): una por toque. Cada una dice qué notas quedan después de verla.
+                La nota de uso de "¿cómo digo?" es la primera (2026-11-09). %>
+            <% if @hints.any? %>
+              <div class="cc-flash-hints" aria-live="polite">
+                <% @hints.each_with_index do |hint, i| %>
+                  <% allowed = CardHints.qualities_for(@hints.first(i + 1).map { |h| h["kind"] }) %>
+                  <div class="cc-hint" data-hints-target="item" data-qualities="<%= allowed.join(" ") %>"
+                       data-notice="<%= t(allowed.include?("good") ? ".hint_notice_meaning" : ".hint_notice_sentence") %>" hidden>
+                    <p class="cc-overline cc-overline-orange"><%= t(hint["kind"], scope: "study.hints") %></p>
+                    <p class="cc-hint-text"><%= hint["text"] %></p>
+                  </div>
+                <% end %>
+              </div>
+            <% end %>
+
+            <div class="cc-flash-actions">
+              <% if @hints.any? %>
+                <button type="button" class="cc-btn cc-btn-outline" data-hints-target="button" data-action="hints#next"><%= icon("tip") %><span data-hints-target="label"><%= t(".hint") %></span></button>
+              <% end %>
+              <button type="button" class="cc-btn cc-btn-primary" data-action="reveal#show"><%= t(".show_answer") %></button>
+            </div>
+          </div>
+
+          <div class="cc-flash-face is-back" data-reveal-target="back" tabindex="-1" inert>
+            <%# lo que pedía la carta sigue a la vista: no hay cómo volver al frente (Michael, 2026-12-27) %>
+            <p class="study-asked"><%= @card.front %></p>
+            <div class="cc-flash-compare">
+              <p class="cc-flash-mine" data-reveal-target="yours" hidden>
+                <span class="cc-flash-tag"><%= t(".you_wrote") %></span>
+                <span data-reveal-target="typed"></span>
+              </p>
+              <div class="cc-flash-correct-row">
+                <p class="cc-flash-correct<%= " is-long" if @card.back.length > 40 %>" lang="<%= @card.language.code %>"><%= @card.back %></p>
+                <%= render "dictionary/speak", text: @card.back, lang: @card.language.code, glyph: icon("sound"), button_class: "cc-iconbtn cc-iconbtn-plain study-speak" %>
+              </div>
+            </div>
+
+            <%# tu nota sobre la entrada: solo en el dorso (en el frente podría delatar la respuesta) %>
+            <% if @card.captured_term&.note.present? %>
+              <p class="study-note"><%= @card.captured_term.note %></p>
+            <% end %>
+
+            <%# la oración donde lo capturaste: siempre visible, la carta sigue atada a su contexto real %>
+            <% if @card.context.present? %>
+              <blockquote class="cc-flash-quote">“<%= @card.context %>” <%= render "dictionary/speak", text: @card.context, lang: @card.language.code, glyph: icon("sound"), button_class: "study-speak study-speak--inline" %></blockquote>
+            <% end %>
+
+            <p class="cc-flash-note" data-hints-target="notice" hidden><%= icon("tip") %><span data-hints-target="noticeText"></span></p>
+
+            <%# sin su búsqueda ni acepción no hay nada que ampliar (Flashcard#answer) %>
+            <% if @card.source? %>
+              <details class="cc-flash-more study-more">
+                <summary class="cc-btn cc-btn-outline cc-btn-sm"><%= t(".more") %><%= icon("chevron-down") %></summary>
+                <%= turbo_frame_tag "source_#{@card.id}", src: source_card_path(@card), loading: :lazy %>
+              </details>
+            <% end %>
+          </div>
         </div>
       </div>
 
-      <div data-reveal-target="answerSide" hidden>
-        <div class="aidict-card-reveal">
-          <p class="aidict-card-yours" data-reveal-target="yours" hidden></p>
-          <p class="aidict-card-back"><%= @card.back %></p>
-        </div>
-
-        <%# tu nota sobre la entrada: solo en el dorso (en el frente podría delatar la respuesta) %>
-        <% if @card.captured_term&.note.present? %>
-          <p class="aidict-card-note"><%= @card.captured_term.note %></p>
-        <% end %>
-
-        <%# la oración donde lo capturaste: siempre visible, la carta sigue atada a su contexto real %>
-        <% if @card.context.present? %>
-          <p class="aidict-card-context">“<%= @card.context %>” <%= render "dictionary/speak", text: @card.context, lang: @card.language.code %></p>
-        <% end %>
-
-        <%# sin su búsqueda ni acepción no hay nada que ampliar (Flashcard#answer) %>
-        <% if @card.source? %>
-          <details class="aidict-card-more">
-            <summary class="aidict-btn-ghost"><%= t(".more") %></summary>
-            <%= turbo_frame_tag "source_#{@card.id}", src: source_card_path(@card), loading: :lazy %>
-          </details>
-        <% end %>
-
-        <p class="aidict-hint-notice" data-hints-target="notice" hidden></p>
-        <%# Rating de Paco (21/12): una fila de cuatro, icono + etiqueta + cuándo vuelve %>
-        <div class="cc-rate aidict-grades" role="group" aria-label="<%= t(".how_did_it_go") %>">
-          <% rate = { "wrong" => ["again", "undo"], "hard" => ["hard", "turn-down"], "good" => ["good", "redo"], "easy" => ["easy", "curve-up-right"] } %>
-          <% @card.study_buttons.each do |quality, interval| %>
-            <% tone, glyph = rate.fetch(quality.to_s) %>
-            <%= button_to grade_path(@card, quality: quality), method: :patch, params: { hints_used: 0 },
-                          class: "cc-rate-btn is-#{tone}", data: { quality: quality } do %>
-              <span class="cc-rate-icon"><%= icon(glyph) %></span>
-              <span class="cc-rate-label"><%= t(quality, scope: "study.grades") %></span>
-              <span class="cc-rate-when cc-rate-interval"><%= interval %></span>
-              <%# apagado por una pista (hints_controller): el motivo en vez del intervalo; lo cambia el CSS %>
-              <span class="cc-rate-when cc-rate-reason"><%= t(".not_with_hint") %></span>
-            <% end %>
+      <%# Rating de Paco (21/12): debajo de la carta, una fila de cuatro, icono + etiqueta + cuándo vuelve %>
+      <div class="cc-rate aidict-grades" role="group" aria-label="<%= t(".how_did_it_go") %>" data-reveal-target="grades" hidden>
+        <% rate = { "wrong" => ["again", "undo"], "hard" => ["hard", "turn-down"], "good" => ["good", "redo"], "easy" => ["easy", "curve-up-right"] } %>
+        <% @card.study_buttons.each do |quality, interval| %>
+          <% tone, glyph = rate.fetch(quality.to_s) %>
+          <%= button_to grade_path(@card, quality: quality), method: :patch, params: { hints_used: 0 },
+                        class: "cc-rate-btn is-#{tone}", data: { quality: quality } do %>
+            <span class="cc-rate-icon"><%= icon(glyph) %></span>
+            <span class="cc-rate-label"><%= t(quality, scope: "study.grades") %></span>
+            <span class="cc-rate-when cc-rate-interval"><%= interval %></span>
+            <%# apagado por una pista (hints_controller): el motivo en vez del intervalo; lo cambia el CSS %>
+            <span class="cc-rate-when cc-rate-reason"><%= t(".not_with_hint") %></span>
           <% end %>
-        </div>
+        <% end %>
       </div>
     </div>
   <% end %>

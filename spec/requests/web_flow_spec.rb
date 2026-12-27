@@ -39,14 +39,14 @@ RSpec.describe "App web", type: :request do
     mexico = role.flashcards.create!(captured_term: term, ai_response: search, card_type: "term_translation", front: "peanut butter",
                                      back: "crema de cacahuate", extra: { "option" => "crema de cacahuate" })
     get "/estudiar"
-    expect(response.body).to include("aidict-card-region", "📍 México")
+    expect(response.body).to include("study-region", "📍 México")
     # la región va arriba de la carta, antes del frente
-    expect(response.body.index("aidict-card-region")).to be < response.body.index("aidict-card-front")
+    expect(response.body.index("study-region")).to be < response.body.index("cc-flash-prompt")
 
     mexico.destroy!
     role.flashcards.create!(captured_term: term, ai_response: search, card_type: "term_translation", front: "peanut butter", back: "mantequilla de maní")
     get "/estudiar"
-    expect(response.body).not_to include("aidict-card-region") # sin región: se usa en todo el idioma
+    expect(response.body).not_to include("study-region") # sin región: se usa en todo el idioma
   end
 
   it "el día de estudio corre en la zona del usuario y empieza a las 4 am" do
@@ -140,6 +140,12 @@ RSpec.describe "App web", type: :request do
     rating = Nokogiri::HTML(response.body).css(".cc-rate .cc-rate-btn")
     expect(rating.map { |b| b["class"][/is-\w+/] }).to eq(%w[is-again is-hard is-good is-easy])
     expect(rating.map { |b| b["data-quality"] }).to eq(%w[wrong hard good easy])
+    # la carta de Paco: dos caras, el dorso apagado (inert) y las notas debajo, escondidas hasta voltearla
+    page = Nokogiri::HTML(response.body)
+    expect(page.at_css(".cc-flash-face.is-back[inert] .cc-flash-correct")).to be_present
+    expect(page.at_css(".is-back .study-asked").text).to eq(page.at_css(".cc-flash-prompt").text) # lo que pedía, también al dorso
+    expect(page.at_css(".cc-flash > .cc-rate[hidden]")).to be_present
+    expect(page.at_css(".study-answer")["placeholder"]).to eq("Type it if you like")
     # apagado por una pista, el motivo sale en lugar del intervalo (Rating de Paco)
     expect(rating.map { |b| b.at_css(".cc-rate-reason").text }).to all(eq("Not with a hint"))
     expect(response.body).to include(%(data-speak-text-value="Llevo dos horas esperando.")) # 🔊 en la oración de captura de la carta
@@ -327,7 +333,7 @@ RSpec.describe "App web", type: :request do
 
     get "/estudiar"
     expect(response.body).to include("otra nota") # en el dorso (oculto hasta revelar), debajo de la respuesta
-    expect(response.body.index("otra nota")).to be > response.body.index("aidict-card-back")
+    expect(response.body.index("otra nota")).to be > response.body.index("cc-flash-correct")
 
     card = Flashcard.last
     patch "/cartas/#{card.id}", params: { front: "frente", back: "llevar", note: "" }

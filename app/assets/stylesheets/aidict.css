@@ -894,16 +894,6 @@
 .aidict-progress-dot--unseen { border: 1px solid var(--line-strong); }
 .aidict-progress-n { font-variant-numeric: tabular-nums; }
 
-/* La fila de arriba de la carta: la región a la izquierda, los puntitos a la derecha */
-.aidict-card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  margin: -16px -8px 12px;
-  text-align: left;
-}
-
 /* Los puntitos de la carta: arriba a la derecha; su ⓘ abre hacia la izquierda (no se sale en iPhone) */
 .aidict-pips {
   position: relative;
@@ -943,122 +933,7 @@
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
 }
 
-.aidict-card {
-  background: var(--surface-1);
-  border-radius: 14px;
-  padding: 30px 24px;
-  text-align: center;
-}
-
-.aidict-card-front {
-  font-size: 22px;
-  margin: 0 0 4px;
-}
-
-/* El frente y el dorso se pueden editar en varias líneas: se respetan los saltos (el texto va escapado, sin HTML) */
-.aidict-card-front,
-.aidict-card-back {
-  white-space: pre-line;
-}
-
-.aidict-card-region {
-  min-width: 0;
-}
-
-
-.aidict-card-input {
-  width: 100%;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 12px 14px;
-  color: var(--ink);
-  font-size: 16px;
-  text-align: center;
-  margin: 14px 0;
-}
-
-.aidict-card-input:focus {
-  outline: none;
-  border-color: var(--green);
-}
-
-.aidict-btn-reveal {
-  width: 100%;
-}
-
-/* Pistas al estudiar (CardHints): Pista a un lado, Ver respuesta ocupa el resto */
-.aidict-card-actions {
-  display: flex;
-  gap: 8px;
-}
-.aidict-card-actions .aidict-btn-reveal {
-  flex: 1;
-  width: auto;
-}
-.aidict-btn-hint {
-  flex: none;
-}
-.aidict-hints {
-  list-style: none;
-  margin: 0 0 16px;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.aidict-hint {
-  border-left: 3px solid var(--green);
-  padding: 4px 0 4px 10px;
-  text-align: left;
-}
-.aidict-hint-kind {
-  display: block;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--ink-muted);
-}
-.aidict-hint-text {
-  color: var(--ink-muted);
-}
-.aidict-hint-notice {
-  font-size: 13px;
-  color: var(--ink-muted);
-  margin: 12px 0 0;
-  text-align: center;
-}
-
-.aidict-card-reveal {
-  border-top: 1px solid var(--line);
-  margin-top: 20px;
-  padding-top: 20px;
-}
-
-/* lo que escribió el estudiante: neutro a propósito, ni rojo ni verde.
-   La máquina no califica — el estudiante decide con los 4 botones. */
-.aidict-card-yours {
-  color: var(--ink-muted);
-  margin: 0 0 8px;
-}
-
-.aidict-card-back {
-  font-size: 24px;
-  font-weight: 600;
-  color: var(--green);
-  margin: 0 0 18px;
-}
-
-/* el contexto original de la captura, sobre el botón de "Ver más" */
-.aidict-card-context {
-  color: var(--ink-muted);
-  font-style: italic;
-  font-size: 15px;
-  margin: 0 0 16px;
-}
-
 /* tu nota sobre la entrada: tu voz, no la del diccionario (borde ámbar, como un post-it) */
-.aidict-card-note,
 .aidict-note-text {
   color: var(--ink);
   font-size: 15px;
@@ -1128,13 +1003,6 @@
   padding-top: 14px;
 }
 
-/* Calificar: el Rating de Paco (02-cc-components.css, 21/12): una fila de cuatro. */
-.aidict-grades { margin-top: 22px; }
-.cc-rate-btn { font-family: inherit; } /* un <button> no hereda la fuente: sin esto no sale en Figtree */
-.cc-rate-icon .cc-icon { display: block; width: 24px; height: 24px; }
-.cc-rate-btn:disabled .cc-rate-interval,
-.cc-rate-btn:not(:disabled) .cc-rate-reason { display: none; }
-
 .aidict-done {
   background: var(--surface-1);
   border-radius: 14px;
@@ -1194,21 +1062,6 @@
   .aidict-cardopts {
     flex-direction: column;
   }
-}
-
-/* En el celular, "facilement" (Réussi facilement) no cabe a 15px en un cuarto de la carta: la fila
-   se acerca al borde de la carta y la etiqueta baja un poco. Medido de 320 a 560 px en en, es y fr. */
-@media (max-width: 560px) {
-  .aidict-grades { margin-inline: -16px; }
-  .cc-rate { gap: 4px; }
-  .cc-rate-btn { padding-inline: 3px; }
-  .cc-rate-label { font-size: 14px; }
-}
-@media (max-width: 385px) {
-  .cc-rate-label { font-size: 13px; line-height: 16px; }
-}
-@media (max-width: 350px) {
-  .cc-rate-label { font-size: 12px; }
 }
 
 /* confirmación efímera tras añadir una carta al mazo */
@@ -1920,21 +1773,18 @@
    Detalle de cada componente en coco-hq/design/system/components/<Nombre>/README.md. */
 
 /* La palabra que se aprende: serif en cursiva (headword) */
-.aidict-term, .aidict-row-term, .aidict-card-front, .aidict-option-phrase, .aidict-cardopt-front {
+.aidict-term, .aidict-row-term, .aidict-option-phrase, .aidict-cardopt-front {
   font-family: var(--font-serif);
   font-style: italic;
   font-weight: 500;
 }
 .aidict-term { font: var(--text-headword); }
 .aidict-row-term { font-size: 21px; line-height: 26px; }
-.aidict-card-front { font-size: 30px; line-height: 36px; }
-/* una definición entera se lee, no se mira: recta y más chica, para que la carta quepa en el teléfono */
-.aidict-card-front--definition { font: var(--text-title-3); margin-bottom: 14px; }
 
 /* Lo que se lee con calma: definiciones, ejemplos, glosas, pistas, el dorso, tu oración */
 .aidict-gloss, .aidict-version, .aidict-primary-meaning, .aidict-contextual, .aidict-example-sentence,
-.aidict-example-translation, .aidict-option-translation, .aidict-sense-examples li, .aidict-hint-text,
-.aidict-card-back, .aidict-row-gloss, .aidict-your-sentence, .aidict-note-text, .aidict-context-line {
+.aidict-example-translation, .aidict-option-translation, .aidict-sense-examples li,
+.aidict-row-gloss, .aidict-your-sentence, .aidict-note-text, .aidict-context-line {
   font-family: var(--font-serif);
 }
 .aidict-version, .aidict-primary-meaning { font: var(--text-reading); }
@@ -1942,8 +1792,6 @@
 .aidict-example-translation, .aidict-row-gloss { font-size: 16px; line-height: 22px; }
 .aidict-gloss .aidict-gloss-translation, .aidict-gloss .aidict-gloss-sense { font-family: var(--font-sans); font-weight: 600; font-size: 17px; line-height: 22px; }
 .aidict-gloss .aidict-gloss-translation + .aidict-gloss-sense { font-family: var(--font-serif); font-weight: 400; font-size: 17px; line-height: 24px; }
-.aidict-card-back { font-size: 21px; line-height: 28px; color: var(--ink); }
-.aidict-hint-text { font-size: 19px; line-height: 26px; }
 
 /* Etiquetas de sección: overline naranja (SectionLabel) */
 .aidict-section-title { font: var(--text-overline); letter-spacing: .08em; color: var(--orange); }
@@ -1954,9 +1802,7 @@
 .aidict-row { border-radius: var(--radius-md); }
 .aidict-row--top { background: var(--surface-2); border-color: var(--line-strong); }
 .aidict-examples li { background: var(--surface-2); border-radius: var(--radius-sm); }
-.aidict-card { background: var(--surface-1); border-radius: var(--radius-xl); box-shadow: inset 0 0 0 1px var(--line); }
 .aidict-done, .aidict-modal { border-radius: var(--radius-lg); }
-.aidict-hint { background: var(--orange-soft); border-left: 0; border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); }
 .aidict-contextual { border-left-color: var(--orange); }
 
 /* Botones: el "cuadrado suave" de Coco (radius-md), verde solo para la acción principal (Button) */
@@ -1978,12 +1824,12 @@
 .aidict-tab--active, .aidict-langtoggle-btn--active { background: var(--ink); color: var(--ink-inverse); font-weight: 600; box-shadow: none; }
 
 /* Campos de texto (TextField): fondo surface-1, borde line-strong, foco verde */
-.aidict-input, .aidict-card-input, .aidict-report-note, .aidict-cardopt-input {
+.aidict-input, .aidict-report-note, .aidict-cardopt-input {
   background: var(--surface-1);
   border-radius: var(--radius-md);
   font-family: var(--font-sans);
 }
-.aidict-input:focus, .aidict-card-input:focus { box-shadow: inset 0 0 0 2px var(--green); border-color: transparent; outline: 0; }
+.aidict-input:focus { box-shadow: inset 0 0 0 2px var(--green); border-color: transparent; outline: 0; }
 
 /* Chips (Chip): píldora de 26 px, letra caption */
 .aidict-chip { font-family: var(--font-sans); font-size: 12px; font-weight: 500; }

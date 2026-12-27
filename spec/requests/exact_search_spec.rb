@@ -124,10 +124,10 @@ RSpec.describe "La búsqueda exacta", type: :request do
         term_path(first["captured_term"]["id"], buscado: "banco", respuesta: second["response_id"]) => second }.each do |path, seen|
         get path
         fields = Nokogiri::HTML(response.body).css("#report input[type=hidden]").to_h { |input| [ input["name"], input["value"] ] }
-        post "/reportes", params: fields.slice("term_id", "response_id")
+        post "/reportes", params: fields.slice("term_id", "response_id").merge("note" => "raro")
         expect(Report.last.ai_response_id).to eq(seen["response_id"])
       end
-      post "/reportes", params: { card_id: card.id }
+      post "/reportes", params: { card_id: card.id, note: "raro" }
       expect(Report.last.ai_response_id).to eq(first["response_id"])
       expect(Report.last.snapshot["card_context"]).to eq("Uno banco.")
     end
@@ -136,7 +136,7 @@ RSpec.describe "La búsqueda exacta", type: :request do
   it "un reporte de una búsqueda que ya no está no se queda con la oración de otra" do
     first, second = two_searches
     reject(second)
-    seen = { term_id: first["captured_term"]["id"], captured_term_id: first["captured_term"]["id"], response_id: second["response_id"] }
+    seen = { term_id: first["captured_term"]["id"], captured_term_id: first["captured_term"]["id"], response_id: second["response_id"], note: "raro" }
     login
     [ -> { post "/reportes", params: seen }, -> { post "/api/v1/reports", params: seen, headers: headers } ].each do |send_report|
       send_report.call
