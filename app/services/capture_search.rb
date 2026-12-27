@@ -27,6 +27,21 @@ class CaptureSearch
     Result.new(term, answer.data, answer.response)
   end
 
+  # Guardar una definición compartida (SharedDefinition): la misma anotación que una búsqueda, sin buscar.
+  def self.from_shared(shared, user_language:)
+    capture = new(user_language: user_language, native_language: shared.native_language,
+                  params: { word_or_phrase: shared.word, context_sentence: shared.context,
+                            mode_hint: shared.ai_response&.meta&.dig("mode_hint") })
+    capture.from_shared(shared)
+  end
+
+  def from_shared(shared)
+    ApplicationRecord.transaction do
+      answer = @lookup.from_shared(shared)
+      Result.new(record(answer), answer.data, answer.response)
+    end
+  end
+
   def self.normalized_term(text)
     DictionaryLookup.normalized_term(text)
   end

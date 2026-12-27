@@ -563,6 +563,7 @@ es:
       submit: "Ver definición →"
       back: "← Inicio"
     show:
+      save: "Añadir al mazo"
       tap_again: "El link está listo: toca Compartir otra vez."
       share_failed: "No se pudo crear el link. Intenta de nuevo."
       sentence: "En:"
