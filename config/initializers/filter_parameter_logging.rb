@@ -10,5 +10,8 @@ Rails.application.config.filter_parameters += [
 # Lo que el usuario busca y lee no va a los logs (revisión de Michael a coco#90): la palabra, su
 # oración (context, context_sentence) y los textos pegados (body). Puede ser un chat privado.
 Rails.application.config.filter_parameters += [ :word, :context, :body ]
+# El texto de una carta, y la revisión de una carta propia, que lo repite (params exactos: "back" suelto
+# taparía también "feedback").
+Rails.application.config.filter_parameters += [ /\A(front|back|hint|note|note_was|extra|revision)\z/ ]
 # ?i= y ?d=: los tokens de una invitación y de una definición compartida (el link es la llave).
 Rails.application.config.filter_parameters += [ /\A[id]\z/ ]

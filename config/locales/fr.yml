@@ -2,6 +2,7 @@
 fr:
   preview:
     chip: "Aperçu : données de test"
+    card_review: "Test sans IA : cette suggestion est fictive. Dans la vraie appli, Coco explique ici ce qu’il changerait."
   languages:
     es: Espagnol
     en: Anglais
@@ -225,6 +226,7 @@ fr:
     create:
       notice: "Carte ajoutée à ton paquet : « %{front} » → « %{back} »"
       notice_reviewed: "Coco l'a vérifiée et n'a rien trouvé à changer. Carte ajoutée : « %{front} » → « %{back} »"
+      notice_unreviewed: "Carte ajoutée : « %{front} » → « %{back} ». Coco n’a pas pu la vérifier cette fois."
     review:
       title: "Coco propose un changement"
       tuya: "La tienne"

@@ -3,6 +3,7 @@
 es:
   preview:
     chip: "Vista previa: datos de prueba"
+    card_review: "Prueba sin IA: esta sugerencia es de mentira. En la app de verdad, aquí Coco explica qué cambiaría."
   languages:
     es: Español
     en: Inglés
@@ -226,6 +227,7 @@ es:
     create:
       notice: "Carta añadida a tu mazo: “%{front}” → “%{back}”"
       notice_reviewed: "Coco la revisó y no encontró nada que cambiar. Carta añadida: “%{front}” → “%{back}”"
+      notice_unreviewed: "Carta añadida: “%{front}” → “%{back}”. Coco no pudo revisarla esta vez."
     review:
       title: "Coco sugiere un cambio"
       tuya: "La tuya"

@@ -16,8 +16,15 @@ RSpec.describe CardReview do
     described_class.review(input, target_language: spanish, native_language: english)
   end
 
-  it "en test (o sin key) la carta está bien" do
+  it "en test la carta está bien" do
     expect(review).to include("ok" => true, "card" => card)
+  end
+
+  it "en la vista previa, una sugerencia enlatada, sin llamar a la IA" do
+    allow(Rails.env).to receive(:test?).and_return(false)
+    allow(Coco).to receive(:preview?).and_return(true)
+    expect(HTTParty).not_to receive(:post)
+    expect(review).to include("ok" => false, "reason" => include("Prueba sin IA"), "card" => include("back" => "Tengo hambre (Coco)"))
   end
 
   it "devuelve la sugerencia con su razón" do
@@ -34,7 +41,7 @@ RSpec.describe CardReview do
     expect(review["ok"]).to be(true)
   end
 
-  it "nunca lanza: un error cuenta como bien y se guarda tal cual" do
+  it "nunca lanza: con un error se guarda tal cual, y no cuenta como revisada" do
     allow(Rails.env).to receive(:test?).and_return(false)
     allow(AiDictionary).to receive(:api_key).and_return("key")
     allow(HTTParty).to receive(:post).and_raise(Net::ReadTimeout)
@@ -42,6 +49,8 @@ RSpec.describe CardReview do
     expect(result).to include("ok" => true, "card" => card)
     expect(result["meta"]["error"]).to include("Net::ReadTimeout")
     expect(result["meta"]["attempts"]).to eq(2)
+    expect(described_class.history(result, card)).to include("checked" => false)
+    expect(described_class.history(result, card)).not_to have_key("prompt_version")
   end
 
   describe "un reintento, solo para errores pasajeros" do

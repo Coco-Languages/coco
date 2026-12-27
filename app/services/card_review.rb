@@ -6,8 +6,8 @@
 # Regla de oro: solo habla si algo de la lista falla; en la duda, la carta está bien. Si sugiere en
 # casi todas, la gente deja de leerla.
 #
-# NUNCA lanza: cualquier error (API caída, timeout, respuesta rara) = la carta está bien y se guarda
-# tal cual, con el error en meta.
+# NUNCA lanza: con cualquier error (API caída, timeout, respuesta rara) la carta se guarda tal cual,
+# con el error en meta. No cuenta como revisada (failed?), y a quien la pidió se le dice.
 class CardReview
   # "un modelo de IA barato" (Michael, 2026-12-13). Sonnet si Haiku corrige oraciones correctas.
   MODEL_DEFAULT = "claude-haiku-5-5".freeze
@@ -79,9 +79,14 @@ class CardReview
   def self.history(review, saved)
     review = review.respond_to?(:to_unsafe_h) ? review.to_unsafe_h : review.to_h
     review = review.stringify_keys.except("checked", "prompt_version", "first_saved")
-    review["checked"] = review.key?("ok")
+    review["checked"] = review.key?("ok") && !failed?(review)
     review["prompt_version"] = PROMPT_VERSION if review["checked"]
     review.merge("first_saved" => saved.to_h.stringify_keys.slice(*FIELDS).compact)
+  end
+
+  # ¿Se pidió la revisión y la IA no pudo? "ok" viene true (la carta se guarda), pero nadie la miró.
+  def self.failed?(review)
+    review.to_h["meta"].to_h["error"].present?
   end
 
   def self.model
@@ -92,7 +97,8 @@ class CardReview
   # Devuelve { "ok" =>, "reason" =>, "card" => {front, back, hint, note}, "meta" => {...} }.
   def self.review(card, target_language:, native_language:)
     card = card.to_h.stringify_keys.slice(*FIELDS).transform_values { |value| value.to_s.strip.presence }
-    return ok(card, "model" => "test") if Rails.env.test? || AiDictionary.api_key.blank?
+    return ok(card, "model" => "test") if Rails.env.test?
+    return sample(card) if Coco.preview? || (Rails.env.development? && AiDictionary.api_key.blank?)
 
     started_at = Time.current
     attempts = 0
@@ -122,6 +128,13 @@ class CardReview
     { "ok" => true, "reason" => nil, "card" => card, "meta" => meta }
   end
 
+  # En la vista previa de un PR, y en desarrollo sin llave: una sugerencia enlatada que dice que lo es,
+  # para poder probar la pantalla sin gastar (como AiDictionary.lookup).
+  def self.sample(card)
+    { "ok" => false, "reason" => I18n.t("preview.card_review"), "card" => card.merge("back" => "#{card['back']} (Coco)"),
+      "meta" => { "model" => "test" } }
+  end
+
   def self.call_api(card, target_language, native_language)
     content = { target_language: target_language&.name, native_language: native_language&.name || "English" }
               .merge(card.compact).to_json
@@ -148,5 +161,5 @@ class CardReview
     [ AiText.repair(JSON.parse(text.to_s)), parsed["usage"] ]
   end
 
-  private_class_method :ok, :call_api
+  private_class_method :ok, :sample, :call_api
 end

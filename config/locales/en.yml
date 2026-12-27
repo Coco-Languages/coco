@@ -3,6 +3,7 @@
 en:
   preview:
     chip: "Preview: test data"
+    card_review: "Test without AI: this suggestion is made up. In the real app, Coco explains here what it would change."
   languages:
     es: Spanish
     en: English
@@ -226,6 +227,7 @@ en:
     create:
       notice: "Card added to your deck: “%{front}” → “%{back}”"
       notice_reviewed: "Coco checked it and found nothing to change. Card added: “%{front}” → “%{back}”"
+      notice_unreviewed: "Card added: “%{front}” → “%{back}”. Coco couldn't check it this time."
     review:
       title: "Coco suggests a change"
       tuya: "Yours"

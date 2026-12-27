@@ -12,13 +12,12 @@ RSpec.describe "Carta propia", type: :request do
 
   let(:card) { { front: "I came unprepared", back: "No vine preparado", hint: "venir", note: "de la llamada con Paco" } }
 
-  it "el + sale en todas las páginas menos en la de la carta propia, que se puede prellenar" do
+  it "el + sale en todas las páginas menos en la de la carta propia" do
     get "/lista"
     expect(response.body).to include('tabbar-add', 'href="/cartas/nueva"')
 
-    get "/cartas/nueva", params: { frente: "to miss someone", dorso: "echar de menos" }
+    get "/cartas/nueva"
     expect(response.body).not_to include('tabbar-add')
-    expect(response.body).to include("to miss someone", "echar de menos")
   end
 
   it "sin revisión, se guarda tal cual: pista y nota en extra, sin entrada" do
@@ -33,10 +32,31 @@ RSpec.describe "Carta propia", type: :request do
     expect(created.note).to eq("de la llamada con Paco")
   end
 
-  it "sin frente o dorso no se guarda y vuelve con lo escrito" do
+  it "sin frente o dorso no se guarda y vuelve con lo escrito, sin pasarlo por la URL" do
     post "/cartas/nueva", params: { front: "algo", back: " " }
     expect(role.flashcards.count).to eq(0)
-    expect(response).to redirect_to("/cartas/nueva?frente=algo")
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(response.body).to include("algo", "can&#39;t be empty")
+  end
+
+  it "el texto de la carta no va a los logs" do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+    filtered = filter.filter("front" => "a", "back" => "b", "hint" => "c", "note" => "d", "revision" => "{}", "extra" => { "note" => "d" }, "hints_used" => "1")
+    expect(filtered).to eq(%w[front back hint note revision extra].index_with("[FILTERED]").merge("hints_used" => "1"))
+  end
+
+  it "si la IA falla, se guarda tal cual y no dice que Coco la revisó" do
+    allow(CardReview).to receive(:review).and_return("ok" => true, "reason" => nil, "card" => card.stringify_keys, "meta" => { "error" => "Net::ReadTimeout" })
+    post "/cartas/nueva", params: card.merge(revisar: "1")
+    expect(role.flashcards.last.extra["review"]).to include("checked" => false, "meta" => { "error" => "Net::ReadTimeout" })
+    follow_redirect!
+    expect(response.body).to include("Coco couldn&#39;t check it this time")
+    expect(response.body).not_to include("found nothing to change")
+  end
+
+  it "una revisión rota no impide guardar la carta" do
+    post "/cartas/nueva", params: card.merge(elegida: "tuya", revision: "{no es json")
+    expect(role.flashcards.last.extra["review"]).to include("checked" => false)
   end
 
   it "con revisión y nada que cambiar, se guarda y lo apunta" do
