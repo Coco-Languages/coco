@@ -2,7 +2,7 @@
 # Responde dentro del turbo-frame del formulario: un "Gracias" en su lugar.
 class ReportsController < ApplicationController
   def create
-    if params[:note].blank? # solo espacios: el "required" del campo los deja pasar
+    if params[:note].blank? # el navegador ya lo pide (required + trim_controller); esto es por si no
       return render partial: "reports/form", status: :unprocessable_content,
                     locals: { term_id: params[:term_id], response_id: params[:response_id], card_id: params[:card_id], open: true }
     end

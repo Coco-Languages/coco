@@ -48,7 +48,7 @@ RSpec.describe "Reportes", type: :request do
     post "/reportes", params: { term_id: term.id, response_id: 7, note: "  " }
     expect(response).to have_http_status(:unprocessable_content)
     page = Nokogiri::HTML(response.body)
-    expect(page.at_css("turbo-frame#report details[open] textarea[required]")).to be_present
+    expect(page.at_css("turbo-frame#report details[open] textarea[required][data-trim-target=field]")).to be_present
     expect(page.at_css("[name=term_id]")["value"]).to eq(term.id.to_s)
     expect(page.at_css("[name=response_id]")["value"]).to eq("7")
     expect(Report.count).to eq(0)

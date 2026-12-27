@@ -4,12 +4,12 @@
 <%= turbo_frame_tag "report" do %>
   <%= tag.details class: "aidict-report", open: local_assigns[:open] do %>
     <summary class="aidict-btn-link"><%= t("reports.form.open") %></summary>
-    <%= form_with url: reports_path, class: "aidict-report-form" do |f| %>
+    <%= form_with url: reports_path, class: "aidict-report-form", data: { controller: "trim" } do |f| %>
       <%= hidden_field_tag :term_id, local_assigns[:term_id] if local_assigns[:term_id] %>
       <%= hidden_field_tag :response_id, local_assigns[:response_id] if local_assigns[:response_id] %>
       <%= hidden_field_tag :card_id, local_assigns[:card_id] if local_assigns[:card_id] %>
-      <%= f.text_area :note, rows: 2, required: true, class: "aidict-report-note", placeholder: t("reports.form.placeholder") %>
-      <%= f.submit t("reports.form.send"), class: "aidict-btn-ghost" %>
+      <%= f.text_area :note, rows: 2, required: true, class: "aidict-report-note", data: { trim_target: "field" }, placeholder: t("reports.form.placeholder") %>
+      <%= f.submit t("reports.form.send"), class: "aidict-btn-ghost", data: { action: "trim#trim" } %>
     <% end %>
   <% end %>
 <% end %>
