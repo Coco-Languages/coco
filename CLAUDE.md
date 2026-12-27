@@ -66,7 +66,7 @@ New detail goes in the area's doc; only a rule that someone could break without 
 - **Column comments:** non-obvious columns are documented as Postgres comments (`comment:` in `schema.rb`, migration `20261029000001`). A new non-obvious column gets one in its own migration (`comment:` on `add_column`, or `change_column_comment`), in Spanish like the code comments.
 - **Mirror in the extension:** the level bands and labels in `DictionaryHelper` are mirrored in `coco-extension/render.js`.
 - `Components/...` in old comments refers to `cocomio-webapp`; `aidict.css` is that app's `AiDictionary.css`, plus `frame.css` for the mobile frame.
-- **Design system (Paco's, since 2026-12-20):** `app/assets/stylesheets/00-tokens.css` (colors, spacing, radii, type as CSS variables) and `02-cc-components.css` (his `cc-*` components) are copies of `coco-hq/design/system/` (source of truth: change it there, then copy). Fonts are self-hosted (`01-fonts.css`, woff2 from @fontsource in `app/assets/fonts`, OFL), never Google Fonts. Icons: `icon("name")` (`ApplicationHelper`) inlines `app/assets/images/icons/*.svg` with `currentColor`. `aidict.css`/`frame.css` use only tokens, no hex colors: a new color goes into the tokens first. Green is for action, progress and focus only; a selected tab or toggle is cream (`--ink`), not green. The "Hard" study button is never orange or red, unlike Paco's Rating (it's a pass). New screens use `cc-*` markup from each component's README.
+- **Design system (Paco's, since 2026-12-20):** `app/assets/stylesheets/00-tokens.css` (colors, spacing, radii, type as CSS variables) and `02-cc-components.css` (his `cc-*` components) are copies of `coco-hq/design/system/` (source of truth: change it there, then copy). Fonts are self-hosted (`01-fonts.css`, woff2 from @fontsource in `app/assets/fonts`, OFL), never Google Fonts. Icons: `icon("name")` (`ApplicationHelper`) inlines `app/assets/images/icons/*.svg` with `currentColor`. `aidict.css`/`frame.css` use only tokens, no hex colors: a new color goes into the tokens first. Green is for action, progress and focus only; a selected tab or toggle is cream (`--ink`), not green. Study buttons use Anki's colors (Michael, 2026-12-21): Wrong coral, Hard orange (a warning on purpose: remembered with effort), Good green, Easy sky; the one exception to green-only-for-action. New screens use `cc-*` markup from each component's README.
 
 ### Dictionary
 
@@ -99,7 +99,7 @@ New detail goes in the area's doc; only a rule that someone could break without 
 - **Reach a content only through the person's library** (`current_user.contents`, `library_content`). Drafts and corrections are private to their `user_contents` row. Never merge identical texts across users.
 - **The sentence never travels in the URL;** `word`, `context` and `body` are filtered from logs. The whole `SEARCH_TRAIL` travels with links and forms between search, term and card.
 - **A new kind of learning activity** goes in `DailyActivity#activity_sources`. The map shows no numbers yet, on purpose.
-- **Sharing** is an experiment behind the home menu: no buttons elsewhere (Michael). A shared definition is frozen, and its link is never an invitation (`Invitation` has its own token).
+- **Sharing** starts from the home menu or the share icon on a definition. Opening a preview never writes: only a POST creates the public link (it carries the learner's sentence). A shared definition is frozen, and its link is never an invitation (`Invitation` has its own token).
 
 ### Quality and production
 

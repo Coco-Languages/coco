@@ -39,6 +39,18 @@ RSpec.describe 'FlashcardsController', type: :request do
   end
 
   describe 'GET /api/v1/captured_terms/:id/flashcard_candidates' do
+    it 'la Definición tapa la palabra si el significado la usa, y sin significado usa la seña' do
+      front = lambda do |meaning|
+        data = target_data.deep_dup
+        data['meaning']['target_language_version']['primary_meaning'] = meaning
+        get "/api/v1/captured_terms/#{captured_with(data).id}/flashcard_candidates", headers: headers
+        json[:candidates][0][:front]
+      end
+
+      expect(front.call('Un sonido amortiguado se oye poco.')).to eq('Un sonido ___ se oye poco.')
+      expect(front.call(nil)).to eq('de sonido apagado, sin claridad')
+    end
+
     it 'propone las 3 cartas cuando el término está en idioma meta' do
       ct = captured_with(target_data)
 
@@ -49,10 +61,10 @@ RSpec.describe 'FlashcardsController', type: :request do
       expect(types).to eq(%w[definition term_translation phrase_translation])
 
       definition = json[:candidates][0]
-      # el frente es la definición, NUNCA la palabra meta — son cartas de producción
-      expect(definition[:front]).to eq('de sonido apagado, sin claridad')
+      # el frente es el significado completo, NUNCA la palabra meta — son cartas de producción
+      expect(definition[:front]).to eq('que suena apagado')
       expect(definition[:back]).to eq('amortiguado')
-      # la traducción ya no va en el frente: es la segunda pista al estudiar (CardHints)
+      # la traducción ya no va en el frente: es la primera pista al estudiar (CardHints)
       expect(definition[:extra]).to eq({})
 
       expect(json[:candidates][1][:front]).to eq('muffled, dull')

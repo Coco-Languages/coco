@@ -71,7 +71,7 @@ RSpec.describe "La búsqueda exacta", type: :request do
       expect(CapturedTerm.sole.ai_responses.size).to eq(2)
 
       card = add_card(bank)
-      expect(CardHints.for(card).map { |hint| hint["text"] }.first(2)).to eq([ "empresa de dinero", "bank" ])
+      expect(CardHints.for(card).map { |hint| hint["text"] }.first).to eq("bank")
       get "/api/v1/flashcards/#{card.id}/source", headers: headers
       expect(json["response"]["short_gloss"]["translation"]).to eq("bank")
     end
@@ -99,7 +99,7 @@ RSpec.describe "La búsqueda exacta", type: :request do
 
       search(sentence: "Me senté en el banco.")
       sensed = michael.active_language.flashcards.create!(captured_term: CapturedTerm.last, card_type: :definition, front: "f", back: "banco")
-      expect(CardHints.for(sensed).map { |hint| hint["text"] }.first(2)).to eq([ "asiento largo", "bench" ])
+      expect(CardHints.for(sensed).map { |hint| hint["text"] }.first).to eq("bench")
     end
   end
 
@@ -124,10 +124,10 @@ RSpec.describe "La búsqueda exacta", type: :request do
         term_path(first["captured_term"]["id"], buscado: "banco", respuesta: second["response_id"]) => second }.each do |path, seen|
         get path
         fields = Nokogiri::HTML(response.body).css("#report input[type=hidden]").to_h { |input| [ input["name"], input["value"] ] }
-        post "/reportes", params: fields.slice("term_id", "response_id")
+        post "/reportes", params: fields.slice("term_id", "response_id").merge("note" => "raro")
         expect(Report.last.ai_response_id).to eq(seen["response_id"])
       end
-      post "/reportes", params: { card_id: card.id }
+      post "/reportes", params: { card_id: card.id, note: "raro" }
       expect(Report.last.ai_response_id).to eq(first["response_id"])
       expect(Report.last.snapshot["card_context"]).to eq("Uno banco.")
     end
@@ -136,7 +136,7 @@ RSpec.describe "La búsqueda exacta", type: :request do
   it "un reporte de una búsqueda que ya no está no se queda con la oración de otra" do
     first, second = two_searches
     reject(second)
-    seen = { term_id: first["captured_term"]["id"], captured_term_id: first["captured_term"]["id"], response_id: second["response_id"] }
+    seen = { term_id: first["captured_term"]["id"], captured_term_id: first["captured_term"]["id"], response_id: second["response_id"], note: "raro" }
     login
     [ -> { post "/reportes", params: seen }, -> { post "/api/v1/reports", params: seen, headers: headers } ].each do |send_report|
       send_report.call

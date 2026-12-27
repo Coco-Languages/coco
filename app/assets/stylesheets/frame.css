@@ -50,10 +50,6 @@ html, body {
 [data-lang-view="target"] .lv-native,
 [data-lang-view="native"] .lv-target { display: none; }
 
-/* "Ver más" del dorso: un <details> con el turbo frame perezoso adentro */
-.aidict-card-more summary { list-style: none; display: inline-block; margin-top: 8px; }
-.aidict-card-more summary::-webkit-details-marker { display: none; }
-
 /* Acciones: en la webapp eran <button>; aquí algunas son <a> (link_to) o <form> (button_to) */
 .aidict-actions { flex-wrap: wrap; }
 .aidict-actions a, .aidict-btn-back { text-decoration: none; }

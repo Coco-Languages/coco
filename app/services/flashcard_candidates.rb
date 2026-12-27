@@ -17,7 +17,7 @@ class FlashcardCandidates
     return [] if data.blank?
 
     cards = case data['detected_case']
-            when 'target_language' then from_target(captured_term, data)
+            when 'target_language' then from_target(captured_term, data, record)
             when 'native_language' then from_native(captured_term, data, record)
             else [] # other_language / unrecognizable: no hay material para una carta
             end
@@ -25,26 +25,20 @@ class FlashcardCandidates
   end
 
   # El término está en idioma meta ("¿qué quiere decir X?"): hasta 3 candidatas.
-  def self.from_target(captured_term, data)
+  def self.from_target(captured_term, data, record)
     gloss = data['short_gloss'] || {}
     term = captured_term.term
     return sentence_card(term, gloss) if DictionaryAnswer.new(data).sentence?
 
     cards = []
 
-    # 1. definition — frente: la seña monolingüe en meta. La traducción ya no va debajo: es la
-    # segunda pista al estudiar (CardHints).
-    # Se usa el disambiguator y NO primary_meaning: el disambiguator ya está escrito corto
-    # (≤ 8 palabras por el punto 8 del prompt), o sea ya es material de frente de carta;
-    # primary_meaning es un párrafo de diccionario.
-    if gloss['disambiguator'].present?
-      cards << {
-        card_type: 'definition',
-        front: gloss['disambiguator'],
-        back: term,
-        extra: {}
-      }
-    end
+    # 1. definition — frente: el significado completo en meta, con la palabra tapada
+    # (CardHints#definition_front). Hasta el 27/12/2026 era la seña corta, pero no alcanza para saber qué
+    # palabra se pide: "abertura larga y muy estrecha" es rendija, grieta o ranura (Michael).
+    # La traducción no va debajo: es la primera pista.
+    front = CardHints.definition_front(Flashcard.new(captured_term: captured_term, ai_response: record,
+                                                     language: captured_term.language, card_type: :definition))
+    cards << { card_type: 'definition', front: front, back: term, extra: {} } if front.present?
 
     # 2. term_translation — frente: solo la traducción al nativo.
     # OJO: ambigua cuando la traducción inversa no es única ("muffled, dull" → amortiguado /

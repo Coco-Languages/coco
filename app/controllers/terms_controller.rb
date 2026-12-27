@@ -39,6 +39,33 @@ class TermsController < ApplicationController
     @card_params.compact!
   end
 
+  # GET /terminos/:id/compartir (?respuesta= y el resto de SEARCH_TRAIL): la vista previa de compartir esta
+  # definición. No escribe nada: el link público, que lleva tu oración, lo crea «Compartir» (POST). Volver
+  # lleva a la misma búsqueda, por lo que llegó en la URL y no por el link (que puede ser uno reusado).
+  def share
+    response_record = @term.search_response(params[:respuesta])
+    return redirect_to term_path(@term) if response_record.nil?
+
+    @draft = true
+    @sharer = true
+    @sharer_locale = I18n.locale
+    @shared = SharedDefinition.draft_from_entry(term: @term, response: response_record)
+    @create_path = share_term_path(@term, respuesta: response_record.id)
+    @back_path = term_path(@term, **search_trail)
+    render "shared_definitions/show"
+  end
+
+  # POST /terminos/:id/compartir (?respuesta=; invitar=1, solo admins): crea el link (repetirlo da el mismo)
+  # y devuelve su dirección, para la hoja de compartir (share_controller.js).
+  def create_share
+    response_record = @term.search_response(params[:respuesta])
+    return head :not_found if response_record.nil?
+
+    shared = SharedDefinition.from_entry!(term: @term, response: response_record)
+    invitation = shared.invitations.create!(created_by: current_user) if params[:invitar] == "1" && current_user.admin?
+    render json: { url: shared_definition_url(shared.token, i: invitation&.token) }
+  end
+
   # PATCH /terminos/:id/lista: la captura completa pasa a la lista, sin más decisiones.
   def add_to_list
     @term.add_to_list!

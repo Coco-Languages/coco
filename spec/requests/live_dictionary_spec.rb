@@ -60,8 +60,8 @@ RSpec.describe "Diccionario en vivo", type: :request do
       card.reload
 
       expect(FlashcardCandidates.for(term.reload).map { |candidate| candidate[:front] })
-        .to eq([ "seña corregida", "fixed gloss", "Another fixed example." ])
-      expect(CardHints.for(card).map { |hint| hint["text"] }).to start_with("definición corregida", "fixed gloss")
+        .to eq([ "definición corregida", "fixed gloss", "Another fixed example." ])
+      expect(CardHints.for(card).map { |hint| hint["text"] }).to start_with("fixed gloss")
       expect(card.region).to eq("México")
       get source_card_path(card)
       expect(page).to include("definición corregida")

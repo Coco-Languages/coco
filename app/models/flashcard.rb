@@ -17,7 +17,7 @@ class Flashcard < ApplicationRecord
   belongs_to :ai_response, optional: true
   has_many :repetitions, class_name: 'FlashcardRepetition', dependent: :destroy
 
-  # definition         => frente: definición en meta (la traducción es pista, CardHints); dorso: el término
+  # definition         => frente: el significado completo en meta, con la palabra tapada (la traducción es pista, CardHints); dorso: el término
   # term_translation   => frente: la traducción al nativo ("muffled, dull"); dorso: el término
   # phrase_translation => frente: frase en nativo; dorso: la misma frase en meta
   # custom             => carta propia: la escribe el estudiante (CustomCardsController); pista y

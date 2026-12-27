@@ -4,7 +4,7 @@ import { Controller } from "@hotwired/stimulus"
 // quedan después de verla; los otros botones se apagan (el servidor topa la nota igual) y el
 // número de pistas viaja con la nota (hints_used).
 export default class extends Controller {
-  static targets = ["item", "button", "notice"]
+  static targets = ["item", "button", "label", "notice", "noticeText"]
   static values = { more: String }
 
   next() {
@@ -19,10 +19,10 @@ export default class extends Controller {
     this.element.querySelectorAll("button[data-quality]").forEach(button => {
       button.disabled = !allowed.includes(button.dataset.quality)
     })
-    this.noticeTarget.textContent = item.dataset.notice
+    this.noticeTextTarget.textContent = item.dataset.notice
     this.noticeTarget.hidden = false
 
-    if (used === this.itemTargets.length) this.buttonTarget.hidden = true
-    else this.buttonTarget.textContent = this.moreValue
+    this.labelTarget.textContent = this.moreValue
+    if (used === this.itemTargets.length) this.buttonTarget.disabled = true
   }
 }

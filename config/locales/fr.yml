@@ -265,6 +265,8 @@ fr:
         other: "%{count} min de lecture"
   study:
     show:
+      how_did_it_go: "Comment ça s’est passé ?"
+      close: Terminer la session
       progress_total:
         one: "%{count} carte aujourd'hui"
         other: "%{count} cartes aujourd'hui"
@@ -289,15 +291,37 @@ fr:
         one: "%{count} carte révisée."
         other: "%{count} cartes révisées."
       back_to_list: "← Retour à ma liste"
-      title: Étudier
+      title: Réviser
       edit_card: Modifier la carte
-      answer_placeholder: Écris ta réponse…
+      answer_placeholder: "Écris-la si tu veux"
+      your_answer: "Ta réponse"
+      you_wrote: "Tu as écrit"
       show_answer: Voir la réponse
       more: Voir plus
       hint: "Indice"
       hint_more: "Un autre indice"
+      not_with_hint: "Pas avec un indice"
       hint_notice_meaning: "Avec un indice, ce n'était pas facile."
       hint_notice_sentence: "La phrase t’a donné le mot : seulement « Oublié » ou « Réussi de justesse »."
+    finished:
+      title: Tu as fini tes cartes
+      reviewed:
+        one: Tu as révisé 1 carte.
+        other: "Tu as révisé %{count} cartes."
+      come_back: Celles qui t'ont donné du mal reviennent bientôt.
+      counts_today: Aujourd'hui compte pour ta série.
+      close_the_day: Pour finir la journée
+      new_words_left:
+        one: Il te reste 1 nouveau mot
+        other: "Il te reste %{count} nouveaux mots"
+      ready: Fait
+      continue_understand: Continuer avec Consommer
+      home: Retour à l'accueil
+      streak_lead: Déjà
+      streak_days:
+        one: 1 jour
+        other: "%{count} jours"
+      streak_end: " !"
     hints:
       usage: "Comment on l'emploie"
       short: "Sens court"
@@ -323,6 +347,9 @@ fr:
       one: "%{count} an"
       other: "%{count} ans"
   dictionary:
+    friend_language: "Changer la langue de ton ami"
+    share: "Partager"
+    back_to_word: "← Retour au mot"
     here: Ici
     speak:
       listen: Écouter
@@ -562,6 +589,8 @@ fr:
       submit: "Voir la définition →"
       back: "← Accueil"
     show:
+      tap_again: "Le lien est prêt : touche Partager encore une fois."
+      share_failed: "Impossible de créer le lien. Réessaie."
       sentence: "Dans :"
       copied: "Lien copié"
       edit_search: "← Modifier la recherche"
@@ -587,6 +616,6 @@ fr:
   reports:
     form:
       open: "Quelque chose cloche ?"
-      placeholder: "Qu'est-ce qui ne va pas ? (facultatif)"
+      placeholder: "Qu'est-ce qui ne va pas ?"
       send: Envoyer
     thanks: Merci, on va regarder.

@@ -1,0 +1,48 @@
+/* Repasar: la X que termina la sesión y el final (study/_finished), con el diseño de Paco (Repasar.dc.html). */
+.study-top { display: flex; margin: 0 calc(-1 * var(--space-2)) var(--space-1); }
+.study-close { color: var(--ink); }
+
+.study-fin { display: flex; flex-direction: column; min-height: calc(100dvh - env(safe-area-inset-top) - var(--space-10)); }
+.study-fin-head { padding-top: var(--space-16); display: flex; flex-direction: column; gap: var(--space-2); }
+.study-fin-title { margin: 0; font: var(--text-title-1); color: var(--ink); }
+.study-fin-text { margin: 0; font: var(--text-body); color: var(--ink-muted); }
+.study-fin-overline { margin: var(--space-10) 0 var(--space-3); }
+.study-fin-row { text-decoration: none; gap: 14px; }
+.study-fin-row .cc-lrow-text { gap: var(--space-2); }
+.study-fin-row > .cc-icon { width: var(--icon-sm); height: var(--icon-sm); color: var(--ink-subtle); flex: none; }
+.study-fin-row-head { display: flex; justify-content: space-between; align-items: baseline; }
+.study-fin-count { font-size: 15px; line-height: 20px; color: var(--ink-muted); }
+.study-fin-count b { color: var(--ink); font-weight: 600; }
+.study-fin-row .cc-progress-track { display: block; }
+.study-fin-row .cc-progress-fill { display: block; }
+.study-fin-grow { flex: 1; }
+.study-fin-muted { color: var(--ink-muted); }
+.study-fin-ready { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; line-height: 20px; color: var(--ink-muted); }
+.study-fin-ready .cc-icon { width: 18px; height: 18px; color: var(--green); }
+.study-fin-actions { margin-top: auto; padding-top: var(--space-8); display: flex; flex-direction: column; gap: var(--space-2); }
+.study-fin-actions .cc-btn { text-decoration: none; box-sizing: border-box; }
+
+/* La celebración, a pantalla completa sobre verde profundo */
+.study-fin--celebrate { margin: calc(-1 * (env(safe-area-inset-top) + 12px)) calc(-1 * var(--space-5)) 0;
+  padding: calc(env(safe-area-inset-top) + var(--space-10)) var(--space-5) calc(env(safe-area-inset-bottom) + var(--space-10));
+  min-height: 100dvh; box-sizing: border-box; background: var(--deep-green); text-align: center; align-items: center; }
+.study-fin-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-4); width: 100%; }
+.study-fin-mascot { width: 184px; height: 184px; object-fit: contain; }
+.study-fin--celebrate .study-fin-title { margin-top: var(--space-2); font: 400 40px/44px var(--font-serif); letter-spacing: -0.02em; }
+.study-fin--celebrate .study-fin-text { max-width: 300px; }
+.study-fin-week { width: 100%; margin-top: var(--space-6); }
+.study-fin-week .cc-streak-dot .cc-icon { width: 18px; height: 18px; }
+.study-fin--celebrate .study-fin-actions { width: 100%; }
+
+.cel-pop { animation: cel-pop .7s cubic-bezier(.3, 1.35, .5, 1) both; }
+@keyframes cel-pop { from { opacity: 0; transform: translateY(28px) scale(.7); } to { opacity: 1; transform: none; } }
+.cel-up { animation: cel-up .45s ease both; }
+@keyframes cel-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.cel-d1 { animation-delay: .35s; } .cel-d2 { animation-delay: .6s; } .cel-d3 { animation-delay: .85s; } .cel-d4 { animation-delay: 1.9s; }
+.cel-draw path { stroke-dasharray: 100; animation: cel-draw .6s ease 1s both; }
+@keyframes cel-draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+.cel-today .cc-streak-dot { animation: cel-fill .5s cubic-bezier(.3, 1.4, .5, 1) 1.4s both; }
+@keyframes cel-fill { from { background: transparent; box-shadow: inset 0 0 0 2px var(--orange); transform: scale(.8); } to { background: var(--green); box-shadow: none; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .cel-pop, .cel-up, .cel-draw path, .cel-today .cc-streak-dot { animation: none; }
+}

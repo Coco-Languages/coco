@@ -266,6 +266,8 @@ es:
         other: "%{count} min de lectura"
   study:
     show:
+      how_did_it_go: "¿Cómo te fue?"
+      close: Terminar sesión
       progress_total:
         one: "%{count} carta hoy"
         other: "%{count} cartas hoy"
@@ -290,15 +292,37 @@ es:
         one: "%{count} carta repasada."
         other: "%{count} cartas repasadas."
       back_to_list: "← Volver a mi lista"
-      title: Estudiar
+      title: Repasar
       edit_card: Editar carta
-      answer_placeholder: Escribe tu respuesta…
+      answer_placeholder: "Escríbela si quieres"
+      your_answer: "Tu respuesta"
+      you_wrote: "Escribiste"
       show_answer: Ver respuesta
       more: Ver más
       hint: "Pista"
       hint_more: "Otra pista"
+      not_with_hint: "No con pista"
       hint_notice_meaning: "Con pista, no fue fácil."
       hint_notice_sentence: "La oración te dio la palabra: solo «Lo olvidé» o «Apenas acerté»."
+    finished:
+      title: Terminaste tus cartas
+      reviewed:
+        one: Repasaste 1 carta.
+        other: "Repasaste %{count} cartas."
+      come_back: Las que te costaron vuelven pronto.
+      counts_today: Hoy ya cuenta para tu racha.
+      close_the_day: Para cerrar el día
+      new_words_left:
+        one: Te falta 1 palabra nueva
+        other: "Te faltan %{count} palabras nuevas"
+      ready: Listo
+      continue_understand: Seguir con Consumir
+      home: Volver al inicio
+      streak_lead: "¡Llevas"
+      streak_days:
+        one: 1 día
+        other: "%{count} días"
+      streak_end: "!"
     hints:
       usage: "Cómo se usa"
       short: "Significado corto"
@@ -324,6 +348,9 @@ es:
       one: "%{count} año"
       other: "%{count} años"
   dictionary:
+    friend_language: "Cambiar el idioma de tu amigo"
+    share: "Compartir"
+    back_to_word: "← Volver a la palabra"
     here: Aquí
     speak:
       listen: Escuchar
@@ -564,6 +591,8 @@ es:
       submit: "Ver definición →"
       back: "← Inicio"
     show:
+      tap_again: "El link está listo: toca Compartir otra vez."
+      share_failed: "No se pudo crear el link. Intenta de nuevo."
       sentence: "En:"
       copied: "Link copiado"
       edit_search: "← Editar búsqueda"
@@ -589,6 +618,6 @@ es:
   reports:
     form:
       open: "¿Algo raro?"
-      placeholder: "¿Qué está mal? (opcional)"
+      placeholder: "¿Qué está mal?"
       send: Enviar
     thanks: Gracias, lo revisamos.
