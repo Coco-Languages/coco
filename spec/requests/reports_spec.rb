@@ -37,16 +37,27 @@ RSpec.describe "Reportes", type: :request do
     get "/estudiar"
     expect(response.body).to include('turbo-frame id="report"')
 
-    post "/reportes", params: { card_id: card.id }
+    post "/reportes", params: { card_id: card.id, note: "la pista no ayuda" }
     report = Report.last
-    expect(report).to have_attributes(source: "card", note: nil, flashcard: card, captured_term: term)
+    expect(report).to have_attributes(source: "card", note: "la pista no ayuda", flashcard: card, captured_term: term)
     expect(report.snapshot).to include("front" => "ir rápido", "back" => "correr", "extra" => { "hint" => "to run" })
+  end
+
+  it "sin decir qué está mal no se guarda: vuelve el formulario abierto, con lo que se reportaba" do
+    log_in
+    post "/reportes", params: { term_id: term.id, response_id: 7, note: "  " }
+    expect(response).to have_http_status(:unprocessable_content)
+    page = Nokogiri::HTML(response.body)
+    expect(page.at_css("turbo-frame#report details[open] textarea[required]")).to be_present
+    expect(page.at_css("[name=term_id]")["value"]).to eq(term.id.to_s)
+    expect(page.at_css("[name=response_id]")["value"]).to eq("7")
+    expect(Report.count).to eq(0)
   end
 
   it "no deja reportar lo de otro" do
     log_in
     other = create(:user).captured_terms.create!(term: "x", language: role.language)
-    post "/reportes", params: { term_id: other.id }
+    post "/reportes", params: { term_id: other.id, note: "x" }
     expect(response).to have_http_status(:not_found)
     expect(Report.count).to eq(0)
   end

@@ -4,7 +4,7 @@ Read before changing this area. The short rules are in `CLAUDE.md`; this is the 
 
 ## Reports and flags
 
-- **Quality control (`Report`, `SearchTrace#flags`)** since 2026-10-30 (plan in `coco-hq/decisions.md` › Proceso): "¿Algo raro?" on the term page, the study card and the extension popover saves a `Report` with a `snapshot` of what the user saw (cards get edited, senses merge). `/admin/busquedas` lists pending reports on top and marks suspicious searches with rule checks, no AI (`SearchTrace#flags`). A bug found in real use that a rule can catch gets a new flag there; one in logic gets a spec.
+- **Quality control (`Report`, `SearchTrace#flags`)** since 2026-10-30 (plan in `coco-hq/decisions.md` › Proceso): "¿Algo raro?" on the term page, the study card and the extension popover saves a `Report` with a `snapshot` of what the user saw (cards get edited, senses merge). Saying what is wrong is required (Michael, 2026-12-27) in the web form and the extension; the API still accepts an empty note, for extensions installed before 0.6.17. `/admin/busquedas` lists pending reports on top and marks suspicious searches with rule checks, no AI (`SearchTrace#flags`). A bug found in real use that a rule can catch gets a new flag there; one in logic gets a spec.
 
 ## Daily review
 
