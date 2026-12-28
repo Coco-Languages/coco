@@ -145,7 +145,7 @@ RSpec.describe "App web", type: :request do
     expect(page.at_css(".cc-flash-face.is-back[inert] .cc-flash-correct")).to be_present
     expect(page.at_css(".is-back .study-asked").text).to eq(page.at_css(".cc-flash-prompt").text) # lo que pedía, también al dorso
     expect(page.at_css(".cc-flash > .cc-rate[hidden]")).to be_present
-    expect(page.at_css(".study-answer")["placeholder"]).to eq("Type it if you like")
+    expect(page.at_css(".study-answer")["placeholder"]).to eq("Your answer (optional)")
     # apagado por una pista, el motivo sale en lugar del intervalo (Rating de Paco)
     expect(rating.map { |b| b.at_css(".cc-rate-reason").text }).to all(eq("Not with a hint"))
     expect(response.body).to include(%(data-speak-text-value="Llevo dos horas esperando.")) # 🔊 en la oración de captura de la carta

@@ -178,6 +178,24 @@ class Flashcard < ApplicationRecord
     end
   end
 
+  # La oración de la carta para el dorso, salvo que repita lo que pedía el frente. En «¿cómo digo?» con
+  # tu oración, el frente ES tu oración (FlashcardCandidates.from_native) y el dorso la enseñaba dos
+  # veces: arriba lo que pedía y abajo entre comillas (Michael, 2026-12-28). Sin mayúsculas, espacios
+  # ni signos en los extremos: "I applied for unemployment benefits." repite "I applied for unemployment benefits".
+  def quote
+    context unless Flashcard.bare_text(context) == Flashcard.bare_text(front)
+  end
+
+  # ¿La oración está en tu idioma? En «¿cómo digo?» la buscaste en tu idioma: su 🔊 va con la voz de tu
+  # idioma, no la del meta (Michael, 2026-12-28: leía el inglés con voz en español).
+  def quote_in_native?
+    DictionaryAnswer.new(answer).native?
+  end
+
+  def self.bare_text(text)
+    text.to_s.squish.downcase.gsub(/\A[[:punct:][:space:]]+|[[:punct:][:space:]]+\z/, "")
+  end
+
   private
 
   # Cuándo vuelve una graduada: el día menos cargado del rango del fuzz (Fsrs.balanced_days),

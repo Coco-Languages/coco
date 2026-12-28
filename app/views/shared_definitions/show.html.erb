@@ -51,9 +51,11 @@
     <p class="aidict-shared-from"><%= t(".from", name: @shared.sharer_first_name) %></p>
   <% end %>
 
-  <%= render "terms/your_sentence", sentence: @shared.context, label: t(".sentence") %>
-
   <% response = @shared.response_json %>
+  <% seen = TermSummary.seen(response, @shared.word, @shared.term) %>
+  <%= render "terms/your_sentence", sentence: @shared.context, label: t(".sentence"), here: seen["here"],
+             lang: (@shared.native_language.code if response["detected_case"] == "native_language") %>
+
   <% options_view = response["detected_case"] == "native_language" %>
   <%# Abre en Bilingüe, también "¿cómo digo?": la pestaña de solo tu idioma se quitó el 2026-12-17 y
       con "native" el amigo veía solo su idioma sin ninguna pestaña marcada (Michael, 2026-12-27:
@@ -61,7 +63,7 @@
   <% lang_view = "both" %>
   <div class="aidict-result" data-controller="langview" data-lang-view="<%= lang_view %>"
        data-langview-default-value="<%= lang_view %>" data-langview-key-value="<%= options_view ? "langViewOptions" : "langView" %>">
-    <%= render "dictionary/term_head", summary: @shared.summary, response: response, seen: TermSummary.seen(response, @shared.word, @shared.term), public: true %>
+    <%= render "dictionary/term_head", summary: @shared.summary, response: response, seen: seen, here_by_sentence: @shared.context.present?, public: true %>
     <div class="aidict-more">
       <%= render "dictionary/lang_toggle", target: @shared.language, native: @shared.native_language, active: lang_view %>
       <%= render "dictionary/result", response: response %>

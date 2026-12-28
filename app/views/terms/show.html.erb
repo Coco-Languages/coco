@@ -19,7 +19,8 @@
 
   <%# Tu oración va fuera de la tarjeta, con la búsqueda: es lo que escribiste tú (puede tener
       errores), no parte de la entrada (Michael, 2026-11-06) %>
-  <%= render "terms/your_sentence", sentence: @context, searched: params[:buscado] %>
+  <%= render "terms/your_sentence", sentence: @context, searched: params[:buscado], here: @seen["here"],
+             lang: (current_user.native_language&.code if @response&.dig("detected_case") == "native_language") %>
 
   <%# data-search-stale: una búsqueda nueva desde aquí la esconde mientras llega la respuesta %>
   <%# --arrived: lo que no estaba en la cabeza aparece suave debajo de ella (aidict.css). Si la
@@ -35,7 +36,7 @@
     <%# Clickeaste una palabra suelta y la unidad de significado es otra ("onda" en "¿qué onda?"),
         o era un error de escritura. Decírselo es la parte pedagógica del momento. %>
     <% searched = CaptureSearch.normalized_term(params[:buscado]); unit = @response&.dig("analyzed_unit").to_s.strip %>
-    <%= render "dictionary/term_head", summary: @summary, response: @response, seen: @seen,
+    <%= render "dictionary/term_head", summary: @summary, response: @response, seen: @seen, here_by_sentence: @context.present?,
                share_url: (share_term_path(@term, **@card_params) if @term.searches.any?) %>
 
     <%# si la línea de arriba ya enseña lo buscado dentro de su frase ("had" en "had his car stolen"), no se

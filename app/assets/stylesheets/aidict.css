@@ -1527,6 +1527,10 @@
   line-height: 1.4;
 }
 .aidict-your-sentence-label { font-weight: 600; }
+/* debajo de tu oración, su traducción: la frase tal como está ahí (terms/_your_sentence) */
+.aidict-sentence-pair { display: block; margin-top: 2px; }
+.aidict-sentence-pair .aidict-here-text, .aidict-sentence-pair .aidict-here-translation { display: inline; font-size: inherit; }
+.aidict-sentence-pair .aidict-here-translation { color: var(--ink); }
 .aidict-btn-back + .aidict-your-sentence { margin-top: 10px; }
 
 /* la definición completa, debajo de los botones */

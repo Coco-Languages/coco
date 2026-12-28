@@ -266,7 +266,7 @@ fr:
       back_to_list: "← Retour à ma liste"
       title: Réviser
       edit_card: Modifier la carte
-      answer_placeholder: "Écris-la si tu veux"
+      answer_placeholder: "Ta réponse (facultative)"
       your_answer: "Ta réponse"
       you_wrote: "Tu as écrit"
       show_answer: Voir la réponse

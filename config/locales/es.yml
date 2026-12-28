@@ -267,7 +267,7 @@ es:
       back_to_list: "← Volver a mi lista"
       title: Repasar
       edit_card: Editar carta
-      answer_placeholder: "Escríbela si quieres"
+      answer_placeholder: "Tu respuesta (opcional)"
       your_answer: "Tu respuesta"
       you_wrote: "Escribiste"
       show_answer: Ver respuesta
