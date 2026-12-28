@@ -8,7 +8,7 @@ RSpec.describe "Guardar dos veces a la vez una definición compartida" do
   let(:data) { AiDictionary.test_data("banco") }
   let(:es) { create(:language, :español) }
   let(:en) { create(:language, :inglés) }
-  let(:friend) do
+  let!(:friend) do
     create(:user).tap do |user|
       user.user_languages.create!(native: true, language: en)
       user.user_languages.create!(active: true, native: false, language: es)
