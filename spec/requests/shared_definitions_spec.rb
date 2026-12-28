@@ -281,6 +281,9 @@ RSpec.describe "Definiciones compartidas", type: :request do
       expect(first).to have_attributes(created_by_id: user.id, shared_definition_id: shared.id, redeemed_at: nil)
 
       get "/d/#{shared.token}?i=#{second.token}"
+      # cambiar el idioma no pierde la invitación
+      links = Nokogiri::HTML(response.body).css(".aidict-locale-switch a").map { |a| a["href"] }
+      expect(links).to include("/d/#{shared.token}?i=#{second.token}&locale=fr")
       expect(response.body).to include("?i=#{second.token}", "checked")
 
       # el link público (el mismo token, reusado por snapshot!) no se vuelve invitación

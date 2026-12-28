@@ -80,6 +80,23 @@ RSpec.describe "Compartir desde una entrada", type: :request do
     expect(page.at_css(".tabbar")).to be_nil
   end
 
+  it "cambiar el idioma de la interfaz en la vista previa no cambia qué búsqueda compartes" do
+    login
+    term = search
+    get "/terminos/#{term.id}/compartir", params: { respuesta: term.searches.last.id }
+    links = Nokogiri::HTML(response.body).css(".aidict-locale-switch a").map { |a| a["href"] }
+    expect(links).to include("/terminos/#{term.id}/compartir?locale=fr&respuesta=#{term.searches.last.id}")
+  end
+
+  it "el pie de idiomas no se lleva ?go= (volvería a lanzar la búsqueda)" do
+    login
+    term = search
+    get "/terminos/#{term.id}/compartir", params: { respuesta: term.searches.last.id, go: "1" }
+    links = Nokogiri::HTML(response.body).css(".aidict-locale-switch a").map { |a| a["href"] }
+    expect(links.size).to eq(2)
+    expect(links.grep(/go=/)).to be_empty
+  end
+
   it "solo un admin puede sumar una invitación al link" do
     login
     term = search
