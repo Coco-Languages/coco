@@ -34,12 +34,16 @@ class ApplicationController < ActionController::Base
   # Idioma de la interfaz: el que eligió (cookie) > su idioma nativo > el del navegador > español.
   # Paco ve Coco en español y Michael en inglés sin tocar nada.
   def switch_locale(&action)
+    I18n.with_locale(ui_locale, &action)
+  end
+
+  # ?locale= (el pie de idiomas) lo elige y queda en la cookie para todo Coco.
+  def ui_locale
     if (chosen = supported_locale(params[:locale]))
       cookies.permanent[:locale] = chosen
     end
-    locale = chosen || supported_locale(cookies[:locale]) ||
-             supported_locale(current_user&.native_language&.code) || browser_locale || I18n.default_locale
-    I18n.with_locale(locale, &action)
+    chosen || supported_locale(cookies[:locale]) ||
+      supported_locale(current_user&.native_language&.code) || browser_locale || I18n.default_locale
   end
 
   # El día de estudio corre en la zona del usuario (Fsrs.day_start). El layout pone su zona del

@@ -1,12 +1,17 @@
 <%# El idioma de la interfaz. Por defecto es tu idioma nativo; esto lo cambia (queda en una cookie).
     Con etiqueta y el actual marcado: tres nombres sueltos no decían qué cambiaban (Michael, 2026-11-08). %>
+<%# Una página puede ir en otro idioma que tu interfaz (la definición compartida, en el de tu amigo):
+    entonces dice cuál es el tuyo con content_for :ui_locale. %>
+<% current = content_for(:ui_locale).presence&.to_sym || I18n.locale %>
+<% I18n.with_locale(current) do %>
 <nav class="aidict-locale-switch" aria-label="<%= t("nav.ui_language") %>">
   <span class="aidict-locale-switch-label"><%= t("nav.ui_language") %>:</span>
   <% { en: "English", es: "Español", fr: "Français" }.each do |locale, label| %>
-    <% if I18n.locale == locale %>
+    <% if current == locale %>
       <span class="aidict-locale-switch-current" aria-current="true"><%= label %></span>
     <% else %>
       <%= link_to label, url_for(locale: locale) %>
     <% end %>
   <% end %>
 </nav>
+<% end %>

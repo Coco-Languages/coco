@@ -50,6 +50,12 @@ RSpec.describe "Definiciones compartidas", type: :request do
     expect(response.body).not_to include("Not sent yet.")
     get "/d/#{SharedDefinition.last.token}", params: { locale: "fr" }
     expect(response.body).to include("Voici comment ton ami la verra")
+    page = Nokogiri::HTML(response.body)
+    expect(page.at_css(".aidict-locale-switch-current").text).to eq("Français") # tu idioma, no el del amigo
+    expect(page.at_css(".aidict-result").text).to include("Significado") # la definición sigue como la verá tu amigo
+    expect(cookies[:locale]).to eq("fr") # y queda para todo Coco, como el pie en el resto de la app
+    get "/d/#{SharedDefinition.last.token}"
+    expect(response.body).to include("Voici comment ton ami la verra")
   end
 
   it "borrar la cuenta borra sus links, las opiniones y sus invitaciones" do

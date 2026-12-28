@@ -24,6 +24,7 @@
      { controller: "share", share_url_value: @invitation ? shared_definition_url(@shared.token, i: @invitation.token) : shared_definition_url(@shared.token) }
    end %>
 <% share_data&.merge!(share_title_value: @shared.term, share_copied_value: I18n.with_locale(@sharer_locale) { t(".copied") }) %>
+<% content_for :ui_locale, @sharer_locale.to_s if @sharer %><%# el pie de idiomas: el tuyo, no el del amigo %>
 <% content_for :focus, true if @sharer %><%# sin barra de pestañas: abajo va «Compartir» %>
 <%= tag.div class: "aidict-page aidict-shared", data: share_data do %>
   <% if @sharer %>
