@@ -536,6 +536,7 @@ fr:
           untranslated_form: "forme non traduite (masquée)"
           loose_options: "options « comment dire ? » peut-être mal ajustées (⚠️)"
           garbled_text: "l'utilisateur voit des échappements (\\u00f3)"
+          foreign_letters: "lettres d'aucune langue proposée (nouveaux accents cassés ?)"
           duplicate_entry: entrée en double
         steps:
           picker: sélecteur

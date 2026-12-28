@@ -538,6 +538,7 @@ en:
           untranslated_form: "form came back untranslated (hidden)"
           loose_options: "showed loose «how do I say» options (⚠️)"
           garbled_text: "user sees escapes (\\u00f3)"
+          foreign_letters: "letters from no offered language (new broken accents?)"
           duplicate_entry: duplicate entry
         steps:
           picker: picker
