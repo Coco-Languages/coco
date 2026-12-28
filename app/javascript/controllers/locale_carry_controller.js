@@ -10,8 +10,13 @@ export default class extends Controller {
 
     const url = new URL(event.currentTarget.href)
     for (const [name, value] of new FormData(form)) {
-      if (name === "authenticity_token" || typeof value !== "string" || !value.trim()) continue
-      url.searchParams.set(name, value)
+      if (name === "authenticity_token" || typeof value !== "string") continue
+      // un campo vaciado también cuenta: si no, volvería lo que traía la URL (p. ej. la oración que borraste)
+      if (value.trim()) {
+        url.searchParams.set(name, value)
+      } else {
+        url.searchParams.delete(name)
+      }
     }
     event.currentTarget.href = url.toString()
   }
