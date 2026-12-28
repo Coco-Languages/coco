@@ -44,6 +44,16 @@
       <% end %>
       <%# sin chip de "común": la banda de arriba ya dice qué tan común es (dos señales parecían contradecirse) %>
       <%# cuántos nativos lo entienden va arriba, con las demás etiquetas de uso (_usage_tags) %>
+      <%# «Cómo se usa»: lo que se puede usar mal aun entendiendo la definición (con qué palabras va, qué
+          preposición pide). Es de la acepción; casi ninguna la tiene. Justo antes de los ejemplos, que la muestran
+          en uso. Nunca en el frente de una carta: ahí sí puede aparecer la palabra %>
+      <% usage_target = target["usage_note"].present?; usage_native = native["usage_note"].present? %>
+      <% if usage_target || usage_native %>
+        <div class="<%= class_names("aidict-contextual", "aidict-usage-note", "lv-target": !usage_native, "lv-native": !usage_target) %>">
+          <span class="aidict-label"><%= t(".usage_note") %></span>
+          <%= render "dictionary/bilingual", target: target["usage_note"], native: native["usage_note"] %>
+        </div>
+      <% end %>
       <ul class="aidict-examples">
         <% Array(target["example_sentences"] || native["example_sentences"]).each do |ex| %>
           <li>

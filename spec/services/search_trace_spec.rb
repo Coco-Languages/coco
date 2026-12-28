@@ -82,6 +82,17 @@ RSpec.describe SearchTrace, "#flags" do
     expect(trace({ "searched_term" => "corriste" }, target("el corredor se mueve")).flags).to eq([])
   end
 
+  it "marca la definición que delata una expresión, en cualquiera de las dos versiones" do
+    term.sense_id = 1
+    leaky = target("Sentir que algo malo va a pasar. Se usa con 'dar' ('me da mala espina').").merge("lemma" => "tener mala espina")
+    expect(trace({ "searched_term" => "mala espina" }, leaky).flags).to eq([ :uses_word ])
+    native = target("Sentir, sin pruebas claras, que algo malo va a pasar.").merge("lemma" => "tener mala espina")
+    native["meaning"]["native_language_version"] = { "primary_meaning" => "To sense trouble ('me da mala espina')." }
+    expect(trace({ "searched_term" => "mala espina" }, native).flags).to eq([ :uses_word ])
+    native["meaning"]["native_language_version"] = { "primary_meaning" => "To sense trouble without clear proof." }
+    expect(trace({ "searched_term" => "mala espina" }, native).flags).to eq([])
+  end
+
   it "marca la entrada duplicada que le pasa el controlador" do
     term.sense_id = 1
     expect(trace({}, target).flags(duplicate: true)).to eq([ :duplicate_entry ])

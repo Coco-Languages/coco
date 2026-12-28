@@ -1,7 +1,7 @@
 # bin/regression: los casos de script/regression/cases.yml contra la IA de verdad (AiDictionary.lookup,
 # no escribe en la base), comparados con su respuesta esperada y con la corrida anterior.
 # Corre antes de mergear cualquier cambio de prompt o modelo (coco-hq/decisions.md: sin preguntar
-# mientras cueste < $1; 70 llamadas completas ≈ $0.61). Sale con 1 si algún caso falla,
+# mientras cueste < $1; 75 llamadas completas ≈ $0.65). Sale con 1 si algún caso falla,
 # salvo los marcados `known` en cases.yml (limitaciones conocidas), que se listan aparte.
 # Salida: tabla en pantalla + tmp/regression/<fecha>.md; tmp/regression/last.json es la anterior.
 require "yaml"
@@ -12,7 +12,7 @@ DRY = ENV["DRY_RUN"] == "1"
 abort "Falta ANTHROPIC_API_KEY (sin ella todo sería la respuesta enlatada)." if AiDictionary.api_key.blank? && !DRY
 
 CASES = YAML.load_file(Rails.root.join("script/regression/cases.yml"))
-MAX_CALLS = 70 # ~$0.61 con Sonnet 5.5 (0,8 centavos por llamada con la caché caliente, medido el 25/12): bajo el tope de $1 sin preguntar
+MAX_CALLS = 80 # ~$0.70 con Sonnet 5.5 (0,8 centavos por llamada con la caché caliente, medido el 25/12): bajo el tope de $1 sin preguntar
 abort "#{CASES.size} casos pasan el tope de #{MAX_CALLS} llamadas (~$1): pedir OK a Michael." if CASES.size > MAX_CALLS
 
 ONLY = ENV["ONLY"].to_s.split(",").map(&:strip)
@@ -30,7 +30,8 @@ CASES.each do |spec|
   problems = check(spec, result.data, spec["word"])
   gloss = result.data["short_gloss"].to_h
   results[key.(spec)] = { "spec" => spec, "problems" => problems, "lemma" => result.data["lemma"],
-                          "gloss" => [ gloss["disambiguator"], gloss["translation"] ].compact.join(" · ") }
+                          "gloss" => [ gloss["disambiguator"], gloss["translation"] ].compact.join(" · "),
+                          "usage_note" => result.data.dig("meaning", "target_language_version", "usage_note").to_s }
   puts problems.empty? ? "✅" : "❌ #{problems.join('; ')}"
 rescue StandardError => e
   results[key.(spec)] = { "spec" => spec, "problems" => [ "ERROR #{e.class}: #{e.message.truncate(80)}" ], "gloss" => "" }
@@ -70,6 +71,13 @@ results.each_value do |r|
   out << "| #{r['problems'].empty? ? '✅' : (still.include?(r) ? '🟡' : '❌')} | #{s['word']} (#{s['target']}) | #{s['sentence']} | #{r['lemma']} | " \
          "#{r['gloss']} | #{r['problems'].join('; ')} |\n"
 end
+# «Cómo se usa»: todas, para leerlas. Lo que importa es si cada una sirve o repite la definición o los ejemplos
+# (Michael, 2026-12-28), no cuántas hay
+defined = results.values.select { |r| r["lemma"].present? }
+notes = defined.select { |r| r["usage_note"].present? }
+out << "\n## «Cómo se usa»: #{notes.size} de #{defined.size} acepciones\n\n"
+out << "¿Sirve, o repite la definición o los ejemplos?\n\n"
+notes.each { |r| out << "- **#{r['lemma']}** («#{r['spec']['sentence']}»): #{r['usage_note']}\n" }
 path = dir.join("#{Time.now.strftime('%Y%m%d-%H%M')}.md")
 File.write(path, out)
 last_path.write(JSON.pretty_generate(last.merge(results)))
@@ -77,5 +85,6 @@ last_path.write(JSON.pretty_generate(last.merge(results)))
 puts "\n#{summary}"
 puts "Cambios contra la anterior: #{changed.any? ? changed.join(', ') : 'ninguno'}"
 puts limits
+puts "«Cómo se usa»: #{notes.size} de #{defined.size} (están todas en el detalle, para leerlas)"
 puts "Detalle: #{path}"
 exit(failed.empty? ? 0 : 1)

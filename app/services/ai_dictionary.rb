@@ -155,13 +155,28 @@ class AiDictionary
          fields already carry (register, region, examples).
          Define it by what it means, not by the grammar around it in this sentence:
          the same meaning can come with different constructions (a gerund, an
-         infinitive, a preposition + infinitive, a noun). If a construction usually
-         goes with it, mention it as an example ("often with a gerund"), never as a
-         condition.
-         NEVER use the word itself, or any form or derivative of it ("carry": not
-         "to move something by carrying it"; "llevar": not "lo que hace quien lleva
-         algo"), in either language version: it is also a flashcard hint, and the
-         learner must produce the word from it. Say it with other words.
+         infinitive, a preposition + infinitive, a noun). Define the meaning ONLY:
+         no usage examples, no constructions, no words it goes with, no advice on
+         how to use it (that goes in usage_note).
+         primary_meaning is ALSO THE FRONT OF A FLASHCARD: the learner reads it and
+         must produce the word, so it must not give the word away. In BOTH language
+         versions:
+           - NEVER use the word itself, or any form or derivative of it ("carry":
+             not "to move something by carrying it"; "llevar": not "lo que hace
+             quien lleva algo").
+           - For an expression, never use the expression or any distinctive part
+             of it, not even with another verb or construction. "tener mala
+             espina": BAD «Sentir que algo malo va a pasar. Se usa también en 'me
+             da mala espina'.»; GOOD «Sentir, sin pruebas claras, que algo malo va
+             a pasar o que alguien no es de fiar.» Avoid even its key noun when a
+             precise definition can do without it ("perder el tiempo": not
+             "Dedicar tiempo a algo inútil" but "Dedicar esfuerzo o minutos a algo
+             que no vale la pena"; "cambiar de opinión": not "adoptar otra
+             opinión" but "Dejar de pensar de una manera y pasar a pensar de
+             otra").
+           - Common words that any definition needs ("tener", "algo", "hacer")
+             are fine. Never trade precision or natural wording for avoiding a
+             word: say it plainly, with other words.
        - base_meaning: ONLY if this sense is a figurative use of a concrete, literal
          meaning of the same word, and seeing that literal meaning makes this sense
          click ("oh, that's why!"), so the learner remembers it.
@@ -215,7 +230,26 @@ class AiDictionary
          for the term to make sense in context. Order them from shortest to longest.
          The examples are used as translation flashcards, and a long sentence tests
          several things at once instead of the term.
+       - If usage_note names more than one construction, show each one in at least
+         one example ("Tengo mala espina." and "Ese tipo me da mala espina.").
        - If it is a proper noun, say so briefly.
+       - usage_note: something about HOW TO USE this sense that a learner could get
+         wrong even after understanding primary_meaning perfectly: words it usually
+         goes with, a required preposition, a construction it needs, a useful
+         grammatical limit. One or two short sentences, concrete and actionable.
+         MOST SENSES HAVE NONE: an empty string when nothing like that stands out.
+         No general grammar, nothing primary_meaning or the examples already make
+         obvious, and no register or region (other fields carry those). It is shown
+         beside the definition, not on the flashcard, so here the word may appear.
+         Examples (shown in English; write it in the language of its version):
+           - "tener mala espina": "You can have it (tener mala espina) or say that
+             something gives it to you (me da mala espina)."
+           - "insistir": "Takes 'en': insistir en algo, insistir en hacer algo."
+           - "cometer": "Goes with error, delito, crimen: you 'commit' mistakes and
+             crimes, not good things."
+           - "advice": "Uncountable: 'some advice', 'a piece of advice', never 'an
+             advice'."
+           - "mesa" (a table): "" (nothing a learner would get wrong).
 
     5. If it is in a third language (neither target nor native): say so clearly and
        give a short meaning, without more detail.
@@ -403,9 +437,13 @@ class AiDictionary
       # de ESTA oración: solo vive en ai_responses (Sense.without_context)
       contextual_meaning: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       commonality: { enum: ['muy común', 'común', 'poco común', 'raro'] },
-      example_sentences: { type: 'array', items: EXAMPLE_SENTENCE_SCHEMA }
+      example_sentences: { type: 'array', items: EXAMPLE_SENTENCE_SCHEMA },
+      # «Cómo se usa»: lo que se puede usar mal aun entendiendo la definición (con qué palabras va,
+      # qué preposición pide). "" = nada (la mayoría). String y no null: ver UNION_LIMIT. Va al final:
+      # la definición y los ejemplos no esperan por ella. De la acepción: se guarda con ella.
+      usage_note: { type: 'string' }
     },
-    required: %w[primary_meaning base_meaning base_connection contextual_meaning commonality example_sentences]
+    required: %w[primary_meaning base_meaning base_connection contextual_meaning commonality example_sentences usage_note]
   }.freeze
 
   # La versión nativa, sin ejemplos: van una sola vez, en la versión meta, con su traducción al
@@ -840,7 +878,8 @@ class AiDictionary
     end
     version = ->(src) {
       { "primary_meaning" => src["primary_meaning"], "contextual_meaning" => nil, "base_meaning" => src["base_meaning"],
-        "base_connection" => src["base_connection"], "commonality" => t["commonality"], "example_sentences" => examples.map(&:dup) }
+        "base_connection" => src["base_connection"], "commonality" => t["commonality"], "example_sentences" => examples.map(&:dup),
+        "usage_note" => src["usage_note"].to_s }
     }
     data = {
       "detected_case" => "target_language",
@@ -881,11 +920,12 @@ class AiDictionary
         'target_language_version' => {
           'primary_meaning' => 'significado de prueba', 'contextual_meaning' => nil,
           'base_meaning' => nil, 'base_connection' => nil, 'commonality' => 'común',
-          'example_sentences' => [{ 'sentence' => 'Oración de ejemplo.', 'translation' => 'Example sentence.' }]
+          'example_sentences' => [{ 'sentence' => 'Oración de ejemplo.', 'translation' => 'Example sentence.' }],
+          'usage_note' => ''
         },
         'native_language_version' => {
           'primary_meaning' => 'test meaning', 'contextual_meaning' => nil,
-          'base_meaning' => nil, 'base_connection' => nil, 'commonality' => 'común'
+          'base_meaning' => nil, 'base_connection' => nil, 'commonality' => 'común', 'usage_note' => ''
         }
       }
     }

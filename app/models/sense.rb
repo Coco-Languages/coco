@@ -92,7 +92,8 @@ class Sense < ApplicationRecord
         "primary_meaning" => target["primary_meaning"], "base_meaning" => target["base_meaning"],
         "base_connection" => target["base_connection"],
         "commonality" => target["commonality"],
-        "example_sentences" => Array(target["example_sentences"]).map { |example| { "sentence" => example["sentence"] } }
+        "example_sentences" => Array(target["example_sentences"]).map { |example| { "sentence" => example["sentence"] } },
+        "usage_note" => target["usage_note"].to_s
       } } }
   end
 
@@ -101,7 +102,7 @@ class Sense < ApplicationRecord
     native = answer.dig("meaning", "native_language_version") || {}
     { "gloss_translation" => answer.dig("short_gloss", "translation"),
       "primary_meaning" => native["primary_meaning"], "base_meaning" => native["base_meaning"],
-      "base_connection" => native["base_connection"],
+      "base_connection" => native["base_connection"], "usage_note" => native["usage_note"].to_s,
       "example_translations" => Array(answer.dig("meaning", "target_language_version", "example_sentences")).map { |example| example["translation"] } }
   end
 
@@ -173,7 +174,8 @@ class Sense < ApplicationRecord
     version = ->(source) {
       { "primary_meaning" => source["primary_meaning"], "base_meaning" => source["base_meaning"],
         "base_connection" => source["base_connection"],
-        "contextual_meaning" => nil, "commonality" => target["commonality"], "example_sentences" => examples.map(&:dup) }
+        "contextual_meaning" => nil, "commonality" => target["commonality"], "example_sentences" => examples.map(&:dup),
+        "usage_note" => source["usage_note"].to_s }
     }
     { "detected_case" => "target_language", "lemma" => lemma_text,
       "analyzed_unit" => (lemma_text if lemma.locution? && Lemma.key_for(searched) != lemma.key),

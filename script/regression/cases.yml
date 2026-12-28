@@ -25,7 +25,9 @@
 #   not_disambiguator   la seña (el frente de la carta Definición) NO dice esto
 #   not_examples        ningún ejemplo dice esto: es de otro sentido
 # En "¿cómo digo?", además: cada opción trae banda y tu oración en el idioma meta, y no hay significado.
-# En toda respuesta en idioma meta, además: la definición completa no usa la palabra (coco#22).
+#   usage_note          «Cómo se usa»: false = no debe traer nota; lista de regex = la nota existe y dice alguna
+# En toda respuesta en idioma meta, además: la definición completa (el frente de la carta) no delata la palabra, ni
+# 2+ palabras seguidas de la expresión, en ninguna versión (DefinitionLeak; coco#22, «mala espina» 2026-12-28).
 
 # formas → su lema (timing-forms-20261029-2155, picker-20261030)
 - { word: corriste, sentence: "¿Corriste ayer en el parque?", target: es, native: en, lemma: [correr] }
@@ -124,3 +126,10 @@
 - { word: lass, sentence: "Lass mich in Ruhe!", target: de, native: es, set: idiomas }
 - { word: fatto, sentence: "Ho fatto riparare la bici.", target: it, native: es, set: idiomas }
 - { word: manques, sentence: "Tu me manques beaucoup.", target: fr, native: en, lemma: [manquer], set: idiomas, not_disambiguator: ["^(res)?sentir\\b", "^éprouver\\b", "^regretter\\b"], not_definition: ["^(res)?sentir\\b", "^éprouver\\b", "^regretter\\b"], known: "al revés: dice «sentir la ausencia», pero en «manquer» el sujeto es quien falta; o la definición usa la palabra", known_if: "^la (seña trae|definición trae|definición usa)" }
+# la definición es el frente de la carta: sin la expresión ni una parte que la delate, y «Cómo se usa» solo cuando
+# hay algo que se puede usar mal (Michael, 2026-12-28: «me da mala espina» en la definición de «tener mala espina»)
+- { word: mala espina, sentence: "Ese tipo me da mala espina, no le prestes dinero.", target: es, native: en, lemma: [tener mala espina, dar mala espina], not_definition: ["espina"], usage_note: ["tener", "dar"] }
+- { word: perdiendo el tiempo, sentence: "Estoy perdiendo el tiempo con esta serie.", target: es, native: en, lemma: [perder el tiempo], not_definition: ["\\btiempo\\b"] }
+- { word: cambié de opinión, sentence: "Al final cambié de opinión y me quedé en casa.", target: es, native: en, lemma: [cambiar de opinión], not_definition: ["opinión"] }
+- { word: insistió, sentence: "Insistió en pagar la cena.", target: es, native: en, lemma: [insistir], usage_note: ["\\ben\\b"] }
+- { word: mesa, sentence: "Pon los platos en la mesa.", target: es, native: en, lemma: [mesa], usage_note: false }

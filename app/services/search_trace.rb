@@ -62,7 +62,8 @@ class SearchTrace
   #                   página vacía. Desde el 26/12/2026 no se guarda ninguna así
   #   picker_error    el selector falló o se cortó (cae a la llamada completa: más lenta y cara)
   #   no_sense        una palabra suelta, con oración y en el idioma meta, quedó sin acepción (¿sin lema?)
-  #   uses_word       la definición completa usa la palabra o la forma buscada (regla de coco#22)
+  #   uses_word       la definición completa (el frente de la carta) delata la palabra: la usa, o 2+ palabras seguidas
+  #                   de la expresión («me da mala espina»), en cualquiera de las dos versiones (DefinitionLeak, coco#22)
   #   slow_head       el gloss tardó más de SLOW_HEAD_SECONDS
   #   repaired_text   el modelo escapó dos veces ("opci\u00f3n") o rompió los acentos ("mÃĄquina"), y AiText lo
   #                   arregló al leer; "…" = había un corte
@@ -104,13 +105,14 @@ class SearchTrace
   end
 
   # Palabras de menos de 3 letras se saltan: "a", "de" salen en cualquier definición.
+  # DefinitionLeak, en las dos versiones: la nativa solo por 2+ palabras seguidas (una suelta puede ser
+  # otra palabra que se escribe igual en el otro idioma)
   def uses_word?
     return false unless target_language?
 
-    definition = answer.dig("meaning", "target_language_version", "primary_meaning").to_s
-    words = [ answer["lemma"], meta["searched_term"], response.captured_term&.form ].compact.map { |w| w.to_s.strip }
-    words.uniq(&:downcase).any? do |word|
-      word.length >= 3 && definition.match?(/(?<![[:alpha:]])#{Regexp.escape(word)}(?![[:alpha:]])/i)
-    end
+    meaning = answer["meaning"].to_h
+    words = [ answer["lemma"], meta["searched_term"], response.captured_term&.form ]
+    DefinitionLeak.find(meaning.dig("target_language_version", "primary_meaning"), words).present? ||
+      DefinitionLeak.find(meaning.dig("native_language_version", "primary_meaning"), words, single_words: false).present?
   end
 end

@@ -55,13 +55,14 @@ RSpec.describe "Diccionario por acepciones", type: :request do
     sense = Sense.last
     expect(sense.data.dig("meaning", "target_language_version")).to eq(
       "primary_meaning" => "significado de prueba", "base_meaning" => "una banca larga", "base_connection" => "los cambistas trabajaban en una",
-      "commonality" => "común", "example_sentences" => [ { "sentence" => "Oración de ejemplo." } ]
+      "commonality" => "común", "example_sentences" => [ { "sentence" => "Oración de ejemplo." } ], "usage_note" => ""
     )
     expect(sense.data["short_gloss"]).to eq("disambiguator" => "(sentido de prueba)")
     expect(sense.data["understood_by"]).to eq("almost_all")
     expect(sense.translations.first.data).to eq(
       "gloss_translation" => "test gloss for banco", "primary_meaning" => "test meaning",
-      "base_meaning" => "una banca larga", "base_connection" => "los cambistas trabajaban en una", "example_translations" => [ "Example sentence." ]
+      "base_meaning" => "una banca larga", "base_connection" => "los cambistas trabajaban en una", "usage_note" => "",
+      "example_translations" => [ "Example sentence." ]
     )
     example = sense.sense_examples.last
     expect([ example.contextual_meaning, example.contextual_meaning_native ]).to eq([ "Aquí: el del parque.", "Aquí: el del parque." ])
