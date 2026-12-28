@@ -1,7 +1,8 @@
 namespace :ai_text do
   # Arregla lo ya guardado con escapes dobles o acentos rotos del modelo (ver AiText). Solo toca los campos de FIELDS:
-  # texto que escribió la IA. Lo que escribe el usuario (oraciones, notas, cartas, que se pueden editar), los reportes
-  # (la prueba de lo que vio) y las definiciones compartidas (copias congeladas) no se tocan nunca.
+  # texto que escribió la IA. Lo que escribe el usuario (oraciones, notas, cartas, que se pueden editar) y los reportes
+  # (la prueba de lo que vio) no se tocan nunca. Las definiciones compartidas son copias congeladas, pero sus acentos
+  # rotos sí se arreglan: no cambia lo que dicen, y el link ya mandado se ve bien (Michael, 2026-12-27).
   #   bin/rails ai_text:repair            # muestra antes → después de cada texto; no escribe
   #   APPLY=1 bin/rails ai_text:repair    # lo mismo, y lo guarda
   desc "Arregla textos de la IA guardados con escapes dobles o acentos rotos (sin APPLY=1 solo muestra antes → después)"
@@ -12,10 +13,12 @@ namespace :ai_text do
       AiResponse => [ %w[response_json], ->(r) { [ r.language, r.native_language ] } ],
       Sense => [ %w[data], ->(s) { [ s.language ] } ],
       SenseTranslation => [ %w[data], ->(t) { [ t.sense.language, t.native_language ] } ],
-      SenseExample => [ %w[contextual_meaning contextual_meaning_native], ->(e) { [ e.sense.language, e.native_language ] } ]
+      SenseExample => [ %w[contextual_meaning contextual_meaning_native], ->(e) { [ e.sense.language, e.native_language ] } ],
+      SharedDefinition => [ %w[response_json summary], ->(d) { [ d.language, d.native_language ] } ]
     }
-    # dentro del JSON: lo que se seleccionó en la página, copiado tal cual
-    source_text = %w[analyzed_unit]
+    # dentro del JSON: lo que se seleccionó en la página, copiado tal cual; en la cabeza de una definición compartida
+    # (TermSummary), el término y la forma salen de lo que se buscó
+    source_text = %w[analyzed_unit term form]
 
     leaves = lambda do |value, path = []|
       case value
