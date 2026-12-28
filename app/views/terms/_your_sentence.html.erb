@@ -8,14 +8,15 @@
     here: TermSummary.seen["here"], la frase tal como está en la oración y su traducción. Va debajo de la
     oración, pegada a ella, sin etiqueta: tu oración junto a su traducción, y en la tarjeta el término junto
     a la suya (Michael, 2026-12-28; antes era «Aquí» dentro de la tarjeta). Sin oración, sigue en la
-    tarjeta con «Aquí» (dictionary/_term_head). Igual en la extensión (render.js). %>
+    tarjeta con «Aquí» (dictionary/_term_head). Igual en la extensión (render.js).
+    lang: el idioma de la oración para el 🔊; en «¿cómo digo?» es tu idioma, no el meta (sin él, el meta). %>
 <% searched = local_assigns[:searched].to_s.strip %>
 <% pair = (local_assigns[:here] if sentence.present?) %>
 <% read = sentence.presence || (searched if searched.split.size >= 4) %>
 <% if read.present? %>
   <div class="aidict-your-sentence" <%= "data-search-stale" if local_assigns.fetch(:stale, true) %>>
     <% if sentence.present? %>
-      <span class="aidict-your-sentence-label"><%= local_assigns[:label] || t("terms.show.your_sentence") %></span> “<%= sentence %>” <%= render "dictionary/speak", text: sentence %>
+      <span class="aidict-your-sentence-label"><%= local_assigns[:label] || t("terms.show.your_sentence") %></span> “<%= sentence %>” <%= render "dictionary/speak", text: sentence, lang: local_assigns[:lang] %>
     <% end %>
     <% unless local_assigns[:label] %>
       <%= button_to t("terms.show.read_this"), contents_path, params: { content: { body: read } },

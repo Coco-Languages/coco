@@ -53,7 +53,8 @@
 
   <% response = @shared.response_json %>
   <% seen = TermSummary.seen(response, @shared.word, @shared.term) %>
-  <%= render "terms/your_sentence", sentence: @shared.context, label: t(".sentence"), here: seen["here"] %>
+  <%= render "terms/your_sentence", sentence: @shared.context, label: t(".sentence"), here: seen["here"],
+             lang: (@shared.native_language.code if response["detected_case"] == "native_language") %>
 
   <% options_view = response["detected_case"] == "native_language" %>
   <%# Abre en Bilingüe, también "¿cómo digo?": la pestaña de solo tu idioma se quitó el 2026-12-17 y

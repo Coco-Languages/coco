@@ -104,6 +104,19 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     expect(response.body).to include("had his car stolen</span>", "le robaron el coche")
   end
 
+  # en «¿cómo digo?» tu oración está en tu idioma: su 🔊 va con esa voz, no la del meta (Michael, 2026-12-28)
+  it "«¿cómo digo?»: el 🔊 de tu oración usa tu idioma" do
+    data = AiDictionary.test_data("benefits").merge("detected_case" => "native_language", "lemma" => nil, "meaning" => nil,
+                                                    "short_gloss" => { "disambiguator" => "", "translation" => "" })
+    allow(AiDictionary).to receive(:test_data).and_return(data)
+    post "/buscar/vivo", params: { word: "unemployment benefits", context: "I applied for unemployment benefits", mode: "expression" }
+    head = Nokogiri::HTML(response.body.split("</turbo-stream>").first)
+    native = user.native_language.code
+    expect(head.at_css(".aidict-your-sentence [data-speak-lang-value]")["data-speak-lang-value"]).to eq(native)
+    get CGI.unescapeHTML(response.body[/url="([^"]+)"/, 1])
+    expect(Nokogiri::HTML(response.body).at_css(".aidict-your-sentence [data-speak-lang-value]")["data-speak-lang-value"]).to eq(native)
+  end
+
   # sin oración no hay línea de «Tu oración»: la frase y su traducción siguen debajo del término, con «Aquí»
   it "sin oración, la frase buscada y su traducción van en la tarjeta" do
     data = AiDictionary.test_data("had his car stolen").merge("analyzed_unit" => "had his car stolen", "lemma" => "have something done",
