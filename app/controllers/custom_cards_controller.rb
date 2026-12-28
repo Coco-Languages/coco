@@ -31,7 +31,7 @@ class CustomCardsController < ApplicationController
     extra["review"] = CardReview.history(review, @card)
     card = current_language.flashcards.create!(card_type: :custom, front: @card["front"], back: @card["back"], extra: extra)
     flash[:study_link] = true
-    redirect_to new_custom_card_path, notice: t(notice_key(review), front: card.front, back: card.back)
+    redirect_to new_custom_card_path, notice: t(notice_key(review), **card.notice_text)
   end
 
   private

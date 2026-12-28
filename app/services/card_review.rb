@@ -20,8 +20,11 @@ class CardReview
   RETRY_CODES = [ 408, 409, 429 ].freeze # y cualquier 5xx (529 = sobrecarga)
   NETWORK_ERRORS = [ Net::OpenTimeout, Net::ReadTimeout, Timeout::Error, Errno::ECONNRESET, Errno::ECONNREFUSED,
                      Errno::ETIMEDOUT, EOFError, SocketError, OpenSSL::SSL::SSLError ].freeze
+  # La revisión no salió. El mensaje es solo la causa ("http_529", "unusable_suggestion"): va a los logs, a
+  # Sentry y a la historia de la carta, así que nunca lleva el texto de la carta ni lo que contestó la API.
+  class Failed < StandardError; end
   # Un error de la API que vale la pena reintentar (ver RETRY_CODES).
-  class TransientError < StandardError; end
+  class TransientError < Failed; end
   MAX_TOKENS = 1_000
   FIELDS = %w[front back hint note].freeze
   # Sube este número cada vez que cambie SYSTEM_PROMPT u OUTPUT_SCHEMA: cada carta guarda con qué
@@ -115,20 +118,28 @@ class CardReview
     rescue TransientError, *NETWORK_ERRORS => e
       raise e if attempts > RETRIES
 
-      Rails.logger.info("[card_review] reintento tras #{e.class}: #{e.message.truncate(120)}")
+      Rails.logger.info("[card_review] reintento tras #{cause_of(e)}")
       sleep RETRY_PAUSE
       retry
     end
     meta = { "model" => model, "seconds" => (Time.current - started_at).round(2), "usage" => usage, "attempts" => attempts }
     suggested = output.slice(*FIELDS).transform_values { |value| value.to_s.strip.presence }
-    # "ok: false" con la misma carta (o sin dorso) no es una sugerencia: no hay nada que elegir
-    return ok(card, meta) if output["ok"] || suggested == card || suggested["front"].blank? || suggested["back"].blank?
+    return ok(card, meta) if output["ok"] == true
+    # "ok: false" con la misma carta, o sin frente o dorso: vio algo pero no hay nada que elegir. La carta se
+    # guarda, pero no se dice que está bien
+    raise Failed, "unusable_suggestion" if suggested == card || suggested["front"].blank? || suggested["back"].blank?
 
     { "ok" => false, "reason" => output["reason"].to_s.strip.presence, "card" => suggested, "meta" => meta }
   rescue StandardError => e
-    Rails.logger.warn("[card_review] #{e.class}: #{e.message.truncate(300)}")
-    Rails.error.report(e, handled: true)
-    ok(card, "model" => model, "error" => "#{e.class}: #{e.message.truncate(200)}", "attempts" => attempts.to_i)
+    # un error nuevo, sin el original como `cause`: el mensaje de un JSON::ParserError trae la carta
+    error = Failed.new(cause_of(e)).tap { |failure| failure.set_backtrace(e.backtrace) }
+    Rails.logger.warn("[card_review] #{error.message}")
+    Rails.error.report(error, handled: true)
+    ok(card, "model" => model, "error" => error.message, "attempts" => attempts.to_i)
+  end
+
+  def self.cause_of(error)
+    error.is_a?(Failed) ? error.message : error.class.name
   end
 
   def self.ok(card, meta)
@@ -159,14 +170,17 @@ class CardReview
       }.compact.to_json
     )
     unless response.code == 200
-      error = RETRY_CODES.include?(response.code) || response.code >= 500 ? TransientError : RuntimeError
-      raise error, "Anthropic API error #{response.code}: #{response.body.to_s.truncate(300)}"
+      error = RETRY_CODES.include?(response.code) || response.code >= 500 ? TransientError : Failed
+      raise error, "http_#{response.code}"
     end
 
     parsed = JSON.parse(response.body)
+    # cortada (max_tokens) o rechazada (refusal): no es una revisión completa, aunque el JSON se lea
+    raise Failed, "stop_#{parsed['stop_reason'] || 'unknown'}" unless parsed["stop_reason"] == "end_turn"
+
     text = (parsed["content"] || []).find { |block| block["type"] == "text" }&.dig("text")
     [ AiText.repair(JSON.parse(text.to_s)), parsed["usage"] ]
   end
 
-  private_class_method :ok, :sample, :call_api
+  private_class_method :ok, :sample, :cause_of, :call_api
 end

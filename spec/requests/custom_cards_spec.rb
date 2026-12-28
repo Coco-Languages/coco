@@ -54,6 +54,16 @@ RSpec.describe "Carta propia", type: :request do
     expect(response.body).not_to include("found nothing to change")
   end
 
+  it "una carta larguísima se guarda y avisa, sin desbordar la cookie de sesión" do
+    post "/cartas/nueva", params: { front: "¿Qué? " * 1_000, back: "Así. " * 1_000 }
+    expect(response).to redirect_to("/cartas/nueva")
+    expect(role.flashcards.last.front.size).to be > 5_000
+    follow_redirect!
+    expect(response.body).to include("Card added to your deck", "...")
+    delete "/cartas/#{role.flashcards.last.id}"
+    expect(response).to redirect_to("/estudiar")
+  end
+
   it "una revisión rota no impide guardar la carta" do
     post "/cartas/nueva", params: card.merge(elegida: "tuya", revision: "{no es json")
     expect(role.flashcards.last.extra["review"]).to include("checked" => false)

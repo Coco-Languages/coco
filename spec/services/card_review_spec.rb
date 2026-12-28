@@ -5,10 +5,10 @@ RSpec.describe CardReview do
   let(:english) { create(:language, :inglés) }
   let(:card) { { "front" => "I'm hungry", "back" => "Tengo hambre", "hint" => nil, "note" => nil } }
 
-  def api_returns(output)
+  def api_returns(output, stop = "end_turn")
     allow(Rails.env).to receive(:test?).and_return(false)
     allow(AiDictionary).to receive(:api_key).and_return("key")
-    body = { "content" => [ { "type" => "text", "text" => output.to_json } ], "usage" => { "output_tokens" => 30 } }
+    body = { "content" => [ { "type" => "text", "text" => output.to_json } ], "usage" => { "output_tokens" => 30 }, "stop_reason" => stop }
     allow(HTTParty).to receive(:post).and_return(double(code: 200, body: body.to_json))
   end
 
@@ -36,9 +36,38 @@ RSpec.describe CardReview do
     expect(result["meta"]).to include("model" => "claude-haiku-5-5")
   end
 
-  it "ok: false con la misma carta no es una sugerencia" do
-    api_returns("ok" => false, "reason" => "Looks fine.", **card.transform_keys(&:to_sym))
-    expect(review["ok"]).to be(true)
+  it "ok: false sin nada que elegir (la misma carta, o sin dorso) no cuenta como revisada" do
+    [ card, card.merge("back" => " "), card.merge("front" => "") ].each do |suggested|
+      api_returns("ok" => false, "reason" => "Algo.", **suggested)
+      result = review
+      expect(result).to include("ok" => true, "card" => card, "meta" => include("error" => "unusable_suggestion"))
+      expect(described_class.history(result, card)["checked"]).to be(false)
+    end
+  end
+
+  it "una respuesta cortada o rechazada no cuenta como revisada, aunque diga ok" do
+    %w[max_tokens refusal].each do |stop|
+      api_returns({ "ok" => true, "reason" => nil, **card }, stop)
+      expect(review["meta"]["error"]).to eq("stop_#{stop}")
+    end
+  end
+
+  it "los errores no llevan el texto de la carta: ni a los logs, ni a Sentry, ni a la carta" do
+    allow(Rails.env).to receive(:test?).and_return(false)
+    allow(AiDictionary).to receive(:api_key).and_return("key")
+    allow(described_class).to receive(:sleep)
+    seen = []
+    allow(Rails.logger).to receive(:warn) { |line| seen << line }
+    allow(Rails.logger).to receive(:info) { |line| seen << line }
+    allow(Rails.error).to receive(:report) { |error, **| seen << error.message << error.cause.inspect }
+    broken = { "content" => [ { "type" => "text", "text" => "Tengo hambre" } ], "stop_reason" => "end_turn" }.to_json
+    errors = [ [ 400, "Tengo hambre" ], [ 529, "Tengo hambre" ], [ 200, "Tengo hambre" ], [ 200, broken ] ].map do |code, body|
+      allow(HTTParty).to receive(:post).and_return(double(code: code, body: body))
+      review["meta"]["error"]
+    end
+    expect(errors).to eq(%w[http_400 http_529 JSON::ParserError JSON::ParserError])
+    expect(seen).to include("http_400", "nil")
+    expect(seen.join).not_to include("hambre")
   end
 
   it "nunca lanza: con un error se guarda tal cual, y no cuenta como revisada" do
@@ -54,7 +83,7 @@ RSpec.describe CardReview do
   end
 
   describe "un reintento, solo para errores pasajeros" do
-    let(:ok_body) { { "content" => [ { "type" => "text", "text" => { "ok" => true, **card }.to_json } ] }.to_json }
+    let(:ok_body) { { "content" => [ { "type" => "text", "text" => { "ok" => true, **card }.to_json } ], "stop_reason" => "end_turn" }.to_json }
 
     before do
       allow(Rails.env).to receive(:test?).and_return(false)
@@ -89,7 +118,7 @@ RSpec.describe CardReview do
     end
 
     it "una respuesta rara no se reintenta" do
-      allow(HTTParty).to receive(:post).and_return(double(code: 200, body: { "content" => [ { "type" => "text", "text" => "no es json" } ] }.to_json))
+      allow(HTTParty).to receive(:post).and_return(double(code: 200, body: { "content" => [ { "type" => "text", "text" => "{no es json, trae Tengo hambre" } ], "stop_reason" => "end_turn" }.to_json))
       expect(review["meta"]).to include("attempts" => 1)
       expect(HTTParty).to have_received(:post).once
     end

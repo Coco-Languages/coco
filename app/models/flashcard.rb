@@ -169,6 +169,12 @@ class Flashcard < ApplicationRecord
     captured_term ? captured_term.note : extra.to_h["note"].presence
   end
 
+  # El frente y el dorso para el aviso de "carta añadida". Recortados: el aviso viaja en la cookie de sesión
+  # (4 KB); una carta larga la desbordaba y daba un 500 con la carta ya guardada.
+  def notice_text
+    { front: front.squish.truncate(80), back: back.squish.truncate(80) }
+  end
+
   def times_studied
     repetitions.size
   end
