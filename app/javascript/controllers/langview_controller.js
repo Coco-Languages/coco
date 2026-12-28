@@ -11,8 +11,10 @@ export default class extends Controller {
   connect() {
     // sin elección guardada, la de la vista (Michael, 2026-11-08 y 09). Una elección que ya no tiene
     // botón ("native", quitado el 2026-12-17) vuelve al defecto.
+    // Un defecto sin botón tampoco vale: queda el meta, nunca solo el idioma nativo (Michael, 2026-12-27).
+    const valid = (view) => this.buttonTargets.some((b) => b.dataset.view === view)
     const saved = this.saved()
-    this.apply(this.buttonTargets.some((b) => b.dataset.view === saved) ? saved : this.defaultValue)
+    this.apply(valid(saved) ? saved : valid(this.defaultValue) ? this.defaultValue : "target")
   }
 
   show(event) {
