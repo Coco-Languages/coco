@@ -654,7 +654,7 @@ class AiDictionary
     # en el orden en que se escribieron, antes de rank_options: cada cuánto la primera ya es exact
     option_fits = DictionaryAnswer.new(data).options.filter_map { |op| op['fit'] }
     data, loose = rank_options(data)
-    repaired = AiText.repair(data, languages: languages, log: "AiDictionary")
+    repaired = AiText.repair(data, languages: languages)
     shown = without_untranslated_form(repaired, context_sentence)
     Result.new(
       shown,

@@ -20,23 +20,6 @@ RSpec.describe AiText do
     expect(described_class.repair("C:\\ruta normal")).to eq("C:\\ruta normal")
   end
 
-  describe "log" do
-    it "deja en el log cada texto que cambió, tal como llegó, sin la selección de la página" do
-      allow(Rails.logger).to receive(:info)
-      data = { "analyzed_unit" => "estĆ”", "meaning" => [ { "native_language_version" => "MĆ”s fácil" } ], "lemma" => "atroz" }
-      described_class.repair(data, languages: %w[Español Inglés], log: "AiDictionary")
-      expect(Rails.logger).to have_received(:info).once
-        .with(%([ai-text] AiDictionary: meaning.0.native_language_version: "MĆ”s fácil" → "Más fácil"))
-    end
-
-    it "no escribe nada si no cambió nada o sin log:" do
-      allow(Rails.logger).to receive(:info)
-      described_class.repair({ "meaning" => "sano" }, languages: %w[Español], log: "AiDictionary")
-      described_class.repair("mĆ”s", languages: %w[Español])
-      expect(Rails.logger).not_to have_received(:info)
-    end
-  end
-
   describe "acentos rotos" do
     let(:es_en) { %w[Español Inglés] }
 

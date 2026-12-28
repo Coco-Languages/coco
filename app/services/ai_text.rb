@@ -50,42 +50,13 @@ module AiText
               "pt" => "áâãàçéêíóôõúÁÂÃÀÇÉÊÍÓÔÕÚºª", "it" => "àèéìíîòóùúÀÈÉÌÍÎÒÓÙÚ", "de" => "äöüßÄÖÜ" }.freeze
 
   # languages: los nombres de los idiomas de la respuesta (Language#name). Sin ellos, o con uno que no está en
-  # LETTERS, los acentos no se tocan.
-  # log: quién llamó, para dejar en el log de Railway (30 días) cada texto tal como llegó de la API y cómo quedó,
-  # como prueba de dónde sale lo roto (Michael, 2026-12-27). Solo en la respuesta final, no en los trozos del stream
-  def self.repair(value, languages: [], log: nil)
-    repaired = repair_value(value, letters_for(languages))
-    log_changes(log, value, repaired) if log
-    repaired
-  end
-
-  def self.repair_value(value, letters)
+  # LETTERS, los acentos no se tocan
+  def self.repair(value, languages: [])
     case value
-    when String then repair_string(value, letters)
-    when Array then value.map { |item| repair_value(item, letters) }
-    when Hash then value.transform_values { |item| repair_value(item, letters) }
+    when String then repair_string(value, letters_for(languages))
+    when Array then value.map { |item| repair(item, languages: languages) }
+    when Hash then value.transform_values { |item| repair(item, languages: languages) }
     else value
-    end
-  end
-
-  # Lo que copia la página (la selección) no va al log, como word y context en los parámetros
-  UNLOGGED_KEYS = %w[analyzed_unit].freeze
-
-  # Una línea "[ai-text] Origen: ruta: "antes" → "después" | ..." solo si algo cambió
-  def self.log_changes(source, before, after)
-    changes = changed_texts(before, after)
-    return if changes.empty?
-
-    Rails.logger.info("[ai-text] #{source}: " + changes.map { |path, was, now| %(#{path}: "#{was}" → "#{now}") }.join(" | "))
-  end
-
-  def self.changed_texts(before, after, path = [])
-    case before
-    when String then before == after ? [] : [ [ path.join("."), before, after ] ]
-    when Array then before.each_with_index.flat_map { |item, i| changed_texts(item, after[i], path + [ i ]) }
-    when Hash
-      before.flat_map { |key, item| UNLOGGED_KEYS.include?(key.to_s) ? [] : changed_texts(item, after[key], path + [ key ]) }
-    else []
     end
   end
 
