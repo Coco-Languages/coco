@@ -129,3 +129,35 @@ def check_options(spec, data)
   problems << "trae seña o traducción en la cabeza" if data["short_gloss"].to_h.values.any?(&:present?)
   problems
 end
+
+# Una entrada entera en Markdown, para juzgarla a mano (bin/regression -entradas.md, bin/compare): las dos
+# versiones de cada texto, los ejemplos con su traducción y «Cómo se usa». nil = sin respuesta.
+def entry_markdown(d)
+  return "  _(sin respuesta)_\n" unless d
+
+  t = d.dig("meaning", "target_language_version").to_h
+  n = d.dig("meaning", "native_language_version").to_h
+  g = d["short_gloss"].to_h
+  both = ->(field) { [ t[field], n[field] ].compact_blank.uniq.join(" / ") }
+  tags = [ d["frequency_level"] && "banda #{d['frequency_level']}", Array(d["register"]).join("/").presence,
+           d["region"], d["understood_by"], t["commonality"] ].compact_blank.join(" · ")
+  lines = [ "**#{d['lemma'] || d['analyzed_unit']}** (#{d['detected_case']}) — #{[ g['disambiguator'], g['translation'] ].compact_blank.join(' · ')}",
+            d["analyzed_unit"].presence && "Unidad: #{d['analyzed_unit']}",
+            d["form_translation"].presence && "Forma vista: #{d['form_translation']}",
+            tags.presence && "Etiquetas: #{tags}",
+            d["brief_meaning"].presence && "Breve: #{d['brief_meaning']}",
+            t["primary_meaning"].presence && "Significado: #{t['primary_meaning']}",
+            n["primary_meaning"].presence && "En tu idioma: #{n['primary_meaning']}",
+            both.("contextual_meaning").presence && "En esta oración: #{both.('contextual_meaning')}",
+            both.("base_meaning").presence && "Viene de: #{both.('base_meaning')}#{" (#{both.('base_connection')})" if both.('base_connection').present?}",
+            t["usage_note"].presence && "Cómo se usa: #{t['usage_note']}",
+            n["usage_note"].presence && "Cómo se usa (en tu idioma): #{n['usage_note']}",
+            # todos: el primero puede ser del sentido correcto y los demás de otro
+            *Array(t["example_sentences"]).map { |e| "Ejemplo: #{e.is_a?(Hash) ? e.values.compact.join(' — ') : e}" },
+            *Array(d["translation_options"]).map do |o|
+              "Opción: #{o['target_phrase']} (#{o['fit']}, banda #{o['frequency_level']}) — #{o['native_translation']}" \
+                "#{" · #{o['usage_note_target_lang']}" if o['usage_note_target_lang'].present?}" \
+                "#{" · «#{o['sentence_in_target']}»" if o['sentence_in_target'].present?}"
+            end ]
+  lines.compact_blank.map { |l| "  - #{l}" }.join("\n") + "\n"
+end
