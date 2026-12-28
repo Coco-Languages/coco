@@ -186,6 +186,12 @@ class Flashcard < ApplicationRecord
     context unless Flashcard.bare_text(context) == Flashcard.bare_text(front)
   end
 
+  # ¿La oración está en tu idioma? En «¿cómo digo?» la buscaste en tu idioma: su 🔊 va con la voz de tu
+  # idioma, no la del meta (Michael, 2026-12-28: leía el inglés con voz en español).
+  def quote_in_native?
+    DictionaryAnswer.new(answer).native?
+  end
+
   def self.bare_text(text)
     text.to_s.squish.downcase.gsub(/\A[[:punct:][:space:]]+|[[:punct:][:space:]]+\z/, "")
   end

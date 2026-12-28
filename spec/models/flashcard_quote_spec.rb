@@ -14,6 +14,16 @@ RSpec.describe Flashcard, "#quote" do
     expect(card("file a claim", "I need to file a claim").quote).to eq("I need to file a claim")
   end
 
+  it "sabe si la oración es de «¿cómo digo?» (en tu idioma) para leerla con esa voz" do
+    native = card("file a claim", "I need to file a claim")
+    allow(native).to receive(:answer).and_return("detected_case" => "native_language")
+    meaning = card("carry", "Llevo dos horas esperando.")
+    allow(meaning).to receive(:answer).and_return("detected_case" => "target_language")
+    expect(native.quote_in_native?).to be(true)
+    expect(meaning.quote_in_native?).to be(false)
+    expect(card("carry", "Llevo dos horas.").quote_in_native?).to be(false) # sin búsqueda ni acepción
+  end
+
   it "sin oración, nada" do
     expect(card("file a claim", nil).quote).to be_nil
   end
