@@ -37,6 +37,8 @@ class CaptureSearch
 
   def from_shared(shared)
     ApplicationRecord.transaction do
+      # dos toques a la vez: el segundo espera y encuentra lo que dejó el primero
+      User.where(id: @user_language.user_id).lock.pick(:id)
       answer = @lookup.from_shared(shared)
       Result.new(record(answer), answer.data, answer.response)
     end

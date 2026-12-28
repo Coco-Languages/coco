@@ -66,6 +66,18 @@ RSpec.describe "Guardar una definición compartida", type: :request do
     end
   end
 
+  it "sin botón ni guardado si no hay de qué hacer carta" do
+    friend = learner("paco@example.com")
+    login(friend)
+    %w[other_language unrecognizable].each do |kind|
+      shared.update!(response_json: shared.response_json.merge("detected_case" => kind))
+      get "/d/#{shared.token}"
+      expect(response.body).not_to include("/guardar")
+      expect { post "/d/#{shared.token}/guardar" }.not_to change { [ CapturedTerm.count, AiResponse.count ] }
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
   it "sin sesión no hay botón y el POST manda a entrar" do
     delete "/salir"
     get "/d/#{shared.token}"

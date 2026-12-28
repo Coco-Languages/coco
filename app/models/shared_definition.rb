@@ -41,9 +41,13 @@ class SharedDefinition < ApplicationRecord
   private_class_method :entry_snapshot
 
   # El idioma tuyo donde puedes guardarla: estudias el de la palabra y se explica en tu nativo (Michael,
-  # 2026-12-27). nil si no, o si es tuya.
+  # 2026-12-27). nil si no, si es tuya o si no hay de qué hacer carta (otro idioma, irreconocible:
+  # FlashcardCandidates).
   def study_language_of(viewer)
     return if viewer.nil? || viewer.id == user_id || viewer.native_language != native_language
+
+    answer = DictionaryAnswer.new(response_json)
+    return unless answer.target? || answer.native?
 
     viewer.study_languages.find { |studied| studied.language_id == language_id }
   end
