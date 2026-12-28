@@ -32,4 +32,16 @@ RSpec.describe "ai_text:repair" do
     expect(response.meta["context_sentence"]).to eq("La mÃĄquina")
     expect([ report.reload.note, report.snapshot ]).to eq([ "sale mÃĄquina", { "gloss" => "mÃĄquina" } ])
   end
+
+  it "con APPLY=1 arregla también las definiciones compartidas, sin tocar lo buscado ni la oración" do
+    shared = SharedDefinition.create!(user: user, word: "mÃĄquina", context: "La mÃĄquina", language: en, native_language: es,
+                                      response_json: { "analyzed_unit" => "mÃĄquina", "short_gloss" => { "translation" => "mÃĄquina" } },
+                                      summary: { "term" => "mÃĄquina", "short_gloss" => { "translation" => "mÃĄquina" } })
+    stub_const("ENV", ENV.to_h.merge("APPLY" => "1"))
+    run
+    shared.reload
+    expect(shared.response_json).to eq("analyzed_unit" => "mÃĄquina", "short_gloss" => { "translation" => "máquina" })
+    expect(shared.summary).to eq("term" => "mÃĄquina", "short_gloss" => { "translation" => "máquina" })
+    expect([ shared.word, shared.context ]).to eq([ "mÃĄquina", "La mÃĄquina" ])
+  end
 end
