@@ -16,10 +16,19 @@
   <meta property="og:url" content="<%= shared_definition_url(@shared.token) %>">
   <meta property="og:image" content="<%= request.base_url %>/icon.png">
 <% end %>
-<div class="aidict-page aidict-shared">
+<%# quien compartió: el botón (share_controller) abarca la página, porque «Compartir» va fijo abajo
+    y lo que decides antes de tocarlo (idioma del amigo, invitar) va arriba (Michael, 2026-12-28) %>
+<% share_data = if @draft
+     { controller: "share", share_create_url_value: @create_path }
+   elsif @sharer
+     { controller: "share", share_url_value: @invitation ? shared_definition_url(@shared.token, i: @invitation.token) : shared_definition_url(@shared.token) }
+   end %>
+<% share_data&.merge!(share_title_value: @shared.term, share_copied_value: I18n.with_locale(@sharer_locale) { t(".copied") }) %>
+<% content_for :focus, true if @sharer %><%# sin barra de pestañas: abajo va «Compartir» %>
+<%= tag.div class: "aidict-page aidict-shared", data: share_data do %>
   <% if @sharer %>
-    <%# quien compartió ve primero la definición tal como la verá su amigo (la vista previa), y abajo
-        decide si la manda. Lo suyo sale en SU idioma, no en el del amigo. %>
+    <%# quien compartió ve primero cómo la verá su amigo y lo que puede cambiar antes de mandarla.
+        Lo suyo sale en SU idioma, no en el del amigo. %>
     <% I18n.with_locale(@sharer_locale) do %>
       <div class="aidict-share-top">
         <% edit_path = new_share_path(word: @shared.word, context: @shared.context, language: @shared.language.code, native: @shared.native_language.code) %>
@@ -33,6 +42,8 @@
         <% if @draft %>
           <p><%= link_to t("dictionary.friend_language"), edit_path, class: "aidict-btn-link" %></p>
         <% end %>
+        <%= render "shared_definitions/share_invite", shared: @shared, invitation: @invitation, draft: @draft if current_user.admin? %>
+        <p class="aidict-notice"><%= t(".privacy_note") %></p>
       </div>
     <% end %>
   <% elsif @shared.sharer_first_name.present? %>
@@ -56,39 +67,15 @@
     </div>
   </div>
 
-  <% if @draft %>
-    <%= render "shared_definitions/draft_share", shared: @shared, create_path: @create_path %>
-  <% elsif @sharer %>
-    <%# el botón abre la hoja de compartir del teléfono (WhatsApp...); sin ella, copia el link %>
+  <% if @sharer %>
+    <%# fijo abajo: siempre a mano mientras lees la definición (sticky, no fixed: al final se queda en su
+        sitio y no tapa lo último). Abre la hoja de compartir del teléfono; sin ella, copia el link. %>
     <% I18n.with_locale(@sharer_locale) do %>
-      <% url = @invitation ? shared_definition_url(@shared.token, i: @invitation.token) : shared_definition_url(@shared.token) %>
-      <div class="aidict-share-bar" data-controller="share" data-share-url-value="<%= url %>"
-           data-share-title-value="<%= @shared.term %>" data-share-copied-value="<%= t(".copied") %>">
-        <% if current_user.admin? %>
-          <%# una invitación por amigo (Invitation): marcar crea una; "Generar otra" crea otra para el siguiente.
-              Mientras se crea, Compartir se apaga para no mandar el link equivocado (invite_controller). %>
-          <div class="aidict-share-invite" data-controller="invite" data-invite-plain-url-value="<%= shared_definition_path(@shared.token) %>">
-            <%= form_with url: shared_definition_invitation_path(@shared.token), data: { invite_target: "form", action: "turbo:submit-start->invite#busy turbo:submit-end->invite#finished" } do %><% end %>
-            <%# pelar la cebolla (Michael, 24/12): una línea a la vista, el detalle detrás de ⓘ (el mismo tip que el nivel) %>
-            <div class="aidict-share-check-row">
-              <label class="aidict-share-check">
-                <input type="checkbox" <%= "checked" if @invitation %> data-action="invite#toggle">
-                <span><%= t(".invite") %></span>
-              </label>
-              <span class="aidict-info" tabindex="0" role="note" data-tip="<%= t(".invite_info") %>">ⓘ</span>
-            </div>
-            <% if @invitation %>
-              <p class="aidict-notice"><%= t(".invite_note") %></p>
-              <p class="aidict-notice">
-                <button type="button" class="aidict-btn-link" data-action="invite#another"><%= t(".invite_another") %></button>
-                <span class="aidict-info" tabindex="0" role="note" data-tip="<%= t(".invite_another_info") %>">ⓘ</span>
-              </p>
-            <% end %>
-          </div>
-        <% end %>
+      <div class="aidict-share-bar aidict-share-bar--pinned">
         <button type="button" class="cc-btn cc-btn-primary cc-btn-full" data-action="share#share" data-share-target="button"><%= t(".share") %></button>
-        <p class="aidict-notice"><%= t(".privacy_note") %></p>
-        <input class="cc-field-input aidict-share-url" value="<%= url %>" readonly data-action="click->share#select" aria-label="<%= t(".link") %>">
+        <p class="aidict-notice" data-share-target="again" hidden><%= t(".tap_again") %></p>
+        <p class="aidict-error" data-share-target="failed" hidden><%= t(".share_failed") %></p>
+        <input class="cc-field-input aidict-share-url" data-share-target="link" hidden readonly data-action="click->share#select" aria-label="<%= t(".link") %>">
       </div>
     <% end %>
   <% else %>
@@ -114,4 +101,4 @@
       <% end %>
     </div>
   <% end %>
-</div>
+<% end %>

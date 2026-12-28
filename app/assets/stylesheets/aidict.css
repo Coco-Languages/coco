@@ -1714,6 +1714,22 @@
   margin-top: var(--space-6);
 }
 
+/* «Compartir» fijo abajo en la página de quien comparte (sticky dentro de la página: al llegar al
+   final se queda en su sitio, así no tapa lo último). Ocupa el ancho del marco y el área segura. */
+.aidict-share-bar--pinned {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  gap: var(--space-2);
+  margin: var(--space-6) calc(-1 * var(--space-5)) 0;
+  padding: var(--space-3) var(--space-5) calc(env(safe-area-inset-bottom) + var(--space-3));
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+.aidict-share-bar--pinned > :is(.aidict-notice, .aidict-error) { margin: 0; }
+/* arriba, con lo que decides antes de compartir */
+.aidict-share-top .aidict-share-invite { margin: var(--space-2) 0; }
+
 .aidict-share-url {
   font-size: 13px;
   color: var(--ink-muted);
@@ -1848,5 +1864,5 @@
   text-decoration: underline;
   cursor: pointer;
 }
-.aidict-share-bar[aria-busy="true"] .cc-btn { opacity: 0.5; cursor: progress; }
+[aria-busy="true"] > .aidict-share-bar .cc-btn { opacity: 0.5; cursor: progress; }
 .aidict-share-invite .aidict-notice { margin: 0; }
