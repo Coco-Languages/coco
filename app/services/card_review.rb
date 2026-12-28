@@ -30,9 +30,11 @@ class CardReview
   # Sube este número cada vez que cambie SYSTEM_PROMPT u OUTPUT_SCHEMA: cada carta guarda con qué
   # versión la revisaron (extra["review"]["prompt_version"]), para comparar meses después.
   # 2 (2026-12-16): una carta al revés (idioma meta al frente) es válida, nunca se voltea (Michael).
-  # 3 (2026-12-27; sin medir todavía): que pruebe una sola cosa (faltaba de los criterios del 13/11), y cuándo
+  # 4 (2026-12-28; sin medir todavía; propuesta de ChatGPT que trajo Michael): las cartas que no son traducción
+  # (definición, hueco, pregunta) valen, y una oración larga no es por eso "dos cosas".
+  # 3 (2026-12-27; sin medir): que pruebe una sola cosa (faltaba de los criterios del 13/11), y cuándo
   # un aviso de uso basta para sugerir (antes pedía añadirlo a la nota y a la vez copiar la carta igual).
-  PROMPT_VERSION = 3
+  PROMPT_VERSION = 4
 
   SYSTEM_PROMPT = <<~PROMPT.freeze
     You review a flashcard that a language learner wrote themselves. The card has:
@@ -47,12 +49,14 @@ class CardReview
     Check ONLY these things, in this order (the first ones are the expensive errors):
     1. The target-language side (usually the back) is correct: spelling, grammar, and natural for
        a native speaker. Memorizing a mistake for months is the worst outcome.
-    2. Front and back mean the same thing, in the same register.
+    2. For translation cards, both sides convey the same meaning and register. For definitions,
+       clues, questions or fill-in-the-blank cards, the answer correctly satisfies the prompt.
     3. Neither the front nor the hint gives away the back (for example, the hint is the answer, or
        the front already contains it). Which side holds which language is the learner's choice,
        never a reason to flag the card.
-    4. The card tests one thing. If it is a long sentence or joins two separate ideas, suggest only
-       the part that carries what the learner is studying. A normal short sentence is fine as it is.
+    4. The card tests one learning objective. A complete sentence, even a long one, can test a
+       single construction. Only suggest shortening it when it contains multiple independent things
+       to memorize. Preserve context that helps the learner understand or produce the answer.
     5. The front has only one good answer. If several answers would be right and the learner
        clearly means one, add a short clarifier in parentheses to the front.
     6. Usage warnings (vulgar, slang, regional, old-fashioned) never change the front or the back.
