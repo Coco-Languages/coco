@@ -1,12 +1,21 @@
 <%# El idioma de la interfaz. Por defecto es tu idioma nativo; esto lo cambia (queda en una cookie).
     Con etiqueta y el actual marcado: tres nombres sueltos no decían qué cambiaban (Michael, 2026-11-08). %>
-<nav class="aidict-locale-switch" aria-label="<%= t("nav.ui_language") %>">
+<%# Una página puede ir en otro idioma que tu interfaz (la definición compartida, en el de tu amigo):
+    entonces dice cuál es el tuyo con content_for :ui_locale. %>
+<% current = content_for(:ui_locale).presence&.to_sym || I18n.locale %>
+<% I18n.with_locale(current) do %>
+<%# El link conserva lo que ya trae la página (?i= la invitación, ?respuesta= qué búsqueda se comparte,
+    lo del formulario de compartir), menos ?go=, que volvería a lanzar la búsqueda. Lo escrito y aún
+    no enviado en un formulario con data-locale-carry viaja también (locale_carry_controller). %>
+<% keep = request.query_parameters.except("locale", "go") %>
+<nav class="aidict-locale-switch" aria-label="<%= t("nav.ui_language") %>" data-controller="locale-carry">
   <span class="aidict-locale-switch-label"><%= t("nav.ui_language") %>:</span>
   <% { en: "English", es: "Español", fr: "Français" }.each do |locale, label| %>
-    <% if I18n.locale == locale %>
+    <% if current == locale %>
       <span class="aidict-locale-switch-current" aria-current="true"><%= label %></span>
     <% else %>
-      <%= link_to label, url_for(locale: locale) %>
+      <%= link_to label, "#{request.path}?#{keep.merge("locale" => locale).to_query}", data: { action: "locale-carry#carry" } %>
     <% end %>
   <% end %>
 </nav>
+<% end %>

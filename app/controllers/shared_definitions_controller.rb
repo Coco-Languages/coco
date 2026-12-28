@@ -22,7 +22,9 @@ class SharedDefinitionsController < ApplicationController
     @shared = shared
     @sharer = current_user && current_user.id == @shared.user_id
     # lo de quien compartió (vista previa, botón) va en su idioma de interfaz, no en el del amigo
-    @sharer_locale = supported_locale(params[:locale]) || supported_locale(cookies[:locale]) || supported_locale(current_user.native_language&.code) || I18n.locale if @sharer
+    # lo de quien compartió (vista previa, botón, pie de idiomas) va en SU idioma de interfaz, el de
+    # todo Coco, no en el del amigo; el pie lo cambia y lo guarda como en el resto de la app
+    @sharer_locale = ui_locale if @sharer
     # ?i=: la invitación personal que viaja con este link; abrirla (o su vista previa) no la gasta
     @invitation = @shared.invitations.open.find_by(token: params[:i].to_s) if params[:i].present?
     @shared.increment!(:views_count) unless @sharer || prefetch? || bot?
@@ -112,10 +114,12 @@ class SharedDefinitionsController < ApplicationController
   end
 
   # La página sale en el idioma de quien la recibe (el de la explicación) si la interfaz lo tiene;
-  # el pie de idiomas (?locale=) manda.
+  # para el amigo, el pie de idiomas (?locale=) manda. Quien la compartió la ve siempre como su amigo:
+  # su pie cambia solo su idioma (show, @sharer_locale).
   def shared_locale(&action)
-    native = SharedDefinition.where(token: params[:token].to_s).joins(:native_language).pick("languages.code")
-    locale = supported_locale(params[:locale]) || supported_locale(native) || browser_locale || I18n.default_locale
+    owner_id, native = SharedDefinition.where(token: params[:token].to_s).joins(:native_language).pick(:user_id, "languages.code")
+    chosen = supported_locale(params[:locale]) unless current_user && current_user.id == owner_id
+    locale = chosen || supported_locale(native) || browser_locale || I18n.default_locale
     I18n.with_locale(locale, &action)
   end
 

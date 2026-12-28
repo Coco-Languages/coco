@@ -50,6 +50,12 @@ RSpec.describe "Definiciones compartidas", type: :request do
     expect(response.body).not_to include("Not sent yet.")
     get "/d/#{SharedDefinition.last.token}", params: { locale: "fr" }
     expect(response.body).to include("Voici comment ton ami la verra")
+    page = Nokogiri::HTML(response.body)
+    expect(page.at_css(".aidict-locale-switch-current").text).to eq("Français") # tu idioma, no el del amigo
+    expect(page.at_css(".aidict-result").text).to include("Significado") # la definición sigue como la verá tu amigo
+    expect(cookies[:locale]).to eq("fr") # y queda para todo Coco, como el pie en el resto de la app
+    get "/d/#{SharedDefinition.last.token}"
+    expect(response.body).to include("Voici comment ton ami la verra")
   end
 
   it "borrar la cuenta borra sus links, las opiniones y sus invitaciones" do
@@ -275,6 +281,9 @@ RSpec.describe "Definiciones compartidas", type: :request do
       expect(first).to have_attributes(created_by_id: user.id, shared_definition_id: shared.id, redeemed_at: nil)
 
       get "/d/#{shared.token}?i=#{second.token}"
+      # cambiar el idioma no pierde la invitación
+      links = Nokogiri::HTML(response.body).css(".aidict-locale-switch a").map { |a| a["href"] }
+      expect(links).to include("/d/#{shared.token}?i=#{second.token}&locale=fr")
       expect(response.body).to include("?i=#{second.token}", "checked")
 
       # el link público (el mismo token, reusado por snapshot!) no se vuelve invitación
