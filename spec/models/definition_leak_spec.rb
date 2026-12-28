@@ -35,8 +35,14 @@ RSpec.describe DefinitionLeak do
     expect(leak("Dejar de pensar algo y adoptar otra opinión.", "cambiar de opinión")).to be_nil
   end
 
-  it "no marca 2 palabras cortas seguidas («de la», «a la»)" do
+  it "no marca un trozo de 2 palabras cortas («de la», «a la»)" do
     expect(leak("Al mismo tiempo, a la par.", "a la vez")).to be_nil
+  end
+
+  it "marca siempre la expresión entera, aunque todas sus palabras sean cortas" do
+    expect(leak("Hacer algo a la vez que otra cosa.", "a la vez")).to eq("a la vez")
+    expect(leak("To get up from bed.", "get up")).to eq("get up")
+    expect(leak("To dig in and keep going.", "dig in")).to eq("dig in")
   end
 
   it "respeta los acentos" do

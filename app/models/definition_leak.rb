@@ -6,8 +6,8 @@
 # A propósito simple y sin reglas por idioma (sin listas de verbos ligeros, sin raíces, sin prefijos:
 # «espina» no es «espinaca»):
 #   - una palabra suelta de 3+ letras (el lema, lo buscado, la forma vista), como palabra entera;
-#   - de una expresión, 2+ palabras seguidas de ella, como palabras enteras, si una tiene 4+ letras
-#     («mala espina», «cuenta de»; no «de la»).
+#   - una expresión entera, siempre («dig in», «a la vez»);
+#   - un trozo de 2+ palabras seguidas de ella, si una tiene 4+ letras («mala espina», «cuenta de»; no «de la»).
 # Sin mayúsculas; los acentos cuentan (sí/si, él/el). Una palabra aislada de una expresión («tiempo» en
 # «perder el tiempo») NO se marca: la evita el prompt.
 class DefinitionLeak
@@ -33,9 +33,11 @@ class DefinitionLeak
     text.to_s.unicode_normalize(:nfc).downcase.scan(/[[:alpha:]]+/)
   end
 
-  # Las secuencias de 2+ palabras seguidas de la expresión, de la más larga a la más corta.
+  # Las secuencias de 2+ palabras seguidas de la expresión, de la más larga a la más corta. La expresión
+  # entera cuenta siempre («dig in», «a la vez»); un trozo, solo si una palabra tiene 4+ letras (no «de la»).
   def self.runs(word)
-    (2..word.size).to_a.reverse.flat_map { |size| word.each_cons(size).to_a }.select { |run| run.any? { |w| w.length >= 4 } }
+    parts = (2...word.size).to_a.reverse.flat_map { |size| word.each_cons(size).to_a }.select { |run| run.any? { |w| w.length >= 4 } }
+    [ word ] + parts
   end
 
   def self.contains?(text, run)

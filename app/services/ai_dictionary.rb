@@ -170,8 +170,8 @@ class AiDictionary
              da mala espina'.»; GOOD «Sentir, sin pruebas claras, que algo malo va
              a pasar o que alguien no es de fiar.» Avoid even its key noun when a
              precise definition can do without it ("perder el tiempo": not
-             "Dedicar tiempo a algo inútil" but "Dedicar esfuerzo o minutos a algo
-             que no vale la pena"; "cambiar de opinión": not "adoptar otra
+             "Dedicar tiempo a algo inútil" but "Ocuparse de algo que no vale la pena
+             o que no sirve para nada"; "cambiar de opinión": not "adoptar otra
              opinión" but "Dejar de pensar de una manera y pasar a pensar de
              otra").
            - Common words that any definition needs ("tener", "algo", "hacer")
