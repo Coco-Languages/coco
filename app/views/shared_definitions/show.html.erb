@@ -43,7 +43,10 @@
 
   <% response = @shared.response_json %>
   <% options_view = response["detected_case"] == "native_language" %>
-  <% lang_view = options_view ? "native" : "both" %>
+  <%# Abre en Bilingüe, también "¿cómo digo?": la pestaña de solo tu idioma se quitó el 2026-12-17 y
+      con "native" el amigo veía solo su idioma sin ninguna pestaña marcada (Michael, 2026-12-27:
+      nunca solo el nativo). Cada uno recuerda su elección (langview_controller.js). %>
+  <% lang_view = "both" %>
   <div class="aidict-result" data-controller="langview" data-lang-view="<%= lang_view %>"
        data-langview-default-value="<%= lang_view %>" data-langview-key-value="<%= options_view ? "langViewOptions" : "langView" %>">
     <%= render "dictionary/term_head", summary: @shared.summary, response: response, seen: TermSummary.seen(response, @shared.word, @shared.term), public: true %>
@@ -89,10 +92,16 @@
       </div>
     <% end %>
   <% else %>
+    <% saveable = @shared.study_language_of(current_user) %>
+    <% if saveable %>
+      <div class="aidict-share-bar">
+        <%= button_to t(".save"), shared_definition_save_path(@shared.token), class: "cc-btn cc-btn-primary cc-btn-full" %>
+      </div>
+    <% end %>
     <%= render "shared_definitions/feedback", shared: @shared %>
     <div class="aidict-shared-cta">
       <% if current_user %>
-        <%= link_to t(".search_in_coco"), root_path(word: @shared.word, context: @shared.context), class: "aidict-btn-primary" %>
+        <%= link_to t(".search_in_coco"), root_path(word: @shared.word, context: @shared.context), class: saveable ? "aidict-btn-link" : "aidict-btn-primary" %>
       <% elsif @invitation %>
         <p><strong><%= t(".cta_title", name: @invitation.created_by.name.to_s.split.first || "Coco") %></strong></p>
         <p><%= t(".cta_body") %></p>

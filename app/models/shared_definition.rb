@@ -40,6 +40,18 @@ class SharedDefinition < ApplicationRecord
   end
   private_class_method :entry_snapshot
 
+  # El idioma tuyo donde puedes guardarla: estudias el de la palabra y se explica en tu nativo (Michael,
+  # 2026-12-27). nil si no, si es tuya o si no hay de qué hacer carta (otro idioma, irreconocible:
+  # FlashcardCandidates).
+  def study_language_of(viewer)
+    return if viewer.nil? || viewer.id == user_id || viewer.native_language != native_language
+
+    answer = DictionaryAnswer.new(response_json)
+    return unless answer.target? || answer.native?
+
+    viewer.study_languages.find { |studied| studied.language_id == language_id }
+  end
+
   # answer: DictionaryLookup::Answer. Compartir dos veces lo mismo da el mismo link.
   def self.snapshot!(user:, answer:, word:, context:, language:, native_language:, captured_term: nil)
     same = { user: user, word: word, context: context.presence, language: language, native_language: native_language }

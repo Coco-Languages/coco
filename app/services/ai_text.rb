@@ -10,6 +10,11 @@
 # mira par por par. Un par puede salir de varias letras ("ÃŠ" es é, ê o Ê según el alfabeto), y cambiarlo por la
 # equivocada es peor que dejarlo roto: solo se arregla si, con los idiomas de la respuesta, queda una sola letra
 # posible. Lo demás se queda como está y garbled? lo sigue marcando.
+#
+# 2026-12-27 apareció otro alfabeto, el báltico (ISO-8859-13 / Windows-1257), donde el byte C3 se lee Ć y C2 se lee Ā:
+# "mĆ”s", "TambiĆ©n", "pĆ©sima" en «atroz». Ahí la á sale con unas comillas (”), así que ese par solo cuenta pegado
+# a una letra ("mĆ”s", "estĆ”"); «“Ć”» entre comillas es texto sano. En ISO-8859-16 la Ć es el byte C5 (la œ francesa),
+# así que el primer byte de la letra se saca del mismo alfabeto que el segundo.
 module AiText
   ESCAPE_RUN = /(?:\\u\h{4})+/
   ESCAPES = /\\u\h{4}|\\["n]|\\\z/
@@ -18,19 +23,28 @@ module AiText
   # habla de una letra. ‰ es el único signo visto ("Ă‰l")
   SECOND = '\u0080-\u009F\u00A1-\u00AA\u00AC-\u00B6\u00B8-\u00BA\u00BC-\u00BF\u0100-\u024F‰'
   # "Ăștia" al empezar una palabra es rumano sano
-  BROKEN_PAIR = /(?<![[:alpha:]])Ă(?![şș])[#{SECOND}]|(?<=[[:alpha:]])Ă[#{SECOND}]|[ÃÂ][#{SECOND}]/
+  # en el báltico el segundo byte también puede ser Æ Ø æ ø ("ĀæPuedo"), o un signo: la á y la ¡ con ” ("mĆ”s"), y en
+  # Windows-1257 la Ñ con ‘ ("AĆ‘O"), la Ó con “, la Ä con „, etc. El signo solo cuenta pegado a una letra: seguido de
+  # una ("mĆ”s", "AĆ‘O") o detrás de una minúscula ("estĆ”"); «“Ć”» y "IVIĆ”" son texto sano
+  BALTIC_SECOND = "#{SECOND}ÆØæø"
+  BALTIC_SIGNS = "€‚„…‹‘’“”•–™›"
+  BROKEN_PAIR = /(?<![[:alpha:]])Ă(?![şș])[#{SECOND}]|(?<=[[:alpha:]])Ă[#{SECOND}]|[ÃÂ][#{SECOND}]|
+                 [ĆĀ][#{BALTIC_SECOND}]|[ĆĀ][#{BALTIC_SIGNS}](?=[[:alpha:]])|(?<=[[:lower:]])[ĆĀ][#{BALTIC_SIGNS}]/x
   # el segundo byte se perdió por invisible: "DeberÃas". Solo dentro de una palabra en minúsculas ("NÃO" es sano)
   LOST_BYTE = /(?<=[a-z])Ã(?=[a-z])/
   # de la letra quedó otra cosa: se marcan todas, y se arreglan solo las palabras vistas (KNOWN_WORDS)
-  LOST_LETTER = /(?<=[a-z])º(?=[a-z]{2})|\bÃL\b/
+  # "comķn" (común, en «atroz», 2026-12-27): una ķ dentro de una palabra en minúsculas no es de ningún idioma ofrecido
+  LOST_LETTER = /(?<=[a-z])º(?=[a-z]{2})|\bÃL\b|(?<=[a-z])ķ(?=[a-z])/
   GARBLED = Regexp.union(ESCAPES, BROKEN_PAIR, LOST_BYTE, LOST_LETTER)
-  KNOWN_WORDS = { /(?<=\b[bB])Ão(?=squeda)/ => "ú", /(?<=\b[nN])º(?=mero)/ => "ú" }.freeze
+  KNOWN_WORDS = { /(?<=\b[bB])Ão(?=squeda)/ => "ú", /(?<=\b[nN])º(?=mero)/ => "ú", /(?<=\b[cC]om)ķ(?=n)/ => "ú" }.freeze
 
   # los alfabetos vistos donde el byte C3 se lee Ã, y donde se lee Ă. ISO-8859-16 está en los dos porque en prod
   # salió mezclado ("Ãștil")
   ALPHABETS = { "Ã" => %w[ISO-8859-1 ISO-8859-4 ISO-8859-10 ISO-8859-16 Windows-1252],
                 "Ă" => %w[ISO-8859-2 ISO-8859-16 Windows-1250],
-                "Â" => %w[ISO-8859-1 ISO-8859-2 ISO-8859-4 ISO-8859-10 ISO-8859-16 Windows-1250 Windows-1252] }.freeze
+                "Â" => %w[ISO-8859-1 ISO-8859-2 ISO-8859-4 ISO-8859-10 ISO-8859-16 Windows-1250 Windows-1252],
+                "Ć" => %w[ISO-8859-13 Windows-1257 ISO-8859-16],
+                "Ā" => %w[ISO-8859-13 Windows-1257] }.freeze
   # por código de Language::OFFERED; un idioma que no esté aquí deja sus respuestas sin arreglar
   LETTERS = { "es" => "áéíóúüñÁÉÍÓÚÜÑ¿¡ºª", "en" => "", "fr" => "àâæçéèêëîïôœùûüÿÀÂÆÇÉÈÊËÎÏÔŒÙÛÜŸ",
               "pt" => "áâãàçéêíóôõúÁÂÃÀÇÉÊÍÓÔÕÚºª", "it" => "àèéìíîòóùúÀÈÉÌÍÎÒÓÙÚ", "de" => "äöüßÄÖÜ" }.freeze
@@ -43,6 +57,23 @@ module AiText
     when Array then value.map { |item| repair(item, languages: languages) }
     when Hash then value.transform_values { |item| repair(item, languages: languages) }
     else value
+    end
+  end
+
+  # Letras que no son de ningún idioma ofrecido (ni ASCII): "Ć", "ķ", "Ă" en una respuesta en español. Atrapa una
+  # forma nueva de romper acentos que garbled? todavía no conoce (así llegó "mĆ”s", 2026-12-27): SearchTrace la marca
+  # y la revisión diaria la muestra. Sin la selección de la página (analyzed_unit), ni respuestas de otro idioma
+  # (detected_case other_language), que traen letras propias. Puede marcar un nombre como "Dvořák": se revisa a mano
+  FOREIGN_LETTER = /(?![a-zA-Z#{LETTERS.values.join}])\p{L}/
+  def self.foreign_letters(value, skip: %w[analyzed_unit])
+    case value
+    when String then value.scan(FOREIGN_LETTER).uniq
+    when Array then value.flat_map { |item| foreign_letters(item, skip: skip) }.uniq
+    when Hash
+      return [] if value["detected_case"] == "other_language"
+
+      value.flat_map { |key, item| skip.include?(key.to_s) ? [] : foreign_letters(item, skip: skip) }.uniq
+    else []
     end
   end
 
@@ -78,10 +109,12 @@ module AiText
         .gsub(/#{LOST_BYTE}(?!o)/) { |lead| only_letter(%w[í à], letters, $~) || lead }
   end
 
-  # Las letras cuyo segundo byte se lee como pair[1] en algún alfabeto
+  # Las letras cuyo segundo byte se lee como pair[1] en algún alfabeto. El primero es fijo, porque a veces mezcla
+  # alfabetos dentro del mismo par ("Ãștil"), salvo la Ć, que es C3 en el báltico y C5 en ISO-8859-16
+  LEAD = { "Ã" => 0xC3, "Ă" => 0xC3, "Â" => 0xC2, "Ā" => 0xC2 }.freeze
   def self.candidates(pair)
-    lead = pair[0] == "Â" ? 0xC2 : 0xC3
     ALPHABETS.fetch(pair[0]).filter_map do |alphabet|
+      lead = LEAD[pair[0]] || pair[0].encode(alphabet).ord
       byte = pair[1].encode(alphabet).ord
       [ lead, byte ].pack("C2").force_encoding("UTF-8") if byte.between?(0x80, 0xBF)
     rescue Encoding::UndefinedConversionError

@@ -20,6 +20,15 @@ RSpec.describe AiText do
     expect(described_class.repair("C:\\ruta normal")).to eq("C:\\ruta normal")
   end
 
+  describe "letras de ningún idioma ofrecido" do
+    it "encuentra las que no son de ningún idioma ofrecido, sin la selección ni respuestas de otro idioma" do
+      answer = { "analyzed_unit" => "Dvořák", "meaning" => [ "mĆ”s comŗn", "el más común, naïve, über, ¿qué?, nº 3" ] }
+      expect(described_class.foreign_letters(answer)).to eq(%w[Ć ŗ])
+      expect(described_class.foreign_letters({ "detected_case" => "other_language", "lemma" => "łódź" })).to eq([])
+      expect(described_class.foreign_letters("crème brûlée, Straße, città, não")).to eq([])
+    end
+  end
+
   describe "acentos rotos" do
     let(:es_en) { %w[Español Inglés] }
 
@@ -29,7 +38,12 @@ RSpec.describe AiText do
         "versiÃŗn" => "versión", "reuniÃģn" => "reunión", "echĂł" => "echó", "comĂşn" => "común", "Ãștil" => "útil",
         "pequeÃąa" => "pequeña", "aĂąo" => "año", "Ăšsalo" => "Úsalo", "Ă‰l" => "Él", "ÂżPuedo" => "¿Puedo",
         "aquĂ\u00AD" => "aquí", "energÃ\u00ADa" => "energía", "DeberÃas" => "Deberías", "pelÃcula" => "película",
-        "bÃosquedas" => "búsquedas", "nºmero" => "número" }.each do |broken, whole|
+        "bÃosquedas" => "búsquedas", "nºmero" => "número",
+        # alfabeto báltico, en «atroz» (2026-12-27)
+        "mĆ”s" => "más", "TambiĆ©n" => "También", "pĆ©sima" => "pésima", "comķn" => "común", "versiĆ³n" => "versión",
+        "aĆ±o" => "año", "ĀæPuedo" => "¿Puedo", "Ā”Hola" => "¡Hola",
+        # á al final de palabra y Ñ de Windows-1257 (revisión de coco#135)
+        "estĆ”" => "está", "serĆ” así" => "será así", "mamĆ”." => "mamá.", "ESPAĆ‘OL" => "ESPAÑOL", "AĆ‘O" => "AÑO" }.each do |broken, whole|
         expect(described_class.garbled?(broken)).to be(true), broken
         expect(described_class.repair(broken, languages: es_en)).to eq(whole)
       end
@@ -37,7 +51,7 @@ RSpec.describe AiText do
 
     it "deja roto y marcado lo que puede ser más de una letra" do
       { "crÃŠpe" => %w[Francés Español], "oĂš" => %w[Francés Inglés], "Ãšnico" => es_en, "rÃo" => es_en, "ÃL dio" => es_en, "compaºia" => es_en,
-        "dÃa" => %w[Español Francés], "mÃĄquina" => [], "telĂŠfono" => [ "Klingon" ] }.each do |broken, languages|
+        "dÃa" => %w[Español Francés], "mÃĄquina" => [], "telĂŠfono" => [ "Klingon" ], "slikķa" => es_en }.each do |broken, languages|
         expect(described_class.repair(broken, languages: languages)).to eq(broken)
         expect(described_class.garbled?(broken)).to be(true), broken
       end
@@ -67,11 +81,23 @@ RSpec.describe AiText do
       expect(wrong).to eq([])
     end
 
+    # la ida y vuelta de arriba deja pasar lo que se queda sin arreglar; en español con el báltico no se escapa nada
+    it "arregla cada letra del español rota en el báltico, dentro y al final de la palabra" do
+      missed = described_class.letters_for(es_en).chars.product(%w[ISO-8859-13 Windows-1257]).flat_map do |letter, alphabet|
+        broken = letter.b.force_encoding(alphabet).encode("UTF-8")
+        texts = letter.match?(/[[:upper:]]/) ? [ "CASI#{broken}N" ] : [ "casi#{broken}n", "casi#{broken}" ]
+        texts.filter_map { |text| [ alphabet, text ] unless described_class.repair(text, languages: es_en) == text.sub(broken, letter) }
+      rescue Encoding::UndefinedConversionError
+        []
+      end
+      expect(missed).to eq([])
+    end
+
     it "no toca texto sano, tampoco cuando habla de las letras" do
       [ "¿Qué pequeño año común, Él?", "n.º 3, nº 4, los nºs, 1ª", "NÃO, SÃO PAULO, MÃE, não, irmã", "Âge, âme, château, À côté, garçon",
         "Übung, größer", "perché, città, È vero", "«hola»", "A letra «Ã» é nasal.", "A letra “Ã” é nasal.", "A letra 'Ã', a letra Ã.",
         "Le mot «Â» se prononce...", "Le mot « Â » se prononce", "la lettre «\u00A0Â\u00A0»", "“Â”, ‘Ã’, ‹Ă›, Ã–Õ, Ã · Õ, Ã·Õ, (Ã)", "La letra Ñ y la Ã",
-        "Ăștia, Ăştia, CĂRȚI" ].each do |text|
+        "Ăștia, Ăştia, CĂRȚI", "Ćevapi, Ćuprija, Ādažu", "La letra “Ć”, la «Ā»", "“KOVAČEVIĆ”, ‘Ć’" ].each do |text|
         Language::OFFERED.each_value do |language|
           expect(described_class.repair(text, languages: [ language, "Español" ])).to eq(text)
         end

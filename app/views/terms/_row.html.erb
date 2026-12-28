@@ -8,7 +8,6 @@
       <span class="cc-wrow-term"><%= term["term"] %><% if term["form"].present? %> <span class="mylist-form">(<%= term["form"] %>)</span><% end %></span>
       <span class="cc-wrow-trans"><%= render "dictionary/gloss", gloss: term["short_gloss"], term: term["term"], fallback: term["translation"], css_class: "mylist-gloss" %></span>
     </span>
-    <% if term["note"].present? %><span class="mylist-note" title="<%= term["note"] %>">✎</span><% end %>
     <%= icon("forward") %>
   <% end %>
   <div class="cc-wrow-tags">

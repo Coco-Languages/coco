@@ -56,6 +56,27 @@ class DictionaryLookup
     SearchInFlight.run([ @user&.id, lookup_key ]) { consult(on_head, record) }.first
   end
 
+  # Quien recibe una definición compartida la guarda: para el diccionario es otra consulta suya, con la
+  # respuesta de quien la compartió y sin IA. Repetirlo da la misma. Sin lookup_key: la respuesta puede
+  # ser de otro modelo o prompt, y no debe reciclarse como si fuera de hoy.
+  def from_shared(shared)
+    sense = shared.sense&.surviving
+    mine = AiResponse.searches.where(user_id: @user.id).where("meta->>'shared_definition_id' = ?", shared.id.to_s).order(:id).last
+    return Answer.new(data: mine.answer, sense: sense, response: mine, own: true) if mine
+
+    source = shared.ai_response
+    meta = encounter_meta(lookup_key).except("lookup_key")
+                                     .merge(source&.meta.to_h.slice("model", "prompt", "mode_hint", "reused_sense", "existing_sense"))
+                                     .merge("shared_definition_id" => shared.id, "recycled_from" => source&.id,
+                                            "sense_id" => sense&.id).compact
+    # sin add_example!: la oración es de quien la compartió, no un ejemplo tuyo
+    response = AiResponse.create!(response_json: source ? source.answer(corrected: false) : shared.response_json,
+                                  corrections: source ? source.corrections_for(@native_language) : [], meta: meta, user: @user,
+                                  language: @language, native_language: @native_language, source: "recycled",
+                                  origin_response: source&.origin)
+    Answer.new(data: response.answer, sense: sense, response: response, own: false)
+  end
+
   # Misma palabra, oración, idiomas, modo, pista, modelo y prompt ⇒ misma respuesta.
   def lookup_key
     parts = [

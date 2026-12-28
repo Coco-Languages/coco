@@ -56,6 +56,13 @@ RSpec.describe SearchTrace, "#flags" do
     expect(trace({ "repaired_text" => true }, target('la opci\\u00f3n')).flags).to eq([ :garbled_text ])
   end
 
+  it "marca letras de ningún idioma ofrecido: una forma de acentos rotos que AiText todavía no conoce" do
+    term.sense_id = 1
+    expect(trace({ "repaired_text" => true }, target("el más común, naïve, über")).flags).to eq([ :repaired_text ])
+    expect(trace({}, target("muy comŗn")).flags).to eq([ :foreign_letters ])
+    expect(trace({}, target("muy común").merge("analyzed_unit" => "Dvořák")).flags).to eq([])
+  end
+
   it "marca una palabra suelta con oración que quedó sin acepción, pero no una frase ni sin oración" do
     expect(trace({ "searched_term" => "corriste", "context_sentence" => "Corriste mucho." }, target).flags).to eq([ :no_sense ])
     expect(trace({ "searched_term" => "corriste" }, target).flags).to eq([])

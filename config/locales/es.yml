@@ -384,7 +384,7 @@ es:
         Unas pocas palabras aparecen muchísimo más que el resto: si aprendes primero las de tu nivel, entiendes más del idioma real, más rápido.
 
         Tu nivel es hasta dónde dominas %{language}, contado en palabras por frecuencia: 4 = ya conoces las 1.000 más usadas. Con eso Coco te dice si lo que buscas es un hueco en tu mapa (más común que tu nivel: apréndela ya), tu siguiente nivel (+1) o algo para después. Cambiarlo no vuelve a llamar a la IA.
-    times_seen: "%{count}ª vez que la capturas"
+    times_seen: "Buscada %{count} veces"
     level_tip: "Nivel %{level} de 10 en frecuencia"
     no_band:
       unrecognizable: No reconocida · revisa la ortografía
@@ -568,6 +568,7 @@ es:
           untranslated_form: "la forma vino sin traducir (oculta)"
           loose_options: "mostró opciones de «¿cómo digo?» que quizá no encajan (⚠️)"
           garbled_text: "el usuario ve escapes (\\u00f3)"
+          foreign_letters: "letras de ningún idioma ofrecido (¿acentos rotos nuevos?)"
           duplicate_entry: entrada duplicada
         steps:
           picker: selector
@@ -593,6 +594,7 @@ es:
       submit: "Ver definición →"
       back: "← Inicio"
     show:
+      save: "Añadir al mazo"
       tap_again: "El link está listo: toca Compartir otra vez."
       share_failed: "No se pudo crear el link. Intenta de nuevo."
       sentence: "En:"

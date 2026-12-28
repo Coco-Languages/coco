@@ -62,6 +62,26 @@ RSpec.describe "Definiciones compartidas", type: :request do
     expect([ SharedDefinition.count, SharedDefinitionFeedback.count, Invitation.count ]).to eq([ 0, 0, 0 ])
   end
 
+  # "atroz" para un amigo que aprende inglés: «¿cómo digo?» abría en solo español, sin pestaña marcada
+  it "abre en Bilingüe, con su pestaña marcada, también «¿cómo digo?»; nunca solo en el idioma nativo" do
+    post "/compartir", params: { word: "grass-fed", language: "en", native: "es" }
+    shared = SharedDefinition.last
+    get shared_definition_path(shared.token)
+    expect(response.body).to include('data-lang-view="both"', 'data-langview-default-value="both"')
+    expect(response.body).to match(/aidict-langtoggle-btn--active"\s+data-langview-target="button" data-view="both"/)
+
+    shared.update_column(:response_json, shared.response_json.merge(
+      "detected_case" => "native_language",
+      "translation_options" => [ { "target_phrase" => "atrocious", "native_translation" => "atroz", "fit" => "exact",
+                                   "usage_note_target_lang" => "The most direct equivalent.",
+                                   "usage_note_native_lang" => "El equivalente más directo." } ]))
+    get shared_definition_path(shared.token)
+    expect(response.body).to include('data-lang-view="both"', 'data-langview-default-value="both"',
+                                     'data-langview-key-value="langViewOptions"', "The most direct equivalent.")
+    expect(response.body).not_to include('data-lang-view="native"', 'data-langview-default-value="native"')
+    expect(response.body).to match(/aidict-langtoggle-btn--active"\s+data-langview-target="button" data-view="both"/)
+  end
+
   it "funciona con un idioma que no es tuyo, sin sumarlo a tus idiomas" do
     french = create(:language, :francés)
     post "/compartir", params: { word: "banco", language: "es", native: "fr" }
