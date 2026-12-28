@@ -43,7 +43,10 @@
 
   <% response = @shared.response_json %>
   <% options_view = response["detected_case"] == "native_language" %>
-  <% lang_view = options_view ? "native" : "both" %>
+  <%# Abre en Bilingüe, también "¿cómo digo?": la pestaña de solo tu idioma se quitó el 2026-12-17 y
+      con "native" el amigo veía solo su idioma sin ninguna pestaña marcada (Michael, 2026-12-27:
+      nunca solo el nativo). Cada uno recuerda su elección (langview_controller.js). %>
+  <% lang_view = "both" %>
   <div class="aidict-result" data-controller="langview" data-lang-view="<%= lang_view %>"
        data-langview-default-value="<%= lang_view %>" data-langview-key-value="<%= options_view ? "langViewOptions" : "langView" %>">
     <%= render "dictionary/term_head", summary: @shared.summary, response: response, seen: TermSummary.seen(response, @shared.word, @shared.term), public: true %>
