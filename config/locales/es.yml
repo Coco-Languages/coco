@@ -538,6 +538,7 @@ es:
           untranslated_form: "la forma vino sin traducir (oculta)"
           loose_options: "mostró opciones de «¿cómo digo?» que quizá no encajan (⚠️)"
           garbled_text: "el usuario ve escapes (\\u00f3)"
+          foreign_letters: "letras de ningún idioma ofrecido (¿acentos rotos nuevos?)"
           duplicate_entry: entrada duplicada
         steps:
           picker: selector

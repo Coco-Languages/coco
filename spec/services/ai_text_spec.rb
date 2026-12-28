@@ -20,6 +20,15 @@ RSpec.describe AiText do
     expect(described_class.repair("C:\\ruta normal")).to eq("C:\\ruta normal")
   end
 
+  describe "letras de ningún idioma ofrecido" do
+    it "encuentra las que no son de ningún idioma ofrecido, sin la selección ni respuestas de otro idioma" do
+      answer = { "analyzed_unit" => "Dvořák", "meaning" => [ "mĆ”s comŗn", "el más común, naïve, über, ¿qué?, nº 3" ] }
+      expect(described_class.foreign_letters(answer)).to eq(%w[Ć ŗ])
+      expect(described_class.foreign_letters({ "detected_case" => "other_language", "lemma" => "łódź" })).to eq([])
+      expect(described_class.foreign_letters("crème brûlée, Straße, città, não")).to eq([])
+    end
+  end
+
   describe "acentos rotos" do
     let(:es_en) { %w[Español Inglés] }
 

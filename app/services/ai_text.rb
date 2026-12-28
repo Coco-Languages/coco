@@ -60,6 +60,23 @@ module AiText
     end
   end
 
+  # Letras que no son de ningún idioma ofrecido (ni ASCII): "Ć", "ķ", "Ă" en una respuesta en español. Atrapa una
+  # forma nueva de romper acentos que garbled? todavía no conoce (así llegó "mĆ”s", 2026-12-27): SearchTrace la marca
+  # y la revisión diaria la muestra. Sin la selección de la página (analyzed_unit), ni respuestas de otro idioma
+  # (detected_case other_language), que traen letras propias. Puede marcar un nombre como "Dvořák": se revisa a mano
+  FOREIGN_LETTER = /(?![a-zA-Z#{LETTERS.values.join}])\p{L}/
+  def self.foreign_letters(value, skip: %w[analyzed_unit])
+    case value
+    when String then value.scan(FOREIGN_LETTER).uniq
+    when Array then value.flat_map { |item| foreign_letters(item, skip: skip) }.uniq
+    when Hash
+      return [] if value["detected_case"] == "other_language"
+
+      value.flat_map { |key, item| skip.include?(key.to_s) ? [] : foreign_letters(item, skip: skip) }.uniq
+    else []
+    end
+  end
+
   def self.garbled?(value)
     case value
     when String then value.match?(GARBLED)
