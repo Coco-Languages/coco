@@ -12,8 +12,8 @@
 # posible. Lo demás se queda como está y garbled? lo sigue marcando.
 #
 # 2026-12-27 apareció otro alfabeto, el báltico (ISO-8859-13 / Windows-1257), donde el byte C3 se lee Ć y C2 se lee Ā:
-# "mĆ”s", "TambiĆ©n", "pĆ©sima" en «atroz». Ahí la á sale con unas comillas (”), así que ese par solo cuenta si
-# sigue una letra ("mĆ”s"); «“Ć”» entre comillas es texto sano. En ISO-8859-16 la Ć es el byte C5 (la œ francesa),
+# "mĆ”s", "TambiĆ©n", "pĆ©sima" en «atroz». Ahí la á sale con unas comillas (”), así que ese par solo cuenta pegado
+# a una letra ("mĆ”s", "estĆ”"); «“Ć”» entre comillas es texto sano. En ISO-8859-16 la Ć es el byte C5 (la œ francesa),
 # así que el primer byte de la letra se saca del mismo alfabeto que el segundo.
 module AiText
   ESCAPE_RUN = /(?:\\u\h{4})+/
@@ -23,12 +23,13 @@ module AiText
   # habla de una letra. ‰ es el único signo visto ("Ă‰l")
   SECOND = '\u0080-\u009F\u00A1-\u00AA\u00AC-\u00B6\u00B8-\u00BA\u00BC-\u00BF\u0100-\u024F‰'
   # "Ăștia" al empezar una palabra es rumano sano
-  # en el báltico el segundo byte también puede ser Æ Ø æ ø ("ĀæPuedo"), o unas comillas: la á y la ¡ con ”, y en
-  # Windows-1257 la Ó y la Ä con “ y „. Las comillas solo cuentan pegadas a una letra
+  # en el báltico el segundo byte también puede ser Æ Ø æ ø ("ĀæPuedo"), o un signo: la á y la ¡ con ” ("mĆ”s"), y en
+  # Windows-1257 la Ñ con ‘ ("AĆ‘O"), la Ó con “, la Ä con „, etc. El signo solo cuenta pegado a una letra: seguido de
+  # una ("mĆ”s", "AĆ‘O") o detrás de una minúscula ("estĆ”"); «“Ć”» y "IVIĆ”" son texto sano
   BALTIC_SECOND = "#{SECOND}ÆØæø"
-  BALTIC_QUOTES = "”„“"
+  BALTIC_SIGNS = "€‚„…‹‘’“”•–™›"
   BROKEN_PAIR = /(?<![[:alpha:]])Ă(?![şș])[#{SECOND}]|(?<=[[:alpha:]])Ă[#{SECOND}]|[ÃÂ][#{SECOND}]|
-                 [ĆĀ][#{BALTIC_SECOND}]|[ĆĀ][#{BALTIC_QUOTES}](?=[[:alpha:]])/x
+                 [ĆĀ][#{BALTIC_SECOND}]|[ĆĀ][#{BALTIC_SIGNS}](?=[[:alpha:]])|(?<=[[:lower:]])[ĆĀ][#{BALTIC_SIGNS}]/x
   # el segundo byte se perdió por invisible: "DeberÃas". Solo dentro de una palabra en minúsculas ("NÃO" es sano)
   LOST_BYTE = /(?<=[a-z])Ã(?=[a-z])/
   # de la letra quedó otra cosa: se marcan todas, y se arreglan solo las palabras vistas (KNOWN_WORDS)

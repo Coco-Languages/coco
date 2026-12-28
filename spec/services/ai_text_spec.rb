@@ -32,7 +32,9 @@ RSpec.describe AiText do
         "bÃosquedas" => "búsquedas", "nºmero" => "número",
         # alfabeto báltico, en «atroz» (2026-12-27)
         "mĆ”s" => "más", "TambiĆ©n" => "También", "pĆ©sima" => "pésima", "comķn" => "común", "versiĆ³n" => "versión",
-        "aĆ±o" => "año", "ĀæPuedo" => "¿Puedo", "Ā”Hola" => "¡Hola" }.each do |broken, whole|
+        "aĆ±o" => "año", "ĀæPuedo" => "¿Puedo", "Ā”Hola" => "¡Hola",
+        # á al final de palabra y Ñ de Windows-1257 (revisión de coco#135)
+        "estĆ”" => "está", "serĆ” así" => "será así", "mamĆ”." => "mamá.", "ESPAĆ‘OL" => "ESPAÑOL", "AĆ‘O" => "AÑO" }.each do |broken, whole|
         expect(described_class.garbled?(broken)).to be(true), broken
         expect(described_class.repair(broken, languages: es_en)).to eq(whole)
       end
@@ -70,11 +72,23 @@ RSpec.describe AiText do
       expect(wrong).to eq([])
     end
 
+    # la ida y vuelta de arriba deja pasar lo que se queda sin arreglar; en español con el báltico no se escapa nada
+    it "arregla cada letra del español rota en el báltico, dentro y al final de la palabra" do
+      missed = described_class.letters_for(es_en).chars.product(%w[ISO-8859-13 Windows-1257]).flat_map do |letter, alphabet|
+        broken = letter.b.force_encoding(alphabet).encode("UTF-8")
+        texts = letter.match?(/[[:upper:]]/) ? [ "CASI#{broken}N" ] : [ "casi#{broken}n", "casi#{broken}" ]
+        texts.filter_map { |text| [ alphabet, text ] unless described_class.repair(text, languages: es_en) == text.sub(broken, letter) }
+      rescue Encoding::UndefinedConversionError
+        []
+      end
+      expect(missed).to eq([])
+    end
+
     it "no toca texto sano, tampoco cuando habla de las letras" do
       [ "¿Qué pequeño año común, Él?", "n.º 3, nº 4, los nºs, 1ª", "NÃO, SÃO PAULO, MÃE, não, irmã", "Âge, âme, château, À côté, garçon",
         "Übung, größer", "perché, città, È vero", "«hola»", "A letra «Ã» é nasal.", "A letra “Ã” é nasal.", "A letra 'Ã', a letra Ã.",
         "Le mot «Â» se prononce...", "Le mot « Â » se prononce", "la lettre «\u00A0Â\u00A0»", "“Â”, ‘Ã’, ‹Ă›, Ã–Õ, Ã · Õ, Ã·Õ, (Ã)", "La letra Ñ y la Ã",
-        "Ăștia, Ăştia, CĂRȚI", "Ćevapi, Ćuprija, Ādažu", "La letra “Ć”, la «Ā»" ].each do |text|
+        "Ăștia, Ăştia, CĂRȚI", "Ćevapi, Ćuprija, Ādažu", "La letra “Ć”, la «Ā»", "“KOVAČEVIĆ”, ‘Ć’" ].each do |text|
         Language::OFFERED.each_value do |language|
           expect(described_class.repair(text, languages: [ language, "Español" ])).to eq(text)
         end
