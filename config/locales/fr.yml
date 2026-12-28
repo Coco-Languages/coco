@@ -345,6 +345,7 @@ fr:
       base_meaning: Vient de
       base_connection: Le lien
       in_context: Dans cette phrase
+      usage_note: "Comment l'employer"
     level_picker:
       label: Mon niveau en %{language}
       option: "%{level} · je maîtrise %{mastery}"

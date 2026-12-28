@@ -50,6 +50,23 @@ RSpec.describe SenseTranslator do
     end
   end
 
+  it "traduce «Cómo se usa» y la arma en las dos versiones; sin nota, queda vacía" do
+    sense.data["meaning"]["target_language_version"]["usage_note"] = "Lleva complemento: llevar algo."
+    sense.save!
+    api_returns("gloss_translation" => "porter", "primary_meaning" => "Déplacer.", "base_meaning" => nil, "base_connection" => nil,
+                "example_translations" => [ "Porte la boîte." ], "usage_note" => "Avec un complément : llevar algo.")
+
+    data, = described_class.translate(sense, french)
+    expect(data["usage_note"]).to eq("Avec un complément : llevar algo.")
+    expect(HTTParty).to have_received(:post) do |_url, opts|
+      expect(JSON.parse(JSON.parse(opts[:body])["messages"][0]["content"])["usage_note"]).to eq("Lleva complemento: llevar algo.")
+    end
+    sense.translate!(french, data, of: sense.data)
+    answer = sense.data_for("llevo", french)
+    expect(answer.dig("meaning", "target_language_version", "usage_note")).to eq("Lleva complemento: llevar algo.")
+    expect(answer.dig("meaning", "native_language_version", "usage_note")).to eq("Avec un complément : llevar algo.")
+  end
+
   it "si faltan traducciones de ejemplos, falla (y la búsqueda sigue con la llamada completa)" do
     api_returns("gloss_translation" => "porter", "primary_meaning" => "Déplacer.", "base_meaning" => nil, "base_connection" => nil, "example_translations" => [])
     expect { described_class.translate(sense, french) }.to raise_error(/1 ejemplos, 0 traducciones/)

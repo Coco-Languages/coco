@@ -214,6 +214,7 @@ entry = lambda do |d|
             n["primary_meaning"].presence && "En tu idioma: #{n['primary_meaning']}",
             t["contextual_meaning"].presence && "En esta oración: #{t['contextual_meaning']}",
             t["base_meaning"].presence && "Viene de: #{t['base_meaning']}#{t['base_connection'].present? ? " (#{t['base_connection']})" : ''}",
+            t["usage_note"].presence && "Cómo se usa: #{t['usage_note']}",
             # todos: el primero puede ser del sentido correcto y los demás de otro
             *Array(t["example_sentences"]).map { |e| "Ejemplo: #{e.is_a?(Hash) ? e.values.compact.join(' — ') : e}" },
             Array(d["translation_options"]).empty? ? nil : "Opciones: #{d['translation_options'].map { |o| "#{o['target_phrase']} (#{o['fit']})" }.join(', ')}" ]

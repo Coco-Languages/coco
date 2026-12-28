@@ -28,6 +28,9 @@ class SenseTranslator
     - base_meaning and base_connection: the literal meaning behind this sense and how it
       connects, translated the same way as primary_meaning (faithfully, nothing added or
       removed). Translate each one you receive; null for each one you don't receive.
+    - usage_note: how to use the word (the words it goes with, a preposition it needs),
+      translated the same way. Keep the target-language words it quotes as they are
+      ("Takes 'en': insistir en algo"). An empty string if you don't receive one.
     - example_translations: the natural translation of each example sentence, in the same
       order and the same number as you receive them.
   PROMPT
@@ -40,9 +43,10 @@ class SenseTranslator
       primary_meaning: { type: "string" },
       base_meaning: { anyOf: [ { type: "string" }, { type: "null" } ] },
       base_connection: { anyOf: [ { type: "string" }, { type: "null" } ] },
-      example_translations: { type: "array", items: { type: "string" } }
+      example_translations: { type: "array", items: { type: "string" } },
+      usage_note: { type: "string" }
     },
-    required: %w[gloss_translation primary_meaning base_meaning base_connection example_translations]
+    required: %w[gloss_translation primary_meaning base_meaning base_connection example_translations usage_note]
   }.freeze
 
   def self.model
@@ -86,7 +90,7 @@ class SenseTranslator
     content = {
       word: sense.lemma_text, target_language: sense.language.name, native_language: native_language&.name || "inglés",
       disambiguator: sense.data.dig("short_gloss", "disambiguator"), primary_meaning: target["primary_meaning"],
-      base_meaning: target["base_meaning"], base_connection: target["base_connection"], register: sense.data["register"], region: sense.data["region"],
+      base_meaning: target["base_meaning"], base_connection: target["base_connection"], usage_note: target["usage_note"].presence, register: sense.data["register"], region: sense.data["region"],
       example_sentences: examples.map { |example| example["sentence"] },
       reference_translation: reference(sense)
     }.compact.to_json
@@ -126,7 +130,8 @@ class SenseTranslator
       "primary_meaning" => "[#{code}] #{source.dig('meaning', 'target_language_version', 'primary_meaning')}",
       "base_meaning" => source.dig("meaning", "target_language_version", "base_meaning")&.then { |m| "[#{code}] #{m}" },
       "base_connection" => source.dig("meaning", "target_language_version", "base_connection")&.then { |m| "[#{code}] #{m}" },
-      "example_translations" => examples.map { |example| "[#{code}] #{example['sentence']}" } }
+      "example_translations" => examples.map { |example| "[#{code}] #{example['sentence']}" },
+      "usage_note" => source.dig("meaning", "target_language_version", "usage_note").presence&.then { |m| "[#{code}] #{m}" }.to_s }
   end
 
   private_class_method :call_api, :reference, :fake

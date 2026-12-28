@@ -31,12 +31,30 @@ def check(spec, data, word)
   problems << "registro #{registers.inspect}" if spec["register"] && (spec["register"] & registers).empty?
   gloss = data.dig("short_gloss", "translation").to_s.downcase
   problems << "gloss #{gloss.inspect}" if spec["gloss"] && spec["gloss"].none? { |g| gloss.include?(g.downcase) }
-  definition = data.dig("meaning", "target_language_version", "primary_meaning").to_s
-  used = [ data["lemma"], word ].compact.map(&:strip).select { |w| w.length >= 3 }.find do |w|
-    definition.match?(/(?<![[:alpha:]])#{Regexp.escape(w)}(?![[:alpha:]])/i)
-  end
+  # la definición es el frente de la carta: no delata la palabra, en ninguna de las dos versiones (DefinitionLeak)
+  meaning = data["meaning"].to_h
+  used = DefinitionLeak.find(meaning.dig("target_language_version", "primary_meaning"), [ data["lemma"], word ]) ||
+         DefinitionLeak.find(meaning.dig("native_language_version", "primary_meaning"), [ data["lemma"], word ], single_words: false)
   problems << "la definición usa #{used.inspect}" if used
-  problems + check_languages(spec, data) + check_one_sense(spec, data)
+  problems + check_usage_note(spec, data) + check_languages(spec, data) + check_one_sense(spec, data)
+end
+
+# «Cómo se usa» (usage_note): usage_note: false = la acepción no tiene nada que avisar (casi todas); una lista de
+# regex = la nota existe y dice alguna. Si es útil o repite la definición no lo juzga una regex: run.rb las lista
+# todas para leerlas (Michael, 2026-12-28: la calidad decide, no el porcentaje).
+def check_usage_note(spec, data)
+  return [] unless spec.key?("usage_note")
+
+  note = data.dig("meaning", "target_language_version", "usage_note").to_s
+  if spec["usage_note"] == false
+    note.blank? ? [] : [ "nota de uso de más: #{note.inspect}" ]
+  elsif note.blank?
+    [ "sin nota de uso" ]
+  elsif Array(spec["usage_note"]).none? { |re| note.match?(Regexp.new(re, Regexp::IGNORECASE)) }
+    [ "la nota de uso no dice #{spec['usage_note'].inspect}: #{note.inspect}" ]
+  else
+    []
+  end
 end
 
 # Cada texto en el idioma que le toca (a los nativos de español les llegaba en español la definición de una palabra

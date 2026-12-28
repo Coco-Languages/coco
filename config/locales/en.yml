@@ -346,6 +346,7 @@ en:
       base_meaning: Comes from
       base_connection: The connection
       in_context: In this sentence
+      usage_note: How to use it
     level_picker:
       label: My level in %{language}
       option: "%{level} · I know %{mastery}"
