@@ -564,6 +564,7 @@ en:
       submit: "Preview definition →"
       back: "← Home"
     show:
+      save: "Add to deck"
       tap_again: "The link is ready: tap Share again."
       share_failed: "Couldn’t create the link. Try again."
       sentence: "In:"

@@ -9,6 +9,7 @@
 #           y el botón de compartir; un admin puede además invitar a ese amigo a Coco (invite).
 #   invite: crea una Invitation de un solo uso para esa definición y deja el link con ?i=token. El
 #           token de la definición no cambia: el mismo link público sin ?i= sigue sin invitar.
+#   save:   quien la recibe y estudia esa palabra la guarda y elige su carta.
 #   feedback / feedback_note: "¿Te quedó claro?" 👍 / 👎 y, con 👎, qué parte no. Sin cuenta.
 class SharedDefinitionsController < ApplicationController
   PUBLIC = %i[show feedback feedback_note].freeze
@@ -25,6 +26,16 @@ class SharedDefinitionsController < ApplicationController
     # ?i=: la invitación personal que viaja con este link; abrirla (o su vista previa) no la gasta
     @invitation = @shared.invitations.open.find_by(token: params[:i].to_s) if params[:i].present?
     @shared.increment!(:views_count) unless @sharer || prefetch? || bot?
+  end
+
+  # POST /d/:token/guardar: "Añadir al mazo", para quien la recibe con ese par de idiomas. Queda en
+  # su recorrido y sigue en el selector de cartas.
+  def save
+    definition = shared
+    user_language = definition.study_language_of(current_user) or return head :not_found
+
+    result = CaptureSearch.from_shared(definition, user_language: user_language)
+    redirect_to new_term_card_path(result.term, respuesta: result.response.id)
   end
 
   # POST /d/:token/invitacion: "Invitar también a mi amigo a Coco". Cada vez, una invitación nueva
