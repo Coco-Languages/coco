@@ -82,7 +82,7 @@ class SenseCorrection
       change = recorded[card.id]
       { "id" => card.id, "before" => change["after"], "after" => change["before"] } if [ card.front, card.back ] == change["after"]
     end
-    # las de después, y las que corrigió pero ya llevan otro frente generado (FullDefinitionFronts)
+    # las de después, y las que corrigió pero ya llevan otro frente generado (el paso al significado completo, 27/12/2026)
     pending = recorded.keys - back.map { |card| card["id"] }
     later = dependents(sense, now, revision.before) { |card| card.created_at > revision.created_at || pending.include?(card.id) }
     encounters = corrected_by(revision).order(:id).filter_map do |response|
