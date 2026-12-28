@@ -135,9 +135,10 @@
               <p class="study-note"><%= @card.captured_term.note %></p>
             <% end %>
 
-            <%# la oración donde lo capturaste: siempre visible, la carta sigue atada a su contexto real %>
-            <% if @card.context.present? %>
-              <blockquote class="cc-flash-quote">“<%= @card.context %>” <%= render "dictionary/speak", text: @card.context, lang: @card.language.code, glyph: icon("sound"), button_class: "study-speak study-speak--inline" %></blockquote>
+            <%# la oración donde lo capturaste: siempre visible, la carta sigue atada a su contexto real. Si es
+                la misma que pedía el frente (arriba), no se repite (Flashcard#quote) %>
+            <% if @card.quote.present? %>
+              <blockquote class="cc-flash-quote">“<%= @card.quote %>” <%= render "dictionary/speak", text: @card.quote, lang: @card.language.code, glyph: icon("sound"), button_class: "study-speak study-speak--inline" %></blockquote>
             <% end %>
 
             <p class="cc-flash-note" data-hints-target="notice" hidden><%= icon("tip") %><span data-hints-target="noticeText"></span></p>

@@ -267,7 +267,7 @@ en:
       back_to_list: "← Back to my list"
       title: Review
       edit_card: Edit card
-      answer_placeholder: "Type it if you like"
+      answer_placeholder: "Your answer (optional)"
       your_answer: "Your answer"
       you_wrote: "You wrote"
       show_answer: Show answer

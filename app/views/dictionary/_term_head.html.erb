@@ -1,15 +1,18 @@
 <%# Término, gloss, etiquetas de uso y nivel: lo primero que se ve de una entrada. El término es
     el lema y la forma vista va entre paréntesis: "correr (corriste)". %>
 <%# seen: TermSummary.seen, la forma de esta búsqueda. Una palabra, entre paréntesis con lo que quiere
-    decir aquí: "ir (fui · I went)"; una frase, en su propia línea debajo (here) %>
+    decir aquí: "ir (fui · I went)"; una frase (here), debajo de tu oración (terms/_your_sentence) o, sin
+    oración, en su propia línea debajo del término. here_by_sentence: la página ya la enseña con tu oración %>
 <% form, form_translation, here = seen.values_at("form", "form_translation", "here") %>
 <% detected = (response || {})["detected_case"] || summary["detected_case"] %>
 <div class="aidict-result-top">
   <div>
     <span class="aidict-term"><%= summary["term"] %></span><% if form.present? %><span class="aidict-term-form">(<%= form %><%= " · #{form_translation}" if form_translation.present? %>)</span><% end %><%# en "¿cómo digo?" la cabeza es tu palabra: no se escucha en el idioma meta %><%= render "dictionary/speak", text: summary["term"] unless detected == "native_language" %>
-    <% if here %>
-      <%# "have something done": la frase tal como está en la oración, y su traducción. Va antes que el
-          gloss, que es del lema en general (Michael, 2026-12-25). Igual en la extensión (render.js) %>
+    <%# "have something done": la frase tal como está en la oración, y su traducción. Con oración va debajo
+        de ella (terms/_your_sentence, here_by_sentence), así el término queda pegado a su gloss (Michael,
+        2026-12-28). Sin oración a la vista (lo buscado era la frase misma, o /admin/busquedas), aquí con
+        «Aquí», antes que el gloss, que es del lema en general (Michael, 2026-12-25) %>
+    <% if here && !local_assigns[:here_by_sentence] %>
       <p class="aidict-here">
         <span class="aidict-label"><%= t("dictionary.here") %></span>
         <% if here["text"] %><span class="aidict-here-text"><%= here["text"] %></span><% end %>

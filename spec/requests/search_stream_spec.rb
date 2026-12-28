@@ -91,8 +91,10 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     list = Nokogiri::HTML(response.body)
     [ head, page, list ].each do |html|
       expect(html.at_css(".aidict-term").text).to eq("have something done")
-      expect(html.at_css(".aidict-here-text").text).to eq("had his car stolen")
-      expect(html.at_css(".aidict-here-translation").text).to eq("le robaron el coche")
+      # debajo de tu oración, sin «Aquí»: la oración junto a su traducción, el término junto a su gloss (Michael, 2026-12-28)
+      expect(html.at_css(".aidict-your-sentence .aidict-sentence-pair .aidict-here-text").text).to eq("had his car stolen")
+      expect(html.at_css(".aidict-your-sentence .aidict-here-translation").text).to eq("le robaron el coche")
+      expect(html.at_css(".aidict-result .aidict-here, .aidict-result-top .aidict-label")).to be_nil
       expect(html.at_css(".aidict-term-form, .aidict-unit-notice")).to be_nil
     end
 
@@ -100,6 +102,19 @@ RSpec.describe "Búsqueda en dos tiempos", type: :request do
     post "/buscar/vivo", params: { word: "had", context: "He had his car stolen yesterday.", mode: "meaning" }
     get CGI.unescapeHTML(response.body[/url="([^"]+)"/, 1])
     expect(response.body).to include("had his car stolen</span>", "le robaron el coche")
+  end
+
+  # sin oración no hay línea de «Tu oración»: la frase y su traducción siguen debajo del término, con «Aquí»
+  it "sin oración, la frase buscada y su traducción van en la tarjeta" do
+    data = AiDictionary.test_data("had his car stolen").merge("analyzed_unit" => "had his car stolen", "lemma" => "have something done",
+                                                              "form_translation" => "le robaron el coche")
+    allow(AiDictionary).to receive(:test_data).and_return(data)
+    post "/buscar/vivo", params: { word: "had his car stolen", mode: "meaning" }
+    head = Nokogiri::HTML(response.body.split("</turbo-stream>").first)
+    expect(head.at_css(".aidict-sentence-pair")).to be_nil
+    expect(head.at_css(".aidict-result-top .aidict-here .aidict-here-text").text).to eq("had his car stolen")
+    expect(head.at_css(".aidict-result-top .aidict-here-translation").text).to eq("le robaron el coche")
+    expect(head.at_css(".aidict-result-top .aidict-here .aidict-label").text).to eq("Here")
   end
 
   it "la cabeza ya trae el esqueleto de la página del término, así al llegar esa nada brinca" do
