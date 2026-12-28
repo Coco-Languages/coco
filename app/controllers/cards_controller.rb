@@ -38,7 +38,7 @@ class CardsController < ApplicationController
       back_to = card.extra.to_h["option"] || !active_language? ? term_path(term, **search_trail) : terms_path
       # hecha desde un texto: de vuelta a leer, en la oración donde estabas
       back_to = content_path(content, anchor: ("frase-#{params[:frase].to_i}" if params[:frase].present?)) if content && params[:contenido].present?
-      redirect_to back_to, notice: t(".notice", front: card.front, back: card.back)
+      redirect_to back_to, notice: t(".notice", **card.notice_text)
     else
       # sin texto: a elegir otra vez, con la misma búsqueda y la misma opción
       redirect_to new_term_card_path(term, **search_trail, opcion: params[:opcion].presence), alert: t("cards.blank")
@@ -53,7 +53,15 @@ class CardsController < ApplicationController
   # PATCH /cartas/:id: solo el texto, NUNCA el estado SRS.
   def update
     card = current_language.flashcards.find(params[:id])
-    if card.update(params.permit(:front, :back))
+    changes = params.permit(:front, :back).to_h
+    # carta propia: la pista y la nota son suyas (extra), no de una entrada
+    if card.type_custom?
+      extra = card.extra.to_h
+      extra["hint"] = params[:hint].to_s.strip.presence if params.key?(:hint)
+      extra["note"] = params[:note].to_s.strip.presence if params.key?(:note)
+      changes[:extra] = extra.compact
+    end
+    if card.update(changes)
       card.captured_term&.edit_note!(params[:note], was: params[:note_was]) if params.key?(:note)
       redirect_to study_path
     else
@@ -73,7 +81,7 @@ class CardsController < ApplicationController
   def destroy
     card = current_language.flashcards.find(params[:id])
     card.destroy!
-    redirect_to study_path, notice: t(".notice", back: card.back)
+    redirect_to study_path, notice: t(".notice", back: card.notice_text[:back])
   end
 
   private

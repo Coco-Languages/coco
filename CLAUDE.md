@@ -41,7 +41,7 @@ In development without `ANTHROPIC_API_KEY`, `AiDictionary` returns the canned te
 | Searches, senses, picker, lemmas, entries, rejections, merges | [docs/dictionary-search.md](docs/dictionary-search.md) |
 | AI prompts or schema, answer fields, streaming, `AiText`, how an answer is shown | [docs/dictionary-answers.md](docs/dictionary-answers.md) |
 | `senses:correct`, `SenseCorrection`, `ai_responses.corrections` | [docs/sense-corrections.md](docs/sense-corrections.md) |
-| FSRS, hints, the study queue, how cards are made | [docs/study.md](docs/study.md) |
+| FSRS, hints, the study queue, how cards are made, custom cards | [docs/study.md](docs/study.md) |
 | Consumir, samples, Inicio, streak, the map | [docs/consumir-and-home.md](docs/consumir-and-home.md) |
 | Shared definitions, invitations | [docs/sharing.md](docs/sharing.md) |
 | Reports, `SearchTrace`, daily review, `bin/regression`, `bin/compare` | [docs/quality-and-ai-tests.md](docs/quality-and-ai-tests.md) |
