@@ -262,7 +262,9 @@ RSpec.describe "Definiciones compartidas", type: :request do
 
     it "cada casilla marcada es una invitación nueva; el link de la definición sigue sin invitar" do
       get "/d/#{shared.token}"
-      expect(response.body).to include("Also invite my friend to Coco")
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css(".aidict-share-top [data-controller=invite]").text).to include("Also invite my friend to Coco")
+      expect(page.at_css(".aidict-share-bar--pinned [data-share-target=button]")).to be_present
 
       post "/d/#{shared.token}/invitacion"
       first = Invitation.last

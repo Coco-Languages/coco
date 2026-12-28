@@ -35,9 +35,12 @@ export default class extends Controller {
     this.lock(true)
   }
 
+  // la casilla está arriba y Compartir en la barra fija de abajo: se apagan los dos, no la página entera
   lock(on) {
-    const bar = this.element.closest(".aidict-share-bar")
-    bar.querySelectorAll("button, input").forEach((el) => { el.disabled = on })
-    bar.setAttribute("aria-busy", on)
+    const page = this.element.closest("[data-controller~='share']")
+    const controls = [...this.element.querySelectorAll("button, input:not([type=hidden])"),
+                      ...page.querySelectorAll("[data-share-target~='button'], [data-share-target~='link']")]
+    controls.forEach((el) => { el.disabled = on })
+    page.setAttribute("aria-busy", on)
   }
 }

@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Compartir una definición: la hoja de compartir del teléfono (WhatsApp, Mensajes...) y, donde no la
+// Compartir una definición (shared_definitions/show, en toda la página de quien comparte: la casilla
+// de invitar va arriba y el botón fijo abajo): la hoja de compartir del teléfono (WhatsApp, Mensajes...) y, donde no la
 // hay (Chrome de escritorio), copiar el link. En la vista previa de una entrada tuya (createUrl) el
 // link todavía no existe: el toque lo crea primero (POST). iOS puede negarse a abrir la hoja después
 // de esa espera: entonces queda listo y el segundo toque la abre.
@@ -13,6 +14,10 @@ export default class extends Controller {
       if (!(await this.create())) return
     }
     this.ready = false
+    this.againTarget.hidden = true // el segundo toque ya abre la hoja: el aviso sobra
+    // el link, por si la hoja no abre o hay que copiarlo a mano (va en la barra fija, oculto hasta ahora)
+    this.linkTarget.value = this.urlValue
+    this.linkTarget.hidden = false
     if (navigator.share) {
       try {
         await navigator.share({ title: this.titleValue, url: this.urlValue })
@@ -41,8 +46,6 @@ export default class extends Controller {
       })
       if (!response.ok) throw new Error(response.status)
       this.urlValue = (await response.json()).url
-      this.linkTarget.value = this.urlValue
-      this.linkTarget.hidden = false
       return true
     } catch (error) {
       this.failedTarget.hidden = false
@@ -70,7 +73,7 @@ export default class extends Controller {
       await navigator.clipboard.writeText(this.urlValue)
       this.buttonTarget.textContent = this.copiedValue
     } catch (error) {
-      this.element.querySelector("input.aidict-share-url")?.select()
+      this.linkTarget.select()
     }
   }
 

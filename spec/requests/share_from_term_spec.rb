@@ -64,6 +64,22 @@ RSpec.describe "Compartir desde una entrada", type: :request do
     ActionController::Base.allow_forgery_protection = false
   end
 
+  it "lo que decides va arriba y «Compartir» fijo abajo, sin la barra de pestañas" do
+    allow_any_instance_of(User).to receive(:admin?).and_return(true)
+    login
+    term = search
+    get "/terminos/#{term.id}/compartir", params: { respuesta: term.searches.last.id }
+    page = Nokogiri::HTML(response.body)
+    top = page.at_css(".aidict-share-top")
+    expect(top.at_css("[data-share-target=invite]")).to be_present
+    expect(top.text).to include("Anyone with the link can see")
+    bar = page.at_css(".aidict-share-bar--pinned")
+    expect(bar.at_css("[data-share-target=button]").text).to eq("Share")
+    expect(bar.ancestors(".aidict-page").first["data-controller"]).to eq("share") # la casilla y el botón, un mismo controller
+    expect(page.css(".aidict-share-top ~ .aidict-result ~ .aidict-share-bar--pinned")).to be_present
+    expect(page.at_css(".tabbar")).to be_nil
+  end
+
   it "solo un admin puede sumar una invitación al link" do
     login
     term = search
