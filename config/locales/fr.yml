@@ -353,7 +353,7 @@ fr:
         Quelques mots apparaissent bien plus que les autres : si tu apprends d'abord ceux de ton niveau, tu comprends plus de la vraie langue, plus vite.
 
         Ton niveau, c'est jusqu'où tu maîtrises ta langue cible (%{language}), compté en mots par fréquence : 4 = tu connais déjà les 1 000 plus utilisés. Avec ça, Coco te dit si ce que tu cherches est un trou dans ta carte (plus courant que ton niveau : apprends-le maintenant), ton niveau suivant (+1) ou quelque chose pour plus tard. Le changer ne rappelle pas l'IA.
-    times_seen: "Capturé %{count} fois"
+    times_seen: "Recherché %{count} fois"
     level_tip: "Niveau %{level} sur 10 en fréquence"
     no_band:
       unrecognizable: Non reconnu · vérifie l'orthographe
