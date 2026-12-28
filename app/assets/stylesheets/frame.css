@@ -18,6 +18,10 @@ html, body {
   padding: calc(env(safe-area-inset-top) + 12px) var(--space-5) calc(env(safe-area-inset-bottom) + 96px);
 }
 
+/* Sin barra de pestañas y con «Compartir» fijo abajo (shared_definitions/show): sin el hueco que le
+   guardamos a la barra */
+.frame:has(.aidict-share-bar--pinned) { padding-bottom: calc(env(safe-area-inset-bottom) + var(--space-5)); }
+
 /* La barra de pestañas flotante de Paco (TabBar): vidrio, a space-3 del borde, sobre el área segura */
 .tabbar {
   position: fixed;

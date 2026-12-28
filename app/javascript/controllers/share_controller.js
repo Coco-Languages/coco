@@ -14,6 +14,7 @@ export default class extends Controller {
       if (!(await this.create())) return
     }
     this.ready = false
+    this.againTarget.hidden = true // el segundo toque ya abre la hoja: el aviso sobra
     // el link, por si la hoja no abre o hay que copiarlo a mano (va en la barra fija, oculto hasta ahora)
     this.linkTarget.value = this.urlValue
     this.linkTarget.hidden = false
