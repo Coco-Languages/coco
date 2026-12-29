@@ -66,7 +66,8 @@ class FlashcardCandidates
   # El término está en idioma nativo ("¿cómo digo?"): las candidatas de cada opción, que eliges
   # antes de crear (Michael, 2026-11-12: ver y pensar la carta también enseña; reemplaza el "+ Carta"
   # de un toque del 9/11). `option` = el índice de la opción en translation_options.
-  #   - Con tu oración: frente = tu oración tal cual, dorso = la misma en el idioma meta con ESTA
+  #   - Con tu oración: frente = tu oración, con sus erratas corregidas si las había (SentenceFix: «Put it
+  #     their» → «there», Michael, 29/12/2026), dorso = la misma en el idioma meta con ESTA
   #     opción (sentence_in_target). La oración lleva el matiz.
   #   - Solo la frase: frente = lo que buscaste ("file a claim"), dorso = la opción. Para cuando tu
   #     oración es larga y la carta mediría todo menos la frase. Antes el frente era la traducción de
@@ -78,7 +79,7 @@ class FlashcardCandidates
   # La nota de uso y la traducción de la opción NO se ven en el frente: son pistas (CardHints).
   # extra["option"] = la opción, para marcar la fila como hecha (TermSummary.option_phrases).
   def self.from_native(captured_term, data, record)
-    sentence = record&.meta.to_h['context_sentence'].presence # la de ESTA búsqueda; sin ella, nil (no la de la entrada: Michael, 23/12/2026)
+    sentence = record&.sentence_fix&.sentence.presence # la de ESTA búsqueda; sin ella, nil (no la de la entrada: Michael, 23/12/2026)
     per_option = Array(data['translation_options']).each_with_index.filter_map do |option, index|
       next if option['target_phrase'].blank?
 

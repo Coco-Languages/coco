@@ -1531,6 +1531,8 @@
 .aidict-sentence-pair { display: block; margin-top: 2px; }
 .aidict-sentence-pair .aidict-here-text, .aidict-sentence-pair .aidict-here-translation { display: inline; font-size: inherit; }
 .aidict-sentence-pair .aidict-here-translation { color: var(--ink); }
+/* «¿cómo digo?»: las erratas de tu oración que se corrigieron para la carta (terms/_your_sentence) */
+.aidict-sentence-fix { display: block; margin-top: 2px; font-family: var(--font-sans); font-size: 13px; }
 .aidict-btn-back + .aidict-your-sentence { margin-top: 10px; }
 
 /* la definición completa, debajo de los botones */

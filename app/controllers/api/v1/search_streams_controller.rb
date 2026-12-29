@@ -25,7 +25,8 @@ class Api::V1::SearchStreamsController < Api::BaseController
     searched = params[:word_or_phrase].strip
     result = CaptureSearch.new(user_language: @user_language, native_language: @native_language, params: search_params).call do |head|
       summary = TermSummary.for_head(head, searched, @user_language)
-      write(head: { captured_term: summary, response: head, seen: TermSummary.seen(head, searched, summary["term"]) })
+      write(head: { captured_term: summary, response: head, seen: TermSummary.seen(head, searched, summary["term"]),
+                    sentence_fix: SentenceFix.new(params[:context_sentence], head).as_json })
     end
     write(result: search_json(result))
   rescue AiDictionary::Error => e

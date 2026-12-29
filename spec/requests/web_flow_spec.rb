@@ -27,6 +27,22 @@ RSpec.describe "App web", type: :request do
     expect(Rails.logger).to have_received(:warn).with(/\[tz\] user #{user.id}: cookie tz nil/)
   end
 
+  it "«¿cómo digo?»: tu oración como la escribiste, y debajo las erratas que se corrigieron para la carta" do
+    term = role.captured_terms.create!(term: "jog your memory", state: :on_list)
+    search = term.ai_responses.create!(question: nil, meta: { "context_sentence" => "Put it their to jog your memory" }, response_json: {
+      "detected_case" => "native_language", "corrected_sentence" => "Put it there to jog your memory",
+      "translation_options" => [ { "target_phrase" => "refrescar la memoria", "native_translation" => "refresh your memory" } ]
+    })
+
+    get "/terminos/#{term.id}", params: { respuesta: search.id }
+    expect(response.body).to include("“Put it their to jog your memory”")
+    expect(response.body).to match(%r{class="aidict-sentence-fix">[^<]*their → there</span>})
+
+    search.update!(response_json: search.response_json.merge("corrected_sentence" => ""))
+    get "/terminos/#{term.id}", params: { respuesta: search.id }
+    expect(response.body).not_to include("aidict-sentence-fix")
+  end
+
   it "la carta muestra en el frente la región de lo que hay que producir (la de ESA opción en ¿cómo digo?)" do
     term = role.captured_terms.create!(term: "peanut butter", state: :learned)
     search = term.ai_responses.create!(question: nil, meta: {}, response_json: {
