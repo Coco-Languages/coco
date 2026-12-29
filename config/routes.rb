@@ -9,6 +9,11 @@ Rails.application.routes.draw do
   post "/entrar" => "sessions#create"
   delete "/salir" => "sessions#destroy", as: :logout
   get "/privacidad" => "pages#privacy", as: :privacy
+  get "/hola" => "onboarding#welcome", as: :welcome # la portada (Bienvenida v4 de Paco)
+  get "/bienvenida" => "onboarding#show", as: :onboarding
+  post "/bienvenida" => "onboarding#create"
+  get "/bienvenida/primera-carta" => "onboarding#first_card", as: :onboarding_first_card
+  post "/bienvenida/primera-carta" => "onboarding#create_first_card"
   get "/registro" => "registrations#new", as: :signup
   post "/registro" => "registrations#create"
   post "/buscar" => "searches#create", as: :search

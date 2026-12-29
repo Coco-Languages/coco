@@ -1,0 +1,267 @@
+<%# La bienvenida v4 de Paco (coco-hq/design/exports/2026-12-20/bienvenida-v4.zip, Main.dc.html), con su
+    texto (Michael, 21/12: el repaso editorial viene después) y sin la promesa del 95 % (quedan los
+    minutos al día). Un paso a la vez (onboarding_controller.js); al final, un solo POST con lo elegido.
+    Elegir tu idioma recarga la página en ese idioma (?locale=). Pasos: tu idioma → el porqué → qué
+    idioma aprendes → se escapan → Coco las junta → tu nivel → tu día → la magia → poco cada día →
+    Coco en tu idioma meta → (primera carta, en otra página). %>
+<% content_for :focus, true %>
+<% native = @native || I18n.locale.to_s %>
+<% steps = %w[native world learn escape catch level day magic daily applang] %>
+<div class="ob ob-steps" data-controller="onboarding" data-learn="<%= @learn %>"
+     data-onboarding-step-value="<%= @native ? 1 : 0 %>" data-onboarding-advanced-value="<%= Onboarding::ADVANCED_FROM %>">
+  <div class="ob-top">
+    <button type="button" class="cc-iconbtn cc-iconbtn-plain" aria-label="<%= t("onboarding.back") %>" data-action="onboarding#back" data-onboarding-target="back"><%= icon("back") %></button>
+    <div class="cc-progress-track ob-progress" role="progressbar" aria-label="<%= t(".progress") %>" aria-valuemin="0" aria-valuemax="<%= steps.size + 1 %>" aria-valuenow="1" data-onboarding-target="progress">
+      <div class="cc-progress-fill" data-onboarding-target="progressFill"></div>
+    </div>
+  </div>
+
+  <%= form_with url: onboarding_path, class: "ob-form", data: { onboarding_target: "form" } do |f| %>
+    <%= hidden_field_tag :native, @native, data: { onboarding_target: "native" } %>
+    <%= hidden_field_tag :learn, @learn_selected, data: { onboarding_target: "learn" } %>
+    <%= hidden_field_tag :level, Onboarding::DEFAULT_LEVEL, data: { onboarding_target: "level" } %>
+    <%= hidden_field_tag :daily_new_words_goal, DailyActivity::DEFAULT_NEW_WORDS_GOAL, data: { onboarding_target: "goal" } %>
+    <%= hidden_field_tag :app_in_target, 0, data: { onboarding_target: "appLang" } %>
+
+    <%# 2 · Tu idioma: elegirlo recarga la página en ese idioma %>
+    <section class="ob-step" data-onboarding-target="step" data-step="native">
+      <p class="overline ob-subtle ob-a"><%= t(".native.overline") %></p>
+      <h1 class="title-1 ob-a ob-d1"><%= t(".native.title") %></h1>
+      <p class="body ob-muted ob-a ob-d2"><%= t(".native.body") %></p>
+      <div class="ob-grid ob-a ob-d3" role="radiogroup" aria-label="<%= t(".native.title") %>">
+        <% Onboarding::NATIVES.each do |code| %>
+          <% on = @native == code %>
+          <%= link_to onboarding_path(native: code, locale: code, learn: params[:learn].presence), class: ["ob-option ob-option--native", ("is-on" if on)], role: "radio", "aria-checked": on.to_s do %>
+            <span class="ob-check"><%= icon("check") if on %></span>
+            <span class="ob-option-own" lang="<%= code %>"><%= Language::NATIVE_NAMES.fetch(code) %></span>
+            <span class="footnote ob-muted"><%= t("languages.#{code}") %></span>
+          <% end %>
+        <% end %>
+      </div>
+      <div class="ob-actions"><button type="button" class="cc-btn cc-btn-primary cc-btn-lg cc-btn-full" data-action="onboarding#next" <%= "disabled" unless @native %>><%= t("onboarding.continue") %></button></div>
+    </section>
+
+    <%# 3 · El porqué: un idioma se aprende en su mundo %>
+    <section class="ob-step" data-onboarding-target="step" data-step="world" hidden>
+      <div class="ob-scene ob-a" aria-hidden="true">
+        <div class="ob-frag ob-frag--song">
+          <span class="ob-caption ob-sky"><%= icon("sound") %><%= t(".now_playing") %></span>
+          <%= ob_word(css: "ob-serif") { |w| safe_join([w[:lyric_a], tag.span(w[:in_lyric], class: "ob-w"), w[:lyric_b]]) } %>
+        </div>
+        <%= ob_word(css: "ob-frag ob-frag--subtitle") { |w| w[:subtitle] } %>
+        <%= ob_word(css: "ob-frag ob-frag--chat") { |w| w[:chat] } %>
+        <%= ob_word(css: "ob-frag ob-frag--headline") { |w| safe_join([icon("consume"), w[:headline]]) } %>
+      </div>
+      <h1 class="title-1 ob-a ob-d2 ob-draw ob-title-gap"><%= t(".world.title_lead") %> <%= render "onboarding/scribble", text: t(".world.title_word") %></h1>
+      <p class="reading-sm ob-muted ob-a ob-d4"><%= t(".world.body") %></p>
+      <div class="ob-actions"><button type="button" class="cc-btn cc-btn-primary cc-btn-lg cc-btn-full" data-action="onboarding#next"><%= t("onboarding.continue") %></button></div>
+    </section>
+
+    <%# 4 · ¿Qué idioma quieres aprender? %>
+    <section class="ob-step" data-onboarding-target="step" data-step="learn" hidden>
+      <h1 class="title-1 ob-a"><%= t(".learn.title") %></h1>
+      <p class="body ob-muted ob-a ob-d1"><%= t(".learn.body") %></p>
+      <div class="ob-grid ob-a ob-d2" role="radiogroup" aria-label="<%= t(".learn.title") %>">
+        <% Onboarding::LEARNS.each do |code| %>
+          <% mine = native == code %>
+          <button type="button" class="ob-option ob-option--learn <%= "is-on" if @learn_selected == code %>" role="radio" aria-checked="<%= @learn_selected == code %>"
+                  data-action="onboarding#pickLearn" data-onboarding-code-param="<%= code %>" data-code="<%= code %>" <%= "disabled" if mine %>>
+            <span class="ob-check"><% if mine %><span class="cc-chip cc-chip-neutral"><%= t(".learn.yours") %></span><% else %><%= icon("check") %><% end %></span>
+            <span class="ob-option-own ob-option-own--big" lang="<%= code %>"><%= Language::NATIVE_NAMES.fetch(code) %></span>
+            <span class="callout ob-muted"><%= t("languages.#{code}") %></span>
+            <span class="reading-sm ob-subtle ob-option-desc" lang="<%= code %>"><%= { "en" => "“Nice to meet you.”", "es" => "“Mucho gusto.”" }[code] %></span>
+          </button>
+        <% end %>
+      </div>
+      <div class="ob-more ob-a ob-d3"><span class="callout ob-subtle"><%= t(".learn.more") %></span><span class="cc-chip cc-chip-soon"><%= t(".learn.soon") %></span></div>
+      <div class="ob-actions"><button type="button" class="cc-btn cc-btn-primary cc-btn-lg cc-btn-full" data-action="onboarding#next" data-onboarding-target="learnNext" <%= "disabled" unless @learn_selected %>><%= t("onboarding.continue") %></button></div>
+    </section>
+
+    <%# 5 · El problema: se escapan %>
+    <section class="ob-step" data-onboarding-target="step" data-step="escape" hidden>
+      <div class="ob-scene ob-scene--column ob-a" aria-hidden="true">
+        <%= ob_word(css: "ob-bubble ob-bubble--song ob-serif") { |w| safe_join([w[:lyric_a], tag.span(w[:in_lyric], class: "ob-w ob-escape"), w[:lyric_b]]) } %>
+        <%= ob_word(css: "ob-bubble ob-bubble--subtitle") { |w| safe_join([w[:sub_a], tag.span(w[:side1], class: "ob-w ob-escape ob-escape--2"), w[:sub_b]]) } %>
+        <%= ob_word(css: "ob-bubble ob-bubble--chat") { |w| safe_join([w[:chat_a], tag.span(w[:side2], class: "ob-w ob-w--gray ob-escape ob-escape--3"), w[:chat_b]]) } %>
+      </div>
+      <h1 class="title-1 ob-a ob-d2 ob-draw ob-title-gap"><%= t(".escape.title_lead") %> <%= render "onboarding/scribble", text: t(".escape.title_word") %></h1>
+      <p class="reading-sm ob-muted ob-a ob-d3"><%= t(".escape.body") %></p>
+      <div class="ob-actions"><button type="button" class="cc-btn cc-btn-primary cc-btn-lg cc-btn-full" data-action="onboarding#next"><%= t("onboarding.continue") %></button></div>
+    </section>
+
+    <%# 6 · La solución: Coco las junta %>
+    <section class="ob-step" data-onboarding-target="step" data-step="catch" hidden>
+      <div class="ob-scene ob-a" aria-hidden="true">
+        <%= ob_word(css: "ob-frag ob-w ob-gather ob-gather--1") { |w| w[:term] } %>
+        <%= ob_word(css: "ob-frag ob-w ob-gather ob-gather--2") { |w| w[:side1] } %>
+        <%= ob_word(css: "ob-frag ob-w ob-gather ob-gather--3") { |w| w[:side2] } %>
+        <div class="ob-stack">
+          <span class="ob-stack-back"></span><span class="ob-stack-mid"></span>
+          <span class="ob-stack-front"><%= image_tag "coco-logo.svg", alt: "" %><span class="headline"><%= t(".catch.cards") %></span></span>
+        </div>
+      </div>
+      <h1 class="title-1 ob-a ob-d2 ob-draw ob-title-gap"><%= t(".catch.title_lead") %> <%= render "onboarding/scribble", text: t(".catch.title_word") %> <%= t(".catch.title_end") %></h1>
+      <p class="reading-sm ob-muted ob-a ob-d3"><%= t(".catch.body") %></p>
+      <div class="ob-actions"><button type="button" class="cc-btn cc-btn-primary cc-btn-lg cc-btn-full" data-action="onboarding#next"><%= t("onboarding.continue") %></button></div>
+    </section>
+
+    <%# 7 · Tu nivel: tarjetas que se deslizan; la del centro es la elegida (fluency_level 1..10) %>
+    <section class="ob-step ob-step--wide" data-onboarding-target="step" data-step="level" hidden>
+      <div class="ob-pad">
+        <h1 class="title-1 ob-a ob-draw"><%= t(".level.title_lead") %> <%= ob_word { |_w, code| render("onboarding/scribble", text: ob_language(code)) } %><%= t(".level.title_end") %></h1>
+        <p class="body ob-muted ob-a ob-d1"><%= t(".level.body") %></p>
+      </div>
+      <div class="ob-levels ob-a ob-d2" role="radiogroup" aria-label="<%= t(".level.label") %>" data-onboarding-target="levels" data-action="scroll->onboarding#levelScroll">
+        <div class="ob-levels-pad ob-levels-pad--top"></div>
+        <% t(".level.names").each_with_index do |name, i| %>
+          <% level = i + 1 %>
+          <button type="button" class="ob-level <%= "is-on" if level == Onboarding::DEFAULT_LEVEL %>" role="radio" aria-checked="<%= level == Onboarding::DEFAULT_LEVEL %>"
+                  data-onboarding-target="levelCard" data-action="onboarding#pickLevel" data-onboarding-level-param="<%= level %>">
+            <span class="ob-level-head"><span class="ob-level-name"><%= name %></span><span class="cc-chip ob-level-pill"><%= t(".level.pill", n: level, cefr: Onboarding::LEVEL_CEFR[i]) %></span></span>
+            <%= ob_word(css: "reading-sm ob-level-phrase") { |_w, code| Onboarding::LEVEL_PHRASES[code][i] } %>
+          </button>
+        <% end %>
+        <div class="ob-levels-pad"></div>
+      </div>
+      <p class="footnote ob-subtle ob-center ob-a ob-d3"><%= t(".level.note") %></p>
+      <div class="ob-actions ob-pad"><button type="button" class="cc-btn cc-btn-primary cc-btn-lg cc-btn-full" data-action="onboarding#next"><%= t("onboarding.continue") %></button></div>
+    </section>
+
+    <%# 8 · El método: así es tu día (tres tarjetas que se deslizan) %>
+    <section class="ob-step ob-step--wide" data-onboarding-target="step" data-step="day" hidden>
+      <div class="ob-pad">
+        <h1 class="title-1 ob-a"><%= t(".day.title") %></h1>
+        <p class="body ob-muted ob-a ob-d1"><%= t(".day.body") %></p>
+      </div>
+      <div class="ob-days ob-a ob-d2" data-onboarding-target="days" data-action="scroll->onboarding#dayScroll">
+        <div class="ob-day">
+          <div class="ob-day-art ob-day-art--sky">
+            <span class="ob-caption ob-sky"><%= icon("sound") %><%= t(".now_playing") %></span>
+            <%= ob_word(css: "ob-serif ob-day-lyric") { |w| safe_join([w[:lyric_a], tag.span(safe_join([w[:in_lyric], tag.span(class: "ob-tap")]), class: "ob-w ob-rel"), w[:lyric_b]]) } %>
+            <%= ob_word(css: "footnote ob-muted") { |w| safe_join([tag.b(w[:term]), " · ", ob_native(w[:tr], native)]) } %>
+          </div>
+          <div class="ob-day-head"><span class="ob-day-icon ob-day-icon--sky"><%= icon("consume") %></span><span class="title-3 ob-sky"><%= t(".day.understand") %></span></div>
+          <p class="reading-sm ob-muted"><%= t(".day.understand_text") %></p>
+        </div>
+        <div class="ob-day">
+          <div class="ob-day-art ob-day-art--orange">
+            <%= ob_word(css: "ob-my") { |w| safe_join([w[:my_a], tag.s(w[:my_wrong]), " ", tag.span(w[:my_fix], class: "ob-w ob-w--green"), w[:my_b]]) } %>
+            <%= ob_word(css: "footnote ob-muted ob-my-note") { |w| t(".day.coco_note", fix: w[:my_fix]) } %>
+          </div>
+          <div class="ob-day-head"><span class="ob-day-icon ob-day-icon--orange"><%= icon("practice") %></span><span class="title-3 ob-orange"><%= t(".day.communicate") %></span><span class="cc-chip cc-chip-soon"><%= t(".day.speaking_soon") %></span></div>
+          <p class="reading-sm ob-muted"><%= t(".day.communicate_text") %></p>
+        </div>
+        <div class="ob-day">
+          <div class="ob-day-art ob-day-art--green">
+            <div class="ob-mini-card">
+              <%= ob_word(css: "callout ob-muted") { |w| ob_native(w[:card_front], native) } %>
+              <%= ob_word(css: "ob-mini-card-back") { |w| w[:card_back] } %>
+              <span class="ob-mini-card-chips"><span class="cc-chip cc-chip-neutral"><%= t("study.grades.wrong") %></span><span class="cc-chip cc-chip-green"><%= t("study.grades.good") %></span></span>
+            </div>
+          </div>
+          <div class="ob-day-head"><span class="ob-day-icon ob-day-icon--green"><%= icon("study") %></span><span class="title-3 ob-green"><%= t(".day.review") %></span></div>
+          <p class="reading-sm ob-muted"><%= t(".day.review_text") %></p>
+        </div>
+        <div class="ob-days-end"></div>
+      </div>
+      <div class="ob-dots ob-a ob-d3">
+        <% %w[understand communicate review].each_with_index do |key, i| %>
+          <button type="button" aria-label="<%= t(".day.#{key}") %>" data-action="onboarding#goDay" data-onboarding-day-param="<%= i %>"><span data-onboarding-target="dot" class="<%= "is-on" if i.zero? %>"></span></button>
+        <% end %>
+      </div>
+      <div class="ob-actions ob-pad"><button type="button" class="cc-btn cc-btn-primary cc-btn-lg cc-btn-full" data-action="onboarding#next"><%= t("onboarding.continue") %></button></div>
+    </section>
+
+    <%# 9 · La magia: repasas justo antes de olvidar %>
+    <section class="ob-step" data-onboarding-target="step" data-step="magic" hidden>
+      <%# El diagrama de Paco del 21/12: la línea naranja es donde estás por olvidarla (ahí vuelve la
+          carta); en gris, lo que pasaría sin repasar. %>
+      <div class="ob-scene ob-a" aria-hidden="true">
+        <div class="ob-magic-head"><%= ob_word(css: "ob-w ob-magic-term") { |w| w[:term] } %><span class="cc-chip cc-chip-green ob-magic-chip"><%= icon("check") %><%= t(".magic.yours") %></span></div>
+        <span class="ob-caption ob-muted ob-magic-y"><%= t(".magic.remember") %> →</span>
+        <svg class="ob-magic-curve" width="310" height="144" viewBox="0 0 322 150">
+          <line x1="18" y1="2" x2="18" y2="150" stroke="var(--ink)" stroke-opacity=".18" stroke-width="1"></line>
+          <line x1="18" y1="150" x2="340" y2="150" stroke="var(--ink)" stroke-opacity=".18" stroke-width="1"></line>
+          <line x1="18" y1="10" x2="340" y2="10" stroke="var(--ink)" stroke-opacity=".08" stroke-width="1"></line>
+          <g class="ob-magic-forget" fill="none" stroke="var(--ink)" stroke-opacity=".22" stroke-width="1.5" stroke-dasharray="3 4">
+            <path d="M58 52 C 80 70, 112 100, 170 118"></path>
+            <path d="M128 52 C 160 66, 200 86, 270 96"></path>
+            <path d="M228 52 C 262 60, 302 70, 340 76"></path>
+          </g>
+          <line class="ob-magic-edge" x1="18" y1="52" x2="340" y2="52" stroke="var(--orange)" stroke-width="1.5" stroke-dasharray="5 5"></line>
+          <path class="ob-magic-line" d="M18 10 C 24 32, 36 49, 58 52 L 58 10 C 68.5 32, 89.5 49, 128 52 L 128 10 C 143 32, 173 49, 228 52 L 228 10 C 249 26, 282 38, 340 46" fill="none" stroke="var(--green)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+          <% [[58, 1.0], [128, 1.6], [228, 2.3]].each do |x, delay| %>
+            <circle cx="<%= x %>" cy="52" r="4.5" fill="var(--orange)" style="animation-delay: <%= delay %>s; transform-origin: <%= x %>px 52px;"></circle>
+          <% end %>
+          <% [[18, 0.5], [58, 1.1], [128, 1.7], [228, 2.4]].each do |x, delay| %>
+            <circle cx="<%= x %>" cy="10" r="5" fill="var(--green)" style="animation-delay: <%= delay %>s; transform-origin: <%= x %>px 10px;"></circle>
+          <% end %>
+        </svg>
+        <% [[57, "today"], [96, "day1"], [163, "week1"], [260, "month1"]].each do |left, key| %>
+          <span class="ob-caption ob-muted ob-magic-label" style="left: <%= left %>px"><%= t(".magic.#{key}") %></span>
+        <% end %>
+        <span class="ob-caption ob-subtle ob-magic-time"><%= t(".magic.time") %> →</span>
+        <div class="ob-magic-legend">
+          <span class="ob-caption ob-muted"><span class="ob-magic-swatch ob-magic-swatch--edge"></span><%= t(".magic.legend_edge") %></span>
+          <span class="ob-caption ob-muted"><span class="ob-magic-swatch"></span><%= t(".magic.legend_forget") %></span>
+        </div>
+      </div>
+      <h1 class="title-1 ob-a ob-d2 ob-draw ob-title-gap"><%= t(".magic.title_lead") %> <%= render "onboarding/scribble", text: t(".magic.title_word") %></h1>
+      <p class="reading-sm ob-muted ob-a ob-d3"><%= t(".magic.body") %></p>
+      <div class="ob-actions"><button type="button" class="cc-btn cc-btn-primary cc-btn-lg cc-btn-full" data-action="onboarding#next"><%= t("onboarding.continue") %></button></div>
+    </section>
+
+    <%# 10 · Poco, pero cada día: la meta diaria (users.daily_new_words_goal) y los minutos que toma.
+        Sin "el 95 % en N meses" (Michael, 21/12): queda para cuando haya un cálculo con datos reales. %>
+    <section class="ob-step" data-onboarding-target="step" data-step="daily" hidden>
+      <h1 class="title-1 ob-a ob-draw"><%= t(".daily.title_lead") %> <%= render "onboarding/scribble", text: t(".daily.title_word") %></h1>
+      <p class="reading-sm ob-muted ob-a ob-d1"><%= t(".daily.body_html", understand: tag.span(t(".daily.understand"), class: "ob-sky ob-strong"), communicate: tag.span(t(".daily.communicate"), class: "ob-orange ob-strong")) %></p>
+      <div class="ob-box ob-a ob-d3">
+        <div class="ob-goal"><span class="ob-goal-n" data-onboarding-target="goalNumber"><%= DailyActivity::DEFAULT_NEW_WORDS_GOAL %></span><span class="callout ob-muted"><%= t(".daily.per_day") %></span></div>
+        <input class="ob-range" type="range" min="<%= Onboarding::GOAL_RANGE.min %>" max="<%= Onboarding::GOAL_RANGE.max %>" step="1" value="<%= DailyActivity::DEFAULT_NEW_WORDS_GOAL %>"
+               aria-label="<%= t(".daily.slider") %>" data-onboarding-target="range" data-action="input->onboarding#setGoal">
+        <div class="ob-rule"></div>
+        <div class="ob-total"><span class="callout ob-muted"><%= t(".daily.your_day") %></span><span class="ob-total-n">≈ <span data-onboarding-target="totalMinutes"></span> min</span></div>
+        <div class="ob-split">
+          <span class="ob-split-sky" style="flex: <%= Onboarding::MINUTES_UNDERSTAND %>"></span><span class="ob-split-orange" style="flex: <%= Onboarding::MINUTES_COMMUNICATE %>"></span><span class="ob-split-green" data-onboarding-target="reviewBar"></span>
+        </div>
+        <div class="ob-split-labels">
+          <span class="ob-caption ob-sky"><%= t(".daily.understand_min", n: Onboarding::MINUTES_UNDERSTAND) %></span>
+          <span class="ob-caption ob-orange"><%= t(".daily.communicate_min", n: Onboarding::MINUTES_COMMUNICATE) %></span>
+          <span class="ob-caption ob-green" data-onboarding-target="reviewLabel" data-template="<%= t(".daily.review_min", n: "%{n}") %>"></span>
+        </div>
+      </div>
+      <p class="footnote ob-subtle ob-a ob-d4"><%= t(".daily.note") %></p>
+      <div class="ob-actions"><button type="button" class="cc-btn cc-btn-primary cc-btn-lg cc-btn-full" data-action="onboarding#next"
+              data-onboarding-target="minutesSource" data-understand="<%= Onboarding::MINUTES_UNDERSTAND %>" data-communicate="<%= Onboarding::MINUTES_COMMUNICATE %>"
+              data-per-word="<%= Onboarding::REVIEW_MINUTES_PER_NEW_WORD %>"><%= t("onboarding.continue") %></button></div>
+    </section>
+
+    <%# 11 · ¿Coco en tu idioma meta? Marcado de entrada con un nivel avanzado; nunca se cambia solo %>
+    <section class="ob-step" data-onboarding-target="step" data-step="applang" hidden>
+      <p class="overline ob-subtle ob-a"><%= t(".applang.overline") %></p>
+      <h1 class="title-1 ob-a ob-d1"><%= ob_word { |_w, code| t(".applang.title", language: ob_language(code)) } %></h1>
+      <p class="reading-sm ob-muted ob-a ob-d2"><%= t(".applang.body") %></p>
+      <div class="ob-box ob-a ob-d3">
+        <p class="overline ob-subtle"><%= t(".applang.preview") %></p>
+        <div class="ob-doors">
+          <% [%w[consume sky understand], %w[practice orange communicate], %w[study green review]].each do |icon_name, color, key| %>
+            <div class="ob-door ob-<%= color %>">
+              <%= icon(icon_name) %>
+              <span class="footnote ob-door-label" data-onboarding-target="doorLabel"
+                    <% (Onboarding::LEARNS + [native]).uniq.each do |code| %>data-label-<%= code %>="<%= I18n.with_locale(code) { t("nav.#{key}") } %>" <% end %>><%= t("nav.#{key}") %></span>
+            </div>
+          <% end %>
+        </div>
+        <div class="ob-rule"></div>
+        <div class="ob-switch-row">
+          <span class="callout"><%= ob_word { |_w, code| t(".applang.switch", language: ob_language(code)) } %></span>
+          <button type="button" class="cc-switch" role="switch" aria-checked="false" data-onboarding-target="switch" data-action="onboarding#toggleAppLang"
+                  aria-label="<%= t(".applang.switch_label") %>"><span class="cc-switch-knob"></span></button>
+        </div>
+      </div>
+      <p class="footnote ob-subtle ob-a ob-d4"><span data-onboarding-target="advancedNote" hidden><%= t(".applang.advanced") %> </span><%= t(".applang.change") %></p>
+      <div class="ob-actions"><button type="submit" class="cc-btn cc-btn-primary cc-btn-lg cc-btn-full"><%= t("onboarding.done") %></button></div>
+    </section>
+  <% end %>
+</div>

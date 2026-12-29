@@ -1,10 +1,22 @@
-<div class="aidict-page">
-  <%= form_with url: login_path, class: "login" do |f| %>
-    <h1 class="aidict-title">Coco</h1>
-    <%= f.email_field :email, class: "aidict-input", placeholder: t(".email"), autocomplete: "username", autofocus: true, required: true %>
-    <%= f.password_field :password, class: "aidict-input", placeholder: t(".password"), autocomplete: "current-password", required: true %>
-    <%= f.submit t(".submit"), class: "aidict-btn-search", data: { turbo_submits_with: t(".submitting") } %>
+<%# Entrar (Paco, Bienvenida v4, 1 · Entrar). Sin "¿Olvidaste tu contraseña?" hasta que exista
+    (Michael, 21/12; BACKLOG). %>
+<% content_for :focus, true %>
+<div class="ob ob-form-page">
+  <div class="ob-top"><%= link_to welcome_path, class: "cc-iconbtn cc-iconbtn-plain", "aria-label": t("onboarding.back") do %><%= icon("back") %><% end %></div>
+  <%= form_with url: login_path, class: "ob-form", data: { controller: "password" } do |f| %>
+    <h1 class="title-1 ob-a"><%= t(".title") %></h1>
+    <p class="body ob-muted ob-a ob-d1"><%= t(".body") %></p>
+    <div class="ob-fields ob-a ob-d2">
+      <div class="cc-field">
+        <label class="cc-field-label" for="email"><%= t("registrations.new.email") %></label>
+        <div class="cc-field-box"><%= f.email_field :email, value: params[:email], class: "cc-field-input", placeholder: t("registrations.new.email_placeholder"), autocomplete: "username", inputmode: "email", required: true %></div>
+      </div>
+      <%= render "sessions/password_field", f: f, autocomplete: "current-password" %>
+    </div>
     <% if Coco.preview? %><p class="login-preview"><%= t(".preview", email: "dev@coco.test", password: "cocococo") %></p><% end %>
-    <%= link_to t(".signup"), signup_path, class: "aidict-link-list" %>
+    <div class="ob-actions">
+      <%= f.submit t(".submit"), class: "cc-btn cc-btn-primary cc-btn-lg cc-btn-full", data: { turbo_submits_with: t(".submitting") } %>
+      <%= link_to t(".signup"), signup_path, class: "cc-btn cc-btn-ghost cc-btn-lg cc-btn-full" %>
+    </div>
   <% end %>
 </div>

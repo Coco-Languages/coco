@@ -10,6 +10,118 @@ es:
     pt: Portugués
     it: Italiano
     de: Alemán
+  onboarding:
+    back: Atrás
+    continue: Continuar
+    done: Listo
+    tags:
+      expression: Expresión
+      noun: Sustantivo
+      verb: Verbo
+    welcome:
+      in_chat: En un chat
+      in_show: En una serie
+      in_song: En una canción
+      title_lead: Aprende con lo que ya
+      title_word: vives
+      body: Canciones, series, chats. Lo que te encuentras se vuelve lo que aprendes.
+      signup: Crear cuenta
+      login: Ya tengo cuenta
+    show:
+      progress: Avance de la bienvenida
+      now_playing: Sonando ahora
+      native:
+        overline: Antes de empezar
+        title: "¿Cuál es tu idioma?"
+        body: Te contamos todo en tu idioma.
+      world:
+        title_lead: Un idioma se aprende en su
+        title_word: mundo
+        body: En canciones, series y pláticas con gente real. Ahí se te pega de verdad.
+      learn:
+        title: "¿Qué idioma quieres aprender?"
+        body: Por ahora, inglés y español.
+        yours: Tu idioma
+        more: Más idiomas
+        soon: Pronto
+      escape:
+        title_lead: En la vida real, las palabras se
+        title_word: escapan
+        body: Oyes algo en una canción o en una serie, te gusta… y al día siguiente ya no está.
+      catch:
+        cards: 3 cartas nuevas
+        title_lead: Coco junta
+        title_word: todo
+        title_end: lo que te encuentras
+        body: "Una palabra de una canción, algo que no supiste decir: lo guardas en un solo lugar, tu coco, para que no se pierda."
+      level:
+        title_lead: "¿Cómo está tu"
+        title_end: "?"
+        body: Así Coco sabe qué palabras te rinden más ahora.
+        label: Nivel
+        pill: "Nivel %{n} · %{cefr}"
+        note: Lo puedes cambiar cuando quieras.
+        names: [Empiezo de cero, Sé lo básico, Me presento, Me defiendo, Me doy a entender, Converso, Sigo cualquier plática, Casi fluido, Fluido, Como nativo]
+      day:
+        title: Así es un día con Coco
+        body: Tres pasos. Desliza para verlos.
+        understand: Consumir
+        understand_text: Lee o escucha algo real que te guste. Toca lo que no entiendas.
+        communicate: Comunicarte
+        speaking_soon: Hablar, pronto
+        communicate_text: "Escribe algo tuyo. ¿Un hueco o un error? Así se aprende: se vuelve carta."
+        coco_note: "Coco: en pasado, “%{fix}”."
+        review: Repasar
+        review_text: Unos minutos con las cartas que te tocan hoy. Ni una más.
+      magic:
+        remember: "Qué tanto la recuerdas"
+        today: Hoy
+        day1: "1 día"
+        week1: "1 semana"
+        month1: "1 mes"
+        time: "tiempo"
+        legend_edge: "Justo antes de olvidarla: ahí Coco te la muestra"
+        legend_forget: "Lo que pasaría si no la repasas"
+        yours: Ya es tuya
+        title_lead: Repasas justo antes de
+        title_word: olvidar
+        body: "Coco te muestra cada carta justo cuando estás por olvidarla. Con cada repaso tardas más en llegar a ese punto, así repasas cada vez menos."
+      daily:
+        title_lead: Poco, pero
+        title_word: cada día
+        body_html: "Poco cada día gana a mucho de vez en cuando: algo que %{understand}, algo que %{communicate} y tus cartas del día."
+        understand: consumir
+        communicate: comunicar
+        per_day: palabras nuevas al día
+        slider: Palabras nuevas al día
+        your_day: Tu día te toma
+        understand_min: "Consumir %{n} min"
+        communicate_min: "Comunicarte %{n} min"
+        review_min: "Repasar %{n} min"
+        note: Es tu meta diaria en el inicio. La cambias cuando quieras.
+      applang:
+        overline: Una última cosa
+        title: "¿Quieres Coco en %{language}?"
+        body: Si ya lo lees con soltura, es práctica extra todo el día.
+        preview: Así se vería tu inicio
+        switch: "Coco en %{language}"
+        switch_label: Coco en el idioma que aprendes
+        advanced: Lo activamos porque tu nivel es avanzado.
+        change: Lo cambias cuando quieras en el menú del inicio.
+    create:
+      check: Revisa tu idioma y el que aprendes.
+    first_card:
+      overline: Tu primera carta
+      title_lead: Ya tienes tu primera
+      title_word: palabra
+      body: Guárdala como tu primera carta y repásala hoy mismo.
+      per_day:
+        one: 1 palabra al día
+        other: "%{count} palabras al día"
+      add: Añadir mi primera carta
+      skip: Ya conozco esta expresión
+    create_first_card:
+      added: "Tu primera carta ya está en tu mazo. Vamos por la siguiente: busca algo que quieras entender hoy."
   nav:
     main: Principal
     study_now: Estudiar ahora
@@ -24,6 +136,8 @@ es:
     soon: Pronto
   sessions:
     new:
+      title: "Qué gusto verte otra vez"
+      body: "Entra y seguimos donde te quedaste."
       preview: "Vista previa: entra con %{email} / %{password}. Los datos son de prueba y las búsquedas dan una respuesta enlatada."
       email: correo
       password: contraseña
@@ -34,22 +148,24 @@ es:
       invalid: Correo o contraseña incorrectos.
   registrations:
     new:
-      title: Crear cuenta
-      name: tu nombre
-      email: correo
-      password: contraseña
-      native: Tu idioma
-      learning: Aprendes
-      level: Tu nivel
-      level_unknown: No sé todavía
-      invite_code: código de invitación
+      title: Crea tu cuenta
+      body: Solo lo básico. Lo demás lo eliges en un momento.
+      name: Nombre
+      name_placeholder: Ana
+      email: Correo
+      email_placeholder: tu@correo.com
+      password: Contraseña
+      password_placeholder: Mínimo 8 caracteres
+      show: Mostrar
+      hide: Ocultar
+      invite_code: Código de invitación
+      invite_placeholder: COCO-0000
+      invite_help: Viene en el correo con tu invitación.
       submit: Crear cuenta
       submitting: Creando…
       have_account: Ya tengo cuenta
     create:
       bad_invite: Ese código de invitación no sirve.
-      same_language: El idioma que aprendes tiene que ser distinto del tuyo.
-      check_data: Revisa los datos.
   searches:
     explore:
       title: "Sigue explorando"

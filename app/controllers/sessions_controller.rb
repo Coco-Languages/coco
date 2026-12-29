@@ -1,5 +1,5 @@
 class SessionsController < ApplicationController
-  skip_before_action :require_login
+  skip_before_action :require_login, :require_onboarding
 
   # ?d=: "Ya tengo cuenta" desde una definición compartida; al entrar, vuelve a ella
   def new

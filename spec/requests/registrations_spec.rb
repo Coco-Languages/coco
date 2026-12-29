@@ -1,10 +1,9 @@
 require "rails_helper"
 
+# Crear cuenta (Bienvenida v4): solo nombre, correo, contraseña y código. Los idiomas van después, en
+# la bienvenida (spec/requests/onboarding_spec.rb).
 RSpec.describe "Registro", type: :request do
-  let(:params) do
-    { name: "Paco", email: "Paco@Example.com", password: "secreto123", native: "es", learning: "en",
-      fluency_level: "3", invite_code: "coco-amigos" }
-  end
+  let(:params) { { name: "Paco", email: "Paco@Example.com", password: "secreto123", invite_code: "coco-amigos" } }
 
   around do |example|
     previous = ENV["INVITE_CODE"]
@@ -13,17 +12,29 @@ RSpec.describe "Registro", type: :request do
     ENV["INVITE_CODE"] = previous
   end
 
-  it "crea la cuenta con su idioma nativo y el que aprende, y entra" do
+  it "muestra los campos de Paco: nombre, correo, contraseña con Mostrar y código" do
+    get "/registro", params: { locale: "en" }
+    page = Nokogiri::HTML(response.body)
+    expect(page.at_css("h1").text).to eq("Create your account")
+    expect(page.css(".cc-field-label").map(&:text)).to eq(["Name", "Email", "Password", "Invite code"])
+    expect(page.at_css("button.ob-show-pw").text).to eq("Show")
+    expect(response.body).not_to include("Terms") # sin páginas legales todavía
+    expect(page.at_css(".tabbar")).to be_nil
+  end
+
+  it "crea la cuenta sin idiomas y lleva a la bienvenida" do
     post "/registro", params: params
 
-    expect(response).to redirect_to("/")
+    expect(response).to redirect_to("/bienvenida")
     user = User.find_by(email: "paco@example.com")
-    expect(user.native_language.code).to eq("es")
-    expect(user.active_language.language.code).to eq("en")
-    expect(user.active_language.fluency_level).to eq(3)
-
+    expect(user.user_languages).to be_empty
     get "/"
-    expect(response).to have_http_status(:ok) # ya tiene sesión
+    expect(response).to redirect_to("/bienvenida") # hasta terminarla
+  end
+
+  it "el código no distingue mayúsculas (el campo de Paco las pone)" do
+    post "/registro", params: params.merge(invite_code: "COCO-AMIGOS")
+    expect(User.count).to eq(1)
   end
 
   it "sin el código correcto no crea nada" do
@@ -38,16 +49,11 @@ RSpec.describe "Registro", type: :request do
     expect(User.count).to eq(0)
   end
 
-  it "rechaza el mismo idioma como nativo y meta" do
-    post "/registro", params: params.merge(learning: "es")
-    expect(User.count).to eq(0)
-  end
-
-  it "rechaza un correo repetido sin dejar idiomas sueltos" do
+  it "rechaza un correo repetido" do
     create(:user, email: "paco@example.com")
     post "/registro", params: params
     expect(response).to have_http_status(:unprocessable_content)
-    expect(UserLanguage.count).to eq(0)
+    expect(User.count).to eq(1)
   end
 
   it "la cuenta nueva entra también desde la extensión" do

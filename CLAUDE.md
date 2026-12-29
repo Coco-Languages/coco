@@ -42,7 +42,7 @@ In development without `ANTHROPIC_API_KEY`, `AiDictionary` returns the canned te
 | AI prompts or schema, answer fields, streaming, `AiText`, how an answer is shown | [docs/dictionary-answers.md](docs/dictionary-answers.md) |
 | `senses:correct`, `SenseCorrection`, `ai_responses.corrections` | [docs/sense-corrections.md](docs/sense-corrections.md) |
 | FSRS, hints, the study queue, how cards are made | [docs/study.md](docs/study.md) |
-| Consumir, samples, Inicio, streak, the map | [docs/consumir-and-home.md](docs/consumir-and-home.md) |
+| Consumir, samples, Inicio, streak, the map, Bienvenida | [docs/consumir-and-home.md](docs/consumir-and-home.md) |
 | Shared definitions, invitations | [docs/sharing.md](docs/sharing.md) |
 | Reports, `SearchTrace`, daily review, `bin/regression`, `bin/compare` | [docs/quality-and-ai-tests.md](docs/quality-and-ai-tests.md) |
 | Deploy, env vars, `bin/prod-sql`, Railway previews | [docs/production-and-previews.md](docs/production-and-previews.md) |
@@ -58,7 +58,7 @@ New detail goes in the area's doc; only a rule that someone could break without 
 - **No `LanguageRole`** (refactored out 2026-10-26). The list and the deck belong to `user_id` + `language_id` (the *target* language of the search). `UserLanguage` is just "my languages" (native, active, `fluency_level`); `user_language.captured_terms` / `.flashcards` are instance-scoped associations (`where(user_id:)` on `language_id`) so creating through them fills both keys. Don't eager-load them.
 - **The extension's API still says `language_role_id` / `language_roles`** (old contract). Those are `UserLanguage` ids now. An id that isn't the user's falls back to the active language (the extension remembers it across logins and servers).
 - **Web session lasts a year** (`config/initializers/session_store.rb`, `expire_after: 1.year`, renewed on every request). Without it the cookie had no expiry and the iPhone PWA dropped it whenever iOS closed the app. Keep the key `_coco_session` (changing it signs everyone out). The extension's JWT is separate: 1-year `exp` (`ApiToken::EXPIRATION`), fixed from login, not renewed.
-- **Sign-up** (`/registro`) is invite-only: it needs `INVITE_CODE` set, and is closed without it. It creates the user plus a native and an active `UserLanguage`; languages come from `Language::OFFERED` and are created on the fly (no seeds in prod). Full sign-up (phone, Google) is in `coco-hq/BACKLOG.md`.
+- **Sign-up** (`/registro`) is invite-only: it needs `INVITE_CODE` set (compared case-insensitively), and is closed without it. It creates only the user (name, email, password); languages come from `Language::OFFERED` and are created on the fly (no seeds in prod). Full sign-up (phone, Google) is in `coco-hq/BACKLOG.md`.
 - **Production starts empty** (nobody used the old app). `bin/rails import:old_app` (`OLD_DATABASE_URL=...`, empty DB only) can copy the old app's data keeping ids, e.g. for local data.
 - **API tokens (`ApiToken`)** keep devise-jwt's shape (HS256, claims `sub` as string, `scp: "user"`, `aud: nil`, `jti`, 1-year `exp` (3 months before 2026-11-04), token in the `Authorization` header) because that's the extension's contract. **Own secret (`JWT_SECRET`), never the old app's `DEVISE_SECRET_KEY`:** user ids differ here, so an old token would log in as someone else. Logout writes `revoked_tokens`.
 - **No Solid Cache/Queue/Cable yet:** memory cache, `async` jobs and cable (single process). Add them when there's a second process or real background work.

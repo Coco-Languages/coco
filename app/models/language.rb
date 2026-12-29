@@ -3,6 +3,9 @@ class Language < ApplicationRecord
 
   # Los idiomas que se pueden elegir al registrarse. Se crean al vuelo (find_or_create_by), así una
   # base nueva no necesita seeds.
+  # El nombre de cada idioma en sí mismo, para elegirlo (la bienvenida)
+  NATIVE_NAMES = { "es" => "Español", "en" => "English", "fr" => "Français" }.freeze
+
   OFFERED = { "es" => "Español", "en" => "Inglés", "fr" => "Francés", "pt" => "Portugués",
               "it" => "Italiano", "de" => "Alemán" }.freeze
 
