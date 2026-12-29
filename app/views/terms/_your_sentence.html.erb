@@ -9,7 +9,10 @@
     oración, pegada a ella, sin etiqueta: tu oración junto a su traducción, y en la tarjeta el término junto
     a la suya (Michael, 2026-12-28; antes era «Aquí» dentro de la tarjeta). Sin oración, sigue en la
     tarjeta con «Aquí» (dictionary/_term_head). Igual en la extensión (render.js).
-    lang: el idioma de la oración para el 🔊; en «¿cómo digo?» es tu idioma, no el meta (sin él, el meta). %>
+    lang: el idioma de la oración para el 🔊; en «¿cómo digo?» es tu idioma, no el meta (sin él, el meta).
+    fix: SentenceFix de esta búsqueda. En «¿cómo digo?», si la IA corrigió erratas de tu oración, una línea
+    «Corregido: their → there» debajo: la carta lleva la corregida, y aquí se ve qué cambió (Michael,
+    29/12/2026). La oración se queda como la escribiste. Igual en la extensión (render.js). %>
 <% searched = local_assigns[:searched].to_s.strip %>
 <% pair = (local_assigns[:here] if sentence.present?) %>
 <% read = sentence.presence || (searched if searched.split.size >= 4) %>
@@ -21,6 +24,9 @@
     <% unless local_assigns[:label] %>
       <%= button_to t("terms.show.read_this"), contents_path, params: { content: { body: read } },
                     class: "aidict-read-this", form_class: "aidict-read-this-form" %>
+    <% end %>
+    <% if sentence.present? && local_assigns[:fix]&.fixed? %>
+      <span class="aidict-sentence-fix"><%= t("terms.show.sentence_fixed", changes: local_assigns[:fix].summary) %></span>
     <% end %>
     <% if pair %>
       <span class="aidict-sentence-pair"><% if pair["text"] %><span class="aidict-here-text"><%= pair["text"] %></span> · <% end %><span class="aidict-here-translation"><%= pair["translation"] %></span></span>

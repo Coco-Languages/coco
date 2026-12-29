@@ -81,6 +81,12 @@ class AiResponse < ApplicationRecord
     copy
   end
 
+  # Tu oración de «¿cómo digo?» con sus erratas corregidas, si la IA las corrigió (SentenceFix): la de la
+  # carta. En las demás búsquedas, y en las de antes del 29/12/2026, la oración tal cual.
+  def sentence_fix
+    SentenceFix.new(meta.to_h["context_sentence"], response_json)
+  end
+
   # «¿No es este sentido?» aplica: la acepción la eligió el selector, no nació con esta respuesta.
   # reused_sense = sin llamada completa; existing_sense = con ella (se cuentan aparte: SearchStats, SearchTrace).
   def rejectable?

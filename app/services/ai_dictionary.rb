@@ -114,6 +114,15 @@ class AiDictionary
        and sentence_in_target: context_sentence rewritten naturally in the TARGET
        language using this option (conjugated as needed), so the learner sees it in
        their own situation. An empty string if context_sentence is empty.
+       CORRECTED_SENTENCE. Here the learner wrote context_sentence themselves, in
+       their native language, and it becomes the front of their flashcard. If it has
+       spelling slips or obvious grammar slips ("Put it their" → "Put it there",
+       "could of" → "could have"), put in corrected_sentence the same sentence with
+       ONLY those slips fixed, and write sentence_in_target from it. Keep everything
+       else exactly as written: the same words, word order, capitalization,
+       punctuation and tone. Never rephrase, shorten or polish it, and leave casual
+       speech alone ("gonna", "y'all"). An empty string if nothing needs fixing, if
+       context_sentence is empty, and unless detected_case is native_language.
 
     4. If it is in the TARGET language, give the MEANING of the sense used in this
        sentence, in the fields below. Each one is written twice: in
@@ -523,6 +532,10 @@ class AiDictionary
       region: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       # cuántos nativos entienden esta acepción (no es frecuencia): se muestra si no es común
       understood_by: { anyOf: [{ enum: %w[almost_all many few] }, { type: 'null' }] },
+      # «¿cómo digo?»: tu oración con solo sus erratas corregidas ("" = nada que corregir; SentenceFix).
+      # En la cabeza: el modelo la escribe antes que las opciones (y su sentence_in_target sale de ella), y
+      # la línea «Corregido: …» se pinta con la primera opción, sin que nada se mueva después
+      corrected_sentence: { type: 'string' },
       # primera clave fuera de la cabeza (HEAD_KEYS): todo lo de arriba se muestra antes del matiz
       other_language_name: { anyOf: [{ type: 'string' }, { type: 'null' }] },
       translation_options: { anyOf: [{ type: 'array', items: TRANSLATION_OPTION_SCHEMA }, { type: 'null' }] },
@@ -542,7 +555,7 @@ class AiDictionary
       }
       # grammar: desactivado — ver nota en GRAMMAR_VERSION_SCHEMA arriba
     },
-    required: %w[detected_case analyzed_unit lemma form_translation short_gloss frequency_level register region understood_by other_language_name
+    required: %w[detected_case analyzed_unit lemma form_translation short_gloss frequency_level register region understood_by corrected_sentence other_language_name
                  translation_options brief_meaning meaning]
   }.freeze
 
@@ -913,6 +926,7 @@ class AiDictionary
       'register' => ['neutral'],
       'region' => nil,
       'understood_by' => 'almost_all',
+      'corrected_sentence' => '',
       'other_language_name' => nil,
       'translation_options' => nil,
       'brief_meaning' => nil,

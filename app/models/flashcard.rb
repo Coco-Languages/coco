@@ -31,9 +31,10 @@ class Flashcard < ApplicationRecord
   # queda sin oración: nil es nil, no se toma la de la entrada (Opción A, Michael, 23/12/2026). El
   # contenido NO sale de aquí: una respuesta reusada guarda el de la primera vez, y la carta es del
   # contenido donde la hiciste (lo pone quien la crea, validado; revisión de Michael a coco#99).
+  # En «¿cómo digo?», la oración con sus erratas corregidas (SentenceFix), la misma del frente.
   def source_response=(response)
     self.ai_response = response
-    self.context = response&.meta.to_h["context_sentence"].presence
+    self.context = response&.sentence_fix&.sentence.presence
   end
 
   # Lo que hay detrás de la carta hoy (pistas, región, «Ver más»): la búsqueda de donde salió. Si no se

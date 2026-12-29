@@ -165,6 +165,7 @@ fr:
       back_to_text: "← Retour à « %{title} »"
       new_search: "Chercher un autre mot…"
       your_sentence: "Ta phrase :"
+      sentence_fixed: "Corrigé : %{changes}"
       searched_phrase_html: Tu as cherché <strong>%{searched}</strong>, mais ici ça fait partie de <strong>%{unit}</strong>. C'est ce qui est expliqué ci-dessous.
       searched_unit_html: "Tu as cherché <strong>%{searched}</strong> : on analyse <strong>%{unit}</strong>."
       in_deck: "✓ Déjà dans ton paquet"

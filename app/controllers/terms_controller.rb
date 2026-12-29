@@ -25,6 +25,8 @@ class TermsController < ApplicationController
     # la oración: la de ESTA búsqueda, recién hecha o abierta desde la extensión (?respuesta=); en la lista, la
     # de la entrada. Sin ella, a los minutos ya no recuerdas dónde la viste.
     @context = params[:buscado] || params[:respuesta] ? @response_record&.meta&.dig("context_sentence") : @term.context
+    # «¿cómo digo?»: qué erratas de esa oración se corrigieron para la carta (la línea «Corregido: …»)
+    @sentence_fix = @response_record&.sentence_fix if params[:buscado] || params[:respuesta]
     @sense = Sense.summary_for(@term, current_user, @response_record)
     # recién buscado: el contenido de Consumir de donde salió ESTA búsqueda (solo de tu biblioteca y tu
     # idioma). Pasa a la carta y a "¿No es este sentido?" (revisión de Michael a coco#90 y #99)

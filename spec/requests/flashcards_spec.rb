@@ -157,6 +157,27 @@ RSpec.describe 'FlashcardsController', type: :request do
       )
     end
 
+    # Michael, 29/12/2026: la carta 108 guardó «Put it their to jog your memory», con su errata
+    it 'en dirección nativa, la carta lleva tu oración con las erratas corregidas, de frente y de oración' do
+      data = {
+        'detected_case' => 'native_language', 'corrected_sentence' => 'Put it there to jog your memory',
+        'translation_options' => [
+          { 'target_phrase' => 'refrescar la memoria', 'native_translation' => 'refresh your memory',
+            'sentence_in_target' => 'Ponlo ahí para refrescar la memoria.' }
+        ]
+      }
+      ct = captured_with(data, term: 'jog your memory')
+      search = ct.ai_responses.first
+      search.update!(meta: { 'context_sentence' => 'Put it their to jog your memory' })
+
+      get "/api/v1/captured_terms/#{ct.id}/flashcard_candidates", headers: headers
+      candidate = json[:candidates].first
+      expect(candidate.values_at(:card_type, :front)).to eq([ 'phrase_translation', 'Put it there to jog your memory' ])
+
+      post '/api/v1/flashcards', params: candidate.slice(:card_type, :front, :back, :response_id).merge(captured_term_id: ct.id), headers: headers
+      expect(Flashcard.last).to have_attributes(front: 'Put it there to jog your memory', context: 'Put it there to jog your memory')
+    end
+
     # Paco, 24/11: dos búsquedas de "esperar con ansias" dieron opciones distintas; la extensión
     # mostraba la 2.ª y "Añadir al mazo" en su opción 2 armaba la carta con la opción 2 de la 1.ª.
     context 'con dos búsquedas de la misma frase' do

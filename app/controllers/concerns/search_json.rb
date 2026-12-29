@@ -20,9 +20,13 @@ module SearchJson
   # entrada. Campo nuevo: la extensión vieja lo ignora.
   # `seen`: cómo aparece el término en esta búsqueda (TermSummary.seen: form, form_translation, here).
   # También va en la cabeza de search_stream. Campo nuevo: la extensión vieja lo ignora.
+  # `sentence_fix`: en «¿cómo digo?», las erratas de tu oración que se corrigieron para la carta
+  # ({sentence, changes: [{from, to}]}, SentenceFix); null si no hubo. También en la cabeza de search_stream.
+  # Campo nuevo: la extensión vieja lo ignora.
   def search_json(result)
     { captured_term: TermSummary.for(result.term, @user_language), response: result.data,
       response_id: result.response&.id,
+      sentence_fix: result.response&.sentence_fix&.as_json,
       seen: TermSummary.seen(result.data, params[:word_or_phrase].presence || result.response&.meta.to_h["searched_term"], result.term.term),
       sense: Sense.summary_for(result.term.reload, current_user, result.response),
       language_names: { target: result.term.language.endonym, native: current_user.native_language&.endonym },
