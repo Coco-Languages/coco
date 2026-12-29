@@ -36,7 +36,15 @@
 /* La raya separa la respuesta de tu nota o tu oración: sin ellas no hay nada que separar. Y una carta que
    solo tiene frente y dorso es más baja, para no enseñar un hueco (Michael, 27/12) */
 .cc-flash-compare:not(:has(~ .study-note, ~ .cc-flash-quote)) { padding-bottom: 0; box-shadow: none; }
-.cc-flash-inner:not(:has(.study-note, .cc-flash-quote, .study-more)) .cc-flash-face { min-height: 260px; }
+.cc-flash-inner:not(:has(.study-note, .cc-flash-quote, .study-more)) {
+  .cc-flash-face { min-height: 260px; }
+  /* y centrada, por las dos caras: a la izquierda, dos palabras quedaban perdidas en una esquina */
+  .cc-flash-prompt, .study-answer, .cc-flash-hints, .study-asked, .cc-flash-compare { text-align: center; text-wrap: balance; }
+  .cc-flash-face.is-back { justify-content: center; }
+  .cc-flash-correct-row { justify-content: center; }
+  .cc-flash-correct-row:has(.is-long) { flex-direction: column; } /* en varios renglones, el audio debajo: al lado se separaba */
+  .cc-flash-note { justify-content: center; }
+}
 
 /* Tu respuesta: un renglón callado (Michael, 27/12: escribir es opcional y la caja grande distraía) */
 .study-answer {
