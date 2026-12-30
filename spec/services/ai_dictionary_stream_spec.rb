@@ -186,6 +186,9 @@ RSpec.describe AiDictionary do
       expect(AiDictionary.thinking_config("claude-haiku-5-5")).to eq(type: "disabled")
       expect(AiDictionary.thinking_config("claude-opus-5-5")).to be_nil
       expect(AiDictionary.thinking_config("claude-haiku-4-5")).to be_nil
+      # piensan siempre: mandar "disabled" o "between_tools" da 400
+      expect(AiDictionary.thinking_config("claude-sonnet-5-6")).to be_nil
+      expect(AiDictionary.thinking_config("claude-opus-5-6")).to be_nil
     end
   end
 end

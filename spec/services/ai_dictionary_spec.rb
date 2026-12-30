@@ -69,6 +69,30 @@ RSpec.describe AiDictionary do
       expect(described_class.lookup(**args).data).to eq(described_class.test_data("banco"))
     end
 
+    it "un JSON cortado (max_tokens) o fuera del schema (schema_enforcement_failed) es AiDictionary::Error, no un error de parseo" do
+      %w[max_tokens schema_enforcement_failed].each do |reason|
+        allow(HTTParty).to receive(:post).and_return(double(code: 200, body: {
+          model: "m", stop_reason: reason, usage: {}, content: [ { type: "text", text: '{"detected_case": "targ' } ]
+        }.to_json))
+
+        expect { described_class.lookup(**args) }.to raise_error(AiDictionary::Error, /stop_reason #{reason}/)
+      end
+    end
+
+    it "con esfuerzo (solo bin/compare) piensa y tiene lugar para pensar" do
+      sent = nil
+      allow(HTTParty).to receive(:post) do |*, **options|
+        sent = JSON.parse(options[:body])
+        double(code: 200, body: { stop_reason: "end_turn", usage: {}, content: [ { type: "text", text: described_class.test_data("banco").to_json } ] }.to_json)
+      end
+      allow(ENV).to receive(:[]).and_call_original
+      allow(ENV).to receive(:[]).with("AI_DICTIONARY_EFFORT").and_return("medium")
+      described_class.lookup(**args)
+
+      expect(sent).to include("thinking" => { "type" => "adaptive" }, "max_tokens" => AiDictionary::MAX_TOKENS_THINKING)
+      expect(sent["output_config"]["effort"]).to eq("medium")
+    end
+
     it "un error de red es AiDictionary::Error (el controlador muestra 'intenta de nuevo')" do
       allow(HTTParty).to receive(:post).and_raise(SocketError, "getaddrinfo")
 

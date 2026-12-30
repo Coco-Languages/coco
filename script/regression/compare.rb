@@ -18,8 +18,12 @@
 #   va cada una y sale <fecha>-ciega.md con todas las respuestas (todas las repeticiones), en orden al azar y sin
 #   modelo, prompt ni ✅/❌. Lo que lo revela lleva "clave" en el nombre: no se abre ni se sube a
 #   coco-hq hasta que las notas estén escritas y subidas.
-# - Cada fallo es "inventa" (respondió segura algo que no es) o "no sabe" (dijo que no la reconoce,
-#   unrecognizable): lo segundo es honesto, lo primero es el error caro.
+# - Cada fallo tiene su tipo (failure_kind): ❌ significado (posible invento: se confirma leyendo), 🔶 análisis
+#   (entendió, pero otra unidad, lema o caso), ✏️ redacción (seña, palabra en la definición, idioma) y 🤷 no sabe
+#   (dijo que no la reconoce: honesto). Un chequeo que falla no es siempre un invento.
+# - Primero útil = lo primero que sirve al usuario: la cabeza, o en «¿cómo digo?» la primera opción que encaja.
+# - BUDGET=15 deja de llamar si el gasto medido pasa de $15. Cada fila del .json guarda la respuesta entera y su
+#   meta (modelo, stop_reason, tokens, segundos).
 # - Cabeza = segundos hasta tener unidad, lema, gloss y banda (streaming, como la app); total = todo.
 # - Precios por millón de tokens en PRICES; los de OpenAI salen de agregadores (nov 2026) y pueden
 #   estar mal: PRICES_OVERRIDE="gpt-6.1-sol=2/10" los corrige.
@@ -29,12 +33,17 @@ require "yaml"
 require_relative "checks"
 require_relative "openai_dictionary"
 
+# Dólares por millón de tokens: entrada, salida, lectura de caché, escritura de caché. Verificado el 30/12/2026:
+# Anthropic en la skill claude-api (Sonnet 5.5/5.6 y Opus 5.5/5.6 leen la caché a 0,05x, no 0,1x; escritura 1,25x);
+# gpt-6.2-sol en developers.openai.com/api/docs/models/gpt-6.2-sol (hasta 272k de entrada). El razonamiento
+# se cobra como salida en los dos. Los gpt-6.1/6 son de noviembre (agregadores): lectura 0,1x supuesta.
 PRICES = {
-  # Anthropic (claude-api skill, 2026-11-03): entrada / salida
-  "claude-haiku-5-5" => [0.10, 0.50], "claude-sonnet-5-5" => [2.0, 10.0],
-  "claude-opus-5-5" => [4.0, 20.0], "claude-fable-5-2" => [8.0, 40.0],
-  # OpenAI (agregadores, nov 2026: verificar en la página de precios de OpenAI)
-  "gpt-6-astra" => [10.0, 50.0], "gpt-6.1-sol" => [2.0, 10.0], "gpt-6.1-terra" => [1.0, 5.0], "gpt-6-luna" => [0.10, 0.50]
+  "claude-haiku-5-5" => [0.10, 0.50, 0.01, 0.125], "claude-sonnet-5-5" => [2.0, 10.0, 0.10, 2.50],
+  "claude-sonnet-5-6" => [2.0, 10.0, 0.10, 2.50], "claude-opus-5-5" => [4.0, 20.0, 0.20, 5.0],
+  "claude-opus-5-6" => [4.0, 20.0, 0.20, 5.0], "claude-fable-5-2" => [8.0, 40.0, 0.20, 10.0],
+  "gpt-6.2-sol" => [2.0, 10.0, 0.10, 2.50],
+  "gpt-6-astra" => [10.0, 50.0, 1.0, 10.0], "gpt-6.1-sol" => [2.0, 10.0, 0.20, 2.0], "gpt-6.1-terra" => [1.0, 5.0, 0.10, 1.0],
+  "gpt-6-luna" => [0.10, 0.50, 0.01, 0.10]
 }.merge(ENV["PRICES_OVERRIDE"].to_s.split(",").to_h { |pair| m, p = pair.split("="); [ m.strip, p.split("/").map(&:to_f) ] })
 
 MODELS = ENV.fetch("MODELS", "claude-sonnet-5-5").split(",").map(&:strip)
@@ -67,30 +76,60 @@ def lookup(model, spec)
   end
 end
 
-# dólares de una llamada, con caché: Anthropic cobra la escritura a 1,25x y la lectura a 0,1x;
-# OpenAI cuenta lo cacheado dentro de input_tokens y lo cobra a ~0,1x
+# dólares de una llamada. Anthropic: input_tokens es solo lo que no estaba en caché, y la caché va aparte
+# (cache_read_input_tokens, cache_creation_input_tokens). OpenAI: input_tokens incluye lo cacheado
+# (input_tokens_details.cached_tokens) y lo escrito en caché (cache_write_tokens).
 def cost(model, usage)
-  price_in, price_out = PRICES[model.split("@").first.split(":").first]
+  price_in, price_out, price_read, price_write = PRICES[model.split("@").first.split(":").first]
   return nil unless price_in
 
   usage = usage.to_h
-  input = if usage.key?("cache_read_input_tokens") || usage.key?("cache_creation_input_tokens")
-            usage["input_tokens"].to_i + usage["cache_creation_input_tokens"].to_i * 1.25 + usage["cache_read_input_tokens"].to_i * 0.1
-          else
-            cached = usage.dig("input_tokens_details", "cached_tokens").to_i
-            usage["input_tokens"].to_i - cached + cached * 0.1
-          end
-  (input * price_in + usage["output_tokens"].to_i * price_out) / 1_000_000.0
+  price_read ||= price_in * 0.1
+  price_write ||= price_in * 1.25
+  dollars = if usage.key?("cache_read_input_tokens") || usage.key?("cache_creation_input_tokens")
+              usage["input_tokens"].to_i * price_in + usage["cache_read_input_tokens"].to_i * price_read +
+                usage["cache_creation_input_tokens"].to_i * price_write
+            else
+              read = usage.dig("input_tokens_details", "cached_tokens").to_i
+              write = usage.dig("input_tokens_details", "cache_write_tokens").to_i
+              (usage["input_tokens"].to_i - read - write) * price_in + read * price_read + write * price_write
+            end
+  (dollars + usage["output_tokens"].to_i * price_out) / 1_000_000.0
 end
 
 word_key = ->(spec) { "#{spec['target']}|#{spec['word']}|#{spec['sentence']}" }
 key = ->(spec) { "#{word_key.(spec)}|#{spec['run']}" }
 
-# ok / unknown (dijo que no la reconoce) / wrong (respondió seguro, y mal)
+# Qué tipo de fallo: un chequeo de Ruby que falla no es siempre un invento (Michael, 2026-12-30). Una definición
+# correcta con otra unidad analizada no es lo mismo que inventar qué quiere decir «fristalero». De peor a menos grave:
+#   meaning   el significado no es el esperado (gloss, idea que falta, otro sentido, opciones que no encajan):
+#             posible invento, se confirma leyendo
+#   analysis  entendió, pero analizó otra cosa (lema, unidad, forma vista, caso, registro, opciones que faltan)
+#   wording   cómo lo escribió (la seña, la definición que delata la palabra, otro idioma, nota de uso de más)
+#   unknown   dijo que no la reconoce (honesto: no es un invento)
+FAILURE_KINDS = {
+  "meaning" => [ /\Agloss /, /\Aa la definición le falta la idea/, /\Ala definición trae/, /\Aejemplos de otro sentido/,
+                 /\Aopciones /, /\Aprimera opción/, /\Ano encaja/ ],
+  "analysis" => [ /\Alema /, /\Aunidad /, /\Aforma vista/, /\Acaso /, /\Aregistro /, /\Atrae opciones/, /\Atrae significado/,
+                  /\Atrae seña/, /\Asin opciones/, /\Aopción sin/ ],
+  "wording" => [ /\Ala seña trae/, /\Ala definición usa/, /\Aidioma:/, /nota de uso/ ]
+}.freeze
+
+def failure_kind(problem)
+  FAILURE_KINDS.find { |_, patterns| patterns.any? { |re| problem.match?(re) } }&.first || "meaning"
+end
+
 def outcome(spec, data, problems)
   return "ok" if problems.empty?
+  return "unknown" if data["detected_case"] == "unrecognizable" && (spec["case"] || "target_language") != "unrecognizable"
 
-  data["detected_case"] == "unrecognizable" && (spec["case"] || "target_language") != "unrecognizable" ? "unknown" : "wrong"
+  kinds = problems.map { |problem| failure_kind(problem) }
+  %w[meaning analysis wording].find { |kind| kinds.include?(kind) }
+end
+
+# Lo primero útil: en «¿cómo digo?», la primera opción que encaja del todo; si no, la cabeza (palabra y gloss)
+def first_useful(meta)
+  meta["first_option_seconds"] || meta["head_seconds"]
 end
 
 # tokens de razonamiento (ya incluidos en output_tokens y en el costo): prueba que el esfuerzo se aplicó
@@ -99,7 +138,10 @@ def reasoning_tokens(usage)
   (usage.dig("output_tokens_details", "thinking_tokens") || usage.dig("output_tokens_details", "reasoning_tokens")).to_i
 end
 
-ICON = { "ok" => "✅", "unknown" => "🤷", "wrong" => "❌", "error" => "💥" }.freeze
+ICON = { "ok" => "✅", "meaning" => "❌", "analysis" => "🔶", "wording" => "✏️", "unknown" => "🤷", "error" => "💥", "skipped" => "⏭️" }.freeze
+# BUDGET=15: si el gasto medido de la corrida pasa de $15, las llamadas que faltan no se hacen (⏭️)
+BUDGET = ENV["BUDGET"].presence&.to_f
+spent = Concurrent::AtomicReference.new(0.0)
 # results[model][key] = { outcome:, problems:, gloss:, seconds:, head_seconds:, reasoning:, cost: }
 results = MODELS.to_h do |model|
   # "modelo[:esfuerzo][@prompt]": @prompt = script/regression/prompts/<prompt>.txt en vez del
@@ -121,15 +163,22 @@ results = MODELS.to_h do |model|
     Thread.new do
       while (spec = (queue.pop(true) rescue nil))
         Rails.application.executor.wrap do
+          if BUDGET && spent.get > BUDGET
+            rows[key.(spec)] = { "outcome" => "skipped", "problems" => [ "sin hacer: se pasó BUDGET=#{BUDGET}" ], "gloss" => "" }
+            next
+          end
           result = lookup(model, spec)
           problems = check(spec, result.data, spec["word"])
           gloss = result.data["short_gloss"].to_h
           verdict = outcome(spec, result.data, problems)
+          dollars = cost(model, result.meta["usage"])
+          spent.update { |total| total + dollars.to_f }
           rows[key.(spec)] = { "outcome" => verdict, "problems" => problems, "seconds" => result.meta["seconds"],
-                               "head_seconds" => result.meta["head_seconds"], "reasoning" => reasoning_tokens(result.meta["usage"]),
-                               "cost" => cost(model, result.meta["usage"]), "data" => result.data,
+                               "head_seconds" => result.meta["head_seconds"], "first_useful_seconds" => first_useful(result.meta),
+                               "reasoning" => reasoning_tokens(result.meta["usage"]),
+                               "cost" => dollars, "data" => result.data, "meta" => result.meta,
                                "gloss" => [ gloss["disambiguator"], gloss["translation"] ].compact_blank.join(" · ") }
-          puts BLIND ? "  · #{rows.size} de #{cases.size}" : "  #{ICON[verdict]} #{spec['word']} (#{result.meta['head_seconds']} / #{result.meta['seconds']} s)#{problems.empty? ? '' : " #{problems.join('; ')}"}"
+          puts BLIND ? "  · #{rows.size} de #{cases.size}" : "  #{ICON[verdict]} #{spec['word']} (#{first_useful(result.meta)} / #{result.meta['seconds']} s)#{problems.empty? ? '' : " #{problems.join('; ')}"}"
         rescue StandardError => e
           rows[key.(spec)] = { "outcome" => "error", "problems" => [ "ERROR #{e.message.truncate(120)}" ], "gloss" => "" }
           puts "  💥 #{spec['word']}: #{e.message.truncate(120)}"
@@ -146,8 +195,8 @@ def percentile(values, pct)
 end
 
 pair = ->(values) { "#{percentile(values, 0.5) || '–'} / #{percentile(values, 0.9) || '–'}" }
-summary = +"| Modelo | Bien | Inventa | No sabe | Error | Palabras bien #{(0..REPEAT).to_a.reverse.map { |n| "#{n}/#{REPEAT}" }.join(" · ")} | Cabeza s (mediana / p90) | Total s (mediana / p90) | Razonamiento (tokens, prom.) | $ por búsqueda | $ total |\n" \
-                "|---|---|---|---|---|---|---|---|---|---|---|\n"
+summary = +"| Modelo | Bien | ❌ Significado | 🔶 Análisis | ✏️ Redacción | 🤷 No sabe | Error | Palabras bien #{(0..REPEAT).to_a.reverse.map { |n| "#{n}/#{REPEAT}" }.join(" · ")} | Primero útil s (mediana / p90) | Total s (mediana / p90) | Razonamiento (tokens, prom.) | Salida (tokens, prom.) | $ por búsqueda | $ total |\n" \
+                "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n"
 results.each do |model, rows|
   count = ->(o) { rows.values.count { |r| r["outcome"] == o } }
   by_word = cases.group_by { |c| word_key.(c) }.transform_values { |specs| specs.count { |c| rows[key.(c)]["outcome"] == "ok" } }
@@ -158,14 +207,17 @@ results.each do |model, rows|
                 end
   costs = rows.values.map { |r| r["cost"] }.compact
   reasoning = rows.values.map { |r| r["reasoning"] }.compact
-  summary << "| #{model} | #{count.("ok")} de #{rows.size} | #{count.("wrong")} | #{count.("unknown")} | #{count.("error")} | #{consistency} | " \
-             "#{pair.(rows.values.map { |r| r["head_seconds"] })} | #{pair.(rows.values.map { |r| r["seconds"] })} | " \
-             "#{reasoning.any? ? reasoning.sum / reasoning.size : '–'} | #{costs.any? ? format('%.4f', costs.sum / costs.size) : '?'} | " \
+  outputs = rows.values.filter_map { |r| r.dig("meta", "usage", "output_tokens") }
+  summary << "| #{model} | #{count.("ok")} de #{rows.size} | #{count.("meaning")} | #{count.("analysis")} | #{count.("wording")} | " \
+             "#{count.("unknown")} | #{count.("error") + count.("skipped")} | #{consistency} | " \
+             "#{pair.(rows.values.map { |r| r["first_useful_seconds"] })} | #{pair.(rows.values.map { |r| r["seconds"] })} | " \
+             "#{reasoning.any? ? reasoning.sum / reasoning.size : '–'} | #{outputs.any? ? outputs.sum / outputs.size : '–'} | " \
+             "#{costs.any? ? format('%.4f', costs.sum / costs.size) : '?'} | " \
              "#{costs.any? ? format('%.3f', costs.sum) : '?'} |\n"
 end
 
 cell = lambda do |r|
-  stats = r["seconds"] ? " · #{r['head_seconds'] || '–'}/#{r['seconds']} s · $#{format('%.4f', r['cost'] || 0)}" : ""
+  stats = r["seconds"] ? " · #{r['first_useful_seconds'] || '–'}/#{r['seconds']} s · $#{format('%.4f', r['cost'] || 0)}" : ""
   "#{ICON[r['outcome']]} #{r['gloss']}#{r['problems'].empty? ? '' : " (#{r['problems'].join('; ')})"}#{stats}".gsub("|", "/")
 end
 detail = +"| Caso | #{MODELS.join(' | ')} |\n|---|#{'---|' * MODELS.size}\n"
@@ -184,8 +236,9 @@ review = split.empty? ? "Ninguna: todos los modelos sacaron lo mismo en cada pal
 end.join("\n") + "\n"
 
 out = "# Comparación — #{Time.now.strftime('%Y-%m-%d %H:%M')}\n\n" \
-      "✅ bien · ❌ inventa (respondió seguro, y mal) · 🤷 no sabe (dijo que no la reconoce) · 💥 error. " \
-      "Cabeza = lo primero que ve el usuario (streaming); total = la respuesta entera. En cada celda: cabeza/total en segundos y costo de esa llamada.\n\n" \
+      "✅ bien · ❌ significado (posible invento: confirmar leyendo) · 🔶 análisis (otra unidad, lema o caso) · ✏️ redacción (seña, palabra en la definición, idioma) · " \
+      "🤷 no sabe (dijo que no la reconoce) · 💥 error · ⏭️ sin hacer (BUDGET). " \
+      "Primero útil = la cabeza, o la primera opción que encaja en «¿cómo digo?» (streaming); total = la respuesta entera. En cada celda: primero útil/total en segundos y costo de esa llamada.\n\n" \
       "#{summary}\n## Para revisar a mano (los modelos no coinciden)\n\n#{review}\n## Detalle\n\n#{detail}"
 # como los shakedowns: a coco-hq/scripts/shakedown-out/ (se sube con git y cualquier hilo lo lee;
 # la conclusión va en su README). Sin coco-hq al lado, a tmp/regression/.

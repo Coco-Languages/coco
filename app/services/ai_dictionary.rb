@@ -7,6 +7,9 @@ class AiDictionary
   API_URL = 'https://api.anthropic.com/v1/messages'.freeze
   ANTHROPIC_VERSION = '2023-06-01'.freeze
   MAX_TOKENS = 4096
+  # Con razonamiento (solo bin/compare, AI_DICTIONARY_EFFORT) el pensamiento cuenta dentro de max_tokens: con 4096
+  # una respuesta podía cortarse antes del JSON. Se cobra solo lo que se usa; va en streaming, sin timeout.
+  MAX_TOKENS_THINKING = 32_000
   # la más lenta del shakedown tardó ~11 s; una que pasa de esto está colgada: se reintenta una vez
   TIMEOUT = 40
 
@@ -25,7 +28,8 @@ class AiDictionary
   # Haiku 4.5 no piensa si no se le pide. nil = no mandar la clave.
   def self.thinking_config(model_name = model)
     name = model_name.to_s
-    return nil if name.include?('haiku-4') || name.match?(/opus-5-5|fable/)
+    # Sonnet 5.6 y Opus 5.6 piensan siempre (adaptive): "disabled" y "between_tools" dan 400
+    return nil if name.include?('haiku-4') || name.match?(/opus-5-[56]|sonnet-5-6|fable/)
     return { type: 'between_tools' } if name.include?('sonnet-5-5')
 
     { type: 'disabled' }
@@ -628,7 +632,7 @@ class AiDictionary
     effort = ENV['AI_DICTIONARY_EFFORT'].presence
     body = {
       model: model,
-      max_tokens: MAX_TOKENS,
+      max_tokens: effort ? MAX_TOKENS_THINKING : MAX_TOKENS,
       # AI_DICTIONARY_EFFORT: solo para bin/compare (Claude pensando, a ese esfuerzo); la app no lo pone
       thinking: effort ? { type: 'adaptive' } : thinking_config(model), # nil => .compact lo saca del body
       system: [{ type: 'text', text: system_prompt, cache_control: { type: 'ephemeral' } }],
@@ -682,6 +686,9 @@ class AiDictionary
     end
 
     raise Error, "La búsqueda fue rechazada (refusal): #{parsed.dig('stop_details', 'explanation')}" if parsed['stop_reason'] == 'refusal'
+    # el JSON quedó cortado (max_tokens) o no cumplió el schema (schema_enforcement_failed, desde Sonnet 5.6 / Opus 5.6):
+    # el texto no sirve, mejor decirlo que fallar al parsearlo
+    raise Error, "Respuesta incompleta (stop_reason #{parsed['stop_reason']})" if %w[max_tokens schema_enforcement_failed].include?(parsed['stop_reason'])
 
     text_block = (parsed['content'] || []).find { |block| block['type'] == 'text' }
     raise Error, "Respuesta sin bloque de texto: #{parsed.to_json}" if text_block.nil?

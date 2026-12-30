@@ -3,7 +3,9 @@
 # API Responses de OpenAI con structured outputs (strict) y streaming, como la app con Claude:
 # head_seconds = cuándo está completa la cabeza (AiDictionary.parse_head, el mismo criterio).
 # Devuelve un AiDictionary::Result con la forma de AiDictionary.lookup: data y meta (model, seconds,
-# head_seconds, usage; usage.output_tokens incluye el razonamiento, que se cobra igual).
+# head_seconds, first_option_seconds, usage; usage.output_tokens incluye el razonamiento, que se cobra igual, y
+# usage.output_tokens_details.reasoning_tokens lo separa). Sin max_output_tokens: el máximo del modelo
+# (128k en gpt-6.2-sol), así el razonamiento no corta el JSON.
 module OpenAiDictionary
   API_URL = ENV.fetch("OPENAI_API_URL", "https://api.openai.com/v1/responses").freeze
   TIMEOUT = 120
@@ -24,7 +26,8 @@ module OpenAiDictionary
     end
   end
 
-  # effort: nil = lo que el modelo use por defecto; si no, el que acepte (gpt-6.1-sol: desde low)
+  # effort: nil = lo que el modelo use por defecto; si no, el que acepte (gpt-6.1-sol: desde low; gpt-6.2-sol: todos
+  # menos none, developers.openai.com/api/docs/guides/reasoning, 30/12/2026)
   def self.lookup(model:, word_or_phrase:, context_sentence:, target_language:, native_language:, mode_hint: nil, effort: nil)
     user_message = AiDictionary.user_message(word_or_phrase: word_or_phrase, context_sentence: context_sentence,
                                              target_language: target_language, native_language: native_language, mode_hint: mode_hint)
@@ -44,6 +47,8 @@ module OpenAiDictionary
     pending = +""
     error_body = +""
     head_seconds = nil
+    head = nil
+    first_option_seconds = nil
     final = nil
 
     response = HTTParty.post(API_URL, timeout: TIMEOUT, body: body.to_json, stream_body: true,
@@ -61,7 +66,16 @@ module OpenAiDictionary
         case payload["type"]
         when "response.output_text.delta"
           text << payload["delta"].to_s
-          head_seconds ||= (Time.current - started_at).round(2) if AiDictionary.parse_head(text)
+          if head.nil?
+            next if (head = AiDictionary.parse_head(text)).nil?
+
+            head_seconds = (Time.current - started_at).round(2)
+          end
+          # «¿cómo digo?»: lo primero útil es la primera opción que encaja del todo, como en AiDictionary.post_streaming
+          if head["detected_case"] == "native_language" && first_option_seconds.nil? &&
+             AiDictionary.partial_options(text).any? { |option| option["fit"] == "exact" }
+            first_option_seconds = (Time.current - started_at).round(2)
+          end
         when "response.refusal.delta", "response.refusal.done"
           raise AiDictionary::Error, "OpenAI se negó: #{data[0, 300]}"
         when "response.completed", "response.incomplete"
@@ -72,14 +86,16 @@ module OpenAiDictionary
       end
     end
     raise AiDictionary::Error, "OpenAI API error #{response.code}: #{error_body[0, 500]}" unless response.code == 200
-    raise AiDictionary::Error, "Respuesta incompleta: #{final.to_json[0, 300]}" if final&.dig("status") == "incomplete"
+    raise AiDictionary::Error, "Respuesta incompleta (#{final.dig('incomplete_details', 'reason')})" if final&.dig("status") == "incomplete"
     raise AiDictionary::Error, "Respuesta sin texto" if text.blank?
 
     data, _loose = AiDictionary.rank_options(JSON.parse(text))
     AiDictionary::Result.new(
       AiText.repair(data, languages: [ target_language, native_language ]),
       { "model" => final&.dig("model") || model, "seconds" => (Time.current - started_at).round(2),
-        "head_seconds" => head_seconds, "usage" => final&.dig("usage") }
+        "head_seconds" => head_seconds, "first_option_seconds" => first_option_seconds,
+        "stop_reason" => final&.dig("status"), "reasoning_effort" => final&.dig("reasoning", "effort"),
+        "usage" => final&.dig("usage") }.compact
     )
   end
 end
