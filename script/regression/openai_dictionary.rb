@@ -54,7 +54,7 @@ module OpenAiDictionary
     response = HTTParty.post(API_URL, timeout: TIMEOUT, body: body.to_json, stream_body: true,
                                       headers: { "Authorization" => "Bearer #{api_key}", "Content-Type" => "application/json",
                                                  "Accept-Encoding" => "identity" }) do |fragment|
-      next error_body << fragment unless fragment.code == 200
+      next error_body << fragment.to_s unless fragment.code == 200
 
       pending << fragment.to_s.gsub("\r\n", "\n")
       while (cut = pending.index("\n\n"))
