@@ -2,7 +2,11 @@
 # El prompt y el esquema vigentes son los de este archivo; el borrador original: coco-hq/archive/AI_DICTIONARY_PROMPT.md.
 # HTTP crudo vía HTTParty, igual que en la app vieja (allá el SDK oficial no corría en Ruby 2.7).
 class AiDictionary
-  class Error < StandardError; end
+  # usages: lo que cobró la API en las llamadas que fallaron (cortadas, vacías dos veces), para que bin/compare
+  # cuente todo lo gastado. La app no lo lee.
+  class Error < StandardError
+    attr_accessor :usages
+  end
 
   API_URL = 'https://api.anthropic.com/v1/messages'.freeze
   ANTHROPIC_VERSION = '2023-06-01'.freeze
@@ -661,9 +665,16 @@ class AiDictionary
     # prueba del 25/12). Se repite una vez; si vuelve igual, es un error: nada se guarda ni se recicla.
     Rails.logger.warn("AI Dictionary: respuesta sin #{missing.join(', ')}; se repite")
     first = result.meta
-    result = ask(body, (show_head unless head_shown), languages: languages, context_sentence: context_sentence)
+    begin
+      result = ask(body, (show_head unless head_shown), languages: languages, context_sentence: context_sentence)
+    rescue Error => e
+      e.usages = [ first['usage'], *e.usages ].compact
+      raise
+    end
     missing_again = DictionaryAnswer.new(result.data).missing
-    raise Error, "Respuesta sin #{missing_again.join(', ')}, dos veces" if missing_again.any?
+    if missing_again.any?
+      raise Error.new("Respuesta sin #{missing_again.join(', ')}, dos veces").tap { |e| e.usages = [ first['usage'], result.meta['usage'] ].compact }
+    end
 
     # lo que costó la primera, con el prefijo que lee SearchTrace; los relojes cuentan desde que se buscó
     waited = first['seconds'].to_f
@@ -688,7 +699,9 @@ class AiDictionary
     raise Error, "La búsqueda fue rechazada (refusal): #{parsed.dig('stop_details', 'explanation')}" if parsed['stop_reason'] == 'refusal'
     # el JSON quedó cortado (max_tokens) o no cumplió el schema (schema_enforcement_failed, desde Sonnet 5.6 / Opus 5.6):
     # el texto no sirve, mejor decirlo que fallar al parsearlo
-    raise Error, "Respuesta incompleta (stop_reason #{parsed['stop_reason']})" if %w[max_tokens schema_enforcement_failed].include?(parsed['stop_reason'])
+    if %w[max_tokens schema_enforcement_failed].include?(parsed['stop_reason'])
+      raise Error.new("Respuesta incompleta (stop_reason #{parsed['stop_reason']})").tap { |e| e.usages = [ parsed['usage'] ].compact }
+    end
 
     text_block = (parsed['content'] || []).find { |block| block['type'] == 'text' }
     raise Error, "Respuesta sin bloque de texto: #{parsed.to_json}" if text_block.nil?

@@ -23,34 +23,19 @@
 #   (entendió, pero otra unidad, lema o caso), ✏️ redacción (seña, palabra en la definición, idioma) y 🤷 no sabe
 #   (dijo que no la reconoce: honesto). Un chequeo que falla no es siempre un invento.
 # - Primero útil = lo primero que sirve al usuario: la cabeza, o en «¿cómo digo?» la primera opción que encaja.
-# - BUDGET=15 deja de llamar si el gasto medido pasa de $15. Cada fila del .json guarda la respuesta entera y su
+# - Los tres proveedores con la política de la app (comparison.rb): la respuesta vacía se repite una vez, el texto se
+#   arregla y la forma copiada se vacía. El costo cuenta todo lo cobrado, también lo que falló.
+# - BUDGET=20 deja de llamar si el gasto medido pasa de $20 (lo que queda, ⏭️ sin hacer, no cuenta como error). Cada fila del .json guarda la respuesta entera y su
 #   meta (modelo, stop_reason, tokens, segundos).
 # - Cabeza = segundos hasta tener unidad, lema, gloss y banda (streaming, como la app); total = todo.
 # - Precios por millón de tokens en PRICES (entrada/salida/lectura de caché/escritura de caché);
 #   PRICES_OVERRIDE="gpt-6.1-sol=2/10/0.2/2" los corrige.
-# - Un caso `known` de cases.yml que falla por lo conocido cuenta como limitación conocida, no como fallo
-#   nuevo. La clave lista cada fallo con la oración, lo esperado y lo que salió.
+# - Un caso `known` de cases.yml cuenta como limitación conocida solo si dice cuál es el fallo (known_if) y no
+#   falló en nada más; si no, es un fallo nuevo. La clave lista cada fallo con la oración, lo esperado y lo que salió.
 # - Más de MAX_CALLS llamadas (~$1) pide CONFIRM=1: es un gasto que Michael aprueba.
 # Salida: tabla en pantalla + coco-hq/scripts/shakedown-out/compare-<fecha>.md (+ -entradas.md y .json).
 require "yaml"
-require_relative "checks"
-require_relative "openai_dictionary"
-require_relative "gemini_dictionary"
-
-# Dólares por millón de tokens: entrada, salida, lectura de caché, escritura de caché. Verificado el 30/12/2026:
-# Anthropic en la skill claude-api (Sonnet 5.5/5.6 y Opus 5.5/5.6 leen la caché a 0,05x, no 0,1x; escritura 1,25x);
-# gpt-6.2-sol en developers.openai.com/api/docs/models/gpt-6.2-sol (hasta 272k de entrada). El razonamiento
-# se cobra como salida en los dos. Los gpt-6.1/6 son de noviembre (agregadores): lectura 0,1x supuesta.
-PRICES = {
-  "claude-haiku-5-5" => [0.10, 0.50, 0.01, 0.125], "claude-sonnet-5-5" => [2.0, 10.0, 0.10, 2.50],
-  "claude-sonnet-5-6" => [2.0, 10.0, 0.10, 2.50], "claude-opus-5-5" => [4.0, 20.0, 0.20, 5.0],
-  "claude-opus-5-6" => [4.0, 20.0, 0.20, 5.0], "claude-fable-5-2" => [8.0, 40.0, 0.20, 10.0],
-  "gpt-6.2-sol" => [2.0, 10.0, 0.10, 2.50],
-  # aistudio.google.com/docs/pricing, 31/12/2026: caché implícita a $0,075 (95% menos), sin escritura que cobrar
-  "gemini-helium" => [1.50, 7.50, 0.075, 0.0],
-  "gpt-6-astra" => [10.0, 50.0, 1.0, 10.0], "gpt-6.1-sol" => [2.0, 10.0, 0.20, 2.0], "gpt-6.1-terra" => [1.0, 5.0, 0.10, 1.0],
-  "gpt-6-luna" => [0.10, 0.50, 0.01, 0.10]
-}.merge(ENV["PRICES_OVERRIDE"].to_s.split(",").to_h { |pair| m, p = pair.split("="); [ m.strip, p.split("/").map(&:to_f) ] })
+require_relative "comparison" # precios, tokens, costo, política de cada proveedor, tipos de fallo
 
 MODELS = ENV.fetch("MODELS", "claude-sonnet-5-5").split(",").map(&:strip)
 ONLY = ENV["ONLY"].to_s.split(",").map(&:strip)
@@ -67,122 +52,20 @@ REPEAT = ENV.fetch("REPEAT", "1").to_i.clamp(1, 5)
 cases = cases.flat_map { |c| (1..REPEAT).map { |i| c.merge("run" => i) } }
 calls = cases.size * MODELS.size
 abort "#{calls} llamadas (~$#{(calls * 0.02).round(2)} con Sonnet; más con modelos caros): correr con CONFIRM=1 si Michael dio el OK." if calls > MAX_CALLS && ENV["CONFIRM"] != "1"
-abort "Falta ANTHROPIC_API_KEY." if MODELS.any? { |m| m.start_with?("claude") } && AiDictionary.api_key.blank?
-def claude?(model) = model.start_with?("claude")
-def gemini?(model) = model.start_with?("gemini")
-
+abort "Falta ANTHROPIC_API_KEY." if MODELS.any? { |m| claude?(m) } && AiDictionary.api_key.blank?
 abort "Falta OPENAI_API_KEY." if MODELS.any? { |m| !claude?(m) && !gemini?(m) } && OpenAiDictionary.api_key.blank?
 abort "Falta GEMINI_API_KEY." if MODELS.any? { |m| gemini?(m) } && GeminiDictionary.api_key.blank?
-
-def lookup(model, spec)
-  args = lookup_args(spec)
-  if claude?(model)
-    AiDictionary.lookup(**args) { |_head| } # con bloque va en streaming: meta trae head_seconds
-  else
-    name, effort = model.split("@").first.split(":")
-    (gemini?(model) ? GeminiDictionary : OpenAiDictionary).lookup(model: name, effort: effort, **args)
-  end
-end
-
-# Tokens de una llamada con la misma forma para los tres: input = todo lo que entró (con lo cacheado),
-# read/write = caché, output = todo lo cobrado como salida (con el razonamiento), reasoning = la parte pensada.
-# Anthropic: input_tokens es solo lo que no estaba en caché. OpenAI: input_tokens y output_tokens ya lo
-# incluyen todo. Gemini (usageMetadata): promptTokenCount incluye la caché; el pensamiento va aparte de
-# candidatesTokenCount y se cobra igual.
-def tokens(usage)
-  u = usage.to_h
-  if u.key?("promptTokenCount")
-    { "input" => u["promptTokenCount"].to_i, "read" => u["cachedContentTokenCount"].to_i, "write" => 0,
-      "output" => u["candidatesTokenCount"].to_i + u["thoughtsTokenCount"].to_i, "reasoning" => u["thoughtsTokenCount"].to_i }
-  elsif u.key?("cache_read_input_tokens") || u.key?("cache_creation_input_tokens")
-    { "input" => u["input_tokens"].to_i + u["cache_read_input_tokens"].to_i + u["cache_creation_input_tokens"].to_i,
-      "read" => u["cache_read_input_tokens"].to_i, "write" => u["cache_creation_input_tokens"].to_i,
-      "output" => u["output_tokens"].to_i, "reasoning" => u.dig("output_tokens_details", "thinking_tokens").to_i }
-  else
-    { "input" => u["input_tokens"].to_i, "read" => u.dig("input_tokens_details", "cached_tokens").to_i,
-      "write" => u.dig("input_tokens_details", "cache_write_tokens").to_i,
-      "output" => u["output_tokens"].to_i, "reasoning" => u.dig("output_tokens_details", "reasoning_tokens").to_i }
-  end
-end
-
-# dólares de una llamada, con los tokens de tokens(): lo no cacheado a precio de entrada, la caché a su precio
-def cost(model, usage)
-  price_in, price_out, price_read, price_write = PRICES[model.split("@").first.split(":").first]
-  return nil unless price_in && usage
-
-  t = tokens(usage)
-  ((t["input"] - t["read"] - t["write"]) * price_in + t["read"] * (price_read || price_in * 0.1) +
-    t["write"] * (price_write || price_in * 1.25) + t["output"] * price_out) / 1_000_000.0
-end
-
 word_key = ->(spec) { "#{spec['target']}|#{spec['word']}|#{spec['sentence']}" }
 key = ->(spec) { "#{word_key.(spec)}|#{spec['run']}" }
 
-# Qué tipo de fallo: un chequeo de Ruby que falla no es siempre un invento (Michael, 2026-12-30). Una definición
-# correcta con otra unidad analizada no es lo mismo que inventar qué quiere decir «fristalero». De peor a menos grave:
-#   meaning   el significado no es el esperado (gloss, idea que falta, otro sentido, opciones que no encajan):
-#             posible invento, se confirma leyendo
-#   analysis  entendió, pero analizó otra cosa (lema, unidad, forma vista, caso, registro, opciones que faltan)
-#   wording   cómo lo escribió (la seña, la definición que delata la palabra, otro idioma, nota de uso de más)
-#   unknown   dijo que no la reconoce (honesto: no es un invento)
-FAILURE_KINDS = {
-  "meaning" => [ /\Agloss /, /\Aa la definición le falta la idea/, /\Ala definición trae/, /\Aejemplos de otro sentido/,
-                 /\Aopciones /, /\Aprimera opción/, /\Ano encaja/ ],
-  "analysis" => [ /\Alema /, /\Aunidad /, /\Aforma vista/, /\Acaso /, /\Aregistro /, /\Atrae opciones/, /\Atrae significado/,
-                  /\Atrae seña/, /\Asin opciones/, /\Aopción sin/ ],
-  "wording" => [ /\Ala seña trae/, /\Ala definición usa/, /\Aidioma:/, /nota de uso/ ]
-}.freeze
-
-def failure_kind(problem)
-  FAILURE_KINDS.find { |_, patterns| patterns.any? { |re| problem.match?(re) } }&.first || "meaning"
-end
-
-def outcome(spec, data, problems)
-  return "ok" if problems.empty?
-  return "unknown" if data["detected_case"] == "unrecognizable" && (spec["case"] || "target_language") != "unrecognizable"
-
-  kinds = problems.map { |problem| failure_kind(problem) }
-  %w[meaning analysis wording].find { |kind| kinds.include?(kind) }
-end
-
-# Lo primero útil: en «¿cómo digo?», la primera opción que encaja del todo; si no, la cabeza (palabra y gloss)
-def first_useful(meta)
-  meta["first_option_seconds"] || meta["head_seconds"]
-end
-
-# ¿el caso falló solo por su limitación conocida (known / known_if en cases.yml)? Como en run.rb
-def known_failure?(spec, problems)
-  spec["known"].present? && problems.any? && problems.all? { |p| !p.start_with?("ERROR") && p.match?(spec["known_if"].to_s) }
-end
-
-# Lo que el caso espera y lo que salió, para leer un fallo sin abrir cases.yml
-EXPECTED_FIELDS = { "case" => "caso", "lemma" => "lema", "unit" => "unidad", "form" => "forma vista", "register" => "registro",
-                    "gloss" => "gloss", "options" => "opciones", "first" => "primera opción" }.freeze
-def expected_summary(spec)
-  EXPECTED_FIELDS.filter_map { |field, label| spec[field] && "#{label}: #{Array(spec[field]).join(' | ')}" }.join(" · ").presence ||
-    "solo los chequeos generales (una idea, sin la palabra, idiomas)"
-end
-
-def actual_summary(data)
-  g = data["short_gloss"].to_h
-  [ "caso: #{data['detected_case']}", "lema: #{data['lemma']}", "unidad: #{data['analyzed_unit']}",
-    "gloss: #{[ g['disambiguator'], g['translation'] ].compact_blank.join(' · ')}",
-    data["form_translation"].present? && "forma vista: #{data['form_translation']}",
-    Array(data["translation_options"]).first && "primera opción: #{data['translation_options'].first['target_phrase']}" ].compact_blank.join(" · ")
-end
-
-# ¿trae nota «Cómo se usa»? (solo sentidos: «¿cómo digo?» no tiene)
-def usage_note?(data)
-  data.dig("meaning", "target_language_version", "usage_note").present?
-end
-
 ICON = { "ok" => "✅", "meaning" => "❌", "analysis" => "🔶", "wording" => "✏️", "unknown" => "🤷", "error" => "💥", "skipped" => "⏭️" }.freeze
-# BUDGET=15: si el gasto medido de la corrida pasa de $15, las llamadas que faltan no se hacen (⏭️)
+# BUDGET=20: si el gasto medido de la corrida (todo lo cobrado, también lo que falló) pasa de $20, las llamadas que
+# faltan no se hacen (⏭️). No cuentan como error: la tabla dice cuántas quedaron sin hacer y el acierto es sobre las hechas.
 BUDGET = ENV["BUDGET"].presence&.to_f
 spent = Concurrent::AtomicReference.new(0.0)
 run = { "started_at" => Time.now.iso8601, "commit" => git_version, "app_prompt" => AiDictionary::PROMPT_FINGERPRINT,
         "models" => MODELS, "cases" => cases.size, "repeat" => REPEAT, "blind" => BLIND, "budget" => BUDGET,
-        "prices" => MODELS.to_h { |m| [ m, PRICES[m.split("@").first.split(":").first] ] }, "prompts" => {} }
+        "prices" => MODELS.to_h { |m| [ m, PRICES[model_name(m)] ] }, "prompts" => {} }
 # results[model][key] = { outcome:, known:, problems:, gloss:, seconds:, head_seconds:, reasoning:, cost:, data:, meta: }
 results = MODELS.to_h do |model|
   # "modelo[:esfuerzo][@prompt]": @prompt = script/regression/prompts/<prompt>.txt en vez del
@@ -210,23 +93,32 @@ results = MODELS.to_h do |model|
             rows[key.(spec)] = { "outcome" => "skipped", "problems" => [ "sin hacer: se pasó BUDGET=#{BUDGET}" ], "gloss" => "" }
             next
           end
-          result = lookup(model, spec)
+          name, effort = base.split(":")
+          config = { "model" => name, "effort" => effort }
+          result = compare_lookup(model, spec)
           problems = check(spec, result.data, spec["word"])
           gloss = result.data["short_gloss"].to_h
           verdict = outcome(spec, result.data, problems)
-          dollars = cost(model, result.meta["usage"])
+          usages = billed_usages(meta: result.meta)
+          dollars = cost(model, usages)
           spent.update { |total| total + dollars.to_f }
-          name, effort = base.split(":")
+          useful = first_useful(result.data, result.meta)
           rows[key.(spec)] = { "outcome" => verdict, "known" => known_failure?(spec, problems), "problems" => problems,
-                               "config" => { "model" => name, "effort" => effort, "sent_to" => result.meta["model"] },
-                               "tokens" => tokens(result.meta["usage"]), "seconds" => result.meta["seconds"],
-                               "head_seconds" => result.meta["head_seconds"], "first_useful_seconds" => first_useful(result.meta),
-                               "reasoning" => tokens(result.meta["usage"])["reasoning"],
+                               "config" => config.merge("sent_to" => result.meta["model"]), "retried" => result.meta.key?("unusable_usage"),
+                               "tokens" => total_tokens(usages), "seconds" => total_seconds(result.meta),
+                               "head_seconds" => result.meta["head_seconds"], "first_useful_seconds" => useful,
+                               "reasoning" => total_tokens(usages)["reasoning"],
                                "cost" => dollars, "data" => result.data, "meta" => result.meta,
                                "gloss" => [ gloss["disambiguator"], gloss["translation"] ].compact_blank.join(" · ") }
-          puts BLIND ? "  · #{rows.size} de #{cases.size}" : "  #{ICON[verdict]} #{spec['word']} (#{first_useful(result.meta)} / #{result.meta['seconds']} s)#{problems.empty? ? '' : " #{problems.join('; ')}"}"
+          puts BLIND ? "  · #{rows.size} de #{cases.size}" : "  #{ICON[verdict]} #{spec['word']} (#{useful} / #{total_seconds(result.meta)} s)#{problems.empty? ? '' : " #{problems.join('; ')}"}"
         rescue StandardError => e
-          rows[key.(spec)] = { "outcome" => "error", "problems" => [ "ERROR #{e.message.truncate(300)}" ], "gloss" => "" }
+          # lo que falló también se paga (una respuesta cortada puede llevar miles de tokens): se cuenta
+          usages = billed_usages(error: (e if e.respond_to?(:usages)))
+          dollars = cost(model, usages) if usages.any?
+          spent.update { |total| total + dollars.to_f }
+          rows[key.(spec)] = { "outcome" => "error", "problems" => [ "ERROR #{e.message.truncate(300)}" ], "gloss" => "",
+                               "config" => config, "tokens" => (total_tokens(usages) if usages.any?), "cost" => dollars,
+                               "error_usages" => usages.presence }.compact
           puts "  💥 #{spec['word']}: #{e.message.truncate(120)}"
         end
       end
@@ -242,31 +134,34 @@ end
 
 pair = ->(values) { "#{percentile(values, 0.5) || '–'} / #{percentile(values, 0.9) || '–'}" }
 avg = ->(values) { values.compact.any? ? (values.compact.sum.to_f / values.compact.size).round : "–" }
-summary = +"| Modelo | Bien | Limitación conocida | Fallos nuevos ❌ / 🔶 / ✏️ / 🤷 | Errores (cortadas) |" \
+summary = +"| Modelo | Bien (de las hechas) | Limitación conocida | Fallos nuevos ❌ / 🔶 / ✏️ / 🤷 | Errores (cortadas) | Repetidas por vacías | Sin hacer |" \
            "#{" Palabras bien #{(0..REPEAT).to_a.reverse.map { |n| "#{n}/#{REPEAT}" }.join(' · ')} |" if REPEAT > 1}" \
            " Primero útil s (mediana / p90) | Total s (mediana / p90) | Entrada (tokens, prom.; % de caché) | Salida (tokens, prom.) |" \
            " Razonamiento (tokens, prom.; respuestas con razonamiento) | Notas de uso | $ por búsqueda | $ total |\n" \
-           "|---|---|---|---|---|#{'---|' if REPEAT > 1}---|---|---|---|---|---|---|---|\n"
+           "|---|---|---|---|---|---|---|#{'---|' if REPEAT > 1}---|---|---|---|---|---|---|---|\n"
 results.each do |model, rows|
   all = rows.values
-  done = all.select { |r| r["tokens"] }
+  done = all.select { |r| r["tokens"] && r["data"] }
   fresh = ->(kind) { all.count { |r| r["outcome"] == kind && !r["known"] } }
-  errors = all.select { |r| %w[error skipped].include?(r["outcome"]) }
+  errors = all.select { |r| r["outcome"] == "error" }
+  answered = all.reject { |r| %w[error skipped].include?(r["outcome"]) }
   cut = errors.count { |r| r["problems"].join.match?(/incompleta|max_tokens|MAX_TOKENS|schema_enforcement/) }
   by_word = cases.group_by { |c| word_key.(c) }.transform_values { |specs| specs.count { |c| rows[key.(c)]["outcome"] == "ok" } }
-  costs = all.map { |r| r["cost"] }.compact
+  costs = all.map { |r| r["cost"] }.compact # también lo que falló: se pagó
   input = done.sum { |r| r["tokens"]["input"] }
   read = done.sum { |r| r["tokens"]["read"] }
   senses = all.select { |r| r["data"] && r["data"]["detected_case"] != "native_language" }
-  summary << "| #{model} | #{all.count { |r| r['outcome'] == 'ok' }} de #{all.size} | #{all.count { |r| r['known'] }} | " \
-             "#{%w[meaning analysis wording unknown].map(&fresh).join(' / ')} | #{errors.size} (#{cut}) |" \
+  attempted = all.size - all.count { |r| r["outcome"] == "skipped" }
+  summary << "| #{model} | #{all.count { |r| r['outcome'] == 'ok' }} de #{answered.size + errors.size} | #{all.count { |r| r['known'] }} | " \
+             "#{%w[meaning analysis wording unknown].map(&fresh).join(' / ')} | #{errors.size} (#{cut}) | " \
+             "#{all.count { |r| r['retried'] }} | #{all.count { |r| r['outcome'] == 'skipped' }} |" \
              "#{" #{REPEAT.downto(0).map { |n| by_word.values.count(n) }.join(' · ')} |" if REPEAT > 1}" \
              " #{pair.(all.map { |r| r["first_useful_seconds"] })} | #{pair.(all.map { |r| r["seconds"] })} | " \
              "#{avg.(done.map { |r| r['tokens']['input'] })}; #{input.positive? ? (100.0 * read / input).round : '–'}% | " \
              "#{avg.(done.map { |r| r['tokens']['output'] })} | " \
              "#{avg.(done.map { |r| r['tokens']['reasoning'] })}; #{done.count { |r| r['tokens']['reasoning'].positive? }} de #{done.size} | " \
              "#{senses.count { |r| usage_note?(r['data']) }} de #{senses.size} | " \
-             "#{costs.any? ? format('%.4f', costs.sum / costs.size) : '?'} | #{costs.any? ? format('%.3f', costs.sum) : '?'} |\n"
+             "#{costs.any? && attempted.positive? ? format('%.4f', costs.sum / attempted) : '?'} | #{costs.any? ? format('%.3f', costs.sum) : '?'} |\n"
 end
 
 # Cada fallo con la oración, lo esperado y lo que salió; los conocidos aparte, y los errores de API con su mensaje
@@ -278,7 +173,10 @@ results.each do |model, rows|
   failures << "\n### #{model}\n\n"
   bad.sort_by { |_, r| [ r["known"] ? 1 : 0, %w[error meaning analysis wording unknown skipped].index(r["outcome"]).to_i ] }.each do |spec, r|
     failures << "- #{ICON[r['outcome']]} #{'(conocida) ' if r['known']}**#{spec['word']}** («#{spec['sentence']}»)\n"
-    failures << "  - Se espera: #{expected_summary(spec)}#{" · limitación conocida: #{spec['known']}" if spec['known']}\n"
+    known_note = if r["known"] then " · limitación conocida: #{spec['known']}"
+                 elsif spec["known"] then " · el caso tiene una limitación conocida (#{spec['known']}), pero #{spec['known_if'] ? 'este fallo no es ese' : 'no dice qué fallo es: cuenta como nuevo'}"
+                 end
+    failures << "  - Se espera: #{expected_summary(spec)}#{known_note}\n"
     failures << "  - Salió: #{actual_summary(r['data'])}\n" if r["data"]
     failures << "  - Problemas: #{r['problems'].join('; ')}\n"
   end
@@ -306,7 +204,9 @@ end.join("\n") + "\n"
 out = "# Comparación — #{Time.now.strftime('%Y-%m-%d %H:%M')}\n\n" \
       "✅ bien · ❌ significado (posible invento: confirmar leyendo) · 🔶 análisis (otra unidad, lema o caso) · ✏️ redacción (seña, palabra en la definición, idioma) · " \
       "🤷 no sabe (dijo que no la reconoce) · 💥 error · ⏭️ sin hacer (BUDGET). " \
-      "Primero útil = la cabeza, o la primera opción que encaja en «¿cómo digo?» (streaming); total = la respuesta entera. En cada celda: primero útil/total en segundos y costo de esa llamada.\n\n" \
+      "Primero útil = cuando quien busca ve algo: la cabeza (palabra y gloss); en «¿cómo digo?», la primera opción exact, o la respuesta entera si no hay ninguna (la app no pinta la cabeza sola). " \
+      "Total = la respuesta entera, con la vacía que se repitió. $ = todo lo cobrado, también respuestas vacías, cortadas o con error. " \
+      "Limitación conocida = el caso dice cuál es su fallo (known_if) y no falló en nada más. En cada celda: primero útil/total en segundos y costo.\n\n" \
       "Corrida: commit #{run['commit']} · prompt #{run['prompts'].values.uniq.join(', ')} (app #{run['app_prompt']}) · " \
       "#{cases.size} casos × #{MODELS.size} modelos\n\n" \
       "#{summary}\n## Fallos (oración, lo esperado, lo que salió)\n#{failures.presence || "\nNinguno.\n"}\n" \

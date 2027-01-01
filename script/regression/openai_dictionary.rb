@@ -86,12 +86,16 @@ module OpenAiDictionary
       end
     end
     raise AiDictionary::Error, "OpenAI API error #{response.code}: #{error_body[0, 500]}" unless response.code == 200
-    raise AiDictionary::Error, "Respuesta incompleta (#{final.dig('incomplete_details', 'reason')})" if final&.dig("status") == "incomplete"
+    if final&.dig("status") == "incomplete" # cortada: se pagó igual, y bin/compare lo cuenta
+      raise AiDictionary::Error.new("Respuesta incompleta (#{final.dig('incomplete_details', 'reason')})").tap { |e| e.usages = [ final["usage"] ].compact }
+    end
     raise AiDictionary::Error, "Respuesta sin texto" if text.blank?
 
     data, _loose = AiDictionary.rank_options(JSON.parse(text))
+    data = {} unless data.is_a?(Hash) # como la app: un JSON que no es objeto es una respuesta vacía, y se repite
     AiDictionary::Result.new(
-      AiText.repair(data, languages: [ target_language, native_language ]),
+      # lo mismo que hace la app con la respuesta de Claude (AiDictionary.ask)
+      AiDictionary.without_untranslated_form(AiText.repair(data, languages: [ target_language, native_language ]), context_sentence),
       { "model" => final&.dig("model") || model, "seconds" => (Time.current - started_at).round(2),
         "head_seconds" => head_seconds, "first_option_seconds" => first_option_seconds,
         "stop_reason" => final&.dig("status"), "reasoning_effort" => final&.dig("reasoning", "effort"),

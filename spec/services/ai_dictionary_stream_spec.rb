@@ -93,9 +93,9 @@ RSpec.describe AiDictionary do
       expect(ask.data["translation_options"]).to eq([ option ])
     end
 
-    it "vacía dos veces es un error, no una tercera llamada" do
+    it "vacía dos veces es un error, no una tercera llamada, y lleva lo cobrado en las dos (para bin/compare)" do
       answer_with(blank, blank, good)
-      expect { ask }.to raise_error(described_class::Error, /translation, dos veces/)
+      expect { ask }.to raise_error(described_class::Error, /translation, dos veces/) { |e| expect(e.usages).to eq([ { "output_tokens" => 7 } ] * 2) }
     end
   end
 

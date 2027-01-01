@@ -1,6 +1,7 @@
 # El mismo AI Dictionary (AiDictionary.system_prompt + OUTPUT_SCHEMA) contra Gemini, solo para comparar en
 # script/regression/compare.rb. La app no lo usa. Como openai_dictionary.rb: mismo prompt, mismo schema,
-# streaming, y devuelve un AiDictionary::Result con data y meta.
+# streaming, el mismo arreglo del texto que la app, y devuelve un AiDictionary::Result con data y meta. La respuesta
+# vacía se repite en comparison.rb (app_policy), como AiDictionary.lookup.
 #
 # API de Gemini (generateContent, ai.google.dev, verificado el 31/12/2026):
 # - streamGenerateContent?alt=sse, clave en la cabecera x-goog-api-key (GEMINI_API_KEY).
@@ -80,12 +81,16 @@ module GeminiDictionary
       end
     end
     raise AiDictionary::Error, "Gemini API error #{response.code}: #{error_body[0, 500]}" unless response.code == 200
-    raise AiDictionary::Error, "Respuesta incompleta (finishReason #{finish})" if finish && finish != "STOP"
+    if finish && finish != "STOP" # cortada o bloqueada: se pagó igual, y bin/compare lo cuenta
+      raise AiDictionary::Error.new("Respuesta incompleta (finishReason #{finish})").tap { |e| e.usages = [ last["usageMetadata"] ].compact }
+    end
     raise AiDictionary::Error, "Respuesta sin texto" if text.blank?
 
     data, _loose = AiDictionary.rank_options(JSON.parse(text))
+    data = {} unless data.is_a?(Hash) # como la app: un JSON que no es objeto es una respuesta vacía, y se repite
     AiDictionary::Result.new(
-      AiText.repair(data, languages: [ target_language, native_language ]),
+      # lo mismo que hace la app con la respuesta de Claude (AiDictionary.ask)
+      AiDictionary.without_untranslated_form(AiText.repair(data, languages: [ target_language, native_language ]), context_sentence),
       { "model" => last["modelVersion"] || model, "seconds" => (Time.current - started_at).round(2),
         "head_seconds" => head_seconds, "first_option_seconds" => first_option_seconds,
         "stop_reason" => finish, "reasoning_effort" => effort, "response_id" => last["responseId"],
