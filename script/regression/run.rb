@@ -27,14 +27,6 @@ ARCHIVE = ENV["ARCHIVE"].presence
 DIR = Rails.root.join(DRY ? "tmp/regression-dry" : "tmp/regression")
 FileUtils.mkdir_p(DIR)
 
-# El commit con que se corrió, y "+cambios" si había cambios sin commitear en app/ o script/ (el prompt
-# de esa corrida puede no ser el del commit: para eso está también la huella del prompt)
-def git_version
-  sha = `git -C #{Rails.root} rev-parse --short HEAD 2>/dev/null`.strip
-  dirty = `git -C #{Rails.root} status --porcelain -- app script 2>/dev/null`.strip.present?
-  sha.presence && "#{sha}#{'+cambios' if dirty}"
-end
-
 # Copia una corrida (su .md, .json y -entradas.md) a coco-hq, para subirla con git.
 def archive!(json_path)
   json_path = Pathname(json_path)

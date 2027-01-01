@@ -1,6 +1,14 @@
 # Cómo se busca cada caso de cases.yml y lo que se espera de él (lo usan run.rb y compare.rb).
 require "yaml"
 
+# El commit con que se corrió, y "+cambios" si había cambios sin commitear en app/ o script/ (el prompt
+# de esa corrida puede no ser el del commit: para eso está también la huella del prompt)
+def git_version
+  sha = `git -C #{Rails.root} rev-parse --short HEAD 2>/dev/null`.strip
+  dirty = `git -C #{Rails.root} status --porcelain -- app script 2>/dev/null`.strip.present?
+  sha.presence && "#{sha}#{'+cambios' if dirty}"
+end
+
 # Los argumentos de AiDictionary.lookup, como los manda la app: siempre con su pestaña (mode_hint)
 def lookup_args(spec)
   { word_or_phrase: spec["word"], context_sentence: spec["sentence"],
@@ -155,8 +163,10 @@ def entry_markdown(d)
             # todos: el primero puede ser del sentido correcto y los demás de otro
             *Array(t["example_sentences"]).map { |e| "Ejemplo: #{e.is_a?(Hash) ? e.values.compact.join(' — ') : e}" },
             *Array(d["translation_options"]).map do |o|
-              "Opción: #{o['target_phrase']} (#{o['fit']}, banda #{o['frequency_level']}) — #{o['native_translation']}" \
+              tags = [ "banda #{o['frequency_level']}", Array(o["registers"]).join("/").presence, o["region"].presence ].compact.join(", ")
+              "Opción: #{o['target_phrase']} (#{o['fit']}, #{tags}) — #{o['native_translation']}" \
                 "#{" · #{o['usage_note_target_lang']}" if o['usage_note_target_lang'].present?}" \
+                "#{" · #{o['usage_note_native_lang']}" if o['usage_note_native_lang'].present?}" \
                 "#{" · «#{o['sentence_in_target']}»" if o['sentence_in_target'].present?}"
             end ]
   lines.compact_blank.map { |l| "  - #{l}" }.join("\n") + "\n"
