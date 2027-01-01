@@ -23,7 +23,7 @@ RSpec.describe "script/regression/comparison" do
         looked = compare_lookup(model, spec_mesa)
         expect(adapter).to have_received(:lookup).twice.with(hash_including(model: model_name(model), effort: "medium"))
         expect(looked.data).to eq(good)
-        expect(looked.meta).to include("unusable_missing" => %w[meaning], "unusable_seconds" => 2.0, "head_seconds" => 2.5)
+        expect(looked.meta).to include("unusable_missing" => %w[meaning native_meaning], "unusable_seconds" => 2.0, "head_seconds" => 2.5)
         expect(total_seconds(looked.meta)).to eq(4.0)
         expect(total_tokens(billed_usages(meta: looked.meta))).to include("input" => 200, "output" => 110)
       end
